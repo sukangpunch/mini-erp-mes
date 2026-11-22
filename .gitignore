@@ -1,0 +1,49 @@
+# OS, 편집기
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# 비밀값
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Java / Gradle
+build/
+out/
+target/
+.gradle/
+*.class
+!gradle/wrapper/gradle-wrapper.jar
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+
+# 생성 데이터, DB 볼륨, 로그
+simulator/output/
+*.csv
+*.dmp
+oradata/
+*.log
