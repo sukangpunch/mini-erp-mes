@@ -122,7 +122,7 @@
 | 인증 | `POST /api/auth/login` | 로그인하고 JWT를 받음 | |
 | | `GET /api/auth/me` | 내 역할 확인 | 필요 |
 | 기준정보 | `GET /api/lines`, `/api/equipment`, `/api/items`, `/api/molds` | 배치도와 선택 목록에 쓰는 기준정보 | 없이 가능 |
-| 현황 | `GET /api/dashboard/lines` | 라인별 계획 대비 실적, 불량률, 가동률 | 없이 가능 |
+| 현황 | `GET /api/dashboard/lines` | 라인별 계획 대비 실적, 불량률, 시간가동률 | 없이 가능 |
 | | `GET /api/equipment/{코드}` | 설비 상세: 현재 작업지시, 최근 사이클, 불량 추이, 최근 계측값 | 없이 가능 |
 | | `GET /api/alarms` | 오늘의 알람 | 없이 가능 |
 | 수주와 계획 | `GET /api/sales-orders`, `/api/sales-orders/{주문번호}` | 수주와 줄, 진척 | 필요 |
