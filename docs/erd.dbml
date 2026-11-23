@@ -1,0 +1,455 @@
+// mini-erp-mes 논리 ERD
+// 2026-11-23: Claude 가 초안을 그리고 사용자가 검토해 이 구조로 가기로 했다.
+//
+// 범위: 핵심 흐름. 기준정보와 수주 -> 생산오더 -> 작업지시 -> 사이클 로그 -> 불량 기록
+//       -> 생산실적 -> 자재 입고와 투입 -> 재고와 예약 -> 출하.
+//       승인, 감사 로그, 사용자, 문서 검색, 사건 정답지는 해당 단계에서 추가한다.
+// 수준: 논리 모델. 타입은 number, text, date, datetime 정도로만 적었다.
+//       Oracle 타입, 인덱스, 파티션 키는 물리 모델에서 정한다.
+// 근거: docs/factory-flow.md (흐름과 규칙), docs/mini-erp-project.md 의 "ERD 설계 결정".
+//
+// 초안을 그릴 때 정한 것 (다른 길이 있었던 곳. 물리 모델로 갈 때 다시 볼 수 있다)
+//  1. 조립의 받침대(지그)를 금형과 같은 장부(mold)에 넣었다. 그래서 작업지시는 항상 mold 를 가리킨다.
+//  2. 예상 수율은 금형(mold)에 두었다. 설비에 따라 다르다고 보면 mold_equipment 로 옮겨야 한다.
+//  3. 작업지시의 (금형, 설비)는 mold_equipment 를 가리킨다. 올릴 수 없는 조합이 적히는 것을 막는다.
+//  4. 납기일은 수주의 줄(sales_order_line)에 두었다. 줄마다 납기가 다를 수 있다.
+//  5. 출하는 수주 줄을 가리키고 한 줄에 여러 번 올 수 있다(나눠 보내기 허용).
+//  6. 생산오더는 수주 줄을 가리키고, 반제품 생산오더는 부모 생산오더도 가리킨다.
+//  7. 예약은 완제품에만 건다. 반제품(성형품)의 여유 재고는 예약하지 않는다.
+//  8. 현재고는 품목 단위(stock_balance)로 두고, LOT 별 남은 양은 material_lot 에 따로 두었다.
+//  9. 재고 이동이 원인을 가리키는 칸을 종류별로 여러 개 두었다(작업지시, 출하, 발주, 투입).
+// 10. 사이클 순번은 설비마다 계속 올라가는 번호로 보았다(작업지시가 바뀌어도 0 으로 돌아가지 않음).
+// 11. 설비의 가동 부류(주력, 보통, 저가동)는 장부에 두지 않았다. 시뮬레이터 설정으로 본다.
+// 12. 조립이 성형품을 쓰는 것은 투입 사건이 아니라 조립 실적 마감 때 BOM 수량만큼 재고에서 뺀다.
+
+
+// ───────────────────────── 기준정보 ─────────────────────────
+
+Enum item_type {
+  raw           // 원자재: 수지, 마스터배치, 클립
+  semi          // 반제품: 성형품
+  finished      // 완제품: 조립품
+}
+
+Table item {
+  item_id number [pk]
+  item_code text [not null, unique]
+  item_name text [not null]
+  item_type item_type [not null]
+  unit text [not null, note: 'EA 또는 KG']
+
+  Note: '사고, 만들고, 파는 모든 물건'
+}
+
+Table bom {
+  parent_item_id number [not null, ref: > item.item_id]
+  child_item_id number [not null, ref: > item.item_id]
+  qty_per number [not null, note: '상위 품목 1개에 들어가는 하위 품목의 양']
+
+  indexes {
+    (parent_item_id, child_item_id) [pk]
+  }
+
+  Note: '완제품 1 = 성형품 1 + 클립 2 / 성형품 1 = 수지 0.12kg + 마스터배치 0.002kg'
+}
+
+Enum line_type {
+  injection
+  assembly
+}
+
+Table line {
+  line_id number [pk]
+  line_name text [not null]
+  line_type line_type [not null]
+}
+
+Table equipment {
+  equipment_id number [pk]
+  line_id number [not null, ref: > line.line_id]
+  equipment_code text [not null, unique, note: 'MQTT 토픽에 쓰는 이름']
+  equipment_name text [not null]
+  tonnage number [note: '형체력(톤). 조립 설비는 비어 있음']
+}
+
+Enum mold_type {
+  injection_mold
+  assembly_jig    // 조립용 받침대. 금형처럼 다룬다 (초안의 선택 1)
+}
+
+Table mold {
+  mold_id number [pk]
+  mold_code text [not null, unique]
+  mold_type mold_type [not null]
+  item_id number [not null, ref: > item.item_id, note: '이 금형이 만드는 품목']
+  cavity_count number [not null, note: '한 사이클에 나오는 개수. 조립은 1']
+  expected_yield number [not null, note: '예상 수율(0~1). 지시 수량 = 필요 수량 / 수율']
+
+  Note: '품목 하나에 금형이 여러 벌일 수 있다'
+}
+
+Table mold_equipment {
+  mold_id number [not null, ref: > mold.mold_id]
+  equipment_id number [not null, ref: > equipment.equipment_id]
+  std_cycle_time_sec number [not null, note: '이 금형을 이 설비에 올렸을 때의 표준 사이클 타임']
+
+  indexes {
+    (mold_id, equipment_id) [pk]
+  }
+
+  Note: '어느 금형을 어느 설비에 올릴 수 있는가'
+}
+
+Table shift {
+  shift_id number [pk]
+  shift_name text [not null, note: '주간, 오후']
+  start_time text [not null, note: '06:00']
+  end_time text [not null, note: '14:00']
+}
+
+Table work_calendar {
+  work_date date [pk]
+  is_working_day boolean [not null]
+}
+
+Table customer {
+  customer_id number [pk]
+  customer_name text [not null]
+}
+
+Table supplier {
+  supplier_id number [pk]
+  supplier_name text [not null]
+}
+
+Table defect_type {
+  defect_type_code text [pk, note: 'SHORT_SHOT, SILVER_STREAK, FLASH, SINK_MARK, WELD_LINE, STARTUP_SCRAP']
+  defect_type_name text [not null]
+  is_startup_scrap boolean [not null, note: '셋업 직후에 버린 것인지. 공정 불량과 구분']
+}
+
+Table item_replenishment {
+  item_id number [pk, ref: - item.item_id]
+  supplier_id number [not null, ref: > supplier.supplier_id]
+  reorder_point number [not null, note: '쓸 수 있는 재고가 이 아래로 내려가면 주문']
+  reorder_qty number [not null, note: '한 번에 주문하는 양']
+  lead_time_days number [not null, note: '주문에서 도착까지']
+
+  Note: '원자재에만 있다. 재주문점 방식의 설정값'
+}
+
+
+// ───────────────────────── 영업과 계획 ─────────────────────────
+
+Table sales_order {
+  sales_order_id number [pk]
+  order_no text [not null, unique]
+  customer_id number [not null, ref: > customer.customer_id]
+  ordered_at datetime [not null]
+
+  Note: '주문서의 머리. 누가 언제 주문했는가'
+}
+
+Enum order_line_status {
+  open          // 접수됨
+  planned       // 예약과 생산오더가 만들어짐
+  shipped       // 전량 출하됨
+  cancelled
+}
+
+Table sales_order_line {
+  sales_order_line_id number [pk]
+  sales_order_id number [not null, ref: > sales_order.sales_order_id]
+  line_no number [not null]
+  item_id number [not null, ref: > item.item_id, note: '완제품']
+  order_qty number [not null]
+  due_date date [not null]
+  status order_line_status [not null]
+
+  indexes {
+    (sales_order_id, line_no) [unique]
+  }
+
+  Note: '주문서의 줄. 무엇을 몇 개 언제까지. 재고에서 채울 수량은 stock_reservation, 새로 만들 수량은 production_order 에 있다'
+}
+
+Enum reservation_status {
+  active        // 잡아 둠
+  consumed      // 출하되어 사라짐
+  released      // 취소 등으로 풀림
+}
+
+Table stock_reservation {
+  reservation_id number [pk]
+  sales_order_line_id number [not null, ref: > sales_order_line.sales_order_line_id]
+  item_id number [not null, ref: > item.item_id]
+  qty number [not null]
+  status reservation_status [not null]
+  reserved_at datetime [not null]
+  closed_at datetime [note: '출하되거나 풀린 시각']
+
+  Note: '창고의 재고 일부를 이 수주 줄 몫으로 잡아 둠. 쓸 수 있는 재고 = 현재고 - active 예약의 합'
+}
+
+Enum production_order_status {
+  planned
+  in_progress
+  completed
+  cancelled
+}
+
+Table production_order {
+  production_order_id number [pk]
+  production_order_no text [not null, unique]
+  sales_order_line_id number [not null, ref: > sales_order_line.sales_order_line_id]
+  parent_production_order_id number [ref: > production_order.production_order_id, note: '성형품 생산오더는 그것을 쓰는 조립 생산오더를 가리킴. 완제품 생산오더는 비어 있음']
+  item_id number [not null, ref: > item.item_id]
+  required_qty number [not null, note: '필요한 양품 수량']
+  planned_qty number [not null, note: '지시 수량 = 필요 수량 / 금형의 예상 수율']
+  due_date date [not null]
+  status production_order_status [not null]
+
+  Note: '무엇을 몇 개 만들 것인가. 수주 줄 하나에 대해 완제품용 1건과 반제품용 1건이 생긴다'
+}
+
+Enum work_order_status {
+  released      // 설비에 내려감
+  running
+  closed        // 마감됨
+  cancelled
+}
+
+Table work_order {
+  work_order_id number [pk]
+  work_order_no text [not null, unique]
+  production_order_id number [not null, ref: > production_order.production_order_id]
+  equipment_id number [not null]
+  mold_id number [not null]
+  work_date date [not null, ref: > work_calendar.work_date]
+  seq_no number [not null, note: '그 설비의 그날 몇 번째 작업인가']
+  planned_qty number [not null]
+  planned_start_at datetime [not null]
+  status work_order_status [not null]
+
+  indexes {
+    (equipment_id, work_date, seq_no) [unique]
+  }
+
+  Note: '어느 설비에서 어느 금형으로 어느 날 몇 개. 하루 단위이고 밤을 넘기지 않는다. 같은 설비의 직전 작업지시와 금형이 같으면 셋업이 없다'
+}
+
+// 올릴 수 없는 (금형, 설비) 조합이 작업지시에 적히는 것을 막는다
+Ref: work_order.(mold_id, equipment_id) > mold_equipment.(mold_id, equipment_id)
+
+
+// ───────────────────────── 생산 실행 ─────────────────────────
+
+Enum equipment_status {
+  running
+  idle
+  setup
+  down          // 고장
+  off           // 비가동 (야간, 휴일)
+}
+
+Table equipment_status_log {
+  equipment_status_log_id number [pk]
+  equipment_id number [not null, ref: > equipment.equipment_id]
+  status equipment_status [not null]
+  started_at datetime [not null]
+  ended_at datetime [note: '지금 상태면 비어 있음']
+  work_order_id number [ref: > work_order.work_order_id, note: '작업 중에 일어난 상태면 채움']
+  reason text [note: '정지 사유']
+
+  Note: '설비가 언제부터 언제까지 어떤 상태였는가. 가동률의 근거'
+}
+
+Table cycle_log {
+  equipment_id number [not null, ref: > equipment.equipment_id]
+  cycle_seq number [not null, note: '설비마다 계속 올라가는 번호. 중복 판별 키의 일부']
+  work_order_id number [not null, ref: > work_order.work_order_id]
+  occurred_at datetime [not null]
+  cycle_time_sec number [not null]
+  barrel_temp number [note: '이하 공정값. 조립 설비의 줄은 비어 있음']
+  mold_temp number
+  hopper_temp number
+  injection_pressure number
+  injection_speed number
+  filling_time_sec number
+  cushion number
+
+  indexes {
+    (equipment_id, cycle_seq) [pk]
+  }
+
+  Note: '설비가 사이클마다 보내는 원시 기록. 가장 많이 쌓인다(수백만 줄). 불량 여부와 자재 LOT 는 담지 않는다'
+}
+
+Table defect_record {
+  defect_record_id number [pk]
+  equipment_id number [not null, ref: > equipment.equipment_id]
+  inspection_seq number [not null, note: '설비마다 올라가는 검사 보고 번호. 같은 보고가 두 번 와도 한 번만 적히게 함']
+  work_order_id number [not null, ref: > work_order.work_order_id]
+  defect_type_code text [not null, ref: > defect_type.defect_type_code]
+  qty number [not null]
+  detected_at datetime [not null]
+
+  indexes {
+    (equipment_id, inspection_seq, defect_type_code) [unique]
+  }
+
+  Note: '검사에서 발견한 불량. 언제, 어느 작업지시에서, 어떤 유형이, 몇 개. 사이클과는 시각으로 맞춰 본다'
+}
+
+Enum result_status {
+  open          // 1분마다 다시 계산되는 중
+  closed        // 마감됨. 재고에 반영됨
+}
+
+Table production_result {
+  work_order_id number [not null, ref: > work_order.work_order_id]
+  shift_id number [not null, ref: > shift.shift_id]
+  cycle_count number [not null]
+  produced_qty number [not null, note: '사이클 수 x 금형의 칸 수']
+  defect_qty number [not null, note: '그 구간의 불량 기록 합']
+  good_qty number [not null, note: '만든 수량 - 불량 수량']
+  status result_status [not null]
+  closed_at datetime
+
+  indexes {
+    (work_order_id, shift_id) [pk]
+  }
+
+  Note: '작업지시와 교대 단위의 집계. 사이클 로그와 불량 기록에서 다시 계산한 결과이고, 마감되면 재고에 반영된다'
+}
+
+
+// ───────────────────────── 자재와 재고 ─────────────────────────
+
+Enum purchase_order_status {
+  ordered       // 주문했고 오는 중
+  received
+}
+
+Table purchase_order {
+  purchase_order_id number [pk]
+  item_id number [not null, ref: > item.item_id]
+  supplier_id number [not null, ref: > supplier.supplier_id]
+  order_qty number [not null]
+  ordered_at datetime [not null]
+  expected_at datetime [not null, note: '주문 시각 + 리드타임']
+  received_at datetime
+  status purchase_order_status [not null]
+
+  Note: '자재 주문. 같은 자재에 ordered 상태가 이미 있으면 또 주문하지 않는다'
+}
+
+Table material_lot {
+  lot_id number [pk]
+  lot_no text [not null, unique]
+  item_id number [not null, ref: > item.item_id, note: '원자재']
+  purchase_order_id number [not null, ref: > purchase_order.purchase_order_id]
+  received_at datetime [not null]
+  received_qty number [not null]
+  remaining_qty number [not null, note: '아직 붓지 않고 창고에 남은 양']
+
+  Note: '한 번에 들어온 자재 묶음. 추적의 단위'
+}
+
+Table material_charge {
+  charge_id number [pk]
+  equipment_id number [not null, ref: > equipment.equipment_id]
+  charge_seq number [not null, note: '설비마다 올라가는 투입 보고 번호. 중복 방지']
+  lot_id number [not null, ref: > material_lot.lot_id]
+  qty number [not null]
+  charged_at datetime [not null]
+
+  indexes {
+    (equipment_id, charge_seq) [unique]
+  }
+
+  Note: '어느 설비에 어느 LOT 를 언제 얼마나 부었는가. 작업지시가 아니라 설비에 붙는다. 사이클과 LOT 는 시각 범위로 잇는다'
+}
+
+Table stock_balance {
+  item_id number [pk, ref: - item.item_id]
+  on_hand_qty number [not null, note: '창고에 있는 수']
+  reserved_qty number [not null, note: 'active 예약의 합. 예약을 잡고 풀 때 같이 고친다']
+
+  Note: '현재고. 품목마다 한 줄. 쓸 수 있는 재고 = on_hand_qty - reserved_qty'
+}
+
+Enum movement_type {
+  receipt        // 자재 입고 (+)
+  charge         // 자재 투입 (-)
+  production     // 생산 입고 (+)
+  consumption    // 조립이 성형품을 씀 (-)
+  shipment       // 출하 (-)
+}
+
+Table stock_movement {
+  movement_id number [pk]
+  item_id number [not null, ref: > item.item_id]
+  lot_id number [ref: > material_lot.lot_id, note: '원자재의 이동이면 채움']
+  movement_type movement_type [not null]
+  qty number [not null, note: '늘면 +, 줄면 -']
+  occurred_at datetime [not null]
+  purchase_order_id number [ref: > purchase_order.purchase_order_id, note: 'receipt 의 원인']
+  charge_id number [ref: > material_charge.charge_id, note: 'charge 의 원인']
+  work_order_id number [ref: > work_order.work_order_id, note: 'production, consumption 의 원인']
+  shipment_id number [ref: > shipment.shipment_id, note: 'shipment 의 원인']
+
+  Note: '재고를 바꾼 사건 하나. 이 줄을 쓸 때 stock_balance 를 같은 트랜잭션에서 고친다'
+}
+
+Table shipment {
+  shipment_id number [pk]
+  shipment_no text [not null, unique]
+  sales_order_line_id number [not null, ref: > sales_order_line.sales_order_line_id]
+  qty number [not null]
+  shipped_at datetime [not null]
+
+  Note: '고객에게 보낸 기록. 수주 줄 하나를 여러 번에 나눠 보낼 수 있다'
+}
+
+
+// ───────────────────────── 그림에서의 묶음 ─────────────────────────
+
+TableGroup master {
+  item
+  bom
+  line
+  equipment
+  mold
+  mold_equipment
+  shift
+  work_calendar
+  customer
+  supplier
+  defect_type
+  item_replenishment
+}
+
+TableGroup sales_and_planning {
+  sales_order
+  sales_order_line
+  stock_reservation
+  production_order
+  work_order
+}
+
+TableGroup execution {
+  equipment_status_log
+  cycle_log
+  defect_record
+  production_result
+}
+
+TableGroup material_and_stock {
+  purchase_order
+  material_lot
+  material_charge
+  stock_balance
+  stock_movement
+  shipment
+}
