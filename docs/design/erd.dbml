@@ -6,7 +6,7 @@
 //       승인, 감사 로그, 사용자, 문서 검색, 사건 정답지는 해당 단계에서 추가한다.
 // 수준: 논리 모델. 타입은 number, text, date, datetime 정도로만 적었다.
 //       Oracle 타입, 인덱스, 파티션 키는 물리 모델에서 정한다.
-// 근거: docs/factory-flow.md (흐름과 규칙), docs/mini-erp-project.md 의 "ERD 설계 결정".
+// 근거: docs/domain/factory-flow.md (흐름과 규칙), docs/plan/mini-erp-project.md 의 "ERD 설계 결정".
 //
 // 초안을 그릴 때 정한 것 (다른 길이 있었던 곳. 물리 모델로 갈 때 다시 볼 수 있다)
 //  1. 조립의 받침대(지그)를 금형과 같은 장부(mold)에 넣었다. 그래서 작업지시는 항상 mold 를 가리킨다.
@@ -28,6 +28,9 @@
 // 14. 금형에 상태(status)를 두었다. 정비 중인 금형은 작업지시에 쓸 수 없다.
 // 15. 작업지시에 예정 종료 시각을 두었다. 설비와 금형이 같은 시간에 겹쳐 잡혔는지 볼 수 있다.
 // 16. 설비 상태 기록에 순번(status_seq)을 두었다. 같은 상태 메시지가 두 번 와도 한 번만 적힌다.
+//
+// 17. 계측값 1분 요약(equipment_telemetry_1m)을 더했다 (2026-11-24). 사건은 전부 저장하고
+//     계측값은 간추려서만 저장한다. core 가 도중에 죽으면 모으던 1분은 사라진다.
 //
 // 장부로 막지 못해 프로그램이 지켜야 하는 규칙
 //  - 작업지시의 금형은 그 생산오더의 품목을 만드는 금형이어야 한다.
@@ -317,6 +320,27 @@ Table cycle_log {
   Note: '설비가 사이클마다 보내는 원시 기록. 가장 많이 쌓인다(수백만 줄). 불량 여부와 자재 LOT 는 담지 않는다'
 }
 
+Table equipment_telemetry_1m {
+  equipment_id number [not null, ref: > equipment.equipment_id]
+  bucket_at datetime [not null, note: '1분의 시작 시각']
+  sample_count number [not null, note: '그 1분에 받은 계측값의 수. 적으면 통신이 끊겼거나 값이 버려진 것']
+  barrel_temp_avg number
+  barrel_temp_min number
+  barrel_temp_max number
+  mold_temp_avg number
+  mold_temp_min number
+  mold_temp_max number
+  injection_pressure_avg number
+  injection_pressure_min number
+  injection_pressure_max number
+
+  indexes {
+    (equipment_id, bucket_at) [pk]
+  }
+
+  Note: '설비가 2초마다 보내는 계측값을 1분 단위로 간추린 것. 원래 값은 화면으로 흘려보내고 저장하지 않는다. 설비가 멈춰 있는 동안에도 쌓인다'
+}
+
 Table defect_record {
   defect_record_id number [pk]
   equipment_id number [not null, ref: > equipment.equipment_id]
@@ -473,6 +497,7 @@ TableGroup sales_and_planning {
 TableGroup execution {
   equipment_status_log
   cycle_log
+  equipment_telemetry_1m
   defect_record
   production_result
 }

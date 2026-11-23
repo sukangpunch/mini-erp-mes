@@ -1,0 +1,335 @@
+# mini-erp-mes 온톨로지
+#
+# 공장의 개념(객체)과 그 사이의 관계, 할 수 있는 일(행위)을 정의하고,
+# 각 개념이 계층마다 어떤 이름으로 나타나는지를 잇는다.
+#
+#   tables    DB 테이블           (docs/design/erd.dbml)
+#   api       core 의 REST API     (ontology/contracts.md 3절)
+#   mcp_tools 에이전트의 도구       (ontology/contracts.md 2절)
+#   mqtt      설비와 주고받는 토픽   (ontology/contracts.md 1절)
+#   sse       화면으로 보내는 이벤트 (ontology/contracts.md 3절)
+#
+# 쓰임
+#   - 용어집, ERD 와 같은 객체 목록을 공유한다.
+#   - 에이전트의 시스템 프롬프트와 MCP 도구 설명의 원본이다.
+#   - CI 의 정합성 검사가 여기 적힌 테이블, API, 도구, 이벤트가 실제로 있는지 확인한다 (1단계에서 추가).
+#
+# 규칙
+#   - 모든 ERD 테이블은 정확히 한 객체에 속한다.
+#   - 객체나 계약을 추가하거나 바꾸면 이 파일도 같은 커밋에서 고친다.
+#   - status 가 planned 인 것은 아직 ERD 에 없고 해당 단계에서 추가한다.
+#
+# 2026-11-24: Claude 가 초안을 쓰고 사용자가 검토한다.
+
+version: 1
+
+roles:
+  viewer:
+    ko: 조회 전용
+    can: 조회 도구와 조회 API
+  production_manager:
+    ko: 생산 관리자
+    can: 조회에 더해 변경안 등록과 실행, 변경안 승인과 거절, 수주 수동 등록
+  demo:
+    ko: 데모 계정
+    can: 에이전트 대화와 사건 주입. 호출 횟수 제한이 걸린다
+
+objects:
+
+  # ───────────── 기준정보 ─────────────
+
+  Item:
+    ko: 품목
+    description: 사고, 만들고, 파는 모든 물건. 원자재(수지, 마스터배치, 클립), 반제품(성형품), 완제품이 있다.
+    isa95: Material Definition
+    tables: [item, bom, item_replenishment]
+    api: [GET /api/items]
+    links:
+      composedOf: { to: Item, via: bom, ko: 이 품목 1개를 만드는 데 드는 하위 품목과 양 }
+      replenishedFrom: { to: Supplier, via: item_replenishment, ko: 원자재가 재주문점 아래로 내려가면 주문하는 곳 }
+
+  Line:
+    ko: 라인
+    description: 같은 종류의 일을 하는 설비의 묶음. 사출 라인과 조립 라인이 있다. 라인 자체는 메시지를 보내지 않는다.
+    isa95: Work Center
+    tables: [line]
+    api: [GET /api/lines, GET /api/dashboard/lines]
+    mcp_tools: [list_equipment, get_defect_summary]
+    links:
+      has: { to: Equipment, ko: 라인에 속한 설비 }
+
+  Equipment:
+    ko: 설비
+    description: 기계 한 대. 사출성형기 14대와 조립 설비 6대. 메시지를 보내는 주체다.
+    isa95: Work Unit
+    tables: [equipment]
+    api: [GET /api/equipment, "GET /api/equipment/{code}"]
+    mcp_tools: [list_equipment]
+    mqtt: ["factory/{equipment}/connection"]
+    sse: [equipment.connection]
+    links:
+      belongsTo: { to: Line }
+      canMount: { to: Mold, via: mold_equipment, ko: 이 설비에 올릴 수 있는 금형과 그때의 표준 사이클 타임 }
+
+  Mold:
+    ko: 금형
+    description: 품목의 형상을 만드는 틀. 한 사이클에 나오는 개수(캐비티 수)와 예상 수율을 가진다. 조립의 받침대(지그)도 여기에 속한다.
+    isa95: Physical Asset
+    tables: [mold, mold_equipment]
+    api: [GET /api/molds]
+    links:
+      makes: { to: Item, ko: 이 금형이 만드는 품목 }
+      mountableOn: { to: Equipment, via: mold_equipment }
+
+  WorkCalendar:
+    ko: 작업 달력
+    description: 공장이 언제 도는지. 교대(주간 06~14시, 오후 14~22시)와 근무일.
+    tables: [shift, work_calendar]
+
+  Customer:
+    ko: 고객
+    description: 완제품을 주문하는 회사.
+    tables: [customer]
+    links:
+      places: { to: SalesOrder }
+
+  Supplier:
+    ko: 공급사
+    description: 원자재를 납품하는 회사.
+    tables: [supplier]
+    links:
+      supplies: { to: MaterialLot, via: purchase_order }
+
+  # ───────────── 영업과 계획 ─────────────
+
+  SalesOrder:
+    ko: 수주
+    description: 고객의 주문. 머리(누가 언제)와 줄(무엇을 몇 개 언제까지)로 나뉜다. 납기는 줄마다 있다.
+    tables: [sales_order, sales_order_line]
+    api: [GET /api/sales-orders, "GET /api/sales-orders/{orderNo}", POST /api/sales-orders]
+    mcp_tools: [get_sales_order, get_delivery_risk]
+    links:
+      orderedBy: { to: Customer }
+      requests: { to: Item, ko: 줄마다 주문한 완제품 }
+      filledBy: { to: StockReservation, ko: 재고에서 채우는 몫과 생산해서 채우는 몫 }
+      drives: { to: ProductionOrder, ko: 새로 만들어야 하는 수량 }
+      deliveredBy: { to: Shipment }
+
+  StockReservation:
+    ko: 예약
+    description: 창고의 재고 일부를 특정 수주 줄 몫으로 잡아 둔 것. 계획할 때 있던 재고를 잡기도 하고, 그 줄을 위해 생산한 것이 입고될 때 잡기도 한다.
+    tables: [stock_reservation]
+    mcp_tools: [get_sales_order, get_stock]
+    links:
+      holdsFor: { to: SalesOrder }
+      holds: { to: Stock }
+
+  ProductionOrder:
+    ko: 생산오더
+    description: 무엇을 몇 개 만들 것인가. 수주 줄 하나에 완제품용과 성형품용이 하나씩 생긴다. 필요한 양품 수량을 채울 때까지 열려 있다.
+    isa95: Operations Request
+    tables: [production_order]
+    mcp_tools: [get_sales_order, get_delivery_risk]
+    links:
+      fulfills: { to: SalesOrder, ko: 어느 수주 줄 때문에 만드는가 }
+      feeds: { to: ProductionOrder, ko: 성형품 생산오더가 그것을 쓰는 조립 생산오더를 가리킴 }
+      produces: { to: Item }
+      splitInto: { to: WorkOrder, ko: 하루 단위의 일감으로 나뉨 }
+
+  WorkOrder:
+    ko: 작업지시
+    description: 어느 설비에서 어느 금형으로 어느 날 몇 개. 하루 단위이고 밤을 넘기지 않는다. core 가 설비에 내려보낸다.
+    isa95: Job Order
+    tables: [work_order]
+    api: [GET /api/work-orders]
+    mcp_tools: [list_work_orders, preview_work_order_change, propose_work_order_change]
+    mqtt: ["factory/{equipment}/order"]
+    sse: [work-order.updated, work-order.progress]
+    links:
+      partOf: { to: ProductionOrder }
+      assignedTo: { to: Equipment }
+      uses: { to: Mold, ko: 금형과 설비의 조합은 올릴 수 있는 것이어야 함 }
+
+  # ───────────── 생산 실행 ─────────────
+
+  EquipmentStatus:
+    ko: 설비 상태
+    description: 설비가 언제부터 언제까지 가동, 대기, 셋업, 고장, 비가동이었는가. 가동률의 근거.
+    tables: [equipment_status_log]
+    mcp_tools: [get_equipment_status_history, list_equipment]
+    mqtt: ["factory/{equipment}/status"]
+    sse: [equipment.status, alarm.raised]
+    links:
+      of: { to: Equipment }
+      during: { to: WorkOrder, ko: 작업 중에 일어난 상태면 그 작업지시 }
+
+  Cycle:
+    ko: 사이클
+    description: 설비가 한 번 찍거나 한 번 끼운 것. 공정값(온도, 압력, 사출 속도, 충전 시간)을 담는다. 불량 여부와 자재 LOT 는 담지 않는다. 가장 많이 쌓인다.
+    tables: [cycle_log]
+    mcp_tools: [get_process_trend]
+    mqtt: ["factory/{equipment}/cycle"]
+    links:
+      by: { to: Equipment }
+      for: { to: WorkOrder }
+      usedLot: { to: MaterialCharge, derived: true, ko: 같은 설비에서 그 시각 이전에 마지막으로 부은 투입 기록으로 찾는다 }
+
+  Telemetry:
+    ko: 계측값
+    description: 설비가 2초마다 보내는 지금 이 순간의 값. 화면으로 흘려보내고 1분 단위의 평균, 최솟값, 최댓값만 저장한다. 놓쳐도 되는 데이터다.
+    tables: [equipment_telemetry_1m]
+    api: ["GET /api/equipment/{code}"]
+    mcp_tools: [get_telemetry_trend]
+    mqtt: ["factory/{equipment}/telemetry"]
+    sse: [equipment.telemetry]
+    links:
+      of: { to: Equipment }
+
+  DefectRecord:
+    ko: 불량 기록
+    description: 검사에서 발견한 불량. 언제, 어느 작업지시에서, 어떤 유형이, 몇 개. 설비는 불량을 모르므로 사이클과 따로 기록한다. 유형에는 미성형, 은줄, 버, 수축, 웰드라인, 초기허용불량이 있다.
+    tables: [defect_record, defect_type]
+    mcp_tools: [get_defect_summary, get_defect_timeline]
+    mqtt: ["factory/{equipment}/inspection"]
+    sse: [defect.recorded, alarm.raised]
+    links:
+      foundIn: { to: WorkOrder }
+      at: { to: Equipment }
+      underLot: { to: MaterialCharge, derived: true, ko: 발견 시각으로 그때 쓰던 LOT 를 찾는다 }
+
+  ProductionResult:
+    ko: 생산실적
+    description: 작업지시와 교대 단위로 집계한 양품과 불량 수량. 사이클 수 x 금형의 칸 수에서 불량을 뺀다. 1분마다 다시 계산하고 마감되면 재고에 반영한다.
+    isa95: Job Response
+    tables: [production_result]
+    api: [GET /api/dashboard/lines]
+    mcp_tools: [list_work_orders, get_delivery_risk]
+    sse: [work-order.progress]
+    links:
+      of: { to: WorkOrder }
+      computedFrom: { to: Cycle }
+      minus: { to: DefectRecord }
+      posts: { to: Stock, ko: 마감될 때 생산 입고 이동을 만든다 }
+
+  # ───────────── 자재와 재고 ─────────────
+
+  PurchaseOrder:
+    ko: 자재 주문
+    description: 원자재의 쓸 수 있는 재고가 재주문점 아래로 내려가서 낸 주문. 리드타임 뒤에 도착한다.
+    tables: [purchase_order]
+    links:
+      orders: { to: Item }
+      from: { to: Supplier }
+      arrivesAs: { to: MaterialLot }
+
+  MaterialLot:
+    ko: 자재 LOT
+    description: 한 번에 들어온 원자재 묶음. 추적의 단위. 불량 원인의 후보가 된다.
+    isa95: Material Lot
+    tables: [material_lot]
+    mcp_tools: [get_material_charges]
+    links:
+      of: { to: Item }
+      receivedBy: { to: PurchaseOrder }
+
+  MaterialCharge:
+    ko: 자재 투입
+    description: 어느 설비에 어느 LOT 를 언제 얼마나 부었는가. 작업지시가 아니라 설비에 붙는다. 사이클과 불량을 LOT 와 잇는 고리다.
+    isa95: Material Actual
+    tables: [material_charge]
+    mcp_tools: [get_material_charges]
+    mqtt: ["factory/{equipment}/charge"]
+    links:
+      into: { to: Equipment }
+      from: { to: MaterialLot }
+      reduces: { to: Stock }
+
+  Stock:
+    ko: 재고
+    description: 품목별 현재고와 그것을 바꾼 이동의 기록. 쓸 수 있는 재고는 현재고에서 예약을 뺀 것이다. 이동의 종류는 자재 입고, 자재 투입, 생산 입고, 조립 사용, 출하다.
+    tables: [stock_balance, stock_movement]
+    api: [GET /api/stock, "GET /api/stock/{item}/movements"]
+    mcp_tools: [get_stock, get_delivery_risk]
+    links:
+      of: { to: Item }
+      changedBy: { to: [PurchaseOrder, MaterialCharge, WorkOrder, Shipment], ko: 이동마다 원인이 하나 있다 }
+
+  Shipment:
+    ko: 출하
+    description: 완제품을 고객에게 보낸 기록. 수주 줄 하나를 여러 번에 나눠 보낼 수 있다.
+    tables: [shipment]
+    mcp_tools: [get_sales_order]
+    links:
+      for: { to: SalesOrder }
+      reduces: { to: Stock }
+
+  # ───────────── 아직 ERD 에 없는 것 ─────────────
+
+  ChangeRequest:
+    ko: 변경안
+    status: planned
+    planned_stage: 3
+    description: 에이전트가 올린 작업지시 변경안과 사전 검증 결과, 승인 기록. 승인된 변경안만 실행된다.
+    tables: []
+    api: [GET /api/change-requests, "GET /api/change-requests/{id}", "POST /api/change-requests/{id}/approve", "POST /api/change-requests/{id}/reject"]
+    mcp_tools: [propose_work_order_change, execute_change]
+    sse: [change-request.updated]
+    links:
+      changes: { to: WorkOrder }
+
+  Document:
+    ko: 문서
+    status: planned
+    planned_stage: 4
+    description: 설비 매뉴얼과 작업표준서. 에이전트가 원인을 설명할 때 근거로 찾는다.
+    tables: []
+    mcp_tools: [search_documents]
+
+  Incident:
+    ko: 사건
+    status: planned
+    planned_stage: 2
+    description: 시뮬레이터가 일부러 일으킨 문제(설비 고장, 불량 LOT). 정답지에 기록하고 평가셋의 정답으로 쓴다. 에이전트는 이 기록을 볼 수 없다.
+    tables: []
+    api: [POST /api/demo/incidents]
+
+actions:
+
+  RegisterSalesOrder:
+    ko: 수주 등록
+    description: 수주를 등록한다. 수요 생성 배치가 매일 하고, 사람이 화면에서 할 수도 있다.
+    on: SalesOrder
+    api: POST /api/sales-orders
+    role: production_manager
+    approval: 불필요
+
+  RescheduleWorkOrder:
+    ko: 작업지시 일정 변경
+    description: 작업지시의 날짜나 설비를 바꾼다. 에이전트가 영향을 미리 계산하고 변경안을 올리면, 사람이 승인한 뒤에 실행된다.
+    on: WorkOrder
+    role: production_manager
+    approval: 필요
+    steps:
+      - { step: 미리보기, mcp_tool: preview_work_order_change, by: agent, ko: 실행하지 않고 영향만 계산. 납기, 설비와 금형의 시간 겹침, 금형과 설비의 조합, 자재 가용량 }
+      - { step: 변경안 등록, mcp_tool: propose_work_order_change, by: agent }
+      - { step: 승인 또는 거절, api: "POST /api/change-requests/{id}/approve", by: human, ko: 도구가 아니다. 에이전트는 승인할 수 없다 }
+      - { step: 실행, mcp_tool: execute_change, by: agent, ko: 승인 기록이 없으면 MCP 서버가 거부한다 }
+    not_included: 수량 변경과 작업지시 취소는 넣지 않았다. 다른 구현이 끝난 뒤 다시 본다.
+
+  InjectIncident:
+    ko: 사건 주입
+    description: 시연을 위해 설비 고장이나 불량 LOT 를 일으킨다. 화면의 버튼으로만 하고 에이전트의 도구에는 없다.
+    on: Incident
+    api: POST /api/demo/incidents
+    role: demo
+    approval: 불필요
+
+messages:
+  # 설비와 core 가 MQTT 로 주고받는 것. 자세한 내용은 ontology/contracts.md 1절.
+  cycle:      { topic: "factory/{equipment}/cycle",      from: equipment, qos: 1, retained: false, kind: 사건,   object: Cycle }
+  status:     { topic: "factory/{equipment}/status",     from: equipment, qos: 1, retained: false, kind: 사건,   object: EquipmentStatus }
+  inspection: { topic: "factory/{equipment}/inspection", from: equipment, qos: 1, retained: false, kind: 사건,   object: DefectRecord }
+  charge:     { topic: "factory/{equipment}/charge",     from: equipment, qos: 1, retained: false, kind: 사건,   object: MaterialCharge }
+  telemetry:  { topic: "factory/{equipment}/telemetry",  from: equipment, qos: 0, retained: false, kind: 계측값, object: Telemetry }
+  connection: { topic: "factory/{equipment}/connection", from: equipment, qos: 1, retained: true,  kind: 사건,   object: Equipment }
+  order:      { topic: "factory/{equipment}/order",      from: core,      qos: 1, retained: true,  kind: 지시,   object: WorkOrder }
