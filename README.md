@@ -11,7 +11,7 @@
 | [core](core) | 코어 서비스, MQTT 수집기, 배치, MCP 서버, DB 스키마 (Spring Boot + MyBatis + Flyway) |
 | [agent](agent) | 운영 에이전트와 평가 (FastAPI + LangGraph) |
 | [simulator](simulator) | 공장 시뮬레이터 (Python) |
-| [web](web) | 공장 배치도, 현황판, 승인 화면 (React) |
+| [web](web) | 픽셀 공장 화면, 현황판, 승인 화면 (React) |
 | [infra](infra) | Docker Compose, Terraform, Nginx |
 | [ontology](ontology) | 온톨로지와 계층 사이 계약의 목록. 모든 파트가 따르는 원본 |
 | [docs](docs) | 계획, 도메인, 설계, 데이터 근거, 기록 |

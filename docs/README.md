@@ -27,6 +27,7 @@
 - [아키텍처 그림](design/architecture/mini-erp-mes-architecture.png) ([HTML](design/architecture/mini-erp-mes-architecture.html))
 - [논리 ERD](design/erd.dbml) ([그림](design/erd.svg)): 테이블 28개
 - [ERD 설계 이유](design/erd-decisions.md): 선택마다 이유, 다른 길, 치르는 것
+- [픽셀 공장 화면 시안](design/mockups/pixel-factory.html): 가짜 데이터로 움직이는 화면 시안. 브라우저로 엽니다
 
 ## data
 
