@@ -21,6 +21,20 @@
 // 10. 사이클 순번은 설비마다 계속 올라가는 번호로 보았다(작업지시가 바뀌어도 0 으로 돌아가지 않음).
 // 11. 설비의 가동 부류(주력, 보통, 저가동)는 장부에 두지 않았다. 시뮬레이터 설정으로 본다.
 // 12. 조립이 성형품을 쓰는 것은 투입 사건이 아니라 조립 실적 마감 때 BOM 수량만큼 재고에서 뺀다.
+//
+// 계획과 대조해 고친 것 (2026-11-23)
+// 13. 예약에 출처(source)를 두었다. 생산한 완제품이 입고될 때 그 수주 줄 몫으로 예약을 함께 잡는다.
+//     이것이 없으면 다른 주문이 그 재고를 가져간다.
+// 14. 금형에 상태(status)를 두었다. 정비 중인 금형은 작업지시에 쓸 수 없다.
+// 15. 작업지시에 예정 종료 시각을 두었다. 설비와 금형이 같은 시간에 겹쳐 잡혔는지 볼 수 있다.
+// 16. 설비 상태 기록에 순번(status_seq)을 두었다. 같은 상태 메시지가 두 번 와도 한 번만 적힌다.
+//
+// 장부로 막지 못해 프로그램이 지켜야 하는 규칙
+//  - 작업지시의 금형은 그 생산오더의 품목을 만드는 금형이어야 한다.
+//  - 금형 하나가 같은 시간에 두 설비의 작업지시에 잡히면 안 된다.
+//  - 생산오더의 지시 수량은 계획 배치가 금형을 먼저 고른 뒤 그 금형의 수율로 계산한다.
+//  - 양품이 모자라면 같은 생산오더에 작업지시를 더 붙인다. 생산오더는 필요 수량을 채울 때까지 열려 있다.
+//  - 조립 작업지시는 그 성형품을 만드는 사출 작업지시의 다음 근무일 이후로 잡는다.
 
 
 // ───────────────────────── 기준정보 ─────────────────────────
@@ -77,10 +91,16 @@ Enum mold_type {
   assembly_jig    // 조립용 받침대. 금형처럼 다룬다 (초안의 선택 1)
 }
 
+Enum mold_status {
+  available
+  maintenance   // 정비 중. 작업지시에 쓸 수 없다
+}
+
 Table mold {
   mold_id number [pk]
   mold_code text [not null, unique]
   mold_type mold_type [not null]
+  status mold_status [not null]
   item_id number [not null, ref: > item.item_id, note: '이 금형이 만드는 품목']
   cavity_count number [not null, note: '한 사이클에 나오는 개수. 조립은 1']
   expected_yield number [not null, note: '예상 수율(0~1). 지시 수량 = 필요 수량 / 수율']
@@ -179,16 +199,22 @@ Enum reservation_status {
   released      // 취소 등으로 풀림
 }
 
+Enum reservation_source {
+  from_stock        // 계획할 때 창고에 있던 재고를 잡은 것
+  from_production   // 이 수주 줄을 위해 생산한 것이 입고될 때 잡은 것
+}
+
 Table stock_reservation {
   reservation_id number [pk]
   sales_order_line_id number [not null, ref: > sales_order_line.sales_order_line_id]
   item_id number [not null, ref: > item.item_id]
+  source reservation_source [not null]
   qty number [not null]
   status reservation_status [not null]
   reserved_at datetime [not null]
   closed_at datetime [note: '출하되거나 풀린 시각']
 
-  Note: '창고의 재고 일부를 이 수주 줄 몫으로 잡아 둠. 쓸 수 있는 재고 = 현재고 - active 예약의 합'
+  Note: '창고의 재고 일부를 이 수주 줄 몫으로 잡아 둠. 계획할 때 있던 재고도, 이 줄을 위해 새로 만든 것도 예약한다. 쓸 수 있는 재고 = 현재고 - active 예약의 합'
 }
 
 Enum production_order_status {
@@ -209,7 +235,7 @@ Table production_order {
   due_date date [not null]
   status production_order_status [not null]
 
-  Note: '무엇을 몇 개 만들 것인가. 수주 줄 하나에 대해 완제품용 1건과 반제품용 1건이 생긴다'
+  Note: '무엇을 몇 개 만들 것인가. 수주 줄 하나에 대해 완제품용 1건과 반제품용 1건이 생긴다. 필요한 양품 수량을 채울 때까지 열려 있고, 모자라면 작업지시가 더 붙는다'
 }
 
 Enum work_order_status {
@@ -229,6 +255,7 @@ Table work_order {
   seq_no number [not null, note: '그 설비의 그날 몇 번째 작업인가']
   planned_qty number [not null]
   planned_start_at datetime [not null]
+  planned_end_at datetime [not null, note: '계획 수량 / 칸 수 x 표준 사이클 타임으로 계산한 예정 종료 시각. 겹침 검사에 쓴다']
   status work_order_status [not null]
 
   indexes {
@@ -255,11 +282,16 @@ Enum equipment_status {
 Table equipment_status_log {
   equipment_status_log_id number [pk]
   equipment_id number [not null, ref: > equipment.equipment_id]
+  status_seq number [not null, note: '설비마다 올라가는 상태 보고 번호. 중복 방지']
   status equipment_status [not null]
   started_at datetime [not null]
   ended_at datetime [note: '지금 상태면 비어 있음']
   work_order_id number [ref: > work_order.work_order_id, note: '작업 중에 일어난 상태면 채움']
   reason text [note: '정지 사유']
+
+  indexes {
+    (equipment_id, status_seq) [unique]
+  }
 
   Note: '설비가 언제부터 언제까지 어떤 상태였는가. 가동률의 근거'
 }

@@ -12,7 +12,7 @@ description: 계층 사이의 계약(DB 테이블, API, MCP 도구, MQTT 메시�
 
    | 바뀌는 것 | 같이 고칠 곳 |
    | --- | --- |
-   | 테이블, 컬럼 | `db/` DDL과 마이그레이션, `core/` MyBatis 매퍼와 DTO |
+   | 테이블, 컬럼 | `core/`의 Flyway 마이그레이션(`src/main/resources/db/migration/`), MyBatis 매퍼와 DTO |
    | API | `core/` 컨트롤러, OpenAPI, `web/` 호출부와 타입 |
    | MCP 도구 | `core/` 도구 정의와 권한·승인 구분, `agent/` 프롬프트와 평가셋의 기대 도구 |
    | MQTT 메시지 | `simulator/` 발행부, `core/` 수집기, 메시지 스키마 |
