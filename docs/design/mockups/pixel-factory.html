@@ -1,0 +1,143 @@
+<title>픽셀 공장 시안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: 위에 픽셀 공장 한 장(탑다운), 바로 아래에 같은 순서로 라인별 진행 상황. 그림의 줄과 표의 줄이 1:1로 대응한다 */
+:root {
+  --bg: #eef1f4; --surface: #ffffff; --sunk: #f5f7f9; --fg: #19232e; --muted: #5a6776; --line: #d5dbe2;
+  --run: #2f9e5b; --idle: #c79a1e; --setup: #3b7ddd; --down: #d6453d; --off: #8a94a0;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12171d; --surface: #1b222b; --sunk: #161c24; --fg: #e7ecf1; --muted: #9aa7b5; --line: #303a46;
+  --run: #4fc27d; --idle: #e0b84a; --setup: #6aa3f0; --down: #f0716a; --off: #8a94a0; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12171d; --surface: #1b222b; --sunk: #161c24; --fg: #e7ecf1; --muted: #9aa7b5; --line: #303a46;
+  --run: #4fc27d; --idle: #e0b84a; --setup: #6aa3f0; --down: #f0716a; --off: #8a94a0; color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.55; margin: 0; }
+.wrap { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; display: flex; flex-direction: column; gap: 28px; }
+h1 { font-size: clamp(26px, 5.6vw, 36px); line-height: 1.2; margin: 0 0 8px; letter-spacing: -.02em; }
+h2 { font-size: 20px; margin: 0; }
+p { margin: 0; }
+.lead { color: var(--muted); font-size: 17px; max-width: 36em; }
+.kicker { font: 600 13px var(--font-mono); color: var(--muted); letter-spacing: .06em; }
+.scene { background: #1d232b; border-radius: 10px; padding: 10px; }
+canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; image-rendering: crisp-edges; border-radius: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.rows { display: flex; flex-direction: column; gap: 6px; }
+.row { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; display: grid; grid-template-columns: 92px minmax(0, 1.4fr) minmax(0, 1fr) 54px; gap: 12px; align-items: center; }
+.row b { font-size: 14.5px; }
+.row .item { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .item small { color: var(--muted); font: 400 12.5px var(--font-mono); margin-left: 6px; }
+.bar { height: 10px; background: var(--sunk); border-radius: 5px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--run); width: 0; }
+.row .pct { font: 600 14px var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+.row.stopped .bar i { background: var(--off); }
+.row.alarm { border-color: var(--down); }
+.note { color: var(--muted); font-size: 15px; max-width: 44em; }
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px; font-size: 14.5px; display: flex; flex-direction: column; gap: 6px; }
+.card b { font-size: 15px; }
+@media (max-width: 720px) { .row { grid-template-columns: 78px minmax(0, 1fr) 46px; } .row .bar { display: none; } .cols { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="kicker">mini-erp-mes · 화면 시안 (가짜 데이터)</div>
+    <h1>픽셀 공장 시안</h1>
+    <p class="lead">공장을 한 장으로 줄이고, 지금 도는 라인을 바로 아래에 같은 순서로 붙였습니다. 그림은 "어디가 돌고 어디가 멈췄나"를, 아래 줄은 "무엇을 얼마나 만들었나"를 맡습니다.</p>
+  </header>
+
+  <div class="scene"><canvas id="cv" width="336" height="176" aria-label="위에서 내려다본 픽셀 공장. 라인 다섯 줄에 설비 스무 대"></canvas></div>
+
+  <div class="legend">
+    <span><i style="background:var(--run)"></i>가동</span><span><i style="background:var(--idle)"></i>대기</span>
+    <span><i style="background:var(--setup)"></i>셋업</span><span><i style="background:var(--down)"></i>고장</span>
+    <span><i style="background:#d9a05b"></i>상자 (다 차면 창고로 이동)</span>
+  </div>
+
+  <div class="rows" id="rows"></div>
+
+  <p class="note">이 화면의 숫자와 움직임은 시연을 위해 브라우저 안에서 만든 가짜입니다. 실제로는 core가 보내는 설비 상태, 계측값, 실적 이벤트로 움직입니다. 시연은 빨리 감았습니다.</p>
+
+  <section>
+    <h2>간결하게 만드는 세 가지 약속</h2>
+    <div class="cols" style="margin-top:12px">
+      <div class="card"><b>그림은 세 종류만</b><span>사출기, 조립기, 상자. 설비 20대가 같은 그림을 쓰고 상태에 따라 색과 동작만 바뀝니다.</span></div>
+      <div class="card"><b>글자는 그림 밖에</b><span>픽셀 그림 위에는 숫자를 올리지 않습니다. 품목과 진척률은 아래 줄에 일반 글자로 둡니다.</span></div>
+      <div class="card"><b>움직임은 두 가지만</b><span>금형이 열리고 닫히는 것, 부품이 상자에 쌓여 창고로 가는 것. 작업자와 지게차는 그리지 않습니다.</span></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var cv = document.getElementById('cv'), g = cv.getContext('2d'), rowsEl = document.getElementById('rows');
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var COL = { RUN: '#2f9e5b', IDLE: '#c79a1e', SETUP: '#3b7ddd', DOWN: '#d6453d', floor: '#2a323d', lane: '#343d4a', body: '#8793a3', bodyD: '#5d6877', mold: '#e58a3c', box: '#d9a05b', boxD: '#a8743a', part: '#f2f4f7', wall: '#465160', asm: '#7b8fb5' };
+  var LINES = [
+    { name: '사출 1라인', n: 5, item: '사이드 몰딩 LH 성형품', wo: 'WO-1124-01', kind: 'inj' },
+    { name: '사출 2라인', n: 5, item: '사이드 몰딩 RH 성형품', wo: 'WO-1124-02', kind: 'inj' },
+    { name: '사출 3라인', n: 4, item: '루프랙 커버 성형품', wo: 'WO-1124-03', kind: 'inj' },
+    { name: '조립 1라인', n: 3, item: '사이드 몰딩 LH', wo: 'WO-1124-11', kind: 'asm' },
+    { name: '조립 2라인', n: 3, item: '루프랙 커버', wo: 'WO-1124-12', kind: 'asm' }
+  ];
+  var X0 = 58, DX = 40, Y0 = 14, DY = 32, WX = 300;
+  var machines = [], boxes = [];
+  LINES.forEach(function (L, li) {
+    L.plan = 1200 + li * 300; L.done = Math.floor(L.plan * (0.25 + li * 0.11)); L.el = null;
+    for (var i = 0; i < L.n; i++) machines.push({ li: li, x: X0 + i * DX, y: Y0 + li * DY, st: 'RUN', p: Math.random(), ct: (L.kind === 'inj' ? 2.6 : 1.5) + Math.random() * 1.2, fill: Math.floor(Math.random() * 4), until: 0 });
+  });
+  machines[7].st = 'IDLE'; machines[12].st = 'SETUP'; machines[12].until = 9; machines[16].st = 'IDLE';
+  LINES.forEach(function (L) {
+    var r = document.createElement('div'); r.className = 'row';
+    r.innerHTML = '<b></b><div class="item"></div><div class="bar"><i></i></div><div class="pct"></div>';
+    r.children[0].textContent = L.name; rowsEl.appendChild(r); L.el = r;
+  });
+  function px(x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }
+  function drawMachine(m, t) {
+    var L = LINES[m.li], c = COL[m.st], blink = m.st === 'DOWN' && Math.floor(t * 3) % 2 === 0;
+    var open = m.st === 'RUN' ? (m.p < 0.75 ? 0 : Math.round((m.p - 0.75) / 0.25 * 4)) : (m.st === 'SETUP' ? 4 : 1);
+    px(m.x, m.y + 2, 18, 12, L.kind === 'inj' ? COL.body : COL.asm);           // 몸체
+    px(m.x, m.y + 12, 18, 2, COL.bodyD);
+    if (L.kind === 'inj') { px(m.x + 3, m.y, 4, 3, COL.bodyD);                 // 호퍼
+      px(m.x + 9, m.y + 5, 3, 6, COL.mold); px(m.x + 12 + open, m.y + 5, 3, 6, COL.mold); } // 금형 두 쪽
+    else { px(m.x + 6, m.y + 5 + (m.st === 'RUN' && m.p > 0.7 ? 2 : 0), 6, 3, COL.mold); }      // 조립 헤드
+    px(m.x + 1, m.y + 3, 3, 3, blink ? '#1d232b' : c);                          // 상태등
+    px(m.x + 21, m.y + 6, 8, 8, COL.boxD); px(m.x + 22, m.y + 7, 6, 6, COL.box);  // 상자
+    for (var k = 0; k < m.fill; k++) px(m.x + 23, m.y + 11 - k * 1.5, 4, 1, COL.part);
+  }
+  function frame(now) {
+    var t = now / 1000, dt = Math.min(0.1, t - (frame.last || t)); frame.last = t;
+    px(0, 0, 336, 176, COL.floor);
+    px(0, 0, 44, 176, COL.wall); px(WX, 0, 36, 176, COL.wall);                  // 자재 창고, 완제품 창고
+    for (var s = 0; s < 4; s++) px(8 + (s % 2) * 16, 20 + Math.floor(s / 2) * 60, 12, 16, COL.boxD);
+    LINES.forEach(function (L, li) { px(44, Y0 + li * DY + 16, WX - 44, 3, COL.lane); });  // 라인마다 운반 길
+    machines.forEach(function (m) {
+      var L = LINES[m.li];
+      if (m.st === 'RUN') { m.p += dt / m.ct;
+        if (m.p >= 1) { m.p = 0; m.fill++; L.done = Math.min(L.plan, L.done + (L.kind === 'inj' ? 2 : 1));
+          if (m.fill >= 4) { m.fill = 0; boxes.push({ x: m.x + 21, y: m.y + 12, li: m.li }); }
+          if (Math.random() < 0.012) { m.st = 'DOWN'; m.until = t + 7; } } }
+      else if (m.until && t > m.until) { m.st = 'RUN'; m.until = 0; }
+      else if (m.st === 'IDLE' && Math.random() < 0.0015) { m.st = 'SETUP'; m.until = t + 5; }
+      drawMachine(m, t);
+    });
+    boxes = boxes.filter(function (b) { b.x += dt * 26; px(b.x, b.y + 2, 6, 5, COL.box); return b.x < WX + 4; });
+    var stock = Math.floor(t / 3) % 5; for (var q = 0; q <= stock; q++) px(WX + 8 + (q % 2) * 12, 150 - Math.floor(q / 2) * 12, 9, 9, COL.box);
+    LINES.forEach(function (L, li) {
+      var ms = machines.filter(function (m) { return m.li === li; }), run = ms.filter(function (m) { return m.st === 'RUN'; }).length, down = ms.some(function (m) { return m.st === 'DOWN'; });
+      var pct = Math.round(L.done / L.plan * 100), r = L.el;
+      r.className = 'row' + (run === 0 ? ' stopped' : '') + (down ? ' alarm' : '');
+      r.children[1].innerHTML = ''; r.children[1].append(L.item); var sm = document.createElement('small'); sm.textContent = L.wo + ' · ' + run + '/' + ms.length + '대 가동' + (down ? ' · 고장 1' : ''); r.children[1].appendChild(sm);
+      r.children[2].firstChild.style.width = pct + '%'; r.children[3].textContent = pct + '%';
+      if (L.done >= L.plan) L.done = Math.floor(L.plan * 0.2);
+    });
+    if (!still) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
