@@ -25,7 +25,7 @@
 
 - Oracle Free의 용량 제한, VECTOR 타입, ARM 이미지 지원
 - KAMP 사출성형 데이터셋 제공 여부와 이용 약관
-- 에이전트에 쓸 LLM과 예산
+- Bedrock 모델 접근 권한과 LLM 월 예산 상한
 
 ## 하네스 변경 기록
 

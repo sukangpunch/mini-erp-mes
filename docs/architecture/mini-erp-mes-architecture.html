@@ -1,0 +1,265 @@
+<title>mini-erp-mes 아키텍처</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: 흰 보드 한 장 — 제목 줄 → 1760×900 카드형 다이어그램(GitHub · 앱센터 서버 · 외부) → 번호 범례 + 핵심 설계 4칸. 포트폴리오 캡처용 단일 라이트 테마 */
+:root {
+  color-scheme: light;
+  --page: #e9edf2;
+  --board: #ffffff;
+  --ink: #18212d;
+  --muted: #5d6a7a;
+  --hair: #dfe4ea;
+  --zone: #9aa5b3;
+  --mine: #18212d;
+  --mine-fill: #f1f3f6;
+  --f1: #2f6fd6;  /* API */
+  --f2: #c0287a;  /* 배포 */
+  --f3: #d63c3c;  /* 롤백 */
+  --f4: #8c4fff;  /* LLM */
+  --f5: #5b5fc7;  /* 관측 */
+  --f6: #e07b00;  /* 헬스체크 */
+  --f7: #1f9d55;  /* S3 */
+  --f8: #0e8f9a;  /* 트레이스 */
+  --cur: #9aa5b3; /* 현재 구성(전환 전) */
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { background: var(--page); color: var(--ink); font-family: var(--font-body); margin: 0; }
+.outer { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 40px; }
+.scroll { overflow-x: auto; }
+.board { width: 1840px; margin: 0 auto; background: var(--board); border-radius: 6px; padding: 36px 40px 40px; box-shadow: 0 1px 3px rgba(24,33,45,.08); }
+
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 18px; }
+.head .eyebrow { font-size: 13px; font-weight: 600; color: #c0287a; letter-spacing: .1em; text-transform: uppercase; }
+.head h1 { margin: 4px 0 6px; font-size: 32px; font-weight: 700; letter-spacing: -.015em; }
+.head p { margin: 0; font-size: 15px; color: var(--muted); }
+.head-r { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.stack { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 780px; }
+.stack span { font-family: var(--font-mono); font-size: 12px; border: 1px solid var(--hair); border-radius: 4px; padding: 3px 9px; background: #f7f9fb; }
+.key { display: flex; gap: 16px; font-size: 12.5px; color: var(--muted); }
+.key span { display: inline-flex; align-items: center; gap: 6px; }
+.key i { width: 16px; height: 12px; border-radius: 2px; display: inline-block; }
+.key i.m { background: var(--mine-fill); border: 2px solid var(--mine); }
+.key i.o { background: #fff; border: 1px solid var(--zone); }
+
+.dia { position: relative; width: 1760px; height: 872px; }
+.z { position: absolute; border: 1.5px dashed var(--zone); border-radius: 4px; }
+.z.solid { border-style: solid; border-color: var(--ink); border-width: 1.5px; }
+.z.net { border-color: #b6bfca; background: #fafbfc; }
+.z.net.mine { border: 2px solid var(--mine); background: var(--mine-fill); }
+.z .lb { position: absolute; left: 12px; top: -11px; background: #fff; padding: 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.z.solid .lb { color: var(--ink); }
+.z.net .lb { background: transparent; top: 8px; left: 10px; padding: 0; font-family: var(--font-mono); font-size: 12px; }
+.z .lb .tag { font-family: var(--font-body); font-size: 10.5px; font-weight: 600; background: var(--mine); color: #fff; border-radius: 3px; padding: 1px 6px; }
+
+.c { position: absolute; display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #fff; border: 1px solid #c9d1db; border-radius: 6px; z-index: 2; }
+.c.cur { border: 1.5px dashed var(--cur); background: #fbfbfc; }
+.c.cur b, .c.cur small { color: var(--muted); }
+.c .st { position: absolute; bottom: -9px; right: 10px; font-size: 10.5px; font-weight: 600; border-radius: 3px; padding: 1px 6px; color: #fff; }
+.c .st.now { background: var(--cur); }
+.c .st.goal { background: var(--f4); }
+.c.mine { border: 2px solid var(--mine); background: var(--mine-fill); }
+.c .ic { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 8px; font: 700 13px/1 var(--font-mono); color: #fff; }
+.c .ic img { width: 38px; height: 38px; display: block; }
+.c .tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.c b { font-size: 14.5px; font-weight: 700; line-height: 1.25; }
+.c small { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.c .me { position: absolute; top: -9px; right: 10px; font-size: 10.5px; font-weight: 600; background: var(--mine); color: #fff; border-radius: 3px; padding: 1px 6px; }
+
+svg.e { position: absolute; inset: 0; width: 1760px; height: 900px; overflow: visible; }
+svg.e path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+svg.e path.d { stroke-dasharray: 6 5; }
+svg.e .badge circle { stroke: #fff; stroke-width: 2.5; }
+svg.e .badge text { fill: #fff; font: 700 13px var(--font-body); }
+svg.e .tag rect { fill: #fff; }
+svg.e .tag text { font: 600 11.5px var(--font-body); }
+
+.note { position: absolute; left: 1090px; top: 568px; width: 230px; font-size: 12px; color: var(--muted); line-height: 1.45; z-index: 2; }
+
+.legend { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 28px; margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--hair); }
+.lg { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 2px 10px; align-items: start; }
+.lg i { grid-row: span 2; width: 26px; height: 26px; border-radius: 50%; background: var(--c); color: #fff; font-style: normal; font: 700 13px/26px var(--font-body); text-align: center; }
+.lg b { font-size: 14px; }
+.lg span { font-size: 13px; color: var(--muted); line-height: 1.45; }
+
+.points { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+.pt { border-top: 3px solid var(--c); padding-top: 10px; }
+.pt b { display: block; font-size: 15px; margin-bottom: 4px; }
+.pt span { font-size: 13px; color: var(--muted); line-height: 1.5; }
+</style>
+
+<div class="outer"><div class="scroll"><div class="board">
+  <div class="head">
+    <div>
+      <div class="eyebrow">mini-erp-mes · Planned</div>
+      <h1>mini-erp-mes 아키텍처 (계획)</h1>
+      <p>사출성형 가상 공장의 미니 ERP/MES + 운영 에이전트 · 전체가 코드 작성 전 계획 구성(2026-11-22) · 근거: docs/mini-erp-project.md</p>
+    </div>
+    <div class="head-r">
+      <div class="stack"><span>Spring Boot · MyBatis</span><span>Oracle Free</span><span>MQTT · Mosquitto</span><span>FastAPI · LangGraph</span><span>MCP</span><span>React · SSE</span><span>Docker Compose · Nginx</span><span>AWS EC2 · Terraform</span></div>
+    </div>
+  </div>
+
+  <div class="dia" id="dia">
+    <svg class="e" id="edges" viewBox="0 0 1760 900"><defs id="defs"></defs></svg>
+  </div>
+
+  <div class="legend" id="legend"></div>
+
+  <div class="points">
+    <div class="pt" style="--c:var(--f5)"><b>에이전트는 MCP 도구만 호출</b><span>에이전트가 DB에 직접 닿지 않는다. 권한과 승인 검사를 MCP 서버 한 곳에 두어, 에이전트가 틀려도 서버가 막는다.</span></div>
+    <div class="pt" style="--c:var(--f7)"><b>사이클 로그와 생산실적 분리</b><span>설비가 보내는 원시 로그는 대용량 튜닝 대상으로 두고, 작업지시 · 교대 단위로 집계한 실적만 재고에 반영한다.</span></div>
+    <div class="pt" style="--c:var(--f6)"><b>과거와 실시간을 한 엔진으로</b><span>시뮬레이터의 가상 시계를 빨리 감으면 과거 180일치, 실제 시계로 돌리면 실시간 발행이다. 패턴이 어긋나지 않는다.</span></div>
+    <div class="pt" style="--c:var(--f2)"><b>멈추지 않는 순환</b><span>수주 생성 · 출하 · 자재 입고를 배치로 돌려, 작업지시가 바닥나거나 재고만 쌓이지 않고 24시간 가동된다.</span></div>
+  </div>
+</div></div></div>
+
+<script>
+var I = { user: 'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB3aWR0aD0iNDhweCIgaGVpZ2h0PSI0OHB4IiB2aWV3Qm94PSIwIDAgNDggNDgiIHZlcnNpb249IjEuMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayI+CiAgICA8dGl0bGU+SWNvbi1SZXNvdXJjZS9HZW5lcmFsLVJlc291cmNlL1Jlc19DbGllbnRfNDhfTGlnaHQ8L3RpdGxlPgogICAgPGcgaWQ9Ikljb24tUmVzb3VyY2UvR2VuZXJhbC1SZXNvdXJjZS9SZXNfQ2xpZW50XzQ4IiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIj4KICAgICAgICA8cGF0aCBkPSJNNDIuMjk5LDM4Ljc3MyBMNDIuMjk5LDQwLjY5NiBDNDIuMjk5LDQxLjEzNCA0MS45NDUsNDEuNDkgNDEuNTA2LDQxLjQ5IEwzMC43NjIsNDEuNDkgQzMwLjMyMyw0MS40OSAyOS45NjgsNDEuMTM0IDI5Ljk2OCw0MC42OTYgTDI5Ljk2OCwzOC43NzMgQzI5Ljk2OCwzOC4zMzUgMzAuMzIzLDM3Ljk4IDMwLjc2MiwzNy45OCBMNDEuNTA2LDM3Ljk4IEM0MS45NDUsMzcuOTggNDIuMjk5LDM4LjMzNSA0Mi4yOTksMzguNzczIEw0Mi4yOTksMzguNzczIFogTTQzLjc5Nyw0Mi4zOTkgQzQzLjc5Nyw0Mi43NTQgNDMuNTA4LDQzLjA0NCA0My4xNTMsNDMuMDQ0IEw0LjY0NSw0My4wNDQgQzQuMjg5LDQzLjA0NCA0LDQyLjc1NCA0LDQyLjM5OSBMNCwzNy4wMTEgQzQsMzYuNjU2IDQuMjg5LDM2LjM2NyA0LjY0NSwzNi4zNjcgTDQzLjE1MywzNi4zNjcgQzQzLjUwOCwzNi4zNjcgNDMuNzk3LDM2LjY1NiA0My43OTcsMzcuMDExIEw0My43OTcsNDIuMzk5IFogTTQzLjE1MywzNC4zNjcgTDQuNjQ1LDM0LjM2NyBDMy4xODcsMzQuMzY3IDIsMzUuNTUzIDIsMzcuMDExIEwyLDQyLjM5OSBDMiw0My44NTcgMy4xODcsNDUuMDQ0IDQuNjQ1LDQ1LjA0NCBMNDMuMTUzLDQ1LjA0NCBDNDQuNjExLDQ1LjA0NCA0NS43OTcsNDMuODU3IDQ1Ljc5Nyw0Mi4zOTkgTDQ1Ljc5NywzNy4wMTEgQzQ1Ljc5NywzNS41NTMgNDQuNjExLDM0LjM2NyA0My4xNTMsMzQuMzY3IEw0My4xNTMsMzQuMzY3IFogTTcuNTAxLDI3LjIxIEw0MC4yNjQsMjcuMjEgTDQwLjI2NCw3LjUwMiBMNy41MDEsNy41MDIgTDcuNTAxLDI3LjIxIFogTTQwLjg0Miw1LjUwMiBMNi45MjQsNS41MDIgQzYuMTQsNS41MDIgNS41MDEsNi4xMzkgNS41MDEsNi45MjMgTDUuNTAxLDI3Ljc4OCBDNS41MDEsMjguNTcyIDYuMTQsMjkuMjEgNi45MjQsMjkuMjEgTDQwLjg0MiwyOS4yMSBDNDEuNjI2LDI5LjIxIDQyLjI2NCwyOC41NzIgNDIuMjY0LDI3Ljc4OCBMNDIuMjY0LDYuOTIzIEM0Mi4yNjQsNi4xMzkgNDEuNjI2LDUuNTAyIDQwLjg0Miw1LjUwMiBMNDAuODQyLDUuNTAyIFogTTQzLjc5NywzMC4wNjcgQzQzLjc5NywzMC40MjIgNDMuNTA4LDMwLjcxMSA0My4xNTMsMzAuNzExIEw0LjY0NSwzMC43MTEgQzQuMjg5LDMwLjcxMSA0LDMwLjQyMiA0LDMwLjA2NyBMNCw0LjY0NCBDNCw0LjI4OSA0LjI4OSw0IDQuNjQ1LDQgTDQzLjE1Myw0IEM0My41MDgsNCA0My43OTcsNC4yODkgNDMuNzk3LDQuNjQ0IEw0My43OTcsMzAuMDY3IFogTTQzLjE1MywyIEw0LjY0NSwyIEMzLjE4NywyIDIsMy4xODYgMiw0LjY0NCBMMiwzMC4wNjcgQzIsMzEuNTI1IDMuMTg3LDMyLjcxMSA0LjY0NSwzMi43MTEgTDQzLjE1MywzMi43MTEgQzQ0LjYxMSwzMi43MTEgNDUuNzk3LDMxLjUyNSA0NS43OTcsMzAuMDY3IEw0NS43OTcsNC42NDQgQzQ1Ljc5NywzLjE4NiA0NC42MTEsMiA0My4xNTMsMiBMNDMuMTUzLDIgWiIgaWQ9IkZpbGwtMyIgZmlsbD0iIzIzMkYzRCI+PC9wYXRoPgogICAgPC9nPgo8L3N2Zz4=', gha: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgZmlsbD0iIzIwODhGRiIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgMjQgMjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHRpdGxlPkdpdEh1YiBBY3Rpb25zPC90aXRsZT48cGF0aCBkPSJNMTAuOTg0IDEzLjgzNmEuNS41IDAgMCAxLS4zNTMtLjE0NmwtLjc0NS0uNzQzYS41LjUgMCAxIDEgLjcwNi0uNzA4bC4zOTIuMzkxIDEuMTgxLTEuMThhLjUuNSAwIDAgMSAuNzA4LjcwN2wtMS41MzUgMS41MzNhLjUwNC41MDQgMCAwIDEtLjM1NC4xNDZ6bTkuMzUzLS4xNDdsMS41MzQtMS41MzJhLjUuNSAwIDAgMC0uNzA3LS43MDdsLTEuMTgxIDEuMTgtLjM5Mi0uMzkxYS41LjUgMCAxIDAtLjcwNi43MDhsLjc0Ni43NDNhLjQ5Ny40OTcgMCAwIDAgLjcwNi0uMDAxek00LjUyNyA3LjQ1MmwyLjU1Ny0xLjU4NUExIDEgMCAwIDAgNy4wOSA0LjE3TDQuNTMzIDIuNTZBMSAxIDAgMCAwIDMgMy40MDZ2My4xOTZhMS4wMDEgMS4wMDEgMCAwIDAgMS41MjcuODV6bTIuMDMtMi40MzZMNCA2LjYwMlYzLjQwNmwyLjU1NyAxLjYxek0yNCAxMi41YzAgMS45My0xLjU3IDMuNS0zLjUgMy41YTMuNTAzIDMuNTAzIDAgMCAxLTMuNDYtM2gtMi4wOGEzLjUwMyAzLjUwMyAwIDAgMS0zLjQ2IDMgMy41MDIgMy41MDIgMCAwIDEtMy40Ni0zaC0uNTU4Yy0uOTcyIDAtMS44NS0uMzk5LTIuNDgyLTEuMDQyVjE3YzAgMS42NTQgMS4zNDYgMyAzIDNoLjA0Yy4yNDQtMS42OTMgMS43LTMgMy40Ni0zIDEuOTMgMCAzLjUgMS41NyAzLjUgMy41UzEzLjQzIDI0IDExLjUgMjRhMy41MDIgMy41MDIgMCAwIDEtMy40Ni0zSDhjLTIuMjA2IDAtNC0xLjc5NC00LTRWOS44OTlBNS4wMDggNS4wMDggMCAwIDEgMCA1YzAtMi43NTcgMi4yNDMtNSA1LTVzNSAyLjI0MyA1IDVhNS4wMDUgNS4wMDUgMCAwIDEtNC45NTIgNC45OThBMi40ODIgMi40ODIgMCAwIDAgNy40ODIgMTJoLjU1OGMuMjQ0LTEuNjkzIDEuNy0zIDMuNDYtM2EzLjUwMiAzLjUwMiAwIDAgMSAzLjQ2IDNoMi4wOGEzLjUwMyAzLjUwMyAwIDAgMSAzLjQ2LTNjMS45MyAwIDMuNSAxLjU3IDMuNSAzLjV6bS0xNSA4YzAgMS4zNzggMS4xMjIgMi41IDIuNSAyLjVzMi41LTEuMTIyIDIuNS0yLjUtMS4xMjItMi41LTIuNS0yLjVTOSAxOS4xMjIgOSAyMC41ek01IDljMi4yMDYgMCA0LTEuNzk0IDQtNFM3LjIwNiAxIDUgMSAxIDIuNzk0IDEgNXMxLjc5NCA0IDQgNHptOSAzLjVjMC0xLjM3OC0xLjEyMi0yLjUtMi41LTIuNVM5IDExLjEyMiA5IDEyLjVzMS4xMjIgMi41IDIuNSAyLjUgMi41LTEuMTIyIDIuNS0yLjV6bTkgMGMwLTEuMzc4LTEuMTIyLTIuNS0yLjUtMi41UzE4IDExLjEyMiAxOCAxMi41czEuMTIyIDIuNSAyLjUgMi41IDIuNS0xLjEyMiAyLjUtMi41em0tMTMgOGEuNS41IDAgMSAwIDEgMCAuNS41IDAgMCAwLTEgMHptMiAwYS41LjUgMCAxIDAgMSAwIC41LjUgMCAwIDAtMSAwem0xMiAwYzAgMS45My0xLjU3IDMuNS0zLjUgMy41YTMuNTAzIDMuNTAzIDAgMCAxLTMuNDYtMy4wMDJjLS4wMDcuMDAxLS4wMTMuMDA1LS4wMjEuMDA1bC0uNTA2LjAxN2gtLjAxN2EuNS41IDAgMCAxLS4wMTYtLjk5OWwuNTA2LS4wMTdjLjAxOC0uMDAyLjAzNS4wMDYuMDUyLjAwN0EzLjUwMyAzLjUwMyAwIDAgMSAyMC41IDE3YzEuOTMgMCAzLjUgMS41NyAzLjUgMy41em0tMSAwYzAtMS4zNzgtMS4xMjItMi41LTIuNS0yLjVTMTggMTkuMTIyIDE4IDIwLjVzMS4xMjIgMi41IDIuNSAyLjUgMi41LTEuMTIyIDIuNS0yLjV6Ii8+PC9zdmc+' };
+
+/* 영역: [x, y, w, h, 라벨, 종류] */
+var Z = [
+  [30, 400, 300, 330, 'GitHub', ''],
+  [380, 40, 1040, 810, 'AWS', ''],
+  [400, 85, 1000, 745, 'EC2 1대 · 메모리 8GB급', 'solid'],
+  [420, 120, 960, 690, 'docker compose', 'net'],
+  [790, 320, 570, 250, 'core · Spring Boot + MyBatis (컨테이너 1개)', 'solid'],
+  [1450, 40, 290, 400, '외부 서비스', ''],
+  [1450, 480, 290, 370, '저장소 · 온톨로지와 계약', '']
+];
+
+/* 카드: [id, x, y, w, h, 아이콘, 제목, 부제, -, 상태] */
+var C = [
+  ['web', 40, 122, 280, 96, 'user', '사용자 브라우저', 'React · 공장 배치도 · 현황판 · 에이전트 패널 · 승인 화면', 0],
+  ['ci', 45, 440, 270, 100, 'gha', 'GitHub Actions', '회귀 게이트 통과 → GHCR 푸시', 0],
+  ['tf', 45, 610, 270, 90, ['TF', '#7b42bc'], 'Terraform', 'VPC · 보안그룹 · EC2 · EIP · Route53 · S3 · IAM', 0],
+  ['nginx', 445, 150, 250, 84, ['N', '#009639'], 'Nginx', 'HTTPS(certbot) · 정적 파일 · SSE 경로 버퍼링 해제', 0],
+  ['agent', 1085, 150, 255, 100, ['LG', '#0f766e'], 'agent', 'FastAPI · LangGraph · DB 접근 없음', 0],
+  ['sim', 445, 440, 250, 96, ['SIM', '#b45309'], 'simulator', '설비 20대 상태 머신 · 가상 시계 · 사건 주입', 0],
+  ['mq', 445, 650, 250, 80, ['MQ', '#3c5280'], 'Mosquitto', 'MQTT 브로커 · 외부 비공개', 0],
+  ['api', 810, 355, 255, 84, ['API', '#5f9e3a'], 'API · SSE', '로그인 · JWT 발급 · 수주 → 출하 · 실시간 갱신', 0],
+  ['mcp', 1085, 355, 255, 84, ['MCP', '#5f9e3a'], 'MCP 서버', '조회 · 변경안 등록 → 승인 → 실행 · 권한 검사', 0],
+  ['col', 810, 468, 255, 84, ['COL', '#5f9e3a'], '수집기', '중복 판별: 설비 ID + 사이클 순번', 0],
+  ['job', 1085, 468, 255, 84, ['JOB', '#5f9e3a'], '배치', '수주 · 계획 · 출하 · 입고 · 재집계', 0],
+  ['ora', 930, 680, 300, 100, ['ORA', '#c74634'], 'Oracle Free', '거래 데이터 · 사이클 로그(일자 파티션) · VECTOR 문서 검색', 0],
+  ['llm', 1465, 140, 260, 84, ['BR', '#8c4fff'], 'AWS Bedrock · Claude', 'IAM 역할로 호출 · 모델 분리', 0],
+  ['lf', 1465, 300, 260, 84, ['LF', '#0e8f9a'], 'Langfuse Cloud', '트레이스 · 호출당 비용 · 응답 시간', 0],
+  ['ont', 1465, 525, 260, 84, ['ONT', '#18212d'], 'ontology.yaml', '객체 · 관계 · 행위와 계층별 구현 매핑', 0],
+  ['ct', 1465, 650, 260, 84, ['CT', '#5d6a7a'], '계약 파일', 'OpenAPI · AsyncAPI · MCP 도구 스키마 · DDL', 0]
+];
+
+/* 선: [색, 점들, 점선, 번호, 번호 위치, 태그, 태그 위치] */
+var E = [
+  ['--f1', [[320, 170], [443, 170]], 0, 1, [348, 170], 'HTTPS', [400, 152]],
+  ['--f1', [[695, 210], [745, 210], [745, 385], [808, 385]], 0, null, null, 'REST · SSE', [745, 290]],
+  ['--f4', [[695, 175], [1083, 175]], 0, 5, [800, 175], '질문 · 승인', [940, 175]],
+  ['--f4', [[1340, 180], [1463, 180]], 0, null, null, 'LLM 호출', [1400, 162]],
+  ['--f5', [[1212, 250], [1212, 353]], 0, 6, [1212, 274], 'MCP 도구 호출', [1212, 302]],
+  ['--f8', [[1340, 225], [1435, 225], [1435, 340], [1463, 340]], 1, 7, [1435, 272], '트레이스', [1435, 308]],
+  ['--f2', [[808, 415], [770, 415], [770, 668], [697, 668]], 0, null, null, '작업지시', [770, 462]],
+  ['--f2', [[640, 648], [640, 538]], 0, null, null, '작업지시', [640, 600]],
+  ['--f6', [[530, 536], [530, 648]], 0, 3, [530, 566], 'MQTT · QoS 1', [530, 612]],
+  ['--f6', [[695, 690], [745, 690], [745, 510], [808, 510]], 0, null, null, '구독', [745, 632]],
+  ['--f7', [[1000, 552], [1000, 678]], 0, 4, [1000, 596], '멱등 적재 · 집계', [1000, 634]],
+  ['--f2', [[1160, 552], [1160, 678]], 0, 2, [1160, 596], '수주 · 계획 · 출하 · 입고', [1175, 634]],
+  ['--f3', [[315, 490], [398, 490]], 0, 8, [340, 490], 'SSH 배포', [352, 466]],
+  ['--f3', [[315, 655], [378, 655]], 1, null, null, 'apply', [346, 636]]
+];
+
+var LEGEND = [
+  ['--f1', '1', '화면 요청과 실시간 갱신', '브라우저 → Nginx → core API. 설비 상태와 실적 변화는 core가 SSE로 화면에 보낸다. MQTT 브로커는 브라우저에 노출하지 않는다.'],
+  ['--f2', '2', '수주와 계획', '배치가 매일 수주를 만들고 생산오더 · 작업지시로 전개해 설비에 배정한다. 작업지시는 MQTT 설비별 토픽으로 시뮬레이터에 내려보낸다. 출하 · 자재 입고 · 일마감도 맡는다.'],
+  ['--f6', '3', '사이클 발행', '시뮬레이터의 설비 상태 머신이 사이클 결과 · 불량 · 가동 상태를 MQTT로 발행한다. 고장과 불량 LOT 사건도 여기서 주입한다.'],
+  ['--f7', '4', '수집과 실적 · 재고', '수집기가 구독해 사이클 로그를 중복 없이 적재한다. 생산실적은 1분마다 다시 계산하고, 재고는 작업지시 완료나 교대 마감 때 반영한다.'],
+  ['--f4', '5', '질문', '사용자가 에이전트 패널에서 묻는다. Nginx가 에이전트로 직접 보내고, 에이전트는 Bedrock의 Claude를 호출해 쓸 도구를 정하고 답을 만든다.'],
+  ['--f5', '6', 'MCP 도구 호출', '조회는 바로 실행한다. 변경은 변경안 등록 → 사람 승인 → 실행 순서다. 승인 기록은 Oracle에 두고 MCP 서버가 검사한다.'],
+  ['--f8', '7', '트레이스와 평가', '모든 에이전트 실행을 Langfuse에 남긴다. 프롬프트나 모델을 바꾸면 같은 평가셋으로 정확도와 비용을 다시 잰다.'],
+  ['--f3', '8', 'CI와 배포', '테스트를 통과하면 이미지를 GHCR에 올리고 SSH로 EC2에서 compose pull 한다. 인프라는 Terraform으로 만들고 apply는 사람이 승인한다.']
+];
+
+var dia = document.getElementById('dia'), svg = document.getElementById('edges'), defs = document.getElementById('defs');
+function el(t, a, p) { var e = document.createElement(t); for (var k in a) { if (k === 'text') e.textContent = a[k]; else e.setAttribute(k, a[k]); } if (p) p.appendChild(e); return e; }
+function se(t, a, p) { var e = document.createElementNS('http://www.w3.org/2000/svg', t); for (var k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
+var css = getComputedStyle(document.documentElement);
+function col(v) { return css.getPropertyValue(v).trim(); }
+
+Z.forEach(function (z) {
+  var d = el('div', { class: 'z ' + z[5] }, dia);
+  d.style.cssText = 'left:' + z[0] + 'px;top:' + z[1] + 'px;width:' + z[2] + 'px;height:' + z[3] + 'px;';
+  var l = el('div', { class: 'lb' }, d);
+  el('span', { text: z[4] }, l);
+  if (z[5].indexOf('mine') >= 0) el('span', { class: 'tag', text: '본인 구현' }, l);
+});
+
+dia.appendChild(svg);  // 선은 영역 배경 위, 카드 아래
+
+function roundPath(p, r) {
+  var d = 'M' + p[0][0] + ',' + p[0][1];
+  for (var i = 1; i < p.length - 1; i++) {
+    var a = p[i - 1], b = p[i], c = p[i + 1];
+    var l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]);
+    var rr = Math.min(r, l1 / 2, l2 / 2);
+    d += ' L' + (b[0] - (b[0] - a[0]) / l1 * rr) + ',' + (b[1] - (b[1] - a[1]) / l1 * rr) + ' Q' + b[0] + ',' + b[1] + ' ' + (b[0] + (c[0] - b[0]) / l2 * rr) + ',' + (b[1] + (c[1] - b[1]) / l2 * rr);
+  }
+  var z = p[p.length - 1];
+  return d + ' L' + z[0] + ',' + z[1];
+}
+var made = {};
+function marker(v) {
+  var id = 'm' + v.slice(2);
+  if (!made[v]) {
+    var m = se('marker', { id: id, viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '6', markerHeight: '6', orient: 'auto-start-reverse' }, defs);
+    se('path', { d: 'M0,0 L10,5 L0,10 z', fill: col(v) }, m);
+    made[v] = 1;
+  }
+  return 'url(#' + id + ')';
+}
+var overlay = [];
+E.forEach(function (e) {
+  var c = col(e[0]);
+  se('path', { d: roundPath(e[1], 10), stroke: c, class: e[2] ? 'd' : '', 'marker-end': marker(e[0]) }, svg);
+  if (e[5]) overlay.push(['tag', c, e[5], e[6]]);
+  if (e[3]) overlay.push(['badge', c, String(e[3]), e[4]]);
+});
+
+C.forEach(function (c) {
+  var d = el('div', { class: 'c' + (c[8] ? ' mine' : '') + (c[9] === 'now' || c[9] === 'gone' ? ' cur' : '') }, dia);
+  d.style.cssText = 'left:' + c[1] + 'px;top:' + c[2] + 'px;width:' + c[3] + 'px;height:' + c[4] + 'px;';
+  var ic = el('div', { class: 'ic' }, d);
+  if (typeof c[5] === 'string') { var im = new Image(); im.src = I[c[5]]; im.alt = ''; ic.appendChild(im); }
+  else { ic.textContent = c[5][0]; ic.style.background = c[5][1]; }
+  var tx = el('div', { class: 'tx' }, d);
+  el('b', { text: c[6] }, tx);
+  el('small', { text: c[7] }, tx);
+  if (c[9]) el('span', { class: 'st ' + (c[9] === 'gone' ? 'now' : c[9]), text: c[9] === 'gone' ? '2026 제거' : c[9] === 'now' ? '현재 · 전환 전' : '전환 목표' }, d);
+});
+
+var ovl = se('svg', { class: 'e', viewBox: '0 0 1760 900', style: 'z-index:3;pointer-events:none' }, null);
+dia.appendChild(ovl);
+overlay.forEach(function (o) {
+  if (o[0] === 'tag') {
+    var g = se('g', { class: 'tag' }, ovl);
+    var r = se('rect', { rx: 3 }, g);
+    var t = se('text', { x: o[3][0], y: o[3][1] + 4, 'text-anchor': 'middle', fill: o[1] }, g);
+    t.textContent = o[2];
+    var b = t.getBBox(); r.setAttribute('x', b.x - 5); r.setAttribute('y', b.y - 2); r.setAttribute('width', b.width + 10); r.setAttribute('height', b.height + 4);
+  } else {
+    var g2 = se('g', { class: 'badge' }, ovl);
+    se('circle', { cx: o[3][0], cy: o[3][1], r: 13, fill: o[1] }, g2);
+    var t2 = se('text', { x: o[3][0], y: o[3][1] + 4.5, 'text-anchor': 'middle' }, g2);
+    t2.textContent = o[2];
+  }
+});
+
+var lg = document.getElementById('legend');
+LEGEND.forEach(function (l) {
+  var d = el('div', { class: 'lg', style: '--c:var(' + l[0] + ')' }, lg);
+  el('i', { text: l[1] }, d);
+  el('b', { text: l[2] }, d);
+  el('span', { text: l[3] }, d);
+});
+</script>
