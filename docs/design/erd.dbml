@@ -296,7 +296,7 @@ Table equipment_status_log {
     (equipment_id, status_seq) [unique]
   }
 
-  Note: '설비가 언제부터 언제까지 어떤 상태였는가. 가동률의 근거'
+  Note: '설비가 언제부터 언제까지 어떤 상태였는가. 시간가동률의 근거'
 }
 
 Table cycle_log {

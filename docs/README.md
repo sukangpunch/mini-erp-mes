@@ -20,7 +20,7 @@
 ## domain
 
 - [공장 흐름](domain/factory-flow.md): 주문 하나를 수주부터 출하까지 따라가기, 업무 규칙
-- [도메인 용어집](domain/glossary.md): 사출성형 ERP/MES 용어. 초안이고 공개 자료와 대조하지 않음
+- [도메인 용어집](domain/glossary.md): 사출성형 ERP/MES 용어. 줄마다 근거와 출처를 적음
 
 ## design
 
