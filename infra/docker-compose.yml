@@ -1,4 +1,4 @@
-# 0단계 구성: Oracle Free와 Mosquitto.
+# 0단계 구성: Oracle Free와 RabbitMQ(MQTT 플러그인).
 # core, agent, simulator, Nginx는 각 단계에서 추가한다.
 # 실행: infra/ 에서 `cp .env.example .env` 후 `docker compose up -d --wait`
 name: mini-erp-mes
@@ -26,22 +26,32 @@ services:
       start_period: 30s
     restart: unless-stopped
 
-  mosquitto:
-    image: eclipse-mosquitto:2.1.4-alpine
+  rabbitmq:
+    # 설비는 MQTT(1883)로 발행하고, core는 AMQP(5672)로 대기열에서 꺼내 받는다.
+    # MQTT 토픽 factory/eq07/cycle 은 amq.topic 익스체인지의 라우팅 키 factory.eq07.cycle 이 된다.
+    image: rabbitmq:4.4.1-management
+    # 데이터 디렉터리 이름이 호스트 이름을 따르므로 고정한다.
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?infra/.env 에 RABBITMQ_USER 를 설정하세요}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?infra/.env 에 RABBITMQ_PASSWORD 를 설정하세요}
     ports:
       # 브로커는 외부에 노출하지 않는다. 로컬 디버깅용으로 127.0.0.1 에만 연다.
-      - "127.0.0.1:1883:1883"
+      - "127.0.0.1:1883:1883"     # MQTT
+      - "127.0.0.1:5672:5672"     # AMQP
+      - "127.0.0.1:15672:15672"   # 관리 화면
     volumes:
-      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
-      - mosquitto-data:/mosquitto/data
+      - ./rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/20-mes.conf:ro
+      - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
-      test: ["CMD", "mosquitto_sub", "-h", "localhost", "-t", "$$SYS/broker/uptime", "-C", "1", "-W", "3"]
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_listener", "1883"]
       interval: 10s
-      timeout: 5s
-      retries: 6
-      start_period: 5s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
     restart: unless-stopped
 
 volumes:
   oradata:
-  mosquitto-data:
+  rabbitmq-data:

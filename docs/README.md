@@ -1,13 +1,41 @@
 # docs
 
-- [프로젝트 계획](mini-erp-project.md)
-- [진행 상황](progress.md)
-- [도메인 용어집](glossary.md) (초안)
-- [공장 흐름](factory-flow.md): 주문 하나를 수주부터 출하까지 따라가기
-- [논리 ERD](erd.dbml) ([그림](erd.svg)): 핵심 흐름 27개 테이블
-- [ERD 설계 이유](erd-decisions.md): 선택마다 이유, 다른 길, 치르는 것
-- [공개 데이터 참고 기록: KAMP 사출성형](data-reference-kamp.md)
-- [아키텍처 그림](architecture/mini-erp-mes-architecture.png)
-- 아키텍처, ERD, 도메인 용어집
-- 쿼리 튜닝 기록, 수집기 검증 기록, 평가 보고서
-- 데이터 생성 규칙과 가정
+문서를 "어떤 질문에 답하는가"로 나눴습니다.
+
+| 폴더 | 답하는 질문 |
+| --- | --- |
+| [plan](plan) | 무엇을 언제 할 것인가 |
+| [domain](domain) | 공장이 어떻게 돌아가는가 |
+| [design](design) | 어떻게 만들 것인가 |
+| [data](data) | 데이터를 어떻게 만들 것인가 |
+| [records](records) | 해 보니 어땠는가 |
+
+온톨로지와 계층 사이 계약은 여기가 아니라 저장소 루트의 [`ontology/`](../ontology)에 있습니다. 읽는 문서가 아니라 모든 파트가 따르는 원본이기 때문입니다.
+
+## plan
+
+- [프로젝트 계획](plan/mini-erp-project.md): 목표, 범위, 단계, 결정
+- [진행 상황](plan/progress.md): 현재 단계와 완료 기준 충족 여부, 다음 할 일
+
+## domain
+
+- [공장 흐름](domain/factory-flow.md): 주문 하나를 수주부터 출하까지 따라가기, 업무 규칙
+- [도메인 용어집](domain/glossary.md): 사출성형 ERP/MES 용어. 초안이고 공개 자료와 대조하지 않음
+
+## design
+
+- [아키텍처 그림](design/architecture/mini-erp-mes-architecture.png) ([HTML](design/architecture/mini-erp-mes-architecture.html))
+- [논리 ERD](design/erd.dbml) ([그림](design/erd.svg)): 테이블 28개
+- [ERD 설계 이유](design/erd-decisions.md): 선택마다 이유, 다른 길, 치르는 것
+
+## data
+
+- [공개 데이터 참고 기록: KAMP 사출성형](data/data-reference-kamp.md): 시뮬레이터가 따를 분포의 근거
+
+앞으로 데이터 생성 규칙과 가정, 사건 목록이 들어옵니다.
+
+## records
+
+- [기록을 남기는 방법](records/README.md)
+
+쿼리 튜닝, 수집기 검증, 부하 시험, 에이전트 평가의 결과가 쌓이는 곳입니다. 아직 기록은 없습니다.

@@ -49,7 +49,7 @@ Gravit-Server와 organic-agent-server의 규격을 바탕으로 이 저장소(�
 | `infra` | `infra/`, `.github/workflows/` |
 | `docs` | `docs/`, 루트 README |
 | `harness` | `.claude/`, `.github/`의 템플릿 |
-| `contract` | 계층 사이의 계약을 양쪽에서 함께 바꾸는 변경 (MQTT 메시지, MCP 도구, SSE 이벤트, 온톨로지) |
+| `contract` | `ontology/`, 그리고 계층 사이의 계약을 양쪽에서 함께 바꾸는 변경 (MQTT 메시지, MCP 도구, SSE 이벤트) |
 
 - 변경이 한 파트 안이면 그 파트를 적는다.
 - 계약을 바꿔 두 파트를 함께 고쳤으면 `contract`를 적는다.

@@ -13,8 +13,9 @@
 | [simulator](simulator) | 공장 시뮬레이터 (Python) |
 | [web](web) | 공장 배치도, 현황판, 승인 화면 (React) |
 | [infra](infra) | Docker Compose, Terraform, Nginx |
-| [docs](docs) | 계획, 아키텍처, ERD, 기록 |
+| [ontology](ontology) | 온톨로지와 계층 사이 계약의 목록. 모든 파트가 따르는 원본 |
+| [docs](docs) | 계획, 도메인, 설계, 데이터 근거, 기록 |
 
 ## 문서
 
-- [프로젝트 계획](docs/mini-erp-project.md)
+- [프로젝트 계획](docs/plan/mini-erp-project.md)
