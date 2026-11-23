@@ -8,12 +8,11 @@
 
 | 디렉터리 | 내용 |
 | --- | --- |
-| [core](core) | 코어 서비스, MQTT 수집기, 배치, MCP 서버 (Spring Boot + MyBatis) |
+| [core](core) | 코어 서비스, MQTT 수집기, 배치, MCP 서버, DB 스키마 (Spring Boot + MyBatis + Flyway) |
 | [agent](agent) | 운영 에이전트와 평가 (FastAPI + LangGraph) |
 | [simulator](simulator) | 공장 시뮬레이터 (Python) |
 | [web](web) | 공장 배치도, 현황판, 승인 화면 (React) |
 | [infra](infra) | Docker Compose, Terraform, Nginx |
-| [db](db) | DDL, 마이그레이션, 적재 스크립트 |
 | [docs](docs) | 계획, 아키텍처, ERD, 기록 |
 
 ## 문서
