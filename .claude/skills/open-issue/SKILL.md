@@ -23,7 +23,7 @@ allowed-tools: Read, Grep, Glob, Bash, Write
    - 설명: 왜 필요한지 1~3문장
    - 작업 항목: "끝났다"고 말할 수 있는 크기의 체크리스트 3~7개
    - 단계: 계획서의 어느 단계(0~6)에 속하는가
-3. `docs/progress.md`와 `docs/mini-erp-project.md`의 단계별 계획을 보고 단계와 완료 기준이 맞는지 확인한다.
+3. `docs/plan/progress.md`와 `docs/plan/mini-erp-project.md`의 단계별 계획을 보고 단계와 완료 기준이 맞는지 확인한다.
 
 ## Phase 2: 본문 작성
 
