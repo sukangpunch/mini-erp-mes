@@ -1,0 +1,104 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit 설정. 키 이름은 위 스키마에서 확인했다(2026-11-24).
+# 방향: 댓글 수를 줄이고, 이 저장소가 일부러 한 결정을 알려 준다.
+# 근거는 docs/research/2026-11-code-review-bots/report.md 에 있다.
+
+language: ko-KR
+tone_instructions: "합니다체로 짧게 씁니다. 칭찬과 인사말은 쓰지 않고, 무엇이 왜 문제인지와 근거가 되는 규칙이나 파일을 적습니다."
+
+reviews:
+  # 가장 조용한 프로필. 1인 개발이라 읽는 사람이 한 명이다.
+  profile: quiet
+  # 승인해 줄 다른 사람이 없으므로 변경 요청으로 머지를 막지 않는다.
+  request_changes_workflow: false
+  poem: false
+  in_progress_fortune: false
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  suggested_reviewers: false
+  suggested_labels: false
+  related_prs: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - main
+  path_filters:
+    # 조사 노트와 생성된 파일은 보지 않는다.
+    - "!docs/research/**"
+    - "!docs/design/erd.svg"
+    - "!docs/design/mockups/**"
+    - "!**/gradle/wrapper/**"
+    - "!**/gradlew"
+    - "!**/gradlew.bat"
+    - "!**/*.lock"
+  path_instructions:
+    - path: "core/src/main/resources/db/migration/**"
+      instructions: |
+        Oracle AI Database 26ai(23.26)용 Flyway 스키마 파일입니다. 규칙은 core/.claude/rules/migration.md 에 있습니다.
+        반드시 볼 것:
+        - main 에 이미 있는 V 파일을 고치거나 지웠는지. 바꿀 것은 새 번호의 파일이어야 합니다.
+        - 제약에 이름이 있는지 (pk_, uk_, fk_, ck_, ix_, seq_), 문장마다 한국어 주석이 있는지.
+        - 외래 키에 인덱스가 있는지. 단 cycle_log 는 예외입니다.
+        지적하지 않을 것 (일부러 한 결정):
+        - 조회용 인덱스가 없는 것. 실행계획과 전후 시간을 잰 기록이 있을 때만 추가합니다.
+        - cycle_log 에 기본 키의 인덱스 하나만 있는 것, 그 인덱스가 전역인 것.
+        - 업무 규칙(수량이 0보다 큰지, 예약이 현재고 이하인지, 작업지시의 시각 범위, 이동의 LOT 필수)을
+          검사 제약으로 걸지 않은 것. 프로그램이 검사합니다.
+        - BOOLEAN 타입, GENERATED AS IDENTITY 대신 SEQUENCE 를 쓰는 것, 공통코드 테이블이 없는 것.
+    - path: "core/src/main/resources/mapper/**"
+      instructions: |
+        MyBatis 매퍼 XML 입니다. 규칙은 core/.claude/rules/mapper-sql.md 에 있습니다.
+        - ${} 로 값을 끼워 넣으면 지적합니다. #{} 만 씁니다.
+        - cycle_log 를 조회하는데 occurred_at 범위 조건이 없으면 지적합니다(파티션을 전부 읽게 됩니다).
+        - 재고 이동을 쓰면서 같은 트랜잭션에서 현재고를 고치지 않으면 지적합니다.
+        - JPA 나 JdbcTemplate 으로 바꾸라는 제안은 하지 않습니다.
+    - path: "core/src/main/java/**"
+      instructions: |
+        규칙은 core/.claude/rules/project-structure.md 와 code-convention.md 에 있습니다.
+        계층은 Controller → Facade → Service → Mapper 이고, 패키지는 업무 단위입니다.
+        루트 .claude/CLAUDE.md 의 "지켜야 할 설계 규칙"을 어기는지 봅니다. 특히 DB 제약으로 막지 못해
+        프로그램이 검사해야 하는 규칙(금형과 품목의 대응, 금형의 시간 겹침, 조립과 사출의 날짜 순서,
+        작업지시가 밤을 넘기지 않는지)이 빠졌는지 봅니다.
+    - path: "core/src/test/**"
+      instructions: |
+        규칙은 core/.claude/rules/test-convention.md 에 있습니다.
+        테스트 메서드와 중첩 클래스의 이름이 한국어인 것은 규칙입니다. 지적하지 않습니다.
+        매퍼를 목으로 바꾸거나 H2 로 대신하라는 제안은 하지 않습니다. 실제 Oracle(Testcontainers)에서 돌립니다.
+        업무 오류를 예외 타입만으로 검증하고 오류 코드를 보지 않으면 지적합니다.
+    - path: "ontology/**"
+      instructions: |
+        객체나 계약을 바꿨으면 docs/design/erd.dbml, ontology/ontology.yaml, ontology/contracts.md 가
+        같은 PR 에서 함께 바뀌었는지 봅니다. 한쪽만 바뀌었으면 지적합니다.
+    - path: "docs/**"
+      instructions: |
+        내용이 코드나 다른 문서와 어긋나는지만 봅니다. 문체, 맞춤법, 마크다운 서식은 지적하지 않습니다.
+    - path: "infra/**"
+      instructions: |
+        비밀값이 파일에 적혔는지, 브로커(RabbitMQ)나 DB 포트가 127.0.0.1 이 아닌 곳에 열렸는지 봅니다.
+        이미지 태그가 버전으로 고정돼 있는지 봅니다.
+    - path: ".claude/**"
+      instructions: |
+        Claude Code 의 규칙과 스킬입니다. 규칙끼리 서로 어긋나거나 실제 코드와 다르면 지적합니다. 문체는 지적하지 않습니다.
+  tools:
+    # Oracle 문법(인터벌 파티션, VARCHAR2(n CHAR))에서 틀린 지적이 나올 수 있어 끄고 시작한다. Squawk 는 PostgreSQL 용이다.
+    sqlfluff:
+      enabled: false
+    squawk:
+      enabled: false
+    # 문서의 문체와 서식은 보지 않는다.
+    markdownlint:
+      enabled: false
+    languagetool:
+      enabled: false
+
+chat:
+  art: false
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    # CLAUDE.md 와 .claude/rules/ 는 기본으로 읽힌다. Git 규격과 본문 쓰는 법을 더한다.
+    filePatterns:
+      - ".claude/spec/*.md"
+      - "docs/records/README.md"
