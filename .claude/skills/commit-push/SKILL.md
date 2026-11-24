@@ -17,11 +17,12 @@ allowed-tools: Bash(git *), Read, Write
 1. `git branch --show-current`로 브랜치를 확인하고 이름(`{type}/{이슈번호}-{slug}`)에서 이슈 번호를 얻는다.
    - 번호를 못 얻으면 사용자에게 묻는다.
 2. 브랜치가 `main`이면 "main에는 직접 커밋하지 않는다"를 알리고 멈춘다. `open-issue`로 이슈와 브랜치를 먼저 만들 것을 제안한다.
-3. `git status --short`로 상태를 본다.
-4. `git diff`와 `git diff --staged`로 변경을 직접 확인한다.
+3. 이 브랜치의 PR이 이미 머지됐는지 본다 (`gh pr view --json state --jq .state 2>/dev/null`). `MERGED`이면 멈춘다. 머지된 브랜치에 푸시하면 지워진 원격 브랜치가 다시 생기고 변경은 `main`에 들어가지 않는다. `open-issue`로 새 이슈와 브랜치를 만들어 옮긴다.
+4. `git status --short`로 상태를 본다.
+5. `git diff`와 `git diff --staged`로 변경을 직접 확인한다.
    - untracked 파일은 diff에 잡히지 않는다. 새 파일은 Read로 내용을 확인한다.
    - 커밋에 섞이면 안 되는 것(빌드 산출물, 로컬 설정, 비밀값, 공개 데이터셋 원본, 이 프로젝트와 무관한 파일)이 있으면 사용자에게 알리고 `.gitignore` 처리를 제안한다. 임의로 커밋하지 않는다.
-5. 커밋할 변경이 없으면 알리고 멈춘다.
+6. 커밋할 변경이 없으면 알리고 멈춘다.
 
 ## Phase 2: 커밋 묶기와 메시지 초안
 
