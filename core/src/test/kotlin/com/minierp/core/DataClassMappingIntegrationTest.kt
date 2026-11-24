@@ -4,6 +4,7 @@ import org.apache.ibatis.annotations.Insert
 import org.apache.ibatis.annotations.Mapper
 import org.apache.ibatis.annotations.Select
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -76,6 +77,29 @@ class DataClassMappingIntegrationTest {
     }
 
     @Test
+    fun `생성자에 없는 칸을 더 조회하면 그 값은 조용히 버려진다`() {
+        // given
+        mapper.insertItem(ItemProbe(itemId = 1, itemCode = "S-1", itemName = "성형품", itemType = ItemTypeProbe.SEMI, unit = "EA"))
+
+        // when & then: 오류가 나지 않으므로 조회하는 칸과 인자가 어긋난 것을 MyBatis가 알려 주지 않는다
+        assertThat(mapper.selectItemWithExtraColumn(1)).isEqualTo(ExtraColumnProbe(1, "S-1"))
+    }
+
+    @Test
+    fun `인자에 기본값이 있는 data class는 조회 결과로 받지 못한다`() {
+        // given
+        mapper.insertItem(ItemProbe(itemId = 1, itemCode = "S-1", itemName = "성형품", itemType = ItemTypeProbe.SEMI, unit = "EA"))
+
+        // when & then: 기본값이 있으면 Kotlin이 생성자를 하나 더 만들고, MyBatis는 어느 것을 부를지 정하지 못한다
+        assertThatThrownBy { mapper.selectItemWithDefaultValue(1) }
+            .hasRootCauseMessage(
+                "argNameBasedConstructorAutoMapping is enabled and the class " +
+                    "'com.minierp.core.DefaultValueProbe' has multiple constructors, " +
+                    "so @AutomapConstructor must be added to one of the constructors.",
+            )
+    }
+
+    @Test
     fun `줄이 없으면 null을 돌려준다`() {
         // when & then
         assertThat(mapper.selectItem(999)).isNull()
@@ -123,6 +147,12 @@ interface MappingProbeMapper {
     @Select("SELECT unit, item_type, item_name, item_code, item_id FROM item WHERE item_id = #{itemId}")
     fun selectItemInDifferentOrder(itemId: Long): ItemProbe?
 
+    @Select("SELECT item_id, item_code FROM item WHERE item_id = #{itemId}")
+    fun selectItemWithDefaultValue(itemId: Long): DefaultValueProbe?
+
+    @Select("SELECT item_id, item_code, item_name FROM item WHERE item_id = #{itemId}")
+    fun selectItemWithExtraColumn(itemId: Long): ExtraColumnProbe?
+
     @Insert("INSERT INTO line (line_id, line_name, line_type) VALUES (1, '사출 1라인', 'INJECTION')")
     fun insertLine()
 
@@ -151,3 +181,13 @@ interface MappingProbeMapper {
     )
     fun selectTypes(): TypesProbe
 }
+
+data class DefaultValueProbe(
+    val itemId: Long,
+    val itemCode: String = "none",
+)
+
+data class ExtraColumnProbe(
+    val itemId: Long,
+    val itemCode: String,
+)

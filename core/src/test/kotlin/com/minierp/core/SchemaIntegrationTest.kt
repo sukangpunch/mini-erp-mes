@@ -238,6 +238,8 @@ class SchemaIntegrationTest {
 
             // then: 넣은 이틀이 서로 다른 파티션에 들어간다.
             // 파티션은 되돌려지지 않아 다른 테스트의 것이 섞일 수 있으므로 전체 수를 세지 않는다
+            assertThat(strings("SELECT partition_name FROM user_tab_partitions WHERE table_name = 'CYCLE_LOG' AND interval = 'YES'"))
+                .hasSizeGreaterThanOrEqualTo(2)
             assertThat(
                 strings(
                     """

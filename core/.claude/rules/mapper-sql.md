@@ -11,9 +11,7 @@ paths:
 
 - 인터페이스는 `{업무}/mapper/{Name}Mapper.kt`, SQL은 `resources/mapper/{업무}/{Name}Mapper.xml`에 둔다. XML의 `namespace`는 인터페이스의 전체 이름이다.
 - SQL은 전부 XML에 쓴다. `@Select` 같은 애노테이션에 SQL을 쓰지 않는다. 실행계획을 볼 SQL이 한곳에 모여 있어야 하기 때문이다.
-- 파라미터가 2개 이상이면 `@Param`으로 이름을 붙인다.
 - 메서드 이름은 `find`, `count`, `exists`, `insert`, `update`, `delete`, `merge`로 시작한다.
-- 한 줄을 찾는 조회는 `Optional`로 돌려준다.
 
 ## 값 넣기
 
@@ -46,7 +44,7 @@ paths:
 
 ## 결과 받기
 
-- DB의 `order_no`는 data class의 생성자 인자 `orderNo`로 받는다(`map-underscore-to-camel-case`와 `arg-name-based-constructor-auto-mapping`). 이름이 맞으면 `resultMap`을 따로 만들지 않는다. `SELECT`의 칸 순서는 생성자와 달라도 된다. 생성자에 없는 칸을 더 조회하거나 인자에 맞는 칸이 빠지면 실패하므로, 조회하는 칸과 인자를 정확히 맞춘다.
+- DB의 `order_no`는 data class의 생성자 인자 `orderNo`로 받는다(`map-underscore-to-camel-case`와 `arg-name-based-constructor-auto-mapping`). 이름이 맞으면 `resultMap`을 따로 만들지 않는다. `SELECT`의 칸 순서는 생성자와 달라도 된다. 인자에 맞는 칸이 빠지면 실패한다. 반대로 생성자에 없는 칸을 더 조회하면 오류 없이 그 값이 버려지므로, 조회하는 칸과 인자가 같은지는 직접 맞춰 본다.
 - 매퍼 메서드의 인자가 둘 이상이면 인자 이름이 그대로 `#{이름}`이 된다(`javaParameters`). `@Param`을 붙이지 않는다.
 - 줄이 없을 수 있는 단건 조회는 돌려주는 타입에 `?`를 붙인다.
 - 머리와 줄을 함께 받는 것처럼 구조가 있을 때만 `resultMap`을 쓴다. 줄이 많은 쪽을 조인으로 한 번에 가져올지 따로 조회할지는 줄 수를 보고 정한다.

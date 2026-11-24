@@ -32,6 +32,7 @@ Controller → Facade → Service → Mapper 순서로만 의존한다. 거꾸�
 
 - 요청, 응답, 내부 전달용 타입과 조회 결과는 `data class`로 쓰고 칸은 `val`로 둔다. 파일 하나에 타입 하나.
 - 조회 결과는 MyBatis가 생성자를 불러 만든다. 칸 이름(밑줄을 낙타 표기로 바꾼 것)과 생성자 인자의 이름이 같아야 한다. 빈 생성자를 만들어 넣는 `no-arg` 플러그인과 `var`는 쓰지 않는다. 동작은 `DataClassMappingIntegrationTest`가 확인한다.
+- 조회 결과로 받는 data class에는 인자의 기본값과 보조 생성자를 두지 않는다. 기본값이 있으면 Kotlin이 생성자를 하나 더 만들어 MyBatis가 어느 것을 부를지 정하지 못하고 실패한다.
 - DB에서 비어 있을 수 있는 칸은 `?`가 붙은 타입으로 받는다. `NOT NULL`인 칸을 `?`로 받지 않는다.
 - 요청에만 검증 애노테이션을 붙인다.
 - 응답은 `companion object`의 팩토리(`of`, `from`)로 만든다.
