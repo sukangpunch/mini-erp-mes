@@ -172,6 +172,23 @@ class SchemaIntegrationTest {
 		}
 
 		@Test
+		void 계측값_요약은_1분의_시작_시각만_받는다() throws SQLException {
+			// given
+			execute("INSERT INTO line (line_id, line_name, line_type) VALUES (1, '사출 1라인', 'INJECTION')");
+			execute("INSERT INTO equipment (equipment_id, line_id, equipment_code, equipment_name) VALUES (1, 1, 'eq01', '1호기')");
+			String summary = """
+					INSERT INTO equipment_telemetry_1m (equipment_id, bucket_at, sample_count)
+					VALUES (1, TIMESTAMP '%s', 30)
+					""";
+
+			// when & then
+			execute(summary.formatted("2026-11-24 06:00:00"));
+			assertThatThrownBy(() -> execute(summary.formatted("2026-11-24 06:00:02.137"))).isInstanceOf(SQLException.class)
+				.hasMessageContaining("ORA-02290")
+				.hasMessageContaining("CK_EQUIPMENT_TELEMETRY_1M_BUCKET_AT");
+		}
+
+		@Test
 		void 올릴_수_없는_금형과_설비의_조합은_작업지시에_적히지_않는다() throws SQLException {
 			// given: 금형 1은 설비 1에만 올릴 수 있고, 설비 2에는 올릴 수 없다
 			생산오더까지_만든다();
@@ -231,9 +248,16 @@ class SchemaIntegrationTest {
 			execute(cycle.formatted(2, "2026-11-24 06:01:00"));
 			execute(cycle.formatted(3, "2026-11-25 06:00:30"));
 
-			// then: 첫 파티션과 이틀 치 파티션, 전역 인덱스 하나
-			assertThat(strings("SELECT partition_name FROM user_tab_partitions WHERE table_name = 'CYCLE_LOG'"))
-				.hasSize(3);
+			// then: 넣은 이틀의 파티션이 생긴다. 파티션은 되돌려지지 않아 다른 테스트의 것이 섞일 수 있으므로 전체 수를 세지 않는다
+			assertThat(strings("""
+					SELECT partition_name FROM user_tab_partitions
+					WHERE table_name = 'CYCLE_LOG' AND interval = 'YES'
+					""")).hasSizeGreaterThanOrEqualTo(2);
+			assertThat(strings("""
+					SELECT TO_CHAR(TRUNC(occurred_at), 'YYYY-MM-DD') || ':' || COUNT(DISTINCT dbms_rowid.rowid_object(ROWID))
+					FROM cycle_log GROUP BY TRUNC(occurred_at) ORDER BY 1
+					""")).containsExactly("2026-11-24:1", "2026-11-25:1");
+			assertThat(strings("SELECT COUNT(DISTINCT dbms_rowid.rowid_object(ROWID)) FROM cycle_log")).containsExactly("2");
 			assertThat(strings("SELECT index_name || ':' || partitioned FROM user_indexes WHERE table_name = 'CYCLE_LOG'"))
 				.containsExactly("PK_CYCLE_LOG:NO");
 			assertThatThrownBy(() -> execute(cycle.formatted(1, "2026-11-26 06:00:30"))).isInstanceOf(SQLException.class)
@@ -273,7 +297,7 @@ class SchemaIntegrationTest {
 	}
 
 	private void 생산오더까지_만든다() throws SQLException {
-	execute("INSERT INTO item (item_id, item_code, item_name, item_type, unit) VALUES (1, 'S-1', '성형품', 'SEMI', 'EA')");
+		execute("INSERT INTO item (item_id, item_code, item_name, item_type, unit) VALUES (1, 'S-1', '성형품', 'SEMI', 'EA')");
 		execute("INSERT INTO item (item_id, item_code, item_name, item_type, unit) VALUES (2, 'F-1', '완제품', 'FINISHED', 'EA')");
 		execute("INSERT INTO line (line_id, line_name, line_type) VALUES (1, '사출 1라인', 'INJECTION')");
 		execute("INSERT INTO equipment (equipment_id, line_id, equipment_code, equipment_name) VALUES (1, 1, 'eq01', '1호기')");
