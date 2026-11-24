@@ -51,5 +51,8 @@ oradata/
 # Claude Code 개인 설정
 .claude/settings.local.json
 
+# 결정 일지 (개인 기록. 저장소에 올리지 않음)
+docs/journal/
+
 # 공개 데이터셋 원본 (재배포하지 않음)
 dataset/
