@@ -11,3 +11,44 @@
 - 일괄 적재(SQL*Loader 제어 파일)와 튜닝 실험 SQL: `db/`
 
 DB에 닿는 것은 core뿐입니다. agent, simulator, web은 DB에 직접 접속하지 않습니다.
+
+지금은 뼈대만 있습니다. 테이블과 API는 아직 없습니다.
+
+## 버전
+
+| 무엇 | 버전 | 정한 이유 |
+| --- | --- | --- |
+| Java | 21 | LTS |
+| Spring Boot | 4.1.3 | MyBatis 스타터가 4.1까지 맞춰 나와 있음. 4.2는 스타터가 나오면 올림 |
+| MyBatis 스타터 | 4.1.0 | Spring Boot 4.1에 맞춘 판 (MyBatis 3.5.19) |
+| Gradle | 9.9.2 | 래퍼로 고정. 따로 설치하지 않음 |
+| Oracle | `gvenzl/oracle-free:23.26.4` | `infra/docker-compose.yml`과 테스트가 같은 이미지를 씀 |
+
+Flyway, Oracle 드라이버, Testcontainers의 버전은 Spring Boot가 정합니다. 2026-11-24에 Spring Initializr와 Maven Central에서 확인했습니다.
+
+## 빌드와 테스트
+
+Docker가 떠 있어야 합니다. 테스트는 Testcontainers로 Oracle을 따로 띄워서 쓰고 끝나면 지웁니다. 로컬 DB의 데이터를 건드리지 않습니다.
+
+```bash
+./gradlew build
+```
+
+## 실행
+
+`infra/`의 Oracle이 떠 있어야 합니다. 접속 정보는 환경 변수로 받고, 이름은 `infra/.env`와 같습니다.
+
+```bash
+(cd ../infra && docker compose up -d --wait)
+set -a; . ../infra/.env; set +a
+./gradlew bootRun
+curl http://localhost:8080/actuator/health
+```
+
+| 환경 변수 | 기본값 | 내용 |
+| --- | --- | --- |
+| `ORACLE_HOST` | `localhost` | |
+| `ORACLE_PORT` | `1521` | |
+| `ORACLE_SERVICE` | `FREEPDB1` | |
+| `APP_USER` | `mes` | 애플리케이션 계정 |
+| `APP_USER_PASSWORD` | 없음 | 반드시 설정 |

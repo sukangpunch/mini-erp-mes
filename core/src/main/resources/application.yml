@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: core
+  datasource:
+    # 접속 정보는 환경 변수로 받는다. 이름은 infra/.env 와 같다. 비밀번호에는 기본값을 두지 않는다.
+    url: jdbc:oracle:thin:@//${ORACLE_HOST:localhost}:${ORACLE_PORT:1521}/${ORACLE_SERVICE:FREEPDB1}
+    username: ${APP_USER:mes}
+    password: ${APP_USER_PASSWORD}
+  flyway:
+    # 스키마는 db/migration 의 SQL 파일로만 바꾼다.
+    locations: classpath:db/migration
+
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  configuration:
+    # DB의 order_no 를 자바의 orderNo 로 받는다.
+    map-underscore-to-camel-case: true
+    # null 을 넣을 때 Oracle 드라이버가 타입을 알 수 있게 한다.
+    jdbc-type-for-null: 'NULL'
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
