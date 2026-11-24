@@ -12,7 +12,7 @@
 | `web/` | 픽셀 공장 화면, 현황판, 승인 화면 | React, Canvas |
 | `infra/` | Docker Compose, Terraform, Nginx | |
 | `ontology/` | 온톨로지, 계층 사이 계약의 목록, 정합성 검사. 어느 한 파트의 것이 아니라 전체가 따르는 원본 | YAML |
-| `docs/` | 문서. `plan/`(계획과 진행 상황), `domain/`(공장 흐름과 용어집), `design/`(아키텍처와 ERD), `data/`(데이터 근거), `records/`(튜닝, 검증, 평가의 기록), `journal/`(결정 일지) | |
+| `docs/` | 문서. `plan/`(계획과 진행 상황), `domain/`(공장 흐름과 용어집), `design/`(아키텍처와 ERD), `data/`(데이터 근거), `records/`(튜닝, 검증, 평가의 기록), `journal/`(결정 일지. 저장소에 올리지 않음) | |
 
 ## 하네스의 두 층
 
@@ -88,7 +88,7 @@ MQTT 메시지 형식(simulator ↔ core), MCP 도구 명세(core ↔ agent), SS
 - 모든 작업은 이슈에서 시작한다. `main`에 직접 커밋하지 않는다. 흐름은 이슈 → 작업 브랜치 → 커밋 → PR → squash 머지이고, `open-issue`, `commit-push`, `open-pr` 스킬이 맡는다. 규격은 `.claude/spec/git-convention.md`에 있다.
 - 커밋 제목은 `{type}({part}): 내용(#이슈번호)`다. 머지는 사람이 한다.
 - 라이브러리 버전과 API는 기억에 의존하지 말고 공식 문서로 확인한 뒤 버전을 고정한다.
-- PR을 만들기 전에 `docs/journal/`에 결정 일지 한 장을 쓴다(`open-pr` 스킬). 사용자가 되묻거나 방향을 바꾼 말은 그대로 인용하고, 사용자의 생각과 감정은 사용자가 답한 것만 적는다. 지어내거나 부풀리지 않는다. 일지에는 사용자가 가져가려는 여섯 가지(에이전트, ERP-MES, 메시지큐-튜닝, 하네스, 프론트엔드, zero-to-one)를 태그로 붙인다.
+- PR을 만들기 전에 `docs/journal/`에 결정 일지 한 장을 쓴다(`open-pr` 스킬, 규칙은 `.claude/spec/journal.md`). 일지는 개인 기록이라 `.gitignore`에 들어 있고 커밋하지 않는다. 사용자가 되묻거나 방향을 바꾼 말은 그대로 인용하고, 사용자의 생각과 감정은 사용자가 답한 것만 적는다. 지어내거나 부풀리지 않는다. 일지에는 사용자가 가져가려는 여섯 가지(에이전트, ERP-MES, 메시지큐-튜닝, 하네스, 프론트엔드, zero-to-one)를 태그로 붙인다.
 - 튜닝, 검증, 부하 시험, 평가를 하면 결과를 `docs/records/`에 기록한다. 규칙과 틀은 `docs/records/README.md`에 있다. 이 기록이 산출물이다.
 - 모든 데이터는 생성 데이터다. README와 문서에서 이를 숨기지 않는다.
 - 비밀값은 `.env`에 두고 커밋하지 않는다. 예시는 `.env.example`로 남긴다.
