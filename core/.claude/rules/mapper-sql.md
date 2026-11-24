@@ -1,0 +1,50 @@
+---
+description: MyBatis 매퍼 인터페이스와 XML, Oracle SQL을 쓰는 규칙
+paths:
+  - "src/main/java/**/mapper/**/*.java"
+  - "src/main/resources/mapper/**/*.xml"
+---
+
+# 매퍼와 SQL
+
+## 매퍼
+
+- 인터페이스는 `{업무}/mapper/{Name}Mapper.java`, SQL은 `resources/mapper/{업무}/{Name}Mapper.xml`에 둔다. XML의 `namespace`는 인터페이스의 전체 이름이다.
+- SQL은 전부 XML에 쓴다. `@Select` 같은 애노테이션에 SQL을 쓰지 않는다. 실행계획을 볼 SQL이 한곳에 모여 있어야 하기 때문이다.
+- 파라미터가 2개 이상이면 `@Param`으로 이름을 붙인다.
+- 메서드 이름은 `find`, `count`, `exists`, `insert`, `update`, `delete`, `merge`로 시작한다.
+- 한 줄을 찾는 조회는 `Optional`로 돌려준다.
+
+## 값 넣기
+
+- 값은 반드시 `#{}`로 넣는다. `${}`는 SQL에 글자를 그대로 이어 붙이므로 쓰지 않는다.
+- 정렬 칸처럼 `#{}`로 넣을 수 없는 자리는 자바에서 허용 목록의 enum으로 바꾼 뒤 `<choose>`로 고른다.
+- 값을 SQL 글자에 직접 적지 않는다. 바인드 변수를 써야 Oracle이 같은 SQL의 실행계획을 다시 쓴다.
+
+## SQL 쓰는 법
+
+- 예약어는 대문자, 테이블과 칸은 소문자 snake_case.
+- `SELECT *`를 쓰지 않는다. 칸을 적는다.
+- 최상위 절(`SELECT`, `FROM`, `WHERE`, `GROUP BY`, `HAVING`, `ORDER BY`)마다 줄을 바꾼다.
+- 조인은 `JOIN ... ON`으로 쓴다. Oracle의 `(+)` 표기를 쓰지 않는다.
+- 테이블 별칭은 짧은 약어로 붙이고 한 파일 안에서 같게 쓴다.
+- 페이지 나누기는 `OFFSET ... ROWS FETCH NEXT ... ROWS ONLY`로 쓰고, 정렬 기준에 유일한 칸을 넣는다.
+- `<`, `>`가 들어가는 조건은 `<![CDATA[ ]]>`로 감싼다.
+- 뜻이 한눈에 보이지 않는 SQL에는 위에 한국어 주석으로 무엇을 구하는지 적는다.
+
+## 번호와 넣기
+
+- 줄 번호는 넣기 전에 `<selectKey order="BEFORE">`로 SEQUENCE에서 받는다.
+- 있으면 고치고 없으면 넣는 경우에는 `MERGE`를 쓴다. 조회한 뒤 넣는 두 단계로 쓰지 않는다.
+- 여러 줄을 넣을 때 줄마다 왕복하지 않는다. 방법(배치 실행기, `INSERT ALL`)은 재서 고른다.
+
+## 큰 테이블
+
+- `cycle_log`를 읽는 SQL의 `WHERE`에는 `occurred_at` 범위를 반드시 넣는다. 없으면 모든 파티션을 읽는다.
+- 사이클 로그를 통째로 애플리케이션으로 가져와 자바에서 세지 않는다. 집계는 DB에서 한다.
+- 힌트(`/*+ ... */`)와 조회용 인덱스는 실행계획과 전후 시간을 잰 기록이 `docs/records/tuning/`에 있을 때만 넣는다. 넣은 곳에는 그 기록의 파일 이름을 주석으로 적는다.
+
+## 결과 받기
+
+- DB의 `order_no`는 자바의 `orderNo`로 자동으로 받는다(`map-underscore-to-camel-case`). 이름이 맞으면 `resultMap`을 따로 만들지 않는다.
+- 머리와 줄을 함께 받는 것처럼 구조가 있을 때만 `resultMap`을 쓴다. 줄이 많은 쪽을 조인으로 한 번에 가져올지 따로 조회할지는 줄 수를 보고 정한다.
