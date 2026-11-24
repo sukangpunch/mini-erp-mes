@@ -4,7 +4,7 @@
 
 ## 스택
 
-- Kotlin 2.3.21(JVM 21), Spring Boot 4.1.3, Gradle 9.9.2(래퍼). 코루틴은 쓰지 않는다
+- Kotlin 2.3.21(JVM 21), Spring Boot 4.1.3, Gradle 9.9.2(래퍼). 코루틴은 2단계의 SSE와 계측값 요약에만 쓴다
 - MyBatis 스타터 4.1.0. JPA, Spring Data, JdbcTemplate을 쓰지 않는다
 - Oracle AI Database 26ai Free (`gvenzl/oracle-free:23.26.4`), Flyway
 - 테스트: JUnit 5, AssertJ, Testcontainers(Oracle), jqwik(속성 기반 테스트, 필요해질 때 추가)
@@ -47,6 +47,5 @@
 
 첫 번째 수직 흐름을 만들면서 정하고, 정하면 해당 규칙 파일에 적는다. 그 전에는 추측으로 정하지 말고 사용자에게 묻는다.
 
-- 테스트 사이에 DB를 비우는 방법 (테스트마다 롤백할지, 테이블을 비울지)
 - API 문서 도구 (springdoc을 쓸지)
 - 시각을 다루는 방법 (`Clock` 주입, JVM과 DB 세션의 시간대 설정)
