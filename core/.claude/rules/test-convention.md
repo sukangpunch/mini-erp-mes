@@ -1,7 +1,7 @@
 ---
 description: core의 테스트를 쓰는 규칙
 paths:
-  - "src/test/java/**"
+  - "src/test/kotlin/**"
 ---
 
 # 테스트
@@ -17,9 +17,10 @@ paths:
 ## 이름과 모양
 
 - 통합 테스트는 `{Class}IntegrationTest`, 순수 테스트는 `{Class}Test`, 속성 테스트는 `{Class}PropertyTest`.
-- 테스트 패키지는 `src/main/java`의 구조를 따른다.
-- 메서드 이름은 한국어 서술형으로 쓴다 (`재고가_모자라면_모자란_만큼만_생산오더를_만든다`).
-- `@Nested`와 `@DisplayName`으로 상황별로 묶는다.
+- 테스트 패키지는 `src/main/kotlin`의 구조를 따른다.
+- 함수 이름은 백틱으로 감싼 한국어 문장으로 쓴다 (`` `재고가 모자라면 모자란 만큼만 생산오더를 만든다` ``). 밑줄로 잇지 않는다.
+- 주입은 `@Autowired lateinit var`로 받는다.
+- `@Nested inner class`와 `@DisplayName`으로 상황별로 묶는다. 묶음의 클래스 이름은 영어로 쓰고 한국어 설명은 `@DisplayName`에 적는다.
 - 본문은 `// given`, `// when`, `// then`으로 나눈다. 준비가 없으면 `// given`을 빼고, 실행과 검증이 한 문장이면 `// when & then`으로 합친다.
 - 검증은 AssertJ로 한다.
 

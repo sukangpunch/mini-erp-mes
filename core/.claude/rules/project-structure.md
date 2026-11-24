@@ -1,7 +1,7 @@
 ---
 description: core의 패키지 구조. 새 파일을 만들거나 위치를 정할 때 참조
 paths:
-  - "src/main/java/**/*.java"
+  - "src/main/kotlin/**/*.kt"
 ---
 
 # 패키지 구조
@@ -49,7 +49,7 @@ com.minierp.core/
 
 ## 매퍼 XML의 위치
 
-자바 패키지와 같은 업무 이름의 폴더에 둔다.
+Kotlin 패키지와 같은 업무 이름의 폴더에 둔다.
 
 ```
 src/main/resources/mapper/{업무}/{Name}Mapper.xml

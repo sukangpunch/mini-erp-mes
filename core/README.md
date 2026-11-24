@@ -12,13 +12,13 @@
 
 DB에 닿는 것은 core뿐입니다. agent, simulator, web은 DB에 직접 접속하지 않습니다.
 
-지금은 뼈대만 있습니다. 테이블과 API는 아직 없습니다.
+지금은 뼈대와 스키마(테이블 28개)만 있습니다. API는 아직 없습니다.
 
 ## 버전
 
 | 무엇 | 버전 | 정한 이유 |
 | --- | --- | --- |
-| Java | 21 | LTS |
+| Kotlin | 2.3.21 | Spring Boot 4.1.3이 관리하는 `kotlin-stdlib`와 같은 버전. JVM은 21(LTS) |
 | Spring Boot | 4.1.3 | MyBatis 스타터가 4.1까지 맞춰 나와 있음. 4.2는 스타터가 나오면 올림 |
 | MyBatis 스타터 | 4.1.0 | Spring Boot 4.1에 맞춘 판 (MyBatis 3.5.19) |
 | Gradle | 9.9.2 | 래퍼로 고정. 따로 설치하지 않음 |

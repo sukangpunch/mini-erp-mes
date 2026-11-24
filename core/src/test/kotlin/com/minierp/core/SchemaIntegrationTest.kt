@@ -1,0 +1,368 @@
+package com.minierp.core
+
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Import
+import java.sql.Connection
+import java.sql.SQLException
+import javax.sql.DataSource
+
+/**
+ * Flyway가 빈 Oracle에 만든 스키마가 규칙(core/.claude/rules/migration.md)대로인지 확인한다.
+ * 매퍼가 아직 없는 테이블도 보려고 JDBC를 직접 쓴다. 넣은 줄은 테스트마다 되돌린다.
+ */
+@Import(TestcontainersConfiguration::class)
+@SpringBootTest
+class SchemaIntegrationTest {
+
+    @Autowired
+    lateinit var dataSource: DataSource
+
+    lateinit var connection: Connection
+
+    @BeforeEach
+    fun `연결을 연다`() {
+        connection = dataSource.connection
+        connection.autoCommit = false
+    }
+
+    @AfterEach
+    fun `넣은 줄을 되돌린다`() {
+        connection.rollback()
+        connection.close()
+    }
+
+    @Nested
+    @DisplayName("만들어진 것")
+    inner class Created {
+
+        @Test
+        fun `ERD의 테이블이 모두 만들어진다`() {
+            // when
+            val tables = strings("SELECT table_name FROM user_tables WHERE table_name <> 'flyway_schema_history'")
+
+            // then
+            assertThat(tables).containsExactlyInAnyOrderElementsOf(TABLES)
+        }
+
+        @Test
+        fun `이름 없는 제약이 없다`() {
+            // when: NOT NULL 은 이름을 붙이지 않으므로 뺀다
+            val unnamed = strings(
+                """
+                SELECT table_name || '.' || constraint_name
+                FROM user_constraints
+                WHERE generated = 'GENERATED NAME'
+                  AND table_name <> 'flyway_schema_history'
+                  AND NOT (constraint_type = 'C' AND search_condition_vc LIKE '%IS NOT NULL')
+                """,
+            )
+
+            // then
+            assertThat(unnamed).isEmpty()
+        }
+
+        @Test
+        fun `모든 외래 키에 인덱스가 있다`() {
+            // given: 외래 키마다의 칸, 인덱스마다의 칸(순서대로)
+            val foreignKeys = columnsByName(
+                """
+                SELECT c.table_name || '.' || c.constraint_name, cc.column_name
+                FROM user_constraints c
+                JOIN user_cons_columns cc ON cc.constraint_name = c.constraint_name
+                WHERE c.constraint_type = 'R'
+                  -- cycle_log 는 넣는 일이 가장 많아 기본 키의 인덱스 하나로 시작한다. 나머지는 재 보고 추가한다
+                  AND c.table_name <> 'CYCLE_LOG'
+                ORDER BY c.constraint_name, cc.position
+                """,
+            )
+            val indexes = columnsByName(
+                """
+                SELECT table_name || '.' || index_name, column_name
+                FROM user_ind_columns
+                ORDER BY index_name, column_position
+                """,
+            )
+
+            // when: 외래 키의 칸들이 어떤 인덱스의 앞부분을 이루지 않는 것을 찾는다
+            val notIndexed = foreignKeys.filter { (foreignKey, columns) ->
+                val table = foreignKey.substringBefore('.')
+                indexes
+                    .filterKeys { it.startsWith("$table.") }
+                    .values
+                    .none { it.size >= columns.size && it.take(columns.size).toSet() == columns.toSet() }
+            }.keys
+
+            // then
+            assertThat(foreignKeys).isNotEmpty()
+            assertThat(notIndexed).isEmpty()
+        }
+    }
+
+    @Nested
+    @DisplayName("제약이 막는 것")
+    inner class Rejected {
+
+        @Test
+        fun `정해진 보기에 없는 종류는 거부한다`() {
+            // when & then
+            assertThatThrownBy {
+                execute("INSERT INTO item (item_id, item_code, item_name, item_type, unit) VALUES (1, 'X-1', '이름', 'UNKNOWN', 'EA')")
+            }
+                .isInstanceOf(SQLException::class.java)
+                .hasMessageContaining("ORA-02290")
+                .hasMessageContaining("CK_ITEM_ITEM_TYPE")
+        }
+
+        @Test
+        fun `같은 품목 코드는 두 번 들어가지 않는다`() {
+            // given
+            execute("INSERT INTO item (item_id, item_code, item_name, item_type, unit) VALUES (1, 'X-1', '이름', 'RAW', 'KG')")
+
+            // when & then
+            assertThatThrownBy {
+                execute("INSERT INTO item (item_id, item_code, item_name, item_type, unit) VALUES (2, 'X-1', '다른 이름', 'RAW', 'KG')")
+            }
+                .isInstanceOf(SQLException::class.java)
+                .hasMessageContaining("ORA-00001")
+                .hasMessageContaining("UK_ITEM_ITEM_CODE")
+        }
+
+        @Test
+        fun `없는 라인을 가리키는 설비는 거부한다`() {
+            // when & then
+            assertThatThrownBy {
+                execute("INSERT INTO equipment (equipment_id, line_id, equipment_code, equipment_name) VALUES (1, 999, 'eq01', '1호기')")
+            }
+                .isInstanceOf(SQLException::class.java)
+                .hasMessageContaining("ORA-02291")
+                .hasMessageContaining("FK_EQUIPMENT_LINE")
+        }
+
+        @Test
+        fun `근무 달력은 자정이 아닌 시각을 거부한다`() {
+            // when & then
+            assertThatThrownBy {
+                execute(
+                    """
+                    INSERT INTO work_calendar (work_date, is_working_day)
+                    VALUES (TO_DATE('2026-11-24 09:00', 'YYYY-MM-DD HH24:MI'), TRUE)
+                    """,
+                )
+            }
+                .isInstanceOf(SQLException::class.java)
+                .hasMessageContaining("CK_WORK_CALENDAR_WORK_DATE")
+        }
+
+        @Test
+        fun `계측값 요약은 1분의 시작 시각만 받는다`() {
+            // given
+            execute("INSERT INTO line (line_id, line_name, line_type) VALUES (1, '사출 1라인', 'INJECTION')")
+            execute("INSERT INTO equipment (equipment_id, line_id, equipment_code, equipment_name) VALUES (1, 1, 'eq01', '1호기')")
+            fun summary(bucketAt: String) =
+                "INSERT INTO equipment_telemetry_1m (equipment_id, bucket_at, sample_count) VALUES (1, TIMESTAMP '$bucketAt', 30)"
+
+            // when & then
+            execute(summary("2026-11-24 06:00:00"))
+            assertThatThrownBy { execute(summary("2026-11-24 06:00:02.137")) }
+                .isInstanceOf(SQLException::class.java)
+                .hasMessageContaining("ORA-02290")
+                .hasMessageContaining("CK_EQUIPMENT_TELEMETRY_1M_BUCKET_AT")
+        }
+
+        @Test
+        fun `올릴 수 없는 금형과 설비의 조합은 작업지시에 적히지 않는다`() {
+            // given: 금형 1은 설비 1에만 올릴 수 있고, 설비 2에는 올릴 수 없다
+            `생산오더까지 만든다`()
+
+            // when & then: 설비 1은 들어가고 설비 2는 거부된다
+            execute(workOrder(workOrderId = 1, equipmentId = 1, status = "RELEASED"))
+            assertThatThrownBy { execute(workOrder(workOrderId = 2, equipmentId = 2, status = "RELEASED")) }
+                .isInstanceOf(SQLException::class.java)
+                .hasMessageContaining("ORA-02291")
+                .hasMessageContaining("FK_WORK_ORDER_MOLD_EQUIPMENT")
+        }
+
+        @Test
+        fun `재고 이동은 종류와 부호와 원인이 맞아야 한다`() {
+            // given
+            execute("INSERT INTO item (item_id, item_code, item_name, item_type, unit) VALUES (1, 'R-1', '수지', 'RAW', 'KG')")
+            execute("INSERT INTO supplier (supplier_id, supplier_name) VALUES (1, '공급사')")
+            execute(
+                """
+                INSERT INTO purchase_order (purchase_order_id, item_id, supplier_id, order_qty, ordered_at, expected_at, status)
+                VALUES (1, 1, 1, 500, SYSTIMESTAMP, SYSTIMESTAMP, 'ORDERED')
+                """,
+            )
+            fun receipt(movementId: Int, qty: String, purchaseOrderId: String) =
+                """
+                INSERT INTO stock_movement (movement_id, item_id, movement_type, qty, occurred_at, purchase_order_id)
+                VALUES ($movementId, 1, 'RECEIPT', $qty, SYSTIMESTAMP, $purchaseOrderId)
+                """
+
+            // when & then: 입고는 +이고 발주를 가리켜야 한다
+            execute(receipt(1, "500", "1"))
+            assertThatThrownBy { execute(receipt(2, "-500", "1")) }
+                .hasMessageContaining("CK_STOCK_MOVEMENT_QTY")
+            assertThatThrownBy { execute(receipt(3, "500", "NULL")) }
+                .hasMessageContaining("CK_STOCK_MOVEMENT_CAUSE")
+        }
+    }
+
+    @Nested
+    @DisplayName("사이클 로그")
+    inner class CycleLog {
+
+        @Test
+        fun `하루마다 파티션이 생기고 같은 사이클은 날짜가 달라도 거부한다`() {
+            // given
+            `생산오더까지 만든다`()
+            execute(workOrder(workOrderId = 1, equipmentId = 1, status = "RUNNING"))
+            fun cycle(cycleSeq: Int, occurredAt: String) =
+                """
+                INSERT INTO cycle_log (equipment_id, cycle_seq, work_order_id, occurred_at, cycle_time_sec)
+                VALUES (1, $cycleSeq, 1, TIMESTAMP '$occurredAt', 30.5)
+                """
+
+            // when
+            execute(cycle(1, "2026-11-24 06:00:30"))
+            execute(cycle(2, "2026-11-24 06:01:00"))
+            execute(cycle(3, "2026-11-25 06:00:30"))
+
+            // then: 넣은 이틀이 서로 다른 파티션에 들어간다.
+            // 파티션은 되돌려지지 않아 다른 테스트의 것이 섞일 수 있으므로 전체 수를 세지 않는다
+            assertThat(
+                strings(
+                    """
+                    SELECT TO_CHAR(TRUNC(occurred_at), 'YYYY-MM-DD') || ':' || COUNT(DISTINCT dbms_rowid.rowid_object(ROWID))
+                    FROM cycle_log GROUP BY TRUNC(occurred_at) ORDER BY 1
+                    """,
+                ),
+            ).containsExactly("2026-11-24:1", "2026-11-25:1")
+            assertThat(strings("SELECT COUNT(DISTINCT dbms_rowid.rowid_object(ROWID)) FROM cycle_log"))
+                .containsExactly("2")
+            assertThat(strings("SELECT index_name || ':' || partitioned FROM user_indexes WHERE table_name = 'CYCLE_LOG'"))
+                .containsExactly("PK_CYCLE_LOG:NO")
+            assertThatThrownBy { execute(cycle(1, "2026-11-26 06:00:30")) }
+                .isInstanceOf(SQLException::class.java)
+                .hasMessageContaining("ORA-00001")
+                .hasMessageContaining("PK_CYCLE_LOG")
+        }
+    }
+
+    @Nested
+    @DisplayName("타입")
+    inner class Types {
+
+        @Test
+        fun `참과 거짓 칸은 BOOLEAN이고 그대로 읽힌다`() {
+            // given
+            connection.prepareStatement("INSERT INTO work_calendar (work_date, is_working_day) VALUES (DATE '2026-11-22', ?)")
+                .use { statement ->
+                    statement.setBoolean(1, false)
+                    statement.executeUpdate()
+                }
+
+            // when
+            val isWorkingDay = connection.createStatement().use { statement ->
+                statement.executeQuery("SELECT is_working_day FROM work_calendar WHERE NOT is_working_day").use { result ->
+                    assertThat(result.next()).isTrue()
+                    result.getBoolean(1)
+                }
+            }
+
+            // then
+            assertThat(isWorkingDay).isFalse()
+            assertThat(
+                strings(
+                    """
+                    SELECT data_type FROM user_tab_columns
+                    WHERE column_name IN ('IS_WORKING_DAY', 'IS_STARTUP_SCRAP')
+                    """,
+                ),
+            ).containsExactly("BOOLEAN", "BOOLEAN")
+        }
+    }
+
+    private fun `생산오더까지 만든다`() {
+        execute("INSERT INTO item (item_id, item_code, item_name, item_type, unit) VALUES (1, 'S-1', '성형품', 'SEMI', 'EA')")
+        execute("INSERT INTO item (item_id, item_code, item_name, item_type, unit) VALUES (2, 'F-1', '완제품', 'FINISHED', 'EA')")
+        execute("INSERT INTO line (line_id, line_name, line_type) VALUES (1, '사출 1라인', 'INJECTION')")
+        execute("INSERT INTO equipment (equipment_id, line_id, equipment_code, equipment_name) VALUES (1, 1, 'eq01', '1호기')")
+        execute("INSERT INTO equipment (equipment_id, line_id, equipment_code, equipment_name) VALUES (2, 1, 'eq02', '2호기')")
+        execute(
+            """
+            INSERT INTO mold (mold_id, mold_code, mold_type, status, item_id, cavity_count, expected_yield)
+            VALUES (1, 'M-1', 'INJECTION_MOLD', 'AVAILABLE', 1, 2, 0.97)
+            """,
+        )
+        execute("INSERT INTO mold_equipment (mold_id, equipment_id, std_cycle_time_sec) VALUES (1, 1, 30)")
+        execute("INSERT INTO work_calendar (work_date, is_working_day) VALUES (DATE '2026-11-24', TRUE)")
+        execute("INSERT INTO customer (customer_id, customer_name) VALUES (1, '고객')")
+        execute("INSERT INTO sales_order (sales_order_id, order_no, customer_id, ordered_at) VALUES (1, 'SO-1', 1, SYSTIMESTAMP)")
+        execute(
+            """
+            INSERT INTO sales_order_line (sales_order_line_id, sales_order_id, line_no, item_id, order_qty, due_date, status)
+            VALUES (1, 1, 1, 2, 100, DATE '2026-11-30', 'OPEN')
+            """,
+        )
+        execute(
+            """
+            INSERT INTO production_order (production_order_id, production_order_no, sales_order_line_id, item_id,
+                                          required_qty, planned_qty, due_date, status)
+            VALUES (1, 'PO-1', 1, 1, 100, 104, DATE '2026-11-30', 'PLANNED')
+            """,
+        )
+    }
+
+    private fun workOrder(
+        workOrderId: Int,
+        equipmentId: Int,
+        status: String,
+    ) =
+        """
+        INSERT INTO work_order (work_order_id, work_order_no, production_order_id, equipment_id, mold_id, work_date,
+                                seq_no, planned_qty, planned_start_at, planned_end_at, status)
+        VALUES ($workOrderId, 'WO-$workOrderId', 1, $equipmentId, 1, DATE '2026-11-24', 1, 104,
+                TIMESTAMP '2026-11-24 06:00:00', TIMESTAMP '2026-11-24 07:00:00', '$status')
+        """
+
+    private fun execute(sql: String) {
+        connection.createStatement().use { it.executeUpdate(sql) }
+    }
+
+    private fun strings(sql: String): List<String> =
+        connection.createStatement().use { statement ->
+            statement.executeQuery(sql).use { result ->
+                buildList {
+                    while (result.next()) add(result.getString(1))
+                }
+            }
+        }
+
+    private fun columnsByName(sql: String): Map<String, List<String>> =
+        connection.createStatement().use { statement ->
+            statement.executeQuery(sql).use { result ->
+                buildMap<String, MutableList<String>> {
+                    while (result.next()) getOrPut(result.getString(1)) { mutableListOf() }.add(result.getString(2))
+                }
+            }
+        }
+
+    companion object {
+        private val TABLES = setOf(
+            "ITEM", "BOM", "LINE", "EQUIPMENT", "MOLD", "MOLD_EQUIPMENT", "SHIFT", "WORK_CALENDAR", "CUSTOMER",
+            "SUPPLIER", "DEFECT_TYPE", "ITEM_REPLENISHMENT", "SALES_ORDER", "SALES_ORDER_LINE", "STOCK_RESERVATION",
+            "PRODUCTION_ORDER", "WORK_ORDER", "EQUIPMENT_STATUS_LOG", "CYCLE_LOG", "EQUIPMENT_TELEMETRY_1M",
+            "DEFECT_RECORD", "PRODUCTION_RESULT", "PURCHASE_ORDER", "MATERIAL_LOT", "MATERIAL_CHARGE", "STOCK_BALANCE",
+            "STOCK_MOVEMENT", "SHIPMENT",
+        )
+    }
+}

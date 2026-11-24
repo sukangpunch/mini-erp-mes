@@ -1,7 +1,7 @@
 ---
 description: MyBatis 매퍼 인터페이스와 XML, Oracle SQL을 쓰는 규칙
 paths:
-  - "src/main/java/**/mapper/**/*.java"
+  - "src/main/kotlin/**/mapper/**/*.kt"
   - "src/main/resources/mapper/**/*.xml"
 ---
 
@@ -9,7 +9,7 @@ paths:
 
 ## 매퍼
 
-- 인터페이스는 `{업무}/mapper/{Name}Mapper.java`, SQL은 `resources/mapper/{업무}/{Name}Mapper.xml`에 둔다. XML의 `namespace`는 인터페이스의 전체 이름이다.
+- 인터페이스는 `{업무}/mapper/{Name}Mapper.kt`, SQL은 `resources/mapper/{업무}/{Name}Mapper.xml`에 둔다. XML의 `namespace`는 인터페이스의 전체 이름이다.
 - SQL은 전부 XML에 쓴다. `@Select` 같은 애노테이션에 SQL을 쓰지 않는다. 실행계획을 볼 SQL이 한곳에 모여 있어야 하기 때문이다.
 - 파라미터가 2개 이상이면 `@Param`으로 이름을 붙인다.
 - 메서드 이름은 `find`, `count`, `exists`, `insert`, `update`, `delete`, `merge`로 시작한다.
@@ -18,7 +18,7 @@ paths:
 ## 값 넣기
 
 - 값은 반드시 `#{}`로 넣는다. `${}`는 SQL에 글자를 그대로 이어 붙이므로 쓰지 않는다.
-- 정렬 칸처럼 `#{}`로 넣을 수 없는 자리는 자바에서 허용 목록의 enum으로 바꾼 뒤 `<choose>`로 고른다.
+- 정렬 칸처럼 `#{}`로 넣을 수 없는 자리는 Kotlin에서 허용 목록의 enum으로 바꾼 뒤 `<choose>`로 고른다.
 - 값을 SQL 글자에 직접 적지 않는다. 바인드 변수를 써야 Oracle이 같은 SQL의 실행계획을 다시 쓴다.
 
 ## SQL 쓰는 법
@@ -41,10 +41,12 @@ paths:
 ## 큰 테이블
 
 - `cycle_log`를 읽는 SQL의 `WHERE`에는 `occurred_at` 범위를 반드시 넣는다. 없으면 모든 파티션을 읽는다.
-- 사이클 로그를 통째로 애플리케이션으로 가져와 자바에서 세지 않는다. 집계는 DB에서 한다.
+- 사이클 로그를 통째로 애플리케이션으로 가져와 Kotlin에서 세지 않는다. 집계는 DB에서 한다.
 - 힌트(`/*+ ... */`)와 조회용 인덱스는 실행계획과 전후 시간을 잰 기록이 `docs/records/tuning/`에 있을 때만 넣는다. 넣은 곳에는 그 기록의 파일 이름을 주석으로 적는다.
 
 ## 결과 받기
 
-- DB의 `order_no`는 자바의 `orderNo`로 자동으로 받는다(`map-underscore-to-camel-case`). 이름이 맞으면 `resultMap`을 따로 만들지 않는다.
+- DB의 `order_no`는 data class의 생성자 인자 `orderNo`로 받는다(`map-underscore-to-camel-case`와 `arg-name-based-constructor-auto-mapping`). 이름이 맞으면 `resultMap`을 따로 만들지 않는다. `SELECT`의 칸 순서는 생성자와 달라도 된다. 생성자에 없는 칸을 더 조회하거나 인자에 맞는 칸이 빠지면 실패하므로, 조회하는 칸과 인자를 정확히 맞춘다.
+- 매퍼 메서드의 인자가 둘 이상이면 인자 이름이 그대로 `#{이름}`이 된다(`javaParameters`). `@Param`을 붙이지 않는다.
+- 줄이 없을 수 있는 단건 조회는 돌려주는 타입에 `?`를 붙인다.
 - 머리와 줄을 함께 받는 것처럼 구조가 있을 때만 `resultMap`을 쓴다. 줄이 많은 쪽을 조인으로 한 번에 가져올지 따로 조회할지는 줄 수를 보고 정한다.
