@@ -1,8 +1,8 @@
 package com.minierp.core.schema
 
 import com.minierp.core.CoreApplication
-import com.minierp.core.support.TestcontainersConfiguration
 import com.minierp.core.global.domain.MirrorsTable
+import com.minierp.core.support.TestcontainersConfiguration
 import org.apache.ibatis.annotations.Mapper
 import org.apache.ibatis.annotations.Select
 import org.assertj.core.api.Assertions.assertThat

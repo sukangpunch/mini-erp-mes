@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.assertj.MockMvcTester
 import org.springframework.test.web.servlet.assertj.MvcTestResult
+import org.springframework.test.web.servlet.assertj.MvcTestResultAssert
 import org.springframework.transaction.annotation.Transactional
 
 /**
@@ -149,7 +150,7 @@ class SalesOrderControllerTest {
             }
 
             @Test
-            fun `다시 온 주문은 줄의 순서가 달라도 같은 주문으로 본다`() {
+            fun `같은 발주번호가 줄의 순서만 바뀌어 다시 오면 같은 주문으로 본다`() {
                 // given
                 fun body(first: String, second: String) =
                     """
@@ -174,7 +175,7 @@ class SalesOrderControllerTest {
             }
 
             @Test
-            fun `발주번호가 없는 주문은 같은 내용이어도 따로 저장한다`() {
+            fun `발주번호 없이 같은 내용이 다시 오면 따로 저장한다`() {
                 // given: 고객 하나와 품목 셋은 @BeforeEach 에서 넣는다
 
                 // when: 전화로 받은 주문처럼 고객 발주번호가 없다. 다시 온 것인지 알아볼 수 없다
@@ -189,7 +190,7 @@ class SalesOrderControllerTest {
             }
 
             @Test
-            fun `고객이 다르면 같은 발주번호라도 다른 주문이다`() {
+            fun `고객이 다르면 같은 발주번호라도 따로 저장한다`() {
                 // given: 고객마다 자기 방식으로 번호를 매긴다
                 val otherCustomerId = masterFixture.`고객`("B사")
 
@@ -209,7 +210,7 @@ class SalesOrderControllerTest {
         inner class Failure {
 
             @Test
-            fun `없는 고객의 주문은 받지 않는다`() {
+            fun `없는 고객으로 주문하면 받지 않는다`() {
                 // given: 고객 하나와 품목 셋은 @BeforeEach 에서 넣는다
 
                 // when
@@ -265,12 +266,13 @@ class SalesOrderControllerTest {
                 val noCustomer = post("""{"lines": [{"itemCode": "F-LH", "orderQty": 1, "dueDate": "2026-11-27"}]}""")
 
                 // then: 어느 칸이 왜 틀렸는지가 응답에 나온다
-                assertThat(zeroQty).hasStatus(HttpStatus.BAD_REQUEST)
-                assertThat(zeroQty.string("$.code")).isEqualTo("INVALID_REQUEST")
+                assertThat(zeroQty).isInvalidRequest()
                 assertThat(zeroQty).bodyJson().extractingPath("$.details").asArray()
                     .containsExactly("lines[0].orderQty: 수량은 0보다 커야 합니다")
+                assertThat(noLines).isInvalidRequest()
                 assertThat(noLines).bodyJson().extractingPath("$.details").asArray()
                     .containsExactly("lines: 줄이 하나 이상 있어야 합니다")
+                assertThat(noCustomer).isInvalidRequest()
                 assertThat(noCustomer).bodyJson().extractingPath("$.details").asArray()
                     .containsExactly("customerId: 고객은 꼭 있어야 합니다")
                 assertThat(salesOrderMapper.countSalesOrders()).isZero()
@@ -288,20 +290,20 @@ class SalesOrderControllerTest {
                 )
 
                 // then: Oracle 의 오류가 그대로 나가지 않고 어느 칸이 왜 틀렸는지가 나온다
-                assertThat(nullLine).hasStatus(HttpStatus.BAD_REQUEST)
+                assertThat(nullLine).isInvalidRequest()
                 assertThat(nullLine).bodyJson().extractingPath("$.details").asArray()
                     .containsExactly("lines[0]: 빈 줄이 있습니다")
-                assertThat(hugeQty).hasStatus(HttpStatus.BAD_REQUEST)
+                assertThat(hugeQty).isInvalidRequest()
                 assertThat(hugeQty).bodyJson().extractingPath("$.details").asArray()
                     .containsExactly("lines[0].orderQty: 수량은 999999999999까지입니다")
-                assertThat(tooManyLines).hasStatus(HttpStatus.BAD_REQUEST)
+                assertThat(tooManyLines).isInvalidRequest()
                 assertThat(tooManyLines).bodyJson().extractingPath("$.details").asArray()
                     .containsExactly("lines: 줄은 200개까지입니다")
                 assertThat(salesOrderMapper.countSalesOrders()).isZero()
             }
 
             @Test
-            fun `읽을 수 없는 요청은 받지 않는다`() {
+            fun `요청을 읽을 수 없으면 받지 않는다`() {
                 // given: 고객 하나와 품목 셋은 @BeforeEach 에서 넣는다
 
                 // when: 날짜의 모양이 틀렸다
@@ -393,7 +395,7 @@ class SalesOrderControllerTest {
         inner class Success {
 
             @Test
-            fun `목록은 최근에 주문한 것부터 쪽을 나눠 돌려준다`() {
+            fun `목록을 읽으면 최근에 주문한 것부터 쪽을 나눠 돌려준다`() {
                 // given: 주문한 시각이 다른 수주 셋
                 val march = post(order(customerPoNo = "PO-1", orderedAt = "2026-03-09T08:00:00", dueDate = "2026-03-13"))
                 val june = post(order(customerPoNo = "PO-2", orderedAt = "2026-06-01T08:00:00", dueDate = "2026-06-05"))
@@ -424,19 +426,21 @@ class SalesOrderControllerTest {
 
                 // when & then
                 val tooBig = mvc.get().uri("/api/sales-orders?size=101").exchange()
-                assertThat(tooBig).hasStatus(HttpStatus.BAD_REQUEST)
-                assertThat(tooBig.string("$.code")).isEqualTo("INVALID_REQUEST")
+                assertThat(tooBig).isInvalidRequest()
                 assertThat(tooBig).bodyJson().extractingPath("$.details").asArray().containsExactly("size: 100 이하여야 합니다")
 
-                assertThat(mvc.get().uri("/api/sales-orders?size=0").exchange())
+                val tooSmall = mvc.get().uri("/api/sales-orders?size=0").exchange()
+                assertThat(tooSmall).isInvalidRequest()
+                assertThat(tooSmall)
                     .bodyJson().extractingPath("$.details").asArray().containsExactly("size: 1 이상이어야 합니다")
-                assertThat(mvc.get().uri("/api/sales-orders?page=-1").exchange())
+                val negativePage = mvc.get().uri("/api/sales-orders?page=-1").exchange()
+                assertThat(negativePage).isInvalidRequest()
+                assertThat(negativePage)
                     .bodyJson().extractingPath("$.details").asArray().containsExactly("page: 0 이상이어야 합니다")
 
                 // 숫자가 아닌 값도 같은 모양의 오류로 돌려준다
                 val notNumber = mvc.get().uri("/api/sales-orders?page=abc").exchange()
-                assertThat(notNumber).hasStatus(HttpStatus.BAD_REQUEST)
-                assertThat(notNumber.string("$.code")).isEqualTo("INVALID_REQUEST")
+                assertThat(notNumber).isInvalidRequest()
                 assertThat(notNumber).bodyJson().extractingPath("$.details").asArray().containsExactly("page: 값의 모양이 올바르지 않습니다")
             }
         }
@@ -461,6 +465,12 @@ class SalesOrderControllerTest {
 
     private fun post(body: String): MvcTestResult =
         mvc.post().uri("/api/sales-orders").contentType(MediaType.APPLICATION_JSON).content(body).exchange()
+
+    /** 모양이 틀린 요청은 400 과 INVALID_REQUEST 로 거절한다. 실패의 경우마다 상태와 오류 코드를 함께 본다. */
+    private fun MvcTestResultAssert.isInvalidRequest() {
+        hasStatus(HttpStatus.BAD_REQUEST)
+        bodyJson().extractingPath("$.code").isEqualTo("INVALID_REQUEST")
+    }
 
     private fun MvcTestResult.string(path: String): String =
         com.jayway.jsonpath.JsonPath.read<Any>(response.contentAsString, path).toString()
