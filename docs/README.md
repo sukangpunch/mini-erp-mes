@@ -20,6 +20,8 @@
 
 ## domain
 
+- [배경](domain/background.md): 왜 이 프로젝트를 했는가. 문장마다 출처와 단서를 적음
+- [ERP, MES, SAP란 무엇인가](domain/erp-mes-sap.md): 세 가지의 뜻과 관계, 이 프로젝트와의 대응. 출처를 각주로 적음
 - [공장 흐름](domain/factory-flow.md): 주문 하나를 수주부터 출하까지 따라가기, 업무 규칙
 - [도메인 용어집](domain/glossary.md): 사출성형 ERP/MES 용어. 줄마다 근거와 출처를 적음
 
@@ -46,4 +48,6 @@
 
 프로젝트 밖을 조사한 자료입니다. 조사한 시점의 단면이므로 폴더 이름에 연월을 붙입니다.
 
+- [스마트팩토리와 ERP, MES 배경 근거 (2026-11)](research/2026-11-smart-factory-background/report.md): 배경으로 세우려던 주장을 문장 단위로 나눠 자료가 받치는 만큼을 가린 보고서. 갈래별 노트는 [notes](research/2026-11-smart-factory-background/notes)
+- [ERP, MES, SAP 도메인 조사 노트 (2026-11)](research/2026-11-erp-mes-sap-domain/notes): 도메인 문서의 바탕. 항목마다 출처의 성격과 원문을 확인했는지를 적음
 - [신입 ERP, MES 채용 공고 조사 (2026-11)](research/2026-11-job-postings/report.md): 공고 약 140건의 요구 기술과 자격, 스택 선택에 대한 판정. 표본이 2026년 하반기와 특정 회사에 치우쳐 있음. 갈래별 원본 노트는 [notes](research/2026-11-job-postings/notes)
