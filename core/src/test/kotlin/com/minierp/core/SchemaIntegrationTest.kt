@@ -45,6 +45,8 @@ class SchemaIntegrationTest {
 
         @Test
         fun `ERD의 테이블이 모두 만들어진다`() {
+            // given: 따로 준비할 것이 없다
+
             // when
             val tables = strings("SELECT table_name FROM user_tables WHERE table_name <> 'flyway_schema_history'")
 
@@ -54,6 +56,8 @@ class SchemaIntegrationTest {
 
         @Test
         fun `이름 없는 제약이 없다`() {
+            // given: 따로 준비할 것이 없다
+
             // when: NOT NULL 은 이름을 붙이지 않으므로 뺀다
             val unnamed = strings(
                 """
@@ -112,6 +116,8 @@ class SchemaIntegrationTest {
 
         @Test
         fun `정해진 보기에 없는 종류는 거부한다`() {
+            // given: 따로 준비할 것이 없다
+
             // when & then
             assertThatThrownBy {
                 execute("INSERT INTO item (item_id, item_code, item_name, item_type, unit) VALUES (1, 'X-1', '이름', 'UNKNOWN', 'EA')")
@@ -137,6 +143,8 @@ class SchemaIntegrationTest {
 
         @Test
         fun `없는 라인을 가리키는 설비는 거부한다`() {
+            // given: 따로 준비할 것이 없다
+
             // when & then
             assertThatThrownBy {
                 execute("INSERT INTO equipment (equipment_id, line_id, equipment_code, equipment_name) VALUES (1, 999, 'eq01', '1호기')")
@@ -148,6 +156,8 @@ class SchemaIntegrationTest {
 
         @Test
         fun `근무 달력은 자정이 아닌 시각을 거부한다`() {
+            // given: 따로 준비할 것이 없다
+
             // when & then
             assertThatThrownBy {
                 execute(
