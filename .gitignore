@@ -11,7 +11,7 @@
 *.pem
 *.key
 
-# Java / Gradle
+# Kotlin / Gradle
 build/
 out/
 target/

@@ -1,5 +1,8 @@
 plugins {
-	id 'java'
+	// Kotlin 버전은 Spring Boot 4.1.3이 관리하는 kotlin-stdlib(2.3.21)과 맞춘다. Spring Boot를 올릴 때 함께 확인한다.
+	id 'org.jetbrains.kotlin.jvm' version '2.3.21'
+	// @Service, @Configuration, @Transactional 이 붙은 클래스를 open 으로 만든다. Kotlin 클래스는 기본이 final 이라 프록시를 만들 수 없다.
+	id 'org.jetbrains.kotlin.plugin.spring' version '2.3.21'
 	id 'org.springframework.boot' version '4.1.3'
 	id 'io.spring.dependency-management' version '1.1.7'
 }
@@ -7,9 +10,13 @@ plugins {
 group = 'com.minierp'
 version = '0.0.1-SNAPSHOT'
 
-java {
-	toolchain {
-		languageVersion = JavaLanguageVersion.of(21)
+kotlin {
+	jvmToolchain(21)
+	compilerOptions {
+		// Spring 과 JSpecify 의 null 표기를 Kotlin 의 타입으로 엄격하게 받는다.
+		freeCompilerArgs.addAll('-Xjsr305=strict', '-Xannotation-default-target=param-property')
+		// 생성자 인자의 이름을 클래스 파일에 남긴다. MyBatis 가 칸 이름과 인자 이름을 맞춰 data class 를 만든다.
+		javaParameters = true
 	}
 }
 
@@ -30,6 +37,8 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation "org.mybatis.spring.boot:mybatis-spring-boot-starter:${mybatisStarterVersion}"
 	implementation 'org.flywaydb:flyway-database-oracle'
+	implementation 'org.jetbrains.kotlin:kotlin-reflect'
+	implementation 'tools.jackson.module:jackson-module-kotlin'
 	runtimeOnly 'com.oracle.database.jdbc:ojdbc17'
 	testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-flyway-test'
@@ -37,6 +46,7 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testImplementation "org.mybatis.spring.boot:mybatis-spring-boot-starter-test:${mybatisStarterVersion}"
 	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+	testImplementation 'org.jetbrains.kotlin:kotlin-test-junit5'
 	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
 	testImplementation 'org.testcontainers:testcontainers-oracle-free'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

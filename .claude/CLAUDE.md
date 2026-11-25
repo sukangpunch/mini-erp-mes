@@ -6,7 +6,7 @@
 
 | 디렉터리 | 내용 | 스택 |
 | --- | --- | --- |
-| `core/` | 코어 서비스, MQTT 수집기, 배치, MCP 서버, SSE, DB 스키마와 적재·튜닝 SQL | Java, Spring Boot, MyBatis, Flyway, Oracle |
+| `core/` | 코어 서비스, MQTT 수집기, 배치, MCP 서버, SSE, DB 스키마와 적재·튜닝 SQL | Kotlin, Spring Boot, MyBatis, Flyway, Oracle |
 | `agent/` | 운영 에이전트, 평가 스크립트 | Python, FastAPI, LangGraph |
 | `simulator/` | 공장 시뮬레이터 (과거 데이터 생성 + 실시간 발행) | Python |
 | `web/` | 픽셀 공장 화면, 현황판, 승인 화면 | React, Canvas |
