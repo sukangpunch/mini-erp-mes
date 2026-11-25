@@ -73,6 +73,7 @@ Kotlin이라 달라진 곳 (코드를 쓰면서 채웁니다):
 | `SalesOrderFacade.problemOf` | 품목의 종류에 따라 갈리는 `when`에 `else`가 없다. 종류가 하나 늘면 이 자리에서 컴파일이 깨져 빠뜨린 곳을 알려 준다 | `switch`에 `default`를 두면 새 종류가 조용히 그쪽으로 빠진다. Java 21의 봉인된 타입과 패턴 매칭으로 비슷하게 할 수 있다 |
 | `SalesOrderService.get` | 수주번호로 찾은 결과가 `SalesOrderHeadDto?`이고, `?:`로 그 자리에서 업무 예외를 던진다. null 검사를 빠뜨리면 컴파일이 되지 않는다 | `Optional`을 돌려주거나 null 검사를 손으로 써야 하고, 빠뜨려도 컴파일은 된다 |
 | `RegisterSalesOrderRequest` | 꼭 있어야 하는 칸도 `?`로 두고 `@field:NotNull`로 막는다. `?`가 없으면 값이 빠졌을 때 JSON을 읽는 단계에서 실패해 어느 칸인지 알려 줄 수 없다 | 참조 타입이 모두 null일 수 있어 이 고민이 없다. 대신 타입만 봐서는 빠질 수 있는 칸인지 알 수 없다 |
+| `DomainMirrorIntegrationTest` | 테이블과 같은 칸을 가진 도메인 타입을 두고, 빈 값을 허용하는 칸에 `?`가 붙었는지까지 실제 테이블과 맞춰 본다. 타입에 null 여부가 들어 있어 견줄 수 있다 | 칸의 이름과 타입은 견줄 수 있으나 null 여부는 타입에 없어 애노테이션을 따로 봐야 한다 |
 | `SalesOrderMapper.findNextSalesOrderId` | 칸이 `val`이라 MyBatis의 `selectKey`가 번호를 써넣을 수 없다. 번호를 먼저 받아 객체를 만든다 | 세터가 있는 클래스라면 `selectKey`를 그대로 쓴다 |
 
 ### MyBatis

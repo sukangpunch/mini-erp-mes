@@ -3,9 +3,9 @@ package com.minierp.core.salesorder.service
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.salesorder.domain.OrderLineStatus
 import com.minierp.core.salesorder.domain.SalesOrder
+import com.minierp.core.salesorder.domain.SalesOrderLine
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.salesorder.dto.internal.RegisteredSalesOrderDto
-import com.minierp.core.salesorder.dto.internal.SalesOrderLineInsertDto
 import com.minierp.core.salesorder.dto.response.SalesOrderPageResponse
 import com.minierp.core.salesorder.dto.response.SalesOrderResponse
 import com.minierp.core.salesorder.dto.response.SalesOrderSummaryResponse
@@ -30,6 +30,9 @@ class SalesOrderService(
      */
     @Transactional
     fun register(newSalesOrder: NewSalesOrderDto): RegisteredSalesOrderDto {
+        // 요청의 검증이 이미 막지만, 다른 곳(배치)에서 부를 때도 줄 없는 수주가 들어가지 않게 한다
+        require(newSalesOrder.lines.isNotEmpty()) { "수주에는 줄이 하나 이상 있어야 한다" }
+
         val customerPoNo = newSalesOrder.customerPoNo
         if (customerPoNo != null) {
             val existingOrderNo = salesOrderMapper.findOrderNoByCustomerPoNo(newSalesOrder.customerId, customerPoNo)
@@ -57,9 +60,12 @@ class SalesOrderService(
             return replay(winnerOrderNo, newSalesOrder)
         }
 
+        // 줄의 번호도 넣기 전에 먼저 받는다. 번호가 있어야 줄을 나타내는 값을 만들 수 있다
+        val lineIds = salesOrderMapper.findNextSalesOrderLineIds(newSalesOrder.lines.size)
         salesOrderMapper.insertSalesOrderLines(
             newSalesOrder.lines.mapIndexed { index, line ->
-                SalesOrderLineInsertDto(
+                SalesOrderLine(
+                    salesOrderLineId = lineIds[index],
                     salesOrderId = salesOrderId,
                     lineNo = index + 1L,
                     itemId = line.itemId,
