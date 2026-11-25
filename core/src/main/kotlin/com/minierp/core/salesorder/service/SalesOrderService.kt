@@ -1,0 +1,129 @@
+package com.minierp.core.salesorder.service
+
+import com.minierp.core.global.exception.BusinessException
+import com.minierp.core.salesorder.domain.OrderLineStatus
+import com.minierp.core.salesorder.domain.SalesOrder
+import com.minierp.core.salesorder.dto.internal.NewSalesOrderDto
+import com.minierp.core.salesorder.dto.internal.RegisteredSalesOrderDto
+import com.minierp.core.salesorder.dto.internal.SalesOrderLineInsertDto
+import com.minierp.core.salesorder.dto.response.SalesOrderPageResponse
+import com.minierp.core.salesorder.dto.response.SalesOrderResponse
+import com.minierp.core.salesorder.dto.response.SalesOrderSummaryResponse
+import com.minierp.core.salesorder.exception.SalesOrderErrorCode
+import com.minierp.core.salesorder.mapper.SalesOrderMapper
+import org.springframework.dao.DuplicateKeyException
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.time.format.DateTimeFormatter
+
+@Service
+class SalesOrderService(
+    private val salesOrderMapper: SalesOrderMapper,
+) {
+
+    /**
+     * 수주를 저장한다. 머리와 줄은 한 트랜잭션이다. 줄을 넣다 실패하면 머리도 남지 않는다.
+     *
+     * 같은 고객의 같은 발주번호가 이미 있으면 새로 저장하지 않는다. 내용이 같으면 이미 있는 수주를 돌려주고,
+     * 다르면 거절한다. 그래서 응답을 받지 못한 쪽이 몇 번을 다시 보내도 수주는 한 건이다.
+     */
+    @Transactional
+    fun register(newSalesOrder: NewSalesOrderDto): RegisteredSalesOrderDto {
+        val customerPoNo = newSalesOrder.customerPoNo
+        if (customerPoNo != null) {
+            val existingOrderNo = salesOrderMapper.findOrderNoByCustomerPoNo(newSalesOrder.customerId, customerPoNo)
+            if (existingOrderNo != null) return replay(existingOrderNo, newSalesOrder)
+        }
+
+        val salesOrderId = salesOrderMapper.findNextSalesOrderId()
+        val salesOrder = SalesOrder(
+            salesOrderId = salesOrderId,
+            orderNo = orderNoOf(newSalesOrder, salesOrderId),
+            customerId = newSalesOrder.customerId,
+            customerPoNo = customerPoNo,
+            orderedAt = newSalesOrder.orderedAt,
+        )
+
+        try {
+            salesOrderMapper.insertSalesOrder(salesOrder)
+        } catch (exception: DuplicateKeyException) {
+            // 위에서 "아직 없다"고 확인한 뒤, 넣기 전에 같은 발주번호의 다른 요청이 먼저 들어간 경우다.
+            // 확인만으로는 막을 수 없고 유일 인덱스가 마지막으로 막는다. 먼저 들어간 수주를 다시 읽어 같은 기준으로 처리한다.
+            val winnerOrderNo = customerPoNo
+                ?.takeIf { exception.message.orEmpty().contains(CUSTOMER_PO_NO_INDEX, ignoreCase = true) }
+                ?.let { salesOrderMapper.findOrderNoByCustomerPoNo(newSalesOrder.customerId, it) }
+                ?: throw exception
+            return replay(winnerOrderNo, newSalesOrder)
+        }
+
+        salesOrderMapper.insertSalesOrderLines(
+            newSalesOrder.lines.mapIndexed { index, line ->
+                SalesOrderLineInsertDto(
+                    salesOrderId = salesOrderId,
+                    lineNo = index + 1,
+                    itemId = line.itemId,
+                    orderQty = line.orderQty,
+                    dueDate = line.dueDate,
+                    status = OrderLineStatus.OPEN,
+                )
+            },
+        )
+
+        return RegisteredSalesOrderDto(salesOrder.orderNo, created = true)
+    }
+
+    /**
+     * 같은 고객의 같은 발주번호로 다시 온 요청을 이미 있는 수주와 견준다.
+     * 비교하는 것은 줄마다의 품목, 수량, 납기다. 수주번호와 주문한 시각은 비교하지 않는다.
+     * 주문한 시각은 요청에 없으면 받은 순간으로 채워지므로 다시 보낸 요청마다 달라질 수 있다.
+     */
+    private fun replay(
+        existingOrderNo: String,
+        newSalesOrder: NewSalesOrderDto,
+    ): RegisteredSalesOrderDto {
+        val existingLines = salesOrderMapper.findLinesByOrderNo(existingOrderNo)
+            .map { Triple(it.itemCode, it.orderQty, it.dueDate) }
+        val requestedLines = newSalesOrder.lines.map { Triple(it.itemCode, it.orderQty, it.dueDate) }
+
+        if (existingLines != requestedLines) {
+            throw BusinessException(
+                SalesOrderErrorCode.DUPLICATE_CUSTOMER_PO_NO,
+                listOf("이미 있는 수주: $existingOrderNo"),
+            )
+        }
+
+        return RegisteredSalesOrderDto(existingOrderNo, created = false)
+    }
+
+    // 사람이 읽고 말하기 좋게 날짜와 순번으로 만든다. 순번은 수주의 줄 번호라 겹치지 않는다.
+    private fun orderNoOf(
+        newSalesOrder: NewSalesOrderDto,
+        salesOrderId: Long,
+    ) = "$ORDER_NO_PREFIX-${newSalesOrder.orderedAt.format(ORDER_NO_DATE)}-${salesOrderId.toString().padStart(ORDER_NO_SEQ_LENGTH, '0')}"
+
+    @Transactional(readOnly = true)
+    fun get(orderNo: String): SalesOrderResponse {
+        val head = salesOrderMapper.findHeadByOrderNo(orderNo)
+            ?: throw BusinessException(SalesOrderErrorCode.SALES_ORDER_NOT_FOUND, listOf(orderNo))
+
+        return SalesOrderResponse.of(head, salesOrderMapper.findLinesByOrderNo(orderNo))
+    }
+
+    @Transactional(readOnly = true)
+    fun getPage(
+        page: Int,
+        size: Int,
+    ): SalesOrderPageResponse = SalesOrderPageResponse(
+        items = salesOrderMapper.findSummaries(page.toLong() * size, size).map(SalesOrderSummaryResponse::from),
+        page = page,
+        size = size,
+        total = salesOrderMapper.countSalesOrders(),
+    )
+
+    companion object {
+        private const val ORDER_NO_PREFIX = "SO"
+        private const val ORDER_NO_SEQ_LENGTH = 6
+        private const val CUSTOMER_PO_NO_INDEX = "UK_SALES_ORDER_CUSTOMER_PO_NO"
+        private val ORDER_NO_DATE: DateTimeFormatter = DateTimeFormatter.BASIC_ISO_DATE
+    }
+}

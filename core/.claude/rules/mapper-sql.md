@@ -32,9 +32,9 @@ paths:
 
 ## 번호와 넣기
 
-- 줄 번호는 넣기 전에 `<selectKey order="BEFORE">`로 SEQUENCE에서 받는다.
+- 줄 번호는 넣기 전에 SEQUENCE에서 먼저 받는다. `<selectKey>`를 쓰지 않고 번호를 받는 조회(`findNext{Name}Id`, `SELECT seq_x.NEXTVAL FROM dual`)를 따로 둔다. `<selectKey>`는 받은 번호를 넘긴 객체에 써넣는데, 칸이 `val`인 data class에는 쓸 수 없다. 받은 번호로 객체를 만든 뒤 넣는다.
 - 있으면 고치고 없으면 넣는 경우에는 `MERGE`를 쓴다. 조회한 뒤 넣는 두 단계로 쓰지 않는다.
-- 여러 줄을 넣을 때 줄마다 왕복하지 않는다. 방법(배치 실행기, `INSERT ALL`)은 재서 고른다.
+- 여러 줄을 넣을 때 줄마다 왕복하지 않는다. 수주의 줄처럼 수가 적으면 `INSERT ... SELECT`에 `<foreach>`와 `UNION ALL`로 문장 하나로 넣는다(`SalesOrderMapper.insertSalesOrderLines`). `INSERT ALL`은 시퀀스의 `NEXTVAL`이 문장 전체에 한 번만 올라 모든 줄이 같은 번호를 받으므로 쓰지 않는다. 사이클 로그처럼 많은 줄을 넣는 방법(배치 실행기 등)은 재서 고른다.
 
 ## 큰 테이블
 
@@ -47,4 +47,4 @@ paths:
 - DB의 `order_no`는 data class의 생성자 인자 `orderNo`로 받는다(`map-underscore-to-camel-case`와 `arg-name-based-constructor-auto-mapping`). 이름이 맞으면 `resultMap`을 따로 만들지 않는다. `SELECT`의 칸 순서는 생성자와 달라도 된다. 인자에 맞는 칸이 빠지면 실패한다. 반대로 생성자에 없는 칸을 더 조회하면 오류 없이 그 값이 버려지므로, 조회하는 칸과 인자가 같은지는 직접 맞춰 본다.
 - 매퍼 메서드의 인자가 둘 이상이면 인자 이름이 그대로 `#{이름}`이 된다(`javaParameters`). `@Param`을 붙이지 않는다.
 - 줄이 없을 수 있는 단건 조회는 돌려주는 타입에 `?`를 붙인다.
-- 머리와 줄을 함께 받는 것처럼 구조가 있을 때만 `resultMap`을 쓴다. 줄이 많은 쪽을 조인으로 한 번에 가져올지 따로 조회할지는 줄 수를 보고 정한다.
+- 머리와 줄은 따로 조회한다(`findHeadByOrderNo`, `findLinesByOrderNo`). 조인 한 번으로 가져와 `resultMap`의 `<collection>`으로 묶으면 MyBatis가 목록을 나중에 채워 넣어야 해서 `val`만 있는 data class로 받을 수 없다. 줄 수가 많아 두 번의 조회가 문제가 되면 재서 다시 정한다.

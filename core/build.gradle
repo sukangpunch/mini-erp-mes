@@ -28,6 +28,9 @@ ext {
 	// MyBatis 스타터는 Spring Boot의 버전 관리에 들어 있지 않아 직접 고정한다.
 	// 4.1.0은 Spring Boot 4.1에 맞춰 나온 판이다. Spring Boot를 올릴 때 함께 확인한다.
 	mybatisStarterVersion = '4.1.0'
+	// springdoc 은 Spring Boot 의 버전 관리에 들어 있지 않다. 3.2.0 은 Spring Boot 4.1.2 에 맞춰 나온 판이다(Maven Central 의 POM 에서 확인).
+	// 3.2.1 은 Spring Boot 4.2 에 맞춘 것이라 쓰지 않는다. Spring Boot 를 올릴 때 함께 확인한다.
+	springdocVersion = '3.2.0'
 }
 
 dependencies {
@@ -37,6 +40,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation "org.mybatis.spring.boot:mybatis-spring-boot-starter:${mybatisStarterVersion}"
 	implementation 'org.flywaydb:flyway-database-oracle'
+	implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springdocVersion}"
 	implementation 'org.jetbrains.kotlin:kotlin-reflect'
 	implementation 'tools.jackson.module:jackson-module-kotlin'
 	runtimeOnly 'com.oracle.database.jdbc:ojdbc17'
@@ -54,4 +58,6 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// API 의 목록 파일(api-paths.txt)을 다시 만들 때 쓴다: ./gradlew test --tests '*OpenApiSnapshot*' -DupdateApiPaths=true
+	systemProperty 'updateApiPaths', System.getProperty('updateApiPaths', 'false')
 }

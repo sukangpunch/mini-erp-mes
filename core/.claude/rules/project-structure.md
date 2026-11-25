@@ -34,6 +34,7 @@ com.minierp.core/
 ├── service/       # {Name}Service. 조회와 변경을 나눌 때 {Name}QueryService, {Name}CommandService
 ├── mapper/        # {Name}Mapper (MyBatis 인터페이스)
 ├── domain/        # 테이블의 한 줄을 나타내는 타입, 상태 enum, 업무 규칙을 가진 값
+├── exception/     # 그 업무의 오류 코드 enum
 └── dto/
     ├── request/
     ├── response/
