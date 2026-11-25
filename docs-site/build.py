@@ -42,6 +42,7 @@ NAV = [
         {"id": "architecture", "title": "아키텍처", "source": "docs-site/pages/architecture.md"},
         {"id": "harness", "title": "개발 방식", "source": "docs-site/pages/harness.md"},
         {"id": "records", "title": "기록", "source": "docs/records/README.md"},
+        {"id": "status", "title": "구현 상태", "generated": "status"},
         {"id": "progress", "title": "진행 상황", "source": "docs/plan/progress.md"},
     ]},
 ]
@@ -175,6 +176,75 @@ def build_ontology():
     }
 
 
+def built_tables():
+    """스키마 파일(Flyway)에서 실제로 만들어진 테이블의 이름을 얻는다."""
+    tables = set()
+    for path in sorted((root / "core/src/main/resources/db/migration").glob("V*.sql")):
+        sql = re.sub(r"--[^\n]*", "", path.read_text(encoding="utf-8"))
+        tables |= {name.lower() for name in re.findall(r"CREATE TABLE (\w+)", sql, re.I)}
+        tables -= {name.lower() for name in re.findall(r"DROP TABLE (\w+)", sql, re.I)}
+    return tables
+
+
+LAYER_NAMES = {"tables": "DB 테이블", "api": "API", "mcp_tools": "에이전트의 도구", "mqtt": "설비 메시지", "sse": "화면 이벤트"}
+# 코드에서 실제로 있는지 확인하는 방법을 넣은 계층. 나머지는 그 계층의 첫 코드가 생길 때 넣는다.
+CHECKED = {"tables"}
+
+
+def build_status(ontology):
+    """온톨로지에 적힌 것이 코드에 실제로 있는지 확인해 구현 상태 쪽을 만든다.
+
+    문서는 앞으로 만들 것까지 적는다. 이 쪽은 그중 지금 있는 것이 무엇인지를 코드에서 읽어 보여 준다.
+    """
+    built = built_tables()
+    declared = {table for node in ontology["nodes"] for table in node["tables"]}
+    extra = sorted(built - declared)
+    if extra:
+        sys.exit(f"스키마에는 있는데 온톨로지에 없는 테이블: {extra}. 온톨로지를 먼저 고친다")
+
+    summary, rows = [], []
+    for layer, label in LAYER_NAMES.items():
+        items = sorted({item for node in ontology["nodes"] for item in node[layer]})
+        done = [item for item in items if layer == "tables" and item in built]
+        summary.append((label, len(done), len(items), layer in CHECKED))
+    for node in ontology["nodes"]:
+        node["built_tables"] = [table for table in node["tables"] if table in built]
+        if not node["tables"]:
+            state = "예정" if node["planned"] else "테이블 없음"
+        elif len(node["built_tables"]) == len(node["tables"]):
+            state = "만들어짐"
+        else:
+            state = f"일부 ({len(node['built_tables'])}/{len(node['tables'])})"
+        missing = [table for table in node["tables"] if table not in built]
+        rows.append((node["ko"], node["group"], state, ", ".join(f"`{t}`" for t in node["built_tables"]), ", ".join(f"`{t}`" for t in missing)))
+
+    lines = [
+        "# 구현 상태",
+        "",
+        "문서에는 앞으로 만들 것까지 적혀 있습니다. 이 쪽은 그중 **지금 코드에 실제로 있는 것**을 보여 줍니다. "
+        "사람이 적은 것이 아니라, 사이트를 내보낼 때마다 온톨로지와 코드를 대조해 만듭니다.",
+        "",
+        "## 계층별",
+        "",
+        "| 계층 | 만들어진 것 | 온톨로지에 적힌 것 | 어떻게 확인하나 |",
+        "| --- | --- | --- | --- |",
+    ]
+    for label, done, total, checked in summary:
+        how = "스키마 파일의 `CREATE TABLE`" if checked else "아직 확인하지 않음. 이 계층의 첫 코드가 생길 때 넣습니다"
+        lines.append(f"| {label} | {done if checked else '-'} | {total} | {how} |")
+    lines += [
+        "",
+        "스키마에는 있는데 온톨로지에 없는 테이블이 생기면 사이트를 내보내는 일이 멈춥니다.",
+        "",
+        "## 객체별 테이블",
+        "",
+        "| 객체 | 묶음 | 상태 | 만들어진 테이블 | 아직 없는 테이블 |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    lines += [f"| {' | '.join(row)} |" for row in rows]
+    return "\n".join(lines) + "\n", {label: {"done": done, "total": total} for label, done, total, _ in summary}
+
+
 def count_tools(ontology):
     return len({tool for node in ontology["nodes"] for tool in node["mcp_tools"]})
 
@@ -186,12 +256,17 @@ if dist.exists():
 (dist / "img").mkdir()
 
 ontology = build_ontology()
+status_page, status_values = build_status(ontology)
 values = {
     "erd": count_erd(),
     "ontology": {"objects": len(ontology["nodes"]), "relations": len(ontology["edges"]), "tools": count_tools(ontology)},
 }
 
 for page in pages:
+    if page.get("generated") == "status":
+        page["file"], page["site_only"] = f"pages/{page['id']}.md", True
+        (dist / page["file"]).write_text(status_page, encoding="utf-8")
+        continue
     if "source" not in page:
         continue
     body = (root / page["source"]).read_text(encoding="utf-8")

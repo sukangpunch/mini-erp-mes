@@ -16,12 +16,16 @@ on:
       - "docs-site/**"
       - "docs/**"
       - "ontology/**"
+      # 구현 상태 쪽이 스키마 파일을 읽는다.
+      - "core/src/main/resources/db/migration/**"
       - ".github/workflows/docs.yml"
   pull_request:
     paths:
       - "docs-site/**"
       - "docs/**"
       - "ontology/**"
+      # 구현 상태 쪽이 스키마 파일을 읽는다.
+      - "core/src/main/resources/db/migration/**"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 

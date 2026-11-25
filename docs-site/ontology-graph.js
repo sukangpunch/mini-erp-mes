@@ -168,7 +168,11 @@
       LAYERS.forEach(function (layer) {
         if (node[layer.key].length === 0) return;
         detail.appendChild(el("h4", { text: layer.label }));
-        detail.appendChild(list(node[layer.key]));
+        // 테이블은 스키마 파일에 실제로 있는지를 함께 보여 준다 (build.py 가 확인한다).
+        var built = layer.key === "tables" ? node.built_tables || [] : null;
+        detail.appendChild(list(node[layer.key].map(function (item) {
+          return built ? item + (built.indexOf(item) >= 0 ? "  (만들어짐)" : "  (아직)") : item;
+        })));
       });
       var related = data.edges.filter(function (e) { return e.from === node.id || e.to === node.id; });
       if (related.length > 0) {
