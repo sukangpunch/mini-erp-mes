@@ -1,10 +1,10 @@
 ---
 name: open-pr
 description: |
-  PR을 만든다. 먼저 코드 리뷰를 돌려 맞는 지적을 고치고, 결정 일지 한 장을 쓰고, PR 템플릿 규격에 맞춰 본문을 써서 gh pr create로 만들면서 assignee, 라벨, 마일스톤을 단다.
+  PR을 만든다. 먼저 코드 리뷰를 돌려 맞는 지적을 고치고, 문서 사이트에 닿는 곳을 확인하고, 결정 일지 한 장을 쓰고, PR 템플릿 규격에 맞춰 본문을 써서 gh pr create로 만들면서 assignee, 라벨, 마일스톤을 단다.
   Trigger: "PR 날려줘", "PR 만들어줘", "PR 생성해줘", "PR 올려줘"
   Do NOT use for: 커밋과 푸시(→ commit-push), 이슈와 브랜치 생성(→ open-issue)
-  Boundary: PR 전 코드 리뷰, 결정 일지 작성, PR 생성과 assignee, 라벨, 마일스톤 달기까지 한다. 머지는 사람이 한다.
+  Boundary: PR 전 코드 리뷰, 문서 영향 확인, 결정 일지 작성, PR 생성과 assignee, 라벨, 마일스톤 달기까지 한다. 머지는 사람이 한다.
 allowed-tools: Bash(git *), Bash(gh *), Read, Write, Edit, Skill
 ---
 
@@ -42,9 +42,37 @@ PR을 만들기 **전에** 리뷰를 돌린다. 머지된 뒤에 나온 지적�
    - **남긴다**: 사실이 아니거나, 일부러 한 결정이거나, 지금 고치면 범위를 넘는 것. 이유를 적는다.
 4. 고친 것은 테스트를 통과시킨 뒤 `commit-push`로 올린다.
 5. 리뷰는 **한 번만** 돌린다. 고친 뒤에 다시 돌려 새 지적을 쫓지 않는다. 지적을 전부 고치면 필요 없는 추상화와 일어나지 않을 경우의 테스트가 늘어난다.
-6. 결과(고친 것, 물어서 정한 것, 남긴 것과 이유)를 가지고 있다가 Phase 5에서 PR에 댓글로 남긴다.
+6. 결과(고친 것, 물어서 정한 것, 남긴 것과 이유)를 가지고 있다가 Phase 6에서 PR에 댓글로 남긴다.
 
-## Phase 3: 결정 일지
+## Phase 3: 문서 영향 확인
+
+코드나 규칙을 바꾸면 문서 사이트(`docs-site/`)의 어느 쪽이 낡는지 본다. 원본을 그대로 가져오는 쪽은 저절로 따라오지만, 손으로 쓴 쪽은 따라오지 않는다.
+
+1. 이 브랜치가 바꾼 경로를 본다 (`git diff origin/main...HEAD --name-only`).
+2. 아래 표에서 해당하는 줄을 찾아, 오른쪽의 문서를 열어 지금 변경과 어긋나는 문장이 있는지 확인한다. 있으면 같은 PR에서 고친다.
+
+   | 바뀐 것 | 확인할 문서 |
+   | --- | --- |
+   | 스키마 파일 (`core/**/db/migration/`) | `docs/design/erd.dbml`, `ontology/ontology.yaml`의 `tables`, `docs-site/pages/data-model.md`의 "먼저 알아 둘 것" |
+   | API, MCP 도구, MQTT 메시지, SSE 이벤트 | `ontology/contracts.md`, `ontology/ontology.yaml` (루트의 `contract-change` 절차) |
+   | 구성 요소나 그 사이의 흐름, 기술 스택 | `docs-site/pages/architecture.md`, `docs-site/index.html`의 홈(구성 그림), 계획서의 기술 스택 표, `docs/design/stack-decisions.md` |
+   | 루트나 폴더의 `CLAUDE.md`, 스킬, 작업 절차 | `docs-site/pages/harness.md` |
+   | 업무 규칙 (루트 `CLAUDE.md`의 설계 규칙) | `docs/domain/factory-flow.md`, `docs-site/pages/architecture.md`의 "지키는 규칙" |
+   | 새 문서를 `docs/`에 더함 | 사이트에 올릴 것이면 `docs-site/build.py`의 `NAV`에 더한다. 결정 일지와 채용 공고 조사는 올리지 않는다 |
+   | 단계의 진행 | `docs/plan/progress.md` |
+
+3. 두 검사를 돌린다. 둘 다 통과해야 한다.
+   ```bash
+   uv run --no-project --with pyyaml python -I ontology/check_consistency.py .
+   uv run --no-project --with pyyaml python -I docs-site/build.py .
+   ```
+   - 두 번째는 사이트로 내보낼 폴더를 모으면서 문서 사이의 링크, 쪽이 쓰는 숫자, 스키마와 온톨로지의 테이블을 대조한다. 스키마에 있는데 온톨로지에 없는 테이블이 있으면 멈춘다.
+4. 해당하는 줄이 없거나 확인한 결과 고칠 것이 없으면 그렇게 적어 두었다가 Phase 6의 PR 댓글에 한 줄로 남긴다 ("문서 영향: 없음" 또는 고친 문서의 이름).
+5. 고친 문서는 `commit-push`로 올린다.
+
+같은 종류의 어긋남을 두 번 놓치면 위 표에 줄을 더하거나, `build.py`가 그 값을 원본에서 읽게 바꾼다.
+
+## Phase 4: 결정 일지
 
 PR을 만들기 전에 `docs/journal/`에 일지 한 장을 쓴다. 틀과 규칙은 `.claude/spec/journal.md`에 있고, Read로 읽고 따른다. `docs/journal/`은 `.gitignore`에 들어 있어 일지는 커밋되지 않는다.
 
@@ -65,7 +93,7 @@ PR을 만들기 전에 `docs/journal/`에 일지 한 장을 쓴다. 틀과 규�
 5. 일지는 커밋하지 않는다. `git add -f`로 억지로 올리지 않는다.
 6. 푸시하지 않은 커밋이 있는지 본다 (`git rev-parse HEAD`와 `git rev-parse origin/{브랜치}` 비교). 있으면 `commit-push`를 먼저 하라고 알리고 멈춘다.
 
-## Phase 4: 제목과 본문 작성
+## Phase 5: 제목과 본문 작성
 
 1. `.github/PULL_REQUEST_TEMPLATE.md`의 섹션 구조를 그대로 따른다. 안내 주석은 지우고 내용으로 채운다.
 2. `.claude/spec/git-convention.md`와 `.claude/spec/issue-pr-writing.md`를 Read로 읽고 그대로 쓴다.
@@ -80,7 +108,7 @@ PR을 만들기 전에 `docs/journal/`에 일지 한 장을 쓴다. 틀과 규�
 5. 본문을 스크래치 파일에 Write한다.
 6. 제목과 본문을 사용자에게 보여 주고 확인받는다. 승인 전에는 만들지 않는다.
 
-## Phase 5: PR 생성
+## Phase 6: PR 생성
 
 1. 이슈와 같은 라벨과 마일스톤으로 만든다.
    ```bash
@@ -89,7 +117,7 @@ PR을 만들기 전에 `docs/journal/`에 일지 한 장을 쓴다. 틀과 규�
    ```
    - 라벨이나 마일스톤 이름이 틀려 실패하면 `gh label list`로 확인해 고친다.
 2. `gh pr view {번호} --json assignees,labels,milestone,url`로 붙었는지 확인한다.
-3. Phase 2의 리뷰 결과를 PR 댓글 하나로 올린다 (`gh pr comment {번호} --body-file {파일}`). 제목은 "로컬 리뷰 결과"이고, "고친 것", "물어서 정한 것", "남긴 것"을 표로 적는다. 리뷰를 건너뛰었으면 건너뛰었다고 한 줄로 적는다. 대화에만 있는 리뷰는 기록으로 남지 않는다.
+3. Phase 2의 리뷰 결과와 Phase 3의 문서 영향을 PR 댓글 하나로 올린다 (`gh pr comment {번호} --body-file {파일}`). 제목은 "로컬 리뷰 결과"이고, "고친 것", "물어서 정한 것", "남긴 것"을 표로 적고 끝에 "문서 영향"을 한 줄로 적는다. 리뷰를 건너뛰었으면 건너뛰었다고 한 줄로 적는다. 대화에만 있는 리뷰는 기록으로 남지 않는다.
 
 ### 리뷰 봇의 댓글
 
@@ -100,6 +128,6 @@ PR을 만들기 전에 `docs/journal/`에 일지 한 장을 쓴다. 틀과 규�
 - 봇의 지적을 반영하는 왕복은 PR 하나에 세 번까지다. 넘으면 멈추고 사용자에게 알린다.
 - 같은 종류의 틀린 지적이 반복되면 `.coderabbit.yaml`의 경로별 지시에 "지적하지 않을 것"으로 더한다.
 
-## Phase 6: 보고
+## Phase 7: 보고
 
 PR URL, 제목, base, 라벨, 마일스톤, 일지 파일의 경로, 리뷰 결과의 건수(고친 것, 남긴 것)를 알린다. 머지는 사람이 squash로 한다는 것을 한 줄 덧붙인다.
