@@ -1,6 +1,6 @@
 # 데이터 모델
 
-테이블은 {{erd.tables}}개이고 네 묶음입니다. DB는 Oracle 하나만 씁니다.
+테이블은 {{erd.tables}}개이고 {{erd.group_count}}묶음입니다. DB는 Oracle 하나만 씁니다.
 
 | 묶음 | 테이블 | 내용 |
 | --- | --- | --- |

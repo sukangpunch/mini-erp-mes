@@ -1,4 +1,5 @@
-// 온톨로지 그래프. 데이터는 site/build.py 가 ontology/ontology.yaml 에서 만든 ontology.json 이다.
+// 온톨로지 그래프. 데이터는 docs-site/build.py 가 ontology/ontology.yaml 에서 만든 ontology.json 이다.
+// index.html 이 온톨로지 쪽에 올 때 openOntology 를, 떠날 때 closeOntology 를 부른다.
 (function () {
   var LAYERS = [
     { key: "tables", label: "DB 테이블" },
@@ -36,22 +37,35 @@
     var body = rows.map(function (row) {
       return el("tr", {}, row.map(function (cell) { return el("td", { text: cell == null ? "" : String(cell) }); }));
     });
-    return el("div", { class: "table-wrapper" }, [el("table", {}, [el("thead", {}, [head]), el("tbody", {}, body)])]);
+    return el("div", { class: "table-wrap" }, [el("table", {}, [el("thead", {}, [head]), el("tbody", {}, body)])]);
   }
 
-  fetch(window.ONTOLOGY_URL)
-    .then(function (response) {
-      if (!response.ok) throw new Error("ontology.json 응답 " + response.status);
-      return response.json();
-    })
-    .then(function (data) {
-      if (typeof cytoscape === "undefined") throw new Error("그래프 라이브러리(cytoscape)를 불러오지 못했습니다");
-      render(data);
-    })
-    .catch(function (error) {
-      console.error(error);
-      document.getElementById("onto-graph").textContent = "온톨로지 그래프를 그리지 못했습니다: " + error.message;
-    });
+  var cy = null;
+
+  // 쪽을 떠나면 그래프를 치운다. 치우지 않으면 올 때마다 하나씩 남는다.
+  window.closeOntology = function () {
+    if (cy) { cy.destroy(); cy = null; }
+  };
+
+  window.openOntology = function (url) {
+    window.closeOntology();
+    fetch(url)
+      .then(function (response) {
+        if (!response.ok) throw new Error("ontology.json 응답 " + response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        // 받는 사이에 다른 쪽으로 넘어갔으면 그리지 않는다.
+        if (!document.getElementById("onto-graph")) return;
+        if (typeof cytoscape === "undefined") throw new Error("그래프 라이브러리(cytoscape)를 불러오지 못했습니다");
+        render(data);
+      })
+      .catch(function (error) {
+        console.error(error);
+        var box = document.getElementById("onto-graph");
+        if (box) box.textContent = "온톨로지 그래프를 그리지 못했습니다: " + error.message;
+      });
+  };
 
   function render(data) {
     var groups = [];
@@ -62,7 +76,7 @@
     var byId = {};
     data.nodes.forEach(function (node) { byId[node.id] = node; });
 
-    var cy = cytoscape({
+    cy = cytoscape({
       container: document.getElementById("onto-graph"),
       elements: data.nodes
         .map(function (node) {

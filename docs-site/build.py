@@ -54,27 +54,38 @@ IMAGES = {
 
 LAYERS = ["tables", "api", "mcp_tools", "mqtt", "sse"]
 LINK = re.compile(r"(!?)\[([^\]]*)\]\(([^)\s]+)\)")
+# 코드 블록과 코드 글자 안의 것은 링크가 아니므로 건드리지 않는다.
+CODE = re.compile(r"(```.*?```|~~~.*?~~~|`[^`\n]*`)", re.S)
 
 pages = [page for group in NAV for page in group["pages"]]
 published = {page["source"]: page["id"] for page in pages if "source" in page}
 
 
-def rewrite_links(body, source):
-    """원본의 상대 경로 링크를 사이트의 주소로 바꾼다. 사이트에 없는 것을 가리키면 링크를 풀고 글자만 남긴다."""
+def rewrite_links(body, source, page_id):
+    """원본의 링크를 사이트의 주소(#/쪽?제목)로 바꾼다.
+
+    사이트에 없는 문서를 가리키는 링크는 풀고 글자만 남긴다. 사이트에 없는 그림을 가리키면 빌드를 멈춘다.
+    """
 
     def replace(match):
         image, text, target = match.groups()
-        if re.match(r"^([a-z]+:|#|/|img/)", target):
+        if re.match(r"^([a-z]+:|/|img/|#/)", target):
             return match.group(0)
-        path = target.partition("#")[0]
+        path, _, anchor = target.partition("#")
+        suffix = f"?{anchor}" if anchor else ""
+        if not path:
+            return f"[{text}](#/{page_id}{suffix})"
         resolved = posixpath.normpath(posixpath.join(posixpath.dirname(source), path))
         if resolved in published:
-            return f"[{text}](#/{published[resolved]})"
+            return f"[{text}](#/{published[resolved]}{suffix})"
         if resolved in IMAGES:
             return f"{image}[{text}](img/{IMAGES[resolved]})"
-        return "" if image else text
+        if image:
+            sys.exit(f"{source} 의 그림 {target} 이 IMAGES 에 없다. 더하거나 원본에서 뺀다")
+        return text
 
-    return LINK.sub(replace, body)
+    parts = CODE.split(body)
+    return "".join(part if index % 2 else LINK.sub(replace, part) for index, part in enumerate(parts))
 
 
 def count_erd():
@@ -87,7 +98,7 @@ def count_erd():
     tables = len(re.findall(r"^Table \w+", erd, re.M))
     if sum(groups.values()) != tables:
         sys.exit(f"ERD 의 묶음에 든 테이블({sum(groups.values())})과 전체 테이블({tables})의 수가 다르다")
-    return {"tables": tables, "groups": groups}
+    return {"tables": tables, "groups": groups, "group_count": len(groups)}
 
 
 def fill(body, values):
@@ -184,7 +195,7 @@ for page in pages:
     if "source" not in page:
         continue
     body = (root / page["source"]).read_text(encoding="utf-8")
-    body = rewrite_links(body, page["source"])
+    body = rewrite_links(body, page["source"], page["id"])
     if page["source"].startswith("docs-site/"):
         body = fill(body, values)
         page["site_only"] = True
