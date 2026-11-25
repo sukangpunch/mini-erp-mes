@@ -1,0 +1,69 @@
+# 문서 사이트를 빌드해 공개 저장소(sukangpunch/mini-erp-mes-docs)의 gh-pages 가지로 내보낸다.
+# 이 저장소는 비공개라 여기서는 Pages 를 켤 수 없다. 원본은 이 저장소에 두고 결과만 내보낸다.
+#
+# 준비 (한 번):
+#   1. 공개 저장소 sukangpunch/mini-erp-mes-docs 를 만든다.
+#   2. 배포 키를 만든다: ssh-keygen -t ed25519 -f docs-deploy -N ""
+#   3. docs-deploy.pub 을 공개 저장소의 Deploy keys 에 "Allow write access" 로 등록한다.
+#   4. docs-deploy(비밀 키)를 이 저장소의 Actions secret DOCS_DEPLOY_KEY 로 등록한다.
+#   5. 공개 저장소의 Settings → Pages 에서 gh-pages 가지를 고른다.
+name: docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "docs/**"
+      - "ontology/**"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    paths:
+      - "site/**"
+      - "docs/**"
+      - "ontology/**"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # 버전은 2026-11-25에 각 저장소의 최신 릴리스에서 확인했다.
+      - uses: actions/checkout@v7.0.1
+
+      - uses: astral-sh/setup-uv@v10.4.0
+
+      - name: 온톨로지, ERD, 계약 문서가 서로 같은지 확인
+        run: uv run --no-project --with pyyaml python -I ontology/check_consistency.py .
+
+      - name: 원본에서 쪽과 온톨로지 데이터 만들기
+        run: uv run --no-project --with pyyaml python -I site/build.py .
+
+      - uses: ruby/setup-ruby@v1.344.0
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: site
+
+      - name: 사이트 빌드
+        working-directory: site
+        run: bundle exec jekyll build --quiet
+
+      # PR 에서는 빌드까지만 한다. main 에 들어간 것만 내보낸다.
+      - name: 공개 저장소로 내보내기
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: peaceiris/actions-gh-pages@v4.1.0
+        with:
+          deploy_key: ${{ secrets.DOCS_DEPLOY_KEY }}
+          external_repository: sukangpunch/mini-erp-mes-docs
+          publish_branch: gh-pages
+          publish_dir: site/_site
+          commit_message: "docs: ${{ github.sha }}"

@@ -1,0 +1,9 @@
+# build.py 가 만드는 것. 원본은 docs/ 와 ontology/ 에 있다.
+/generated/
+/assets/data/
+/assets/img/
+# Jekyll 이 만드는 것
+/_site/
+/.jekyll-cache/
+/vendor/
+/.bundle/

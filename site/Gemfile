@@ -1,0 +1,5 @@
+source "https://rubygems.org"
+
+# 버전은 2026-11-25에 rubygems.org에서 확인했다.
+gem "jekyll", "4.4.1"
+gem "just-the-docs", "0.12.0"
