@@ -20,6 +20,8 @@
 
 ## domain
 
+- [배경](domain/background.md): 왜 이 프로젝트를 했는가. 문장마다 출처와 단서를 적음
+- [ERP, MES, SAP란 무엇인가](domain/erp-mes-sap.md): 세 가지의 뜻과 관계, 이 프로젝트와의 대응. 출처를 각주로 적음
 - [공장 흐름](domain/factory-flow.md): 주문 하나를 수주부터 출하까지 따라가기, 업무 규칙
 - [도메인 용어집](domain/glossary.md): 사출성형 ERP/MES 용어. 줄마다 근거와 출처를 적음
 
