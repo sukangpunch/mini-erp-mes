@@ -104,7 +104,7 @@ objects:
 
   SalesOrder:
     ko: 수주
-    description: 고객의 주문. 머리(누가 언제)와 줄(무엇을 몇 개 언제까지)로 나뉜다. 납기는 줄마다 있다.
+    description: 고객의 주문. 머리(누가 언제)와 줄(무엇을 몇 개 언제까지)로 나뉜다. 납기는 줄마다 있다. 번호는 둘이다. 수주번호(order_no)는 우리가 매기고 API와 도구에서 수주를 가리키는 이름이다. 고객 발주번호(customer_po_no)는 고객이 붙인 번호이고 없을 수 있으며, 같은 고객의 같은 발주번호는 한 번만 들어간다.
     tables: [sales_order, sales_order_line]
     api: [GET /api/sales-orders, "GET /api/sales-orders/{orderNo}", POST /api/sales-orders]
     mcp_tools: [get_sales_order, get_delivery_risk]
