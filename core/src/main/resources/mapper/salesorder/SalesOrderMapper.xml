@@ -33,13 +33,14 @@
         ) v
     </insert>
 
-    <!-- TODO(#33): 직접 쓰는 자리. 수주번호로 수주의 머리를 고객 이름과 함께 읽는다.
-         - id 는 매퍼 인터페이스의 메서드 이름과 같아야 한다: findHeadByOrderNo
-         - 돌려주는 타입: com.minierp.core.salesorder.dto.internal.SalesOrderHeadDto
-           (orderNo, customerId, customerName, customerPoNo, orderedAt)
-         - 고객 이름은 customer 테이블에 있다
-         - 바로 아래의 findLinesByOrderNo 가 같은 모양의 예다
-         - 다 쓰면: cd core && ./gradlew test (지금은 이 SQL 을 쓰는 테스트가 실패한다) -->
+    <!-- 수주번호로 수주의 머리(누가 언제 주문했는가)를 고객 이름과 함께 읽는다.
+         order_no 는 유일하므로 0줄 아니면 1줄이다. 줄은 findLinesByOrderNo 로 따로 읽는다 -->
+    <select id="findHeadByOrderNo" resultType="com.minierp.core.salesorder.dto.internal.SalesOrderHeadDto">
+        SELECT so.order_no, so.customer_id, c.customer_name, so.customer_po_no, so.ordered_at
+        FROM sales_order so
+        JOIN customer c ON so.customer_id = c.customer_id
+        WHERE so.order_no = #{orderNo}
+    </select>
 
     <!-- 수주번호로 수주의 줄을 품목의 코드와 이름과 함께, 줄 번호의 순서로 읽는다 -->
     <select id="findLinesByOrderNo" resultType="com.minierp.core.salesorder.dto.internal.SalesOrderLineDto">
