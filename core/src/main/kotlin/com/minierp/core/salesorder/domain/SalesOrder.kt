@@ -1,8 +1,10 @@
 package com.minierp.core.salesorder.domain
 
+import com.minierp.core.global.domain.MirrorsTable
 import java.time.LocalDateTime
 
 /** 수주의 머리. 누가 언제 주문했는가. */
+@MirrorsTable("sales_order")
 data class SalesOrder(
     val salesOrderId: Long,
     /** 우리 쪽 수주번호. core 가 매긴다 */

@@ -14,23 +14,27 @@
         VALUES (#{salesOrderId}, #{orderNo}, #{customerId}, #{customerPoNo}, #{orderedAt})
     </insert>
 
-    <!-- 줄 여러 개를 문장 하나로 넣는다. 줄마다 DB 를 오가지 않는다.
-         INSERT ALL 은 쓰지 않는다. INSERT ALL 안에서는 시퀀스의 NEXTVAL 이 문장 전체에 한 번만 올라 모든 줄이 같은 번호를 받는다.
-         INSERT ... SELECT 로 쓰면 줄마다 번호가 오른다 -->
+    <!-- 수주 줄의 번호를 필요한 만큼 한 번에 받는다.
+         CONNECT BY LEVEL 로 줄을 count 개 만들고, 줄마다 시퀀스가 한 번씩 오른다 -->
+    <select id="findNextSalesOrderLineIds" resultType="long">
+        SELECT seq_sales_order_line.NEXTVAL
+        FROM dual
+        CONNECT BY LEVEL &lt;= #{count}
+    </select>
+
+    <!-- 줄 여러 개를 문장 하나로 넣는다. 줄마다 DB 를 오가지 않는다 -->
     <insert id="insertSalesOrderLines">
         INSERT INTO sales_order_line (sales_order_line_id, sales_order_id, line_no, item_id, order_qty, due_date, status)
-        SELECT seq_sales_order_line.NEXTVAL, v.sales_order_id, v.line_no, v.item_id, v.order_qty, v.due_date, v.status
-        FROM (
-            <foreach collection="lines" item="line" separator="UNION ALL">
-                SELECT #{line.salesOrderId} AS sales_order_id,
-                       #{line.lineNo} AS line_no,
-                       #{line.itemId} AS item_id,
-                       #{line.orderQty} AS order_qty,
-                       #{line.dueDate} AS due_date,
-                       #{line.status} AS status
-                FROM dual
-            </foreach>
-        ) v
+        <foreach collection="lines" item="line" separator="UNION ALL">
+            SELECT #{line.salesOrderLineId},
+                   #{line.salesOrderId},
+                   #{line.lineNo},
+                   #{line.itemId},
+                   #{line.orderQty},
+                   #{line.dueDate},
+                   #{line.status}
+            FROM dual
+        </foreach>
     </insert>
 
     <!-- 수주번호로 수주의 머리(누가 언제 주문했는가)를 고객 이름과 함께 읽는다.

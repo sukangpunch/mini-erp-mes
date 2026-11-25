@@ -32,9 +32,9 @@ paths:
 
 ## 번호와 넣기
 
-- 줄 번호는 넣기 전에 SEQUENCE에서 먼저 받는다. `<selectKey>`를 쓰지 않고 번호를 받는 조회(`findNext{Name}Id`, `SELECT seq_x.NEXTVAL FROM dual`)를 따로 둔다. `<selectKey>`는 받은 번호를 넘긴 객체에 써넣는데, 칸이 `val`인 data class에는 쓸 수 없다. 받은 번호로 객체를 만든 뒤 넣는다.
+- 줄 번호는 넣기 전에 SEQUENCE에서 먼저 받는다. `<selectKey>`를 쓰지 않고 번호를 받는 조회(`findNext{Name}Id`, `SELECT seq_x.NEXTVAL FROM dual`)를 따로 둔다. `<selectKey>`는 받은 번호를 넘긴 객체에 써넣는데, 칸이 `val`인 data class에는 쓸 수 없다. 받은 번호로 도메인 타입을 만든 뒤 넣는다. 여러 줄의 번호는 `CONNECT BY LEVEL`로 한 번에 받는다(`findNextSalesOrderLineIds`).
 - 있으면 고치고 없으면 넣는 경우에는 `MERGE`를 쓴다. 조회한 뒤 넣는 두 단계로 쓰지 않는다.
-- 여러 줄을 넣을 때 줄마다 왕복하지 않는다. 수주의 줄처럼 수가 적으면 `INSERT ... SELECT`에 `<foreach>`와 `UNION ALL`로 문장 하나로 넣는다(`SalesOrderMapper.insertSalesOrderLines`). `INSERT ALL`은 시퀀스의 `NEXTVAL`이 문장 전체에 한 번만 올라 모든 줄이 같은 번호를 받으므로 쓰지 않는다. 사이클 로그처럼 많은 줄을 넣는 방법(배치 실행기 등)은 재서 고른다.
+- 여러 줄을 넣을 때 줄마다 왕복하지 않는다. 수주의 줄처럼 수가 적으면 `INSERT ... SELECT`에 `<foreach>`와 `UNION ALL`로 문장 하나로 넣는다(`SalesOrderMapper.insertSalesOrderLines`). 번호는 미리 받아 둔 것을 쓴다. 문장 안에서 `NEXTVAL`을 부르지 않는다. `INSERT ALL`이나 `UNION ALL` 안에서는 시퀀스가 기대와 다르게 오르거나 쓸 수 없다. 사이클 로그처럼 많은 줄을 넣는 방법(배치 실행기 등)은 재서 고른다.
 
 ## 큰 테이블
 

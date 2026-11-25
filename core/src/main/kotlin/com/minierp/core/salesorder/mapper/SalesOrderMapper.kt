@@ -1,9 +1,9 @@
 package com.minierp.core.salesorder.mapper
 
 import com.minierp.core.salesorder.domain.SalesOrder
+import com.minierp.core.salesorder.domain.SalesOrderLine
 import com.minierp.core.salesorder.dto.internal.SalesOrderHeadDto
 import com.minierp.core.salesorder.dto.internal.SalesOrderLineDto
-import com.minierp.core.salesorder.dto.internal.SalesOrderLineInsertDto
 import com.minierp.core.salesorder.dto.internal.SalesOrderSummaryDto
 import org.apache.ibatis.annotations.Mapper
 
@@ -15,8 +15,11 @@ interface SalesOrderMapper {
 
     fun insertSalesOrder(salesOrder: SalesOrder)
 
+    /** 수주 줄의 번호를 시퀀스에서 필요한 만큼 한 번에 받는다. 줄마다 DB 를 오가지 않는다. */
+    fun findNextSalesOrderLineIds(count: Int): List<Long>
+
     /** 줄 여러 개를 문장 하나로 넣는다. */
-    fun insertSalesOrderLines(lines: List<SalesOrderLineInsertDto>)
+    fun insertSalesOrderLines(lines: List<SalesOrderLine>)
 
     fun findHeadByOrderNo(orderNo: String): SalesOrderHeadDto?
 

@@ -3,9 +3,9 @@ package com.minierp.core.salesorder.service
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.salesorder.domain.OrderLineStatus
 import com.minierp.core.salesorder.domain.SalesOrder
+import com.minierp.core.salesorder.domain.SalesOrderLine
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.salesorder.dto.internal.RegisteredSalesOrderDto
-import com.minierp.core.salesorder.dto.internal.SalesOrderLineInsertDto
 import com.minierp.core.salesorder.dto.response.SalesOrderPageResponse
 import com.minierp.core.salesorder.dto.response.SalesOrderResponse
 import com.minierp.core.salesorder.dto.response.SalesOrderSummaryResponse
@@ -57,9 +57,12 @@ class SalesOrderService(
             return replay(winnerOrderNo, newSalesOrder)
         }
 
+        // 줄의 번호도 넣기 전에 먼저 받는다. 번호가 있어야 줄을 나타내는 값을 만들 수 있다
+        val lineIds = salesOrderMapper.findNextSalesOrderLineIds(newSalesOrder.lines.size)
         salesOrderMapper.insertSalesOrderLines(
             newSalesOrder.lines.mapIndexed { index, line ->
-                SalesOrderLineInsertDto(
+                SalesOrderLine(
+                    salesOrderLineId = lineIds[index],
                     salesOrderId = salesOrderId,
                     lineNo = index + 1L,
                     itemId = line.itemId,
