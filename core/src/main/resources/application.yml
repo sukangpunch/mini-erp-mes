@@ -13,8 +13,10 @@ spring:
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml
   configuration:
-    # DB의 order_no 를 자바의 orderNo 로 받는다.
+    # DB의 order_no 를 orderNo 라는 이름으로 받는다.
     map-underscore-to-camel-case: true
+    # 조회 결과를 data class 의 생성자로 만든다. 칸 이름(밑줄을 낙타 표기로 바꾼 것)과 인자 이름을 맞춘다.
+    arg-name-based-constructor-auto-mapping: true
     # null 을 넣을 때 Oracle 드라이버가 타입을 알 수 있게 한다.
     jdbc-type-for-null: 'NULL'
 

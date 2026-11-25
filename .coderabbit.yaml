@@ -53,10 +53,12 @@ reviews:
         - cycle_log 를 조회하는데 occurred_at 범위 조건이 없으면 지적합니다(파티션을 전부 읽게 됩니다).
         - 재고 이동을 쓰면서 같은 트랜잭션에서 현재고를 고치지 않으면 지적합니다.
         - JPA 나 JdbcTemplate 으로 바꾸라는 제안은 하지 않습니다.
-    - path: "core/src/main/java/**"
+    - path: "core/src/main/kotlin/**"
       instructions: |
         규칙은 core/.claude/rules/project-structure.md 와 code-convention.md 에 있습니다.
-        계층은 Controller → Facade → Service → Mapper 이고, 패키지는 업무 단위입니다.
+        언어는 Kotlin 입니다. 계층은 Controller → Facade → Service → Mapper 이고, 패키지는 업무 단위입니다.
+        조회 결과는 val 만 있는 data class 로 받고 MyBatis 가 생성자로 만듭니다. no-arg 플러그인이나 var 로 바꾸라는 제안은 하지 않습니다.
+        요청 처리와 DB 접근을 코루틴이나 WebFlux 로 바꾸라는 제안은 하지 않습니다. !! 를 쓰면 지적합니다.
         루트 .claude/CLAUDE.md 의 "지켜야 할 설계 규칙"을 어기는지 봅니다. 특히 DB 제약으로 막지 못해
         프로그램이 검사해야 하는 규칙(금형과 품목의 대응, 금형의 시간 겹침, 조립과 사출의 날짜 순서,
         작업지시가 밤을 넘기지 않는지)이 빠졌는지 봅니다.

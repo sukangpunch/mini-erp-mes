@@ -4,12 +4,12 @@
 
 ## 스택
 
-- Java 21, Spring Boot 4.1.3, Gradle 9.9.2(래퍼)
+- Kotlin 2.3.21(JVM 21), Spring Boot 4.1.3, Gradle 9.9.2(래퍼). 코루틴은 2단계의 SSE와 계측값 요약에만 쓴다
 - MyBatis 스타터 4.1.0. JPA, Spring Data, JdbcTemplate을 쓰지 않는다
 - Oracle AI Database 26ai Free (`gvenzl/oracle-free:23.26.4`), Flyway
 - 테스트: JUnit 5, AssertJ, Testcontainers(Oracle), jqwik(속성 기반 테스트, 필요해질 때 추가)
 
-버전을 올릴 때는 `README.md`의 버전 표와 `build.gradle`을 함께 고친다. MyBatis 스타터는 Spring Boot의 버전 관리 밖이므로 Spring Boot를 올리기 전에 맞는 스타터가 나왔는지 확인한다.
+버전을 올릴 때는 `README.md`의 버전 표와 `build.gradle`을 함께 고친다. Kotlin 플러그인의 버전은 Spring Boot가 관리하는 `kotlin-stdlib`의 버전과 맞춘다(`./gradlew dependencyManagement`로 확인). MyBatis 스타터는 Spring Boot의 버전 관리 밖이므로 Spring Boot를 올리기 전에 맞는 스타터가 나왔는지 확인한다.
 
 ## 명령
 
@@ -29,11 +29,11 @@
 
 | 파일 | 내용 | 대상 경로 |
 | --- | --- | --- |
-| `project-structure.md` | 패키지를 어떻게 나누고 무엇을 어디에 두는가 | `src/main/java/**` |
-| `code-convention.md` | 계층, 예외, DTO, 이름, 서식, 주석 | `src/main/java/**` |
-| `mapper-sql.md` | 매퍼 인터페이스와 XML, SQL 쓰는 법 | 매퍼 자바 파일, `src/main/resources/mapper/**` |
+| `project-structure.md` | 패키지를 어떻게 나누고 무엇을 어디에 두는가 | `src/main/kotlin/**` |
+| `code-convention.md` | 계층, 예외, DTO, 이름, 서식, 주석, Kotlin | `src/main/kotlin/**` |
+| `mapper-sql.md` | 매퍼 인터페이스와 XML, SQL 쓰는 법 | 매퍼 Kotlin 파일, `src/main/resources/mapper/**` |
 | `migration.md` | Flyway 스키마 파일 | `src/main/resources/db/migration/**` |
-| `test-convention.md` | 테스트 | `src/test/java/**` |
+| `test-convention.md` | 테스트 | `src/test/kotlin/**` |
 
 `core/.claude/skills/add-migration`은 스키마 파일을 추가하는 절차다.
 
@@ -47,7 +47,5 @@
 
 첫 번째 수직 흐름을 만들면서 정하고, 정하면 해당 규칙 파일에 적는다. 그 전에는 추측으로 정하지 말고 사용자에게 묻는다.
 
-- 조회 결과를 받는 타입을 record로 통일할 수 있는지 (MyBatis의 생성자 매핑 동작을 확인한 뒤)
-- 테스트 사이에 DB를 비우는 방법 (테스트마다 롤백할지, 테이블을 비울지)
 - API 문서 도구 (springdoc을 쓸지)
 - 시각을 다루는 방법 (`Clock` 주입, JVM과 DB 세션의 시간대 설정)
