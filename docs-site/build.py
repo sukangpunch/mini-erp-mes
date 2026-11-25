@@ -188,9 +188,26 @@ def built_tables():
     return tables
 
 
+def built_apis():
+    """core 가 실제로 가진 API. core 의 테스트가 springdoc 에서 뽑아 맞춰 두는 파일(core/api-paths.txt)에서 읽는다."""
+    path = root / "core/api-paths.txt"
+    if not path.exists():
+        return set()
+    return {normalize_api(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()}
+
+
+def normalize_api(api):
+    """주소 안의 변수 이름은 비교하지 않는다. {orderNo} 와 {수주번호} 는 같은 자리다."""
+    return re.sub(r"\{[^}]*\}", "{}", api.strip())
+
+
 LAYER_NAMES = {"tables": "DB 테이블", "api": "API", "mcp_tools": "에이전트의 도구", "mqtt": "설비 메시지", "sse": "화면 이벤트"}
 # 코드에서 실제로 있는지 확인하는 방법을 넣은 계층. 나머지는 그 계층의 첫 코드가 생길 때 넣는다.
-CHECKED = {"tables"}
+CHECKED = {"tables", "api"}
+HOW = {
+    "tables": "스키마 파일의 `CREATE TABLE`",
+    "api": "core를 띄우면 springdoc이 내놓는 API 목록. 테스트가 `core/api-paths.txt`와 맞춰 둡니다",
+}
 
 
 def build_status(ontology):
@@ -204,13 +221,25 @@ def build_status(ontology):
     if extra:
         sys.exit(f"스키마에는 있는데 온톨로지에 없는 테이블: {extra}. 온톨로지를 먼저 고친다")
 
+    apis = built_apis()
+    declared_apis = {normalize_api(api): api for node in ontology["nodes"] for api in node["api"]}
+    extra_apis = sorted(apis - set(declared_apis))
+    if extra_apis:
+        sys.exit(f"코드에는 있는데 온톨로지에 없는 API: {extra_apis}. 온톨로지와 계약 문서를 먼저 고친다")
+
     summary, rows = [], []
     for layer, label in LAYER_NAMES.items():
         items = sorted({item for node in ontology["nodes"] for item in node[layer]})
-        done = [item for item in items if layer == "tables" and item in built]
-        summary.append((label, len(done), len(items), layer in CHECKED))
+        if layer == "tables":
+            done = [item for item in items if item in built]
+        elif layer == "api":
+            done = [item for item in items if normalize_api(item) in apis]
+        else:
+            done = []
+        summary.append((label, len(done), len(items), layer))
     for node in ontology["nodes"]:
         node["built_tables"] = [table for table in node["tables"] if table in built]
+        node["built_apis"] = [api for api in node["api"] if normalize_api(api) in apis]
         if not node["tables"]:
             state = "예정" if node["planned"] else "테이블 없음"
         elif len(node["built_tables"]) == len(node["tables"]):
@@ -231,12 +260,25 @@ def build_status(ontology):
         "| 계층 | 만들어진 것 | 온톨로지에 적힌 것 | 어떻게 확인하나 |",
         "| --- | --- | --- | --- |",
     ]
-    for label, done, total, checked in summary:
-        how = "스키마 파일의 `CREATE TABLE`" if checked else "아직 확인하지 않음. 이 계층의 첫 코드가 생길 때 넣습니다"
-        lines.append(f"| {label} | {done if checked else '-'} | {total} | {how} |")
+    for label, done, total, layer in summary:
+        how = HOW.get(layer, "아직 확인하지 않음. 이 계층의 첫 코드가 생길 때 넣습니다")
+        lines.append(f"| {label} | {done if layer in CHECKED else '-'} | {total} | {how} |")
     lines += [
         "",
-        "스키마에는 있는데 온톨로지에 없는 테이블이 생기면 사이트를 내보내는 일이 멈춥니다.",
+        "스키마에는 있는데 온톨로지에 없는 테이블이나, 코드에는 있는데 온톨로지에 없는 API가 생기면 사이트를 내보내는 일이 멈춥니다.",
+        "",
+        "## 만들어진 API",
+        "",
+        "| API | 객체 |",
+        "| --- | --- |",
+    ]
+    lines += [
+        f"| `{api}` | {node['ko']} |"
+        for node in ontology["nodes"]
+        for api in node["api"]
+        if normalize_api(api) in apis
+    ] or ["| 아직 없음 | |"]
+    lines += [
         "",
         "## 객체별 테이블",
         "",

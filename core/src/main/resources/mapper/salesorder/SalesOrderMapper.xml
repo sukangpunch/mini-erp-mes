@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.salesorder.mapper.SalesOrderMapper">
+
+    <!-- 수주의 줄 번호를 넣기 전에 먼저 받는다.
+         규칙의 selectKey 대신 따로 조회한다. selectKey 는 받은 번호를 넘긴 객체에 써넣는데, 값을 바꿀 수 없는 data class 에는 쓸 수 없다 -->
+    <select id="findNextSalesOrderId" resultType="long">
+        SELECT seq_sales_order.NEXTVAL
+        FROM dual
+    </select>
+
+    <insert id="insertSalesOrder">
+        INSERT INTO sales_order (sales_order_id, order_no, customer_id, customer_po_no, ordered_at)
+        VALUES (#{salesOrderId}, #{orderNo}, #{customerId}, #{customerPoNo}, #{orderedAt})
+    </insert>
+
+    <!-- 줄 여러 개를 문장 하나로 넣는다. 줄마다 DB 를 오가지 않는다.
+         INSERT ALL 은 쓰지 않는다. INSERT ALL 안에서는 시퀀스의 NEXTVAL 이 문장 전체에 한 번만 올라 모든 줄이 같은 번호를 받는다.
+         INSERT ... SELECT 로 쓰면 줄마다 번호가 오른다 -->
+    <insert id="insertSalesOrderLines">
+        INSERT INTO sales_order_line (sales_order_line_id, sales_order_id, line_no, item_id, order_qty, due_date, status)
+        SELECT seq_sales_order_line.NEXTVAL, v.sales_order_id, v.line_no, v.item_id, v.order_qty, v.due_date, v.status
+        FROM (
+            <foreach collection="lines" item="line" separator="UNION ALL">
+                SELECT #{line.salesOrderId} AS sales_order_id,
+                       #{line.lineNo} AS line_no,
+                       #{line.itemId} AS item_id,
+                       #{line.orderQty} AS order_qty,
+                       #{line.dueDate} AS due_date,
+                       #{line.status} AS status
+                FROM dual
+            </foreach>
+        ) v
+    </insert>
+
+    <!-- 수주번호로 수주의 머리(누가 언제 주문했는가)를 고객 이름과 함께 읽는다.
+         order_no 는 유일하므로 0줄 아니면 1줄이다. 줄은 findLinesByOrderNo 로 따로 읽는다 -->
+    <select id="findHeadByOrderNo" resultType="com.minierp.core.salesorder.dto.internal.SalesOrderHeadDto">
+        SELECT so.order_no, so.customer_id, c.customer_name, so.customer_po_no, so.ordered_at
+        FROM sales_order so
+        JOIN customer c ON so.customer_id = c.customer_id
+        WHERE so.order_no = #{orderNo}
+    </select>
+
+    <!-- 수주번호로 수주의 줄을 품목의 코드와 이름과 함께, 줄 번호의 순서로 읽는다 -->
+    <select id="findLinesByOrderNo" resultType="com.minierp.core.salesorder.dto.internal.SalesOrderLineDto">
+        SELECT sol.line_no, i.item_code, i.item_name, sol.order_qty, sol.due_date, sol.status
+        FROM sales_order so
+        JOIN sales_order_line sol ON sol.sales_order_id = so.sales_order_id
+        JOIN item i ON i.item_id = sol.item_id
+        WHERE so.order_no = #{orderNo}
+        ORDER BY sol.line_no
+    </select>
+
+    <!-- 같은 고객의 같은 발주번호로 이미 들어온 수주를 찾는다.
+         유일 인덱스 uk_sales_order_customer_po_no 의 앞 칸이 customer_po_no 다 -->
+    <select id="findOrderNoByCustomerPoNo" resultType="string">
+        SELECT so.order_no
+        FROM sales_order so
+        WHERE so.customer_po_no = #{customerPoNo}
+          AND so.customer_id = #{customerId}
+    </select>
+
+    <!-- 수주 목록의 한 쪽. 최근에 주문한 것부터.
+         같은 시각에 주문한 것이 여럿이면 쪽 사이에서 순서가 흔들리므로 유일한 칸(sales_order_id)을 정렬 기준에 더한다 -->
+    <select id="findSummaries" resultType="com.minierp.core.salesorder.dto.internal.SalesOrderSummaryDto">
+        SELECT so.order_no,
+               so.customer_id,
+               c.customer_name,
+               so.customer_po_no,
+               so.ordered_at,
+               (SELECT COUNT(*) FROM sales_order_line sol WHERE sol.sales_order_id = so.sales_order_id) AS line_count
+        FROM sales_order so
+        JOIN customer c ON c.customer_id = so.customer_id
+        ORDER BY so.ordered_at DESC, so.sales_order_id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countSalesOrders" resultType="long">
+        SELECT COUNT(*)
+        FROM sales_order
+    </select>
+
+</mapper>

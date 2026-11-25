@@ -12,7 +12,7 @@
 
 DB에 닿는 것은 core뿐입니다. agent, simulator, web은 DB에 직접 접속하지 않습니다.
 
-지금은 뼈대와 스키마(테이블 28개)만 있습니다. API는 아직 없습니다.
+지금은 스키마(테이블 28개)와 수주 API가 있습니다. 띄운 뒤 http://localhost:8080/swagger-ui.html 에서 API를 눌러 볼 수 있습니다. core가 가진 API의 목록은 `api-paths.txt`에 있고, 테스트가 실제와 같은지 확인합니다.
 
 ## 버전
 
@@ -21,6 +21,7 @@ DB에 닿는 것은 core뿐입니다. agent, simulator, web은 DB에 직접 접�
 | Kotlin | 2.3.21 | Spring Boot 4.1.3이 관리하는 `kotlin-stdlib`와 같은 버전. JVM은 21(LTS) |
 | Spring Boot | 4.1.3 | MyBatis 스타터가 4.1까지 맞춰 나와 있음. 4.2는 스타터가 나오면 올림 |
 | MyBatis 스타터 | 4.1.0 | Spring Boot 4.1에 맞춘 판 (MyBatis 3.5.19) |
+| springdoc | 3.2.0 | Spring Boot 4.1.2에 맞춰 나온 판(Maven Central의 POM에서 확인). 3.2.1은 4.2에 맞춘 것이라 쓰지 않음 |
 | Gradle | 9.9.2 | 래퍼로 고정. 따로 설치하지 않음 |
 | Oracle | `gvenzl/oracle-free:23.26.4` | `infra/docker-compose.yml`과 테스트가 같은 이미지를 씀 |
 

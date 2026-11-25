@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.master.mapper.CustomerMapper">
+
+    <!-- 있으면 1, 없으면 0 이 나오고 MyBatis 가 참과 거짓으로 바꾼다 -->
+    <select id="existsByCustomerId" resultType="boolean">
+        SELECT COUNT(*)
+        FROM customer c
+        WHERE c.customer_id = #{customerId}
+    </select>
+
+</mapper>

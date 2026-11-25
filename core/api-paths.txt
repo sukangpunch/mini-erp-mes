@@ -1,0 +1,3 @@
+GET /api/sales-orders
+GET /api/sales-orders/{orderNo}
+POST /api/sales-orders
