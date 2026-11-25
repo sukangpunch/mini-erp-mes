@@ -1,7 +1,7 @@
 package com.minierp.core.salesorder
 
-import com.minierp.core.FixedClockConfiguration
-import com.minierp.core.TestcontainersConfiguration
+import com.minierp.core.support.FixedClockConfiguration
+import com.minierp.core.support.TestcontainersConfiguration
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.salesorder.mapper.SalesOrderMapper
 import org.assertj.core.api.Assertions.assertThat
@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit
 @Import(TestcontainersConfiguration::class, FixedClockConfiguration::class)
 @SpringBootTest
 @AutoConfigureMockMvc
-class SalesOrderConcurrencyIntegrationTest {
+class SalesOrderControllerConcurrencyTest {
 
     @Autowired
     lateinit var mvc: MockMvcTester

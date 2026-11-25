@@ -1,4 +1,4 @@
-package com.minierp.core
+package com.minierp.core.support
 
 import com.minierp.core.global.config.ClockConfig
 import org.springframework.boot.test.context.TestConfiguration

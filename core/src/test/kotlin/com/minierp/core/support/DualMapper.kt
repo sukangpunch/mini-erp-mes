@@ -1,4 +1,4 @@
-package com.minierp.core
+package com.minierp.core.support
 
 import org.apache.ibatis.annotations.Mapper
 import org.apache.ibatis.annotations.Select

@@ -8,7 +8,7 @@ package com.minierp.core.global.domain
  * 언젠가 옮기게 되더라도 테이블마다 칸이 맞는 타입이 이미 있게 된다.
  *
  * 붙인 타입의 칸은 그 테이블의 칸과 이름(낙타 표기로 바꾼 것), 빈 값을 허용하는지, 타입의 종류가 같아야 한다.
- * DomainMirrorIntegrationTest 가 실제 Oracle 의 테이블과 맞춰 본다. 칸을 더하거나 빼고 한쪽만 고치면 실패한다.
+ * DomainMirrorTest 가 실제 Oracle 의 테이블과 맞춰 본다. 칸을 더하거나 빼고 한쪽만 고치면 실패한다.
  *
  * @param value 테이블의 이름. 소문자 snake_case
  */

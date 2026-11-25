@@ -1,5 +1,6 @@
-package com.minierp.core
+package com.minierp.core.schema
 
+import com.minierp.core.support.TestcontainersConfiguration
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterEach
@@ -20,7 +21,7 @@ import javax.sql.DataSource
  */
 @Import(TestcontainersConfiguration::class)
 @SpringBootTest
-class SchemaIntegrationTest {
+class SchemaTest {
 
     @Autowired
     lateinit var dataSource: DataSource
