@@ -77,6 +77,8 @@ class DomainMirrorIntegrationTest {
 
     @Test
     fun `테이블 하나를 두 타입이 나타내지 않는다`() {
+        // given: 따로 준비할 것이 없다
+
         // when
         val tableToTypes = findDomainTypes()
             .groupBy({ checkNotNull(it.findAnnotation<MirrorsTable>()).value.lowercase() }, { it.simpleName })
