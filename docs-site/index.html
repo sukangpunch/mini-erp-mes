@@ -86,6 +86,8 @@
   .doc table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.6; }
   .doc th { text-align: left; font-weight: 600; font-size: 13px; color: var(--muted); border-bottom: 2px solid var(--line); padding: 8px 12px 8px 0; white-space: nowrap; }
   .doc td { border-bottom: 1px solid var(--line); padding: 9px 12px 9px 0; vertical-align: top; }
+  /* 첫 칸의 짧은 낱말이 좁은 칸에서 꺾이지 않게 한다. 긴 문장이 든 첫 칸은 폭을 넘으면 그대로 꺾인다. */
+  .doc td:first-child { min-width: 3.5em; }
   .doc .mermaid { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin: 0 0 20px; overflow-x: auto; text-align: center; }
   .anchor { margin-left: 8px; color: var(--line); font-weight: 400; visibility: hidden; }
   h2:hover .anchor, h3:hover .anchor { visibility: visible; }
