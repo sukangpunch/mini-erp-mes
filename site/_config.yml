@@ -5,7 +5,8 @@ description: 가상의 사출성형 공장을 대상으로 한 미니 ERP/MES와
 theme: just-the-docs
 lang: ko
 
-# 공개 저장소의 이름이 경로가 된다. 저장소 이름을 바꾸면 함께 바꾼다.
+# 공개 저장소의 이름이 경로가 된다. 저장소 이름을 바꾸면 여기와 아래 aux_links,
+# .github/workflows/docs.yml 의 external_repository, site/README.md 의 주소를 함께 바꾼다.
 url: https://sukangpunch.github.io
 baseurl: /mini-erp-mes-docs
 

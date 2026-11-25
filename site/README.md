@@ -12,6 +12,8 @@
 | 기록, 진행 상황 | `docs/records/README.md`, `docs/plan/progress.md` | 원본 |
 | 온톨로지 그래프 | `ontology/ontology.yaml` | 원본 |
 | 홈, 도메인, 데이터 모델, 아키텍처, 개발 방식 | `site/index.md`, `site/pages/` | 여기 |
+| 온톨로지 쪽의 설명 글과 그래프의 모양 | `site/pages/ontology.md`, `site/assets/js/ontology-graph.js` | 여기 |
+| 데이터 모델 쪽의 테이블 수 | `docs/design/erd.dbml` | 원본 (빌드할 때 셈) |
 
 `build.py`가 원본을 읽어 `generated/`와 `assets/data/`, `assets/img/`를 만듭니다. 이 세 폴더는 커밋하지 않습니다. 사이트에 올릴 원본을 더하려면 `build.py`의 `PAGES`에 한 줄을 더합니다. 결정 일지와 채용 공고 조사는 올리지 않습니다.
 

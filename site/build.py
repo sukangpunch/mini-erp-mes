@@ -6,6 +6,7 @@
 
 import json
 import pathlib
+import posixpath
 import re
 import shutil
 import sys
@@ -16,6 +17,7 @@ root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
 site = root / "site"
 generated = site / "generated"
 data_dir = site / "assets" / "data"
+yaml_dir = site / "_data"
 img_dir = site / "assets" / "img"
 
 # 원본 문서 → 사이트의 쪽. 여기에 없는 문서는 사이트에 올라가지 않는다.
@@ -43,7 +45,7 @@ def build_pages():
         shutil.rmtree(generated)
     generated.mkdir(parents=True)
     for source, title, permalink, parent, order in PAGES:
-        body = (root / source).read_text(encoding="utf-8")
+        body = rewrite_links((root / source).read_text(encoding="utf-8"), source, permalink)
         # 원본의 첫 제목은 사이트의 제목과 겹치므로 그대로 두되, 머리말만 붙인다.
         front = ["---", f"title: {title}", f"permalink: {permalink}", f"nav_order: {order}"]
         if parent:
@@ -52,6 +54,43 @@ def build_pages():
         note = f"\n\n---\n원본: `{source}`. 이 쪽은 저장소의 원본에서 자동으로 만들어집니다.\n"
         name = permalink.strip("/").replace("/", "-") + ".md"
         (generated / name).write_text("\n".join(front) + escape_liquid(body) + note, encoding="utf-8")
+
+
+PUBLISHED = {source: permalink for source, _, permalink, _, _ in PAGES}
+LINK = re.compile(r"(!?)\[([^\]]*)\]\(([^)\s]+)\)")
+
+
+def rewrite_links(body, source, permalink):
+    """원본의 상대 경로 링크를 사이트의 주소로 바꾼다. 사이트에 없는 문서를 가리키면 링크를 풀고 글자만 남긴다."""
+
+    def replace(match):
+        image, text, target = match.groups()
+        if re.match(r"^([a-z]+:|#|/)", target):
+            return match.group(0)
+        path, _, anchor = target.partition("#")
+        resolved = posixpath.normpath(posixpath.join(posixpath.dirname(source), path))
+        if resolved in PUBLISHED:
+            relative = posixpath.relpath(PUBLISHED[resolved].strip("/"), permalink.strip("/")) + "/"
+            return f"{image}[{text}]({relative}{'#' + anchor if anchor else ''})"
+        return text if not image else ""
+
+    return LINK.sub(replace, body)
+
+
+def build_data():
+    """사이트의 쪽이 숫자를 직접 적지 않도록 ERD 에서 테이블 수를 센다."""
+    erd = (root / "docs/design/erd.dbml").read_text(encoding="utf-8")
+    groups = {
+        name: len(re.findall(r"^\s+\w+\s*$", body, re.M))
+        for name, body in re.findall(r"TableGroup (\w+) \{(.*?)\}", erd, re.S)
+    }
+    tables = len(re.findall(r"^Table \w+", erd, re.M))
+    if sum(groups.values()) != tables:
+        sys.exit(f"ERD 의 묶음에 든 테이블({sum(groups.values())})과 전체 테이블({tables})의 수가 다르다")
+    yaml_dir.mkdir(parents=True, exist_ok=True)
+    (yaml_dir / "generated.yml").write_text(
+        yaml.safe_dump({"erd": {"tables": tables, "groups": groups}}, allow_unicode=True), encoding="utf-8"
+    )
 
 
 def escape_liquid(body):
@@ -148,6 +187,7 @@ def copy_images():
 
 
 build_pages()
+build_data()
 node_count, edge_count = build_ontology()
 copy_images()
 print(f"쪽 {len(PAGES)}개, 온톨로지 객체 {node_count}개와 관계 {edge_count}개, 그림 {len(IMAGES)}개")

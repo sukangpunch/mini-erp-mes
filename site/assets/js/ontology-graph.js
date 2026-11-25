@@ -40,10 +40,17 @@
   }
 
   fetch(window.ONTOLOGY_URL)
-    .then(function (response) { return response.json(); })
-    .then(render)
+    .then(function (response) {
+      if (!response.ok) throw new Error("ontology.json 응답 " + response.status);
+      return response.json();
+    })
+    .then(function (data) {
+      if (typeof cytoscape === "undefined") throw new Error("그래프 라이브러리(cytoscape)를 불러오지 못했습니다");
+      render(data);
+    })
     .catch(function (error) {
-      document.getElementById("onto-graph").textContent = "온톨로지를 불러오지 못했습니다: " + error;
+      console.error(error);
+      document.getElementById("onto-graph").textContent = "온톨로지 그래프를 그리지 못했습니다: " + error.message;
     });
 
   function render(data) {
@@ -105,6 +112,7 @@
         buttons.forEach(function (b) { b.classList.remove("on"); });
         button.classList.add("on");
         cy.elements().removeClass("dim near picked");
+        showHint();
         if (!active) return;
         cy.nodes().forEach(function (node) {
           if (byId[node.id()][active].length === 0) node.addClass("dim");
@@ -128,6 +136,10 @@
 
     // 객체를 누르면 계층별 구현을 보여 준다
     var detail = document.getElementById("onto-detail");
+    function showHint() {
+      detail.innerHTML = "";
+      detail.appendChild(el("p", { class: "onto-hint", text: "객체를 눌러 보세요." }));
+    }
     cy.on("tap", "node", function (event) {
       var node = byId[event.target.id()];
       cy.elements().removeClass("near picked");
@@ -136,7 +148,7 @@
 
       detail.innerHTML = "";
       detail.appendChild(el("h3", { text: node.ko + " (" + node.id + ")" }));
-      if (node.planned) detail.appendChild(el("p", { class: "onto-planned", text: "아직 만들지 않았습니다. " + node.planned_stage + "단계에서 추가합니다." }));
+      if (node.planned) detail.appendChild(el("p", { class: "onto-planned", text: "아직 만들지 않았습니다." + (node.planned_stage != null ? " " + node.planned_stage + "단계에서 추가합니다." : "") }));
       detail.appendChild(el("p", { text: node.description }));
       if (node.isa95) detail.appendChild(el("p", { class: "onto-small", text: "ISA-95: " + node.isa95 }));
       LAYERS.forEach(function (layer) {
@@ -156,7 +168,10 @@
       }
     });
     cy.on("tap", function (event) {
-      if (event.target === cy) cy.elements().removeClass("near picked");
+      if (event.target === cy) {
+        cy.elements().removeClass("near picked");
+        showHint();
+      }
     });
 
     document.getElementById("onto-meta").textContent =

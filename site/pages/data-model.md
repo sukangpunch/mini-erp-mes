@@ -7,14 +7,14 @@ permalink: /data-model/
 
 # 데이터 모델
 
-테이블은 28개이고 네 묶음입니다. DB는 Oracle 하나만 씁니다.
+테이블은 {{ site.data.generated.erd.tables }}개이고 네 묶음입니다. DB는 Oracle 하나만 씁니다.
 
 | 묶음 | 테이블 | 내용 |
 | --- | --- | --- |
-| 기준정보 | 12 | 품목, BOM, 라인, 설비, 금형, 교대, 달력, 고객, 공급사, 불량 유형 |
-| 수주와 계획 | 5 | 수주, 수주 줄, 재고 예약, 생산오더, 작업지시 |
-| 생산 실행 | 5 | 설비 상태, 사이클 로그, 계측값 1분 요약, 불량 기록, 생산실적 |
-| 자재와 재고 | 6 | 자재 주문, 자재 LOT, 자재 투입, 현재고, 재고 이동, 출하 |
+| 기준정보 | {{ site.data.generated.erd.groups.master }} | 품목, BOM, 라인, 설비, 금형, 교대, 달력, 고객, 공급사, 불량 유형 |
+| 수주와 계획 | {{ site.data.generated.erd.groups.sales_and_planning }} | 수주, 수주 줄, 재고 예약, 생산오더, 작업지시 |
+| 생산 실행 | {{ site.data.generated.erd.groups.execution }} | 설비 상태, 사이클 로그, 계측값 1분 요약, 불량 기록, 생산실적 |
+| 자재와 재고 | {{ site.data.generated.erd.groups.material_and_stock }} | 자재 주문, 자재 LOT, 자재 투입, 현재고, 재고 이동, 출하 |
 
 [![논리 ERD]({{ site.baseurl }}/assets/img/erd.svg)]({{ site.baseurl }}/assets/img/erd.svg)
 
