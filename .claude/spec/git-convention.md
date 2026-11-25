@@ -47,7 +47,7 @@ Gravit-Server와 organic-agent-server의 규격을 바탕으로 이 저장소(�
 | `simulator` | `simulator/` |
 | `web` | `web/` |
 | `infra` | `infra/`, `.github/workflows/` |
-| `docs` | `docs/`, `site/`, 루트 README |
+| `docs` | `docs/`, `docs-site/`, 루트 README |
 | `harness` | `.claude/`, `.github/`의 템플릿 |
 | `contract` | `ontology/`, 그리고 계층 사이의 계약을 양쪽에서 함께 바꾸는 변경 (MQTT 메시지, MCP 도구, SSE 이벤트) |
 

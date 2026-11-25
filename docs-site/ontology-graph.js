@@ -7,7 +7,7 @@
     { key: "mqtt", label: "설비 메시지" },
     { key: "sse", label: "화면 이벤트" },
   ];
-  var PALETTE = ["#4c6ef5", "#0ca678", "#f08c00", "#ae3ec9", "#868e96", "#e03131"];
+  var PALETTE = ["#4a6fa5", "#2f6f6a", "#b8873b", "#8a5a83", "#8d9299", "#a8554b"];
 
   function el(tag, attrs, children) {
     var node = document.createElement(tag);

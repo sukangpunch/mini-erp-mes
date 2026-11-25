@@ -1,12 +1,6 @@
----
-title: 아키텍처
-nav_order: 6
-permalink: /architecture/
----
-
 # 아키텍처
 
-![아키텍처]({{ site.baseurl }}/assets/img/mini-erp-mes-architecture.png)
+![아키텍처](img/mini-erp-mes-architecture.png)
 
 ## 데이터가 흐르는 길
 
