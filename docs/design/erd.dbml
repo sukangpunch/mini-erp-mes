@@ -32,6 +32,10 @@
 // 17. 계측값 1분 요약(equipment_telemetry_1m)을 더했다 (2026-11-24). 사건은 전부 저장하고
 //     계측값은 간추려서만 저장한다. core 가 도중에 죽으면 모으던 1분은 사라진다.
 //
+// 18. 수주의 번호를 둘로 나눴다 (2026-11-26). order_no 는 우리 쪽 수주번호로 core 가 매기고,
+//     customer_po_no 는 고객이 자기 주문에 붙인 번호다. 같은 고객의 같은 발주번호는 한 번만 들어간다.
+//     고객이 같은 주문을 다시 보내도 알아볼 수 있고, 발주번호 없는 주문(전화)도 등록할 수 있다.
+//
 // 장부로 막지 못해 프로그램이 지켜야 하는 규칙
 //  - 작업지시의 금형은 그 생산오더의 품목을 만드는 금형이어야 한다.
 //  - 금형 하나가 같은 시간에 두 설비의 작업지시에 잡히면 안 된다.
@@ -166,11 +170,16 @@ Table item_replenishment {
 
 Table sales_order {
   sales_order_id number [pk]
-  order_no text [not null, unique]
+  order_no text [not null, unique, note: '우리 쪽 수주번호. core 가 매긴다']
   customer_id number [not null, ref: > customer.customer_id]
+  customer_po_no text [note: '고객 발주번호. 고객이 자기 주문에 붙인 번호. 전화 주문처럼 없으면 비어 있음']
   ordered_at datetime [not null]
 
-  Note: '주문서의 머리. 누가 언제 주문했는가'
+  indexes {
+    (customer_id, customer_po_no) [unique, note: '같은 고객의 같은 발주번호는 한 번만. 발주번호가 있는 줄에만 적용한다']
+  }
+
+  Note: '주문서의 머리. 누가 언제 주문했는가. 번호는 우리 쪽 수주번호와 고객 발주번호 둘이다'
 }
 
 Enum order_line_status {

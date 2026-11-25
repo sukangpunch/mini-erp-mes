@@ -191,6 +191,32 @@ class SchemaIntegrationTest {
         }
 
         @Test
+        fun `같은 고객의 같은 발주번호는 한 번만 들어가고 발주번호가 없는 주문은 여러 건 들어간다`() {
+            // given
+            execute("INSERT INTO customer (customer_id, customer_name) VALUES (1, 'A사')")
+            execute("INSERT INTO customer (customer_id, customer_name) VALUES (2, 'B사')")
+            fun order(id: Int, customerId: Int, customerPoNo: String?) =
+                """
+                INSERT INTO sales_order (sales_order_id, order_no, customer_id, customer_po_no, ordered_at)
+                VALUES ($id, 'SO-$id', $customerId, ${customerPoNo?.let { "'$it'" } ?: "NULL"}, SYSTIMESTAMP)
+                """
+
+            // when & then: 발주번호가 없는 주문(전화 주문)은 같은 고객이 여러 번 할 수 있다
+            execute(order(1, 1, null))
+            execute(order(2, 1, null))
+
+            // 고객이 다르면 같은 발주번호를 쓸 수 있다. 고객마다 번호를 따로 매긴다
+            execute(order(3, 1, "PO-100"))
+            execute(order(4, 2, "PO-100"))
+
+            // 같은 고객의 같은 발주번호는 거부한다
+            assertThatThrownBy { execute(order(5, 1, "PO-100")) }
+                .isInstanceOf(SQLException::class.java)
+                .hasMessageContaining("ORA-00001")
+                .hasMessageContaining("UK_SALES_ORDER_CUSTOMER_PO_NO")
+        }
+
+        @Test
         fun `재고 이동은 종류와 부호와 원인이 맞아야 한다`() {
             // given
             execute("INSERT INTO item (item_id, item_code, item_name, item_type, unit) VALUES (1, 'R-1', '수지', 'RAW', 'KG')")
