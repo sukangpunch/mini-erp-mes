@@ -198,7 +198,7 @@ class SchemaIntegrationTest {
             fun order(id: Int, customerId: Int, customerPoNo: String?) =
                 """
                 INSERT INTO sales_order (sales_order_id, order_no, customer_id, customer_po_no, ordered_at)
-                VALUES ($id, 'SO-$id', $customerId, ${customerPoNo?.let { "'$it'" } ?: "NULL"}, SYSTIMESTAMP)
+                VALUES ($id, 'SO-$id', $customerId, ${customerPoNo?.let { "'$it'" } ?: "NULL"}, TIMESTAMP '2026-11-24 09:00:00')
                 """
 
             // when & then: 발주번호가 없는 주문(전화 주문)은 같은 고객이 여러 번 할 수 있다
@@ -209,11 +209,17 @@ class SchemaIntegrationTest {
             execute(order(3, 1, "PO-100"))
             execute(order(4, 2, "PO-100"))
 
+            // 같은 고객이 다른 발주번호로 주문하는 것은 된다
+            execute(order(5, 1, "PO-101"))
+
             // 같은 고객의 같은 발주번호는 거부한다
-            assertThatThrownBy { execute(order(5, 1, "PO-100")) }
+            assertThatThrownBy { execute(order(6, 1, "PO-100")) }
                 .isInstanceOf(SQLException::class.java)
                 .hasMessageContaining("ORA-00001")
                 .hasMessageContaining("UK_SALES_ORDER_CUSTOMER_PO_NO")
+
+            // 거부된 뒤에도 발주번호 없는 주문은 계속 들어간다
+            execute(order(7, 1, null))
         }
 
         @Test
