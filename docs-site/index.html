@@ -89,6 +89,10 @@
   .doc .mermaid { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin: 0 0 20px; overflow-x: auto; text-align: center; }
   .anchor { margin-left: 8px; color: var(--line); font-weight: 400; visibility: hidden; }
   h2:hover .anchor, h3:hover .anchor { visibility: visible; }
+  .doc .footnotes { margin-top: 48px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); line-height: 1.65; }
+  .doc .footnotes h2 { font-family: var(--sans); font-size: 12px; letter-spacing: 0.08em; border: 0; margin: 12px 0 8px; padding: 0; color: var(--muted); }
+  .doc .footnotes a { word-break: break-all; }
+  .doc sup a { font-size: 11px; padding: 0 1px; }
   .source { margin-top: 56px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 
   /* 홈 */
@@ -207,6 +211,8 @@
 </template>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/18.3.0/lib/marked.umd.js"></script>
+<!-- 각주([^이름])를 그린다. 출처를 각주로 다는 문서가 있다. -->
+<script src="https://cdn.jsdelivr.net/npm/marked-footnote@1.4.0/dist/index.umd.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/12.3.0/mermaid.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.35.0/cytoscape.min.js"></script>
 <script>
@@ -217,6 +223,16 @@ var toc = document.getElementById("toc");
 var cache = {};
 
 mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "loose" });
+if (window.markedFootnote) marked.use(markedFootnote({ description: "각주" }));
+
+// 쪽 안의 닻 링크(각주 등)는 주소를 바꾸지 않고 그 자리로 옮긴다. 주소의 # 은 쪽을 고르는 데 쓰기 때문이다.
+doc.addEventListener("click", function (event) {
+  var link = event.target.closest("a[href^='#']");
+  if (!link || link.getAttribute("href").indexOf("#/") === 0) return;
+  event.preventDefault();
+  var target = document.getElementById(decodeURIComponent(link.getAttribute("href").slice(1)));
+  if (target) target.scrollIntoView();
+});
 
 function load(page) {
   if (cache[page.file]) return Promise.resolve(cache[page.file]);

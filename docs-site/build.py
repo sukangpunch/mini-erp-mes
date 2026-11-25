@@ -27,6 +27,7 @@ dist = here / "dist"
 NAV = [
     {"group": None, "pages": [
         {"id": "", "title": "홈", "template": "home"},
+        {"id": "background", "title": "배경", "source": "docs/domain/background.md"},
     ]},
     {"group": "도메인", "pages": [
         {"id": "factory-flow", "title": "공장 흐름", "source": "docs/domain/factory-flow.md"},

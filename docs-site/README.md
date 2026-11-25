@@ -66,6 +66,7 @@ Jekyll로 시작했다가 바꿨습니다(2026-11-25). GitHub Pages에 내장된
 | 무엇 | 버전 |
 | --- | --- |
 | marked (마크다운 변환) | 18.3.0 |
+| marked-footnote (각주) | 1.4.0. cdnjs에 없어 jsDelivr에서 받습니다 |
 | Mermaid (다이어그램) | 12.3.0 |
 | Cytoscape.js (그래프) | 3.35.0 |
 
