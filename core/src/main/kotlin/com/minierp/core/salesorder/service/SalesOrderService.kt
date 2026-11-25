@@ -30,6 +30,9 @@ class SalesOrderService(
      */
     @Transactional
     fun register(newSalesOrder: NewSalesOrderDto): RegisteredSalesOrderDto {
+        // 요청의 검증이 이미 막지만, 다른 곳(배치)에서 부를 때도 줄 없는 수주가 들어가지 않게 한다
+        require(newSalesOrder.lines.isNotEmpty()) { "수주에는 줄이 하나 이상 있어야 한다" }
+
         val customerPoNo = newSalesOrder.customerPoNo
         if (customerPoNo != null) {
             val existingOrderNo = salesOrderMapper.findOrderNoByCustomerPoNo(newSalesOrder.customerId, customerPoNo)

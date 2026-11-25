@@ -16,6 +16,7 @@ import java.time.LocalDateTime
 import kotlin.reflect.KClass
 import kotlin.reflect.full.findAnnotation
 import kotlin.reflect.full.isSubclassOf
+import kotlin.reflect.full.memberProperties
 import kotlin.reflect.full.primaryConstructor
 
 /**
@@ -44,7 +45,11 @@ class DomainMirrorIntegrationTest {
             val properties = checkNotNull(type.primaryConstructor).parameters.associateBy { checkNotNull(it.name).toSnakeCase() }
 
             buildList {
+                if (table != table.lowercase()) add("${type.simpleName}: 테이블 이름은 소문자로 적는다 ($table)")
                 if (columns.isEmpty()) add("${type.simpleName}: 테이블 $table 이 없다")
+                // 생성자 밖에 따로 선언한 칸이 있으면 테이블에 없는 상태를 들고 다니는 것이다
+                (type.memberProperties.map { it.name }.toSet() - properties.values.map { it.name }.toSet())
+                    .forEach { add("${type.simpleName}: 생성자 밖에 선언한 칸 $it 이 있다. 도메인 타입은 테이블의 칸만 가진다") }
                 (columns.keys - properties.keys).forEach { add("${type.simpleName}: 테이블 $table 의 칸 $it 이 타입에 없다") }
                 (properties.keys - columns.keys).forEach { add("${type.simpleName}: 칸 $it 이 테이블 $table 에 없다") }
                 (columns.keys intersect properties.keys).forEach { name ->
@@ -73,7 +78,8 @@ class DomainMirrorIntegrationTest {
     @Test
     fun `테이블 하나를 두 타입이 나타내지 않는다`() {
         // when
-        val tableToTypes = findDomainTypes().groupBy({ checkNotNull(it.findAnnotation<MirrorsTable>()).value }, { it.simpleName })
+        val tableToTypes = findDomainTypes()
+            .groupBy({ checkNotNull(it.findAnnotation<MirrorsTable>()).value.lowercase() }, { it.simpleName })
 
         // then
         assertThat(tableToTypes.filterValues { it.size > 1 }).isEmpty()
@@ -94,6 +100,7 @@ class DomainMirrorIntegrationTest {
 data class TableColumnProbe(
     val columnName: String,
     val dataType: String,
+    val dataPrecision: Int?,
     val dataScale: Int?,
     val nullable: String,
 ) {
@@ -101,9 +108,9 @@ data class TableColumnProbe(
 
     /** 이 칸의 값을 그 Kotlin 타입으로 받아도 되는가. 규칙은 code-convention.md 의 "DTO와 도메인 타입"에 있다. */
     fun accepts(kotlinType: KClass<*>): Boolean = when {
-        // 소수가 있는 수는 BigDecimal, 없는 수는 Long 이나 Int
+        // 소수가 있는 수는 BigDecimal, 없는 수는 Long. Int 는 9자리까지만 담으므로 그보다 큰 칸에는 쓰지 않는다
         dataType == "NUMBER" && (dataScale ?: 0) > 0 -> kotlinType == BigDecimal::class
-        dataType == "NUMBER" -> kotlinType == Long::class || kotlinType == Int::class
+        dataType == "NUMBER" -> kotlinType == Long::class || (kotlinType == Int::class && (dataPrecision ?: MAX_DIGITS) <= INT_DIGITS)
         // 글자는 String 이거나, 검사 제약으로 값을 제한한 칸이면 enum
         dataType.startsWith("VARCHAR2") || dataType == "CHAR" -> kotlinType == String::class || kotlinType.isSubclassOf(Enum::class)
         dataType == "DATE" -> kotlinType == LocalDate::class
@@ -112,7 +119,12 @@ data class TableColumnProbe(
         else -> false
     }
 
-    fun describe() = if (dataType == "NUMBER" && dataScale != null) "$dataType(소수 ${dataScale}자리)" else dataType
+    fun describe() = if (dataType == "NUMBER") "NUMBER(${dataPrecision ?: "*"},${dataScale ?: 0})" else dataType
+
+    companion object {
+        private const val INT_DIGITS = 9
+        private const val MAX_DIGITS = 38
+    }
 }
 
 /** 테이블의 칸을 Oracle 의 사전(user_tab_columns)에서 읽는 테스트 전용 매퍼. */
@@ -121,7 +133,7 @@ interface TableColumnProbeMapper {
 
     @Select(
         """
-        SELECT column_name, data_type, data_scale, nullable
+        SELECT column_name, data_type, data_precision, data_scale, nullable
         FROM user_tab_columns
         WHERE table_name = #{tableName}
         ORDER BY column_id

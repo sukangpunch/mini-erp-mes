@@ -9,6 +9,5 @@ data class Item(
     val itemCode: String,
     val itemName: String,
     val itemType: ItemType,
-    /** EA 또는 KG */
-    val unit: String,
+    val unit: ItemUnit,
 )

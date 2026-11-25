@@ -15,11 +15,12 @@
     </insert>
 
     <!-- 수주 줄의 번호를 필요한 만큼 한 번에 받는다.
-         CONNECT BY LEVEL 로 줄을 count 개 만들고, 줄마다 시퀀스가 한 번씩 오른다 -->
+         CONNECT BY LEVEL 로 줄을 count 개 만들고, 줄마다 시퀀스가 한 번씩 오른다.
+         count 가 0 이하여도 한 줄이 나온다. 부르는 쪽이 1 이상일 때만 부른다 -->
     <select id="findNextSalesOrderLineIds" resultType="long">
         SELECT seq_sales_order_line.NEXTVAL
         FROM dual
-        CONNECT BY LEVEL &lt;= #{count}
+        <![CDATA[ CONNECT BY LEVEL <= #{count} ]]>
     </select>
 
     <!-- 줄 여러 개를 문장 하나로 넣는다. 줄마다 DB 를 오가지 않는다 -->
