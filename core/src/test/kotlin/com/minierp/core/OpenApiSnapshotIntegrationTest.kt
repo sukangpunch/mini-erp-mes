@@ -29,6 +29,8 @@ class OpenApiSnapshotIntegrationTest {
 
     @Test
     fun `core가 가진 API의 목록이 저장소의 파일과 같다`() {
+        // given: 따로 준비할 것이 없다
+
         // when: springdoc 이 내놓은 것에서 "메서드 경로"를 뽑아 정렬한다
         val result = mvc.get().uri("/v3/api-docs").exchange()
         assertThat(result).hasStatusOk()

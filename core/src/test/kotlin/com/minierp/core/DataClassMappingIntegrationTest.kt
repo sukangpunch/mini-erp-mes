@@ -66,6 +66,8 @@ class DataClassMappingIntegrationTest {
 
     @Test
     fun `소수와 날짜와 시각과 참거짓을 받는다`() {
+        // given: 따로 준비할 것이 없다
+
         // when
         val row = mapper.selectTypes()
 
@@ -101,6 +103,8 @@ class DataClassMappingIntegrationTest {
 
     @Test
     fun `줄이 없으면 null을 돌려준다`() {
+        // given: 따로 준비할 것이 없다
+
         // when & then
         assertThat(mapper.selectItem(999)).isNull()
     }

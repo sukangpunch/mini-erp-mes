@@ -55,6 +55,8 @@ class SalesOrderApiIntegrationTest {
 
         @Test
         fun `수주를 등록하면 수주번호를 매겨 돌려주고 다시 읽으면 같은 내용이다`() {
+            // given: 고객 하나와 품목 셋은 @BeforeEach 에서 넣는다
+
             // when
             val registered = post(
                 """
@@ -95,6 +97,8 @@ class SalesOrderApiIntegrationTest {
 
         @Test
         fun `주문한 시각을 보내지 않으면 core의 시계로 채운다`() {
+            // given: 고객 하나와 품목 셋은 @BeforeEach 에서 넣는다
+
             // when
             val registered = post(order(customerPoNo = null))
 
@@ -105,6 +109,8 @@ class SalesOrderApiIntegrationTest {
 
         @Test
         fun `주문한 시각을 보내면 과거의 날짜라도 그 시각으로 저장한다`() {
+            // given: 고객 하나와 품목 셋은 @BeforeEach 에서 넣는다
+
             // when: 시뮬레이터가 가상 시계로 3월의 주문을 넣는 경우
             val registered = post(
                 """
@@ -124,6 +130,8 @@ class SalesOrderApiIntegrationTest {
 
         @Test
         fun `없는 고객의 주문은 받지 않는다`() {
+            // given: 고객 하나와 품목 셋은 @BeforeEach 에서 넣는다
+
             // when
             val rejected = post(order(customerId = 999_999))
 
@@ -135,6 +143,8 @@ class SalesOrderApiIntegrationTest {
 
         @Test
         fun `줄 하나라도 받을 수 없으면 수주 전체를 받지 않고 어느 줄이 왜 틀렸는지 알려 준다`() {
+            // given: 고객 하나와 품목 셋은 @BeforeEach 에서 넣는다
+
             // when: 1번은 정상, 2번은 원자재, 3번은 반제품, 4번은 없는 품목, 5번은 납기가 주문한 날보다 앞
             val rejected = post(
                 """
@@ -167,6 +177,8 @@ class SalesOrderApiIntegrationTest {
 
         @Test
         fun `수량이 0이거나 줄이 없으면 받지 않는다`() {
+            // given: 고객 하나와 품목 셋은 @BeforeEach 에서 넣는다
+
             // when
             val zeroQty = post(order(orderQty = 0))
             val noLines = post("""{"customerId": $customerId, "lines": []}""")
@@ -186,6 +198,8 @@ class SalesOrderApiIntegrationTest {
 
         @Test
         fun `빈 줄이 있거나 수량이 칸의 크기를 넘거나 줄이 너무 많으면 받지 않는다`() {
+            // given: 고객 하나와 품목 셋은 @BeforeEach 에서 넣는다
+
             // when
             val nullLine = post("""{"customerId": $customerId, "lines": [null]}""")
             val hugeQty = post(order(orderQty = 1_000_000_000_000))
@@ -208,6 +222,8 @@ class SalesOrderApiIntegrationTest {
 
         @Test
         fun `읽을 수 없는 요청은 받지 않는다`() {
+            // given: 고객 하나와 품목 셋은 @BeforeEach 에서 넣는다
+
             // when: 날짜의 모양이 틀렸다
             val rejected = post(
                 """{"customerId": $customerId, "lines": [{"itemCode": "F-LH", "orderQty": 1, "dueDate": "11월 27일"}]}""",
@@ -284,6 +300,8 @@ class SalesOrderApiIntegrationTest {
 
         @Test
         fun `발주번호가 없는 주문은 같은 내용이어도 따로 저장한다`() {
+            // given: 고객 하나와 품목 셋은 @BeforeEach 에서 넣는다
+
             // when: 전화로 받은 주문처럼 고객 발주번호가 없다. 다시 온 것인지 알아볼 수 없다
             val first = post(order(customerPoNo = null))
             val second = post(order(customerPoNo = "  "))
@@ -317,6 +335,8 @@ class SalesOrderApiIntegrationTest {
 
         @Test
         fun `없는 수주번호로 찾으면 없다고 알려 준다`() {
+            // given: 고객 하나와 품목 셋은 @BeforeEach 에서 넣는다
+
             // when
             val notFound = mvc.get().uri("/api/sales-orders/{orderNo}", "SO-19990101-000001").exchange()
 
@@ -348,6 +368,8 @@ class SalesOrderApiIntegrationTest {
 
         @Test
         fun `쪽의 크기가 범위를 벗어나면 받지 않는다`() {
+            // given: 고객 하나와 품목 셋은 @BeforeEach 에서 넣는다
+
             // when & then
             val tooBig = mvc.get().uri("/api/sales-orders?size=101").exchange()
             assertThat(tooBig).hasStatus(HttpStatus.BAD_REQUEST)
