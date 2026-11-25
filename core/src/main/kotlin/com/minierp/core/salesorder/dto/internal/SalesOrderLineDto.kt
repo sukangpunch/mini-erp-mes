@@ -5,7 +5,7 @@ import java.time.LocalDate
 
 /** 수주의 줄을 품목의 코드와 이름과 함께 읽은 결과. */
 data class SalesOrderLineDto(
-    val lineNo: Int,
+    val lineNo: Long,
     val itemCode: String,
     val itemName: String,
     val orderQty: Long,

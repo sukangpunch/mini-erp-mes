@@ -72,7 +72,7 @@ class SalesOrderApiIntegrationTest {
             // then: 수주번호는 주문한 날짜와 순번으로 만든다
             assertThat(registered).hasStatus(HttpStatus.CREATED)
             val orderNo = registered.string("$.orderNo")
-            assertThat(orderNo).matches("SO-20261124-\\d{6}")
+            assertThat(orderNo).matches("SO-20261123-\\d{6}")
 
             // then: 다시 읽은 내용이 넣은 것과 같다
             val found = mvc.get().uri("/api/sales-orders/{orderNo}", orderNo).exchange()
@@ -98,9 +98,9 @@ class SalesOrderApiIntegrationTest {
             // when
             val registered = post(order(customerPoNo = null))
 
-            // then: 테스트의 시계는 2026-11-24 09:00 에 멈춰 있다
+            // then: 테스트의 시계는 2026-11-23 09:00 에 멈춰 있다
             assertThat(registered).hasStatus(HttpStatus.CREATED)
-            assertThat(registered.string("$.orderedAt")).startsWith("2026-11-24T09:00")
+            assertThat(registered.string("$.orderedAt")).startsWith("2026-11-23T09:00")
         }
 
         @Test
@@ -145,7 +145,7 @@ class SalesOrderApiIntegrationTest {
                     {"itemCode": "R-RESIN", "orderQty": 500, "dueDate": "2026-11-27"},
                     {"itemCode": "S-LH", "orderQty": 100, "dueDate": "2026-11-27"},
                     {"itemCode": "NOPE", "orderQty": 100, "dueDate": "2026-11-27"},
-                    {"itemCode": "F-RH", "orderQty": 100, "dueDate": "2026-11-23"}
+                    {"itemCode": "F-RH", "orderQty": 100, "dueDate": "2026-11-22"}
                   ]
                 }
                 """,
@@ -158,7 +158,7 @@ class SalesOrderApiIntegrationTest {
                 "2번 줄: 원자재는 주문할 수 없습니다 (R-RESIN)",
                 "3번 줄: 반제품은 주문할 수 없습니다 (S-LH)",
                 "4번 줄: 없는 품목입니다 (NOPE)",
-                "5번 줄: 납기가 주문한 날보다 앞입니다 (2026-11-23)",
+                "5번 줄: 납기가 주문한 날보다 앞입니다 (2026-11-22)",
             )
 
             // then: 정상인 1번 줄도, 머리도 남지 않는다
@@ -181,6 +181,28 @@ class SalesOrderApiIntegrationTest {
                 .containsExactly("lines: 줄이 하나 이상 있어야 합니다")
             assertThat(noCustomer).bodyJson().extractingPath("$.details").asArray()
                 .containsExactly("customerId: 고객은 꼭 있어야 합니다")
+            assertThat(salesOrderMapper.countSalesOrders()).isZero()
+        }
+
+        @Test
+        fun `빈 줄이 있거나 수량이 칸의 크기를 넘거나 줄이 너무 많으면 받지 않는다`() {
+            // when
+            val nullLine = post("""{"customerId": $customerId, "lines": [null]}""")
+            val hugeQty = post(order(orderQty = 1_000_000_000_000))
+            val tooManyLines = post(
+                """{"customerId": $customerId, "lines": [${(1..201).joinToString(",") { """{"itemCode": "F-LH", "orderQty": 1, "dueDate": "2026-11-27"}""" }}]}""",
+            )
+
+            // then: Oracle 의 오류가 그대로 나가지 않고 어느 칸이 왜 틀렸는지가 나온다
+            assertThat(nullLine).hasStatus(HttpStatus.BAD_REQUEST)
+            assertThat(nullLine).bodyJson().extractingPath("$.details").asArray()
+                .containsExactly("lines[0]: 빈 줄이 있습니다")
+            assertThat(hugeQty).hasStatus(HttpStatus.BAD_REQUEST)
+            assertThat(hugeQty).bodyJson().extractingPath("$.details").asArray()
+                .containsExactly("lines[0].orderQty: 수량은 999999999999까지입니다")
+            assertThat(tooManyLines).hasStatus(HttpStatus.BAD_REQUEST)
+            assertThat(tooManyLines).bodyJson().extractingPath("$.details").asArray()
+                .containsExactly("lines: 줄은 200개까지입니다")
             assertThat(salesOrderMapper.countSalesOrders()).isZero()
         }
 
@@ -214,6 +236,31 @@ class SalesOrderApiIntegrationTest {
             assertThat(second).hasStatus(HttpStatus.OK)
             assertThat(second.string("$.orderNo")).isEqualTo(first.string("$.orderNo"))
             assertThat(salesOrderMapper.countSalesOrders()).isEqualTo(1)
+        }
+
+        @Test
+        fun `다시 온 주문은 줄의 순서가 달라도 같은 주문으로 본다`() {
+            // given
+            fun body(first: String, second: String) =
+                """
+                {
+                  "customerId": $customerId,
+                  "customerPoNo": "PO-100",
+                  "lines": [
+                    {"itemCode": "$first", "orderQty": 2000, "dueDate": "2026-11-27"},
+                    {"itemCode": "$second", "orderQty": 2000, "dueDate": "2026-11-27"}
+                  ]
+                }
+                """
+            val first = post(body("F-LH", "F-RH"))
+
+            // when: 내용은 같고 줄의 순서만 바뀌었다
+            val second = post(body("F-RH", "F-LH"))
+
+            // then: 이미 있는 수주를 돌려주고, 저장된 줄의 순서는 처음 그대로다
+            assertThat(second).hasStatus(HttpStatus.OK)
+            assertThat(second.string("$.orderNo")).isEqualTo(first.string("$.orderNo"))
+            assertThat(second).bodyJson().extractingPath("$.lines[*].itemCode").asArray().containsExactly("F-LH", "F-RH")
         }
 
         @Test
@@ -302,9 +349,21 @@ class SalesOrderApiIntegrationTest {
         @Test
         fun `쪽의 크기가 범위를 벗어나면 받지 않는다`() {
             // when & then
-            assertThat(mvc.get().uri("/api/sales-orders?size=0").exchange()).hasStatus(HttpStatus.BAD_REQUEST)
-            assertThat(mvc.get().uri("/api/sales-orders?size=101").exchange()).hasStatus(HttpStatus.BAD_REQUEST)
-            assertThat(mvc.get().uri("/api/sales-orders?page=-1").exchange()).hasStatus(HttpStatus.BAD_REQUEST)
+            val tooBig = mvc.get().uri("/api/sales-orders?size=101").exchange()
+            assertThat(tooBig).hasStatus(HttpStatus.BAD_REQUEST)
+            assertThat(tooBig.string("$.code")).isEqualTo("INVALID_REQUEST")
+            assertThat(tooBig).bodyJson().extractingPath("$.details").asArray().containsExactly("size: 100 이하여야 합니다")
+
+            assertThat(mvc.get().uri("/api/sales-orders?size=0").exchange())
+                .bodyJson().extractingPath("$.details").asArray().containsExactly("size: 1 이상이어야 합니다")
+            assertThat(mvc.get().uri("/api/sales-orders?page=-1").exchange())
+                .bodyJson().extractingPath("$.details").asArray().containsExactly("page: 0 이상이어야 합니다")
+
+            // 숫자가 아닌 값도 같은 모양의 오류로 돌려준다
+            val notNumber = mvc.get().uri("/api/sales-orders?page=abc").exchange()
+            assertThat(notNumber).hasStatus(HttpStatus.BAD_REQUEST)
+            assertThat(notNumber.string("$.code")).isEqualTo("INVALID_REQUEST")
+            assertThat(notNumber).bodyJson().extractingPath("$.details").asArray().containsExactly("page: 값의 모양이 올바르지 않습니다")
         }
     }
 

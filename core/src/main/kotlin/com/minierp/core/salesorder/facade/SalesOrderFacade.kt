@@ -1,6 +1,7 @@
 package com.minierp.core.salesorder.facade
 
 import com.minierp.core.global.exception.BusinessException
+import com.minierp.core.global.exception.CommonErrorCode
 import com.minierp.core.master.domain.Item
 import com.minierp.core.master.domain.ItemType
 import com.minierp.core.master.service.CustomerService
@@ -36,7 +37,11 @@ class SalesOrderFacade(
     fun register(request: RegisterSalesOrderRequest): RegisteredSalesOrderDto {
         // 값이 있는지는 요청의 검증이 이미 확인했다. 여기까지 왔는데 없으면 검증 애노테이션이 빠진 것이다
         val customerId = checkNotNull(request.customerId)
-        val lines = checkNotNull(request.lines)
+        val emptyLines = checkNotNull(request.lines).mapIndexedNotNull { index, line -> index.takeIf { line == null } }
+        if (emptyLines.isNotEmpty()) {
+            throw BusinessException(CommonErrorCode.INVALID_REQUEST, emptyLines.map { "lines[$it]: 빈 줄이 있습니다" })
+        }
+        val lines = request.lines.filterNotNull()
 
         if (!customerService.exists(customerId)) {
             throw BusinessException(SalesOrderErrorCode.CUSTOMER_NOT_FOUND, listOf("customerId: $customerId"))

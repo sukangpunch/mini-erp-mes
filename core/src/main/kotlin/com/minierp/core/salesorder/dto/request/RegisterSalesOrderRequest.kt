@@ -23,7 +23,14 @@ data class RegisterSalesOrderRequest(
     /** 주문한 시각. 없으면 core 의 시계로 채운다. 시뮬레이터는 가상 시계의 시각을 보낸다 */
     val orderedAt: LocalDateTime?,
 
+    // 줄 수에는 상한을 둔다. 줄을 문장 하나로 넣으므로 줄이 아주 많으면 Oracle 의 바인드 변수 한도를 넘는다
     @field:NotEmpty(message = "줄이 하나 이상 있어야 합니다")
+    @field:Size(max = MAX_LINES, message = "줄은 {max}개까지입니다")
     @field:Valid
-    val lines: List<RegisterSalesOrderLineRequest>?,
-)
+    // 줄 하나가 통째로 비어 올 수 있다("lines": [null]). 목록 안의 값에 붙인 검증은 걸리지 않아 SalesOrderFacade 가 확인한다
+    val lines: List<RegisterSalesOrderLineRequest?>?,
+) {
+    companion object {
+        const val MAX_LINES = 200
+    }
+}

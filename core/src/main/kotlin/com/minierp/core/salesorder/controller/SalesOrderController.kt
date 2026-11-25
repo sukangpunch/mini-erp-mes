@@ -46,8 +46,11 @@ class SalesOrderController(
 
     @GetMapping
     fun getPage(
-        @RequestParam(defaultValue = "0") @Min(0) page: Int,
-        @RequestParam(defaultValue = "20") @Min(1) @Max(MAX_PAGE_SIZE) size: Int,
+        @RequestParam(defaultValue = "0") @Min(value = 0, message = "0 이상이어야 합니다") page: Int,
+        @RequestParam(defaultValue = "20")
+        @Min(value = 1, message = "1 이상이어야 합니다")
+        @Max(value = MAX_PAGE_SIZE, message = "{value} 이하여야 합니다")
+        size: Int,
     ): SalesOrderPageResponse = salesOrderService.getPage(page, size)
 
     companion object {

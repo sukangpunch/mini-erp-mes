@@ -5,7 +5,7 @@ import com.minierp.core.salesorder.dto.internal.SalesOrderLineDto
 import java.time.LocalDate
 
 data class SalesOrderLineResponse(
-    val lineNo: Int,
+    val lineNo: Long,
     val itemCode: String,
     val itemName: String,
     val orderQty: Long,

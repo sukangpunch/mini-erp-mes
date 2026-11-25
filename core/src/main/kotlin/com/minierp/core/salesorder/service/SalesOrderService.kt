@@ -14,6 +14,7 @@ import com.minierp.core.salesorder.mapper.SalesOrderMapper
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 @Service
@@ -60,7 +61,7 @@ class SalesOrderService(
             newSalesOrder.lines.mapIndexed { index, line ->
                 SalesOrderLineInsertDto(
                     salesOrderId = salesOrderId,
-                    lineNo = index + 1,
+                    lineNo = index + 1L,
                     itemId = line.itemId,
                     orderQty = line.orderQty,
                     dueDate = line.dueDate,
@@ -74,7 +75,8 @@ class SalesOrderService(
 
     /**
      * 같은 고객의 같은 발주번호로 다시 온 요청을 이미 있는 수주와 견준다.
-     * 비교하는 것은 줄마다의 품목, 수량, 납기다. 수주번호와 주문한 시각은 비교하지 않는다.
+     * 비교하는 것은 줄마다의 품목, 수량, 납기다. 줄의 순서는 보지 않는다. 같은 주문을 다시 보내면서 줄의 순서만 달라질 수 있다.
+     * 수주번호와 주문한 시각은 비교하지 않는다.
      * 주문한 시각은 요청에 없으면 받은 순간으로 채워지므로 다시 보낸 요청마다 달라질 수 있다.
      */
     private fun replay(
@@ -83,7 +85,10 @@ class SalesOrderService(
     ): RegisteredSalesOrderDto {
         val existingLines = salesOrderMapper.findLinesByOrderNo(existingOrderNo)
             .map { Triple(it.itemCode, it.orderQty, it.dueDate) }
-        val requestedLines = newSalesOrder.lines.map { Triple(it.itemCode, it.orderQty, it.dueDate) }
+            .sortedWith(LINE_ORDER)
+        val requestedLines = newSalesOrder.lines
+            .map { Triple(it.itemCode, it.orderQty, it.dueDate) }
+            .sortedWith(LINE_ORDER)
 
         if (existingLines != requestedLines) {
             throw BusinessException(
@@ -125,5 +130,6 @@ class SalesOrderService(
         private const val ORDER_NO_SEQ_LENGTH = 6
         private const val CUSTOMER_PO_NO_INDEX = "UK_SALES_ORDER_CUSTOMER_PO_NO"
         private val ORDER_NO_DATE: DateTimeFormatter = DateTimeFormatter.BASIC_ISO_DATE
+        private val LINE_ORDER = compareBy<Triple<String, Long, LocalDate>>({ it.first }, { it.second }, { it.third })
     }
 }

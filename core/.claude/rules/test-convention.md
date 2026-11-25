@@ -24,7 +24,7 @@ paths:
 - 본문은 `// given`, `// when`, `// then`으로 나눈다. 준비가 없으면 `// given`을 빼고, 실행과 검증이 한 문장이면 `// when & then`으로 합친다.
 - 검증은 AssertJ로 한다.
 - API는 `MockMvcTester`로 부른다(`@AutoConfigureMockMvc`). 응답의 상태와 본문, 그리고 DB에 남은 것을 함께 본다.
-- "지금"이 필요한 테스트는 `FixedClockConfiguration`을 가져온다. 테스트의 지금은 2026-11-24 월요일 오전 9시다.
+- "지금"이 필요한 테스트는 `FixedClockConfiguration`을 가져온다. 테스트의 지금은 2026-11-23 월요일 오전 9시다.
 
 ## 무엇을 검증하는가
 
