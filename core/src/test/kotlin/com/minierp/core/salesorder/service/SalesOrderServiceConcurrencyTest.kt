@@ -43,7 +43,7 @@ class SalesOrderServiceConcurrencyTest {
 
     @AfterEach
     fun `넣은 것을 지운다`() {
-        masterFixture.`수주와 기준정보를 지운다`()
+        masterFixture.수주와_기준정보를_지운다()
     }
 
     @Nested
@@ -57,8 +57,8 @@ class SalesOrderServiceConcurrencyTest {
             @Test
             fun `같은 발주번호의 같은 주문이 동시에 여러 번 와도 수주는 한 건이고 모두 같은 수주번호를 받는다`() {
                 // given
-                val customerId = masterFixture.`고객`("A사")
-                val itemId = masterFixture.`완제품`("F-LH")
+                val customerId = masterFixture.고객("A사")
+                val itemId = masterFixture.완제품("F-LH")
                 val order = NewSalesOrderDto(
                     customerId = customerId,
                     customerPoNo = "PO-100",

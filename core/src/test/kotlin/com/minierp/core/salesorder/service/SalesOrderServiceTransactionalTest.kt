@@ -38,7 +38,7 @@ class SalesOrderServiceTransactionalTest {
 
     @AfterEach
     fun `넣은 것을 지운다`() {
-        masterFixture.`수주와 기준정보를 지운다`()
+        masterFixture.수주와_기준정보를_지운다()
     }
 
     @Nested
@@ -52,8 +52,8 @@ class SalesOrderServiceTransactionalTest {
             @Test
             fun `머리와 줄을 모두 넣으면 함께 커밋된다`() {
                 // given
-                val customerId = masterFixture.`고객`("A사")
-                val itemId = masterFixture.`완제품`("F-LH")
+                val customerId = masterFixture.고객("A사")
+                val itemId = masterFixture.완제품("F-LH")
 
                 // when
                 val registered = salesOrderService.register(order(customerId, line(itemId, "F-LH")))
@@ -71,8 +71,8 @@ class SalesOrderServiceTransactionalTest {
             @Test
             fun `줄을 넣다 실패하면 먼저 넣은 머리도 남지 않는다`() {
                 // given: 둘째 줄의 품목이 없어, 머리를 넣은 뒤 줄을 넣는 문장이 외래 키에 걸린다
-                val customerId = masterFixture.`고객`("A사")
-                val itemId = masterFixture.`완제품`("F-LH")
+                val customerId = masterFixture.고객("A사")
+                val itemId = masterFixture.완제품("F-LH")
 
                 // when & then
                 assertThatThrownBy {

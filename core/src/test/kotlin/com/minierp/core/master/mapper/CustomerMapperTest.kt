@@ -34,7 +34,7 @@ class CustomerMapperTest {
             @Test
             fun `있는 고객의 번호로 물으면 참이다`() {
                 // given
-                val customerId = masterFixture.`고객`("A사")
+                val customerId = masterFixture.고객("A사")
 
                 // when & then
                 assertThat(customerMapper.existsByCustomerId(customerId)).isTrue()

@@ -39,8 +39,8 @@ class ItemMapperTest {
             @Test
             fun `코드로 찾으면 종류와 단위까지 도메인 타입으로 읽는다`() {
                 // given
-                val finishedId = masterFixture.`완제품`("F-LH", "사이드 몰딩 LH")
-                val rawId = masterFixture.`원자재`("R-RESIN", "수지")
+                val finishedId = masterFixture.완제품("F-LH", "사이드 몰딩 LH")
+                val rawId = masterFixture.원자재("R-RESIN", "수지")
 
                 // when
                 val items = itemMapper.findByItemCodes(listOf("F-LH", "R-RESIN"))
@@ -55,8 +55,8 @@ class ItemMapperTest {
             @Test
             fun `없는 코드는 결과에서 빠지고 찾지 않은 품목은 나오지 않는다`() {
                 // given
-                masterFixture.`완제품`("F-LH")
-                masterFixture.`완제품`("F-RH")
+                masterFixture.완제품("F-LH")
+                masterFixture.완제품("F-RH")
 
                 // when
                 val items = itemMapper.findByItemCodes(listOf("F-LH", "NOPE"))

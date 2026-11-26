@@ -42,10 +42,10 @@ class SalesOrderMapperTest {
     fun `고객 하나와 완제품 둘을 넣는다`() {
         // 수를 세고 목록 전체를 견주는 테스트가 있어 빈 테이블에서 시작한다. 커밋하는 테스트가 남긴 줄이 있어도 흔들리지 않는다.
         // 여기서 지운 것도 테스트가 끝나면 되돌아간다
-        masterFixture.`수주와 기준정보를 지운다`()
-        customerId = masterFixture.`고객`("A사")
-        lhItemId = masterFixture.`완제품`("F-LH", "사이드 몰딩 LH")
-        rhItemId = masterFixture.`완제품`("F-RH", "사이드 몰딩 RH")
+        masterFixture.수주와_기준정보를_지운다()
+        customerId = masterFixture.고객("A사")
+        lhItemId = masterFixture.완제품("F-LH", "사이드 몰딩 LH")
+        rhItemId = masterFixture.완제품("F-RH", "사이드 몰딩 RH")
     }
 
     @Nested
@@ -148,7 +148,7 @@ class SalesOrderMapperTest {
             @Test
             fun `고객이 다르면 같은 발주번호라도 들어간다`() {
                 // given
-                val otherCustomerId = masterFixture.`고객`("B사")
+                val otherCustomerId = masterFixture.고객("B사")
 
                 // when
                 insertHead("SO-1", customerPoNo = "PO-100")
@@ -290,7 +290,7 @@ class SalesOrderMapperTest {
             @Test
             fun `수주가 여럿이어도 그 수주번호의 머리만 그 고객의 이름과 함께 읽는다`() {
                 // given
-                val otherCustomerId = masterFixture.`고객`("B사")
+                val otherCustomerId = masterFixture.고객("B사")
                 insertHead("SO-1", customerPoNo = "PO-A")
                 insertHead("SO-2", customerPoNo = "PO-B", customerId = otherCustomerId)
 
@@ -381,7 +381,7 @@ class SalesOrderMapperTest {
             @Test
             fun `발주번호가 같아도 고객이 다르면 찾지 않는다`() {
                 // given
-                val otherCustomerId = masterFixture.`고객`("B사")
+                val otherCustomerId = masterFixture.고객("B사")
                 insertHead("SO-1", customerPoNo = "PO-100")
 
                 // when & then
