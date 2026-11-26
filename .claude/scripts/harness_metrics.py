@@ -20,7 +20,10 @@
 - 여기서 나오는 것은 하네스가 있는 쪽의 숫자뿐이다. 없을 때와의 차이는 이 숫자로 말할 수 없다.
 """
 
+from __future__ import annotations
+
 import argparse
+import re
 import glob
 import json
 import os
@@ -109,18 +112,19 @@ def read_hook_events(path: str, stats: dict) -> None:
                 stats[event["branch"]][key] += 1
 
 
-def refresh_backup(transcripts: str) -> None:
+def refresh_backup(transcripts: str) -> bool:
     """지금의 대화 기록을 사본으로 옮긴다. 복사는 세션 훅이 쓰는 것과 같은 코드로 한다."""
     # -I 로 돌리면 훅의 폴더가 모듈을 찾는 길에 없다
     sys.path.insert(0, HOOKS_DIR)
     import backup_transcripts
 
-    # Claude Code 는 프로젝트의 경로에서 / 를 - 로 바꾼 이름의 폴더에 기록을 둔다
-    source_dir = os.path.join(os.path.expanduser("~/.claude/projects"), os.getcwd().replace(os.sep, "-"))
+    # Claude Code 는 프로젝트의 경로에서 글자와 숫자가 아닌 것을 - 로 바꾼 이름의 폴더에 기록을 둔다
+    source_dir = os.path.join(os.path.expanduser("~/.claude/projects"), re.sub(r"[^A-Za-z0-9]", "-", os.getcwd()))
     if not os.path.isdir(source_dir):
         print(f"{source_dir} 가 없다. 저장소의 맨 위에서 돌렸는지 확인한다.", file=sys.stderr)
-        return
+        return False
     backup_transcripts.backup(source_dir, transcripts)
+    return True
 
 
 def to_kst_date(timestamp: str | None) -> str:
@@ -136,6 +140,7 @@ def summarize(branch: str, branch_stats: dict) -> dict:
     tools = Counter(branch_stats["tool_calls"].values())
     return {
         "branch": branch,
+        "first": branch_stats["first"] or "",
         "from": to_kst_date(branch_stats["first"]),
         "to": to_kst_date(branch_stats["last"]),
         "user_prompts": branch_stats["user_prompts"],
@@ -173,8 +178,9 @@ def main() -> int:
     args = parser.parse_args()
 
     transcripts = os.path.join(args.log_dir, "transcripts")
-    if args.refresh:
-        refresh_backup(transcripts)
+    # 새로 뜨지 못했으면 낡은 숫자를 내지 않고 멈춘다
+    if args.refresh and not refresh_backup(transcripts):
+        return 1
     if not os.path.isdir(transcripts):
         print(f"{transcripts} 가 없다. 세션을 한 번 시작하거나 backup_transcripts.py 를 먼저 돌린다.", file=sys.stderr)
         return 1
@@ -186,7 +192,7 @@ def main() -> int:
     read_hook_events(os.path.join(args.log_dir, "hook-events.jsonl"), stats)
 
     rows = [summarize(branch, branch_stats) for branch, branch_stats in stats.items() if not args.branch or branch == args.branch]
-    rows.sort(key=lambda row: (row["from"], row["branch"]))
+    rows.sort(key=lambda row: (row["first"], row["branch"]))
 
     if args.json:
         print(json.dumps(rows, ensure_ascii=False, indent=2))

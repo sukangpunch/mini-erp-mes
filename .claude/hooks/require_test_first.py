@@ -11,6 +11,8 @@ Claude Code 의 PreToolUse 훅이다(.claude/settings.json). 테스트를 먼저
 네 층의 파일을 볼 때마다 막았는지 통과시켰는지를 한 줄씩 남긴다(harness_log.py).
 """
 
+from __future__ import annotations
+
 import json
 import os
 import re

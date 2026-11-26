@@ -6,6 +6,8 @@
 남기다가 실패해도 훅의 결과를 바꾸지 않는다. 기록 때문에 쓰기가 막히거나 통과하면 안 된다.
 """
 
+from __future__ import annotations
+
 import json
 import os
 from datetime import datetime, timedelta, timezone
@@ -18,7 +20,12 @@ KST = timezone(timedelta(hours=9))
 def current_branch(project_dir: str) -> str | None:
     """git 을 띄우지 않고 .git/HEAD 를 읽는다. 훅은 파일을 쓸 때마다 도므로 가볍게 한다."""
     try:
-        with open(os.path.join(project_dir, ".git", "HEAD"), encoding="utf-8") as head:
+        git_dir = os.path.join(project_dir, ".git")
+        if os.path.isfile(git_dir):
+            # 워크트리에서는 .git 이 폴더가 아니라 진짜 폴더를 가리키는 파일이다 ("gitdir: 경로")
+            with open(git_dir, encoding="utf-8") as pointer:
+                git_dir = os.path.join(project_dir, pointer.read().strip().removeprefix("gitdir: "))
+        with open(os.path.join(git_dir, "HEAD"), encoding="utf-8") as head:
             ref = head.read().strip()
     except OSError:
         return None
