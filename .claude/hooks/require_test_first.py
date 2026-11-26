@@ -7,6 +7,8 @@ Claude Code 의 PreToolUse 훅이다(.claude/settings.json). 테스트를 먼저
 사람이 편집기에서 쓰는 파일은 그 테스트와 CI 가 본다. 층과 테스트 이름의 대응을 고치면 두 곳을 함께 고친다.
 
 보는 것은 테스트 파일이 있는가까지다. 그 안에 테스트가 들어 있는지, 실패하는 것을 확인했는지는 보지 못한다.
+
+네 층의 파일을 볼 때마다 막았는지 통과시켰는지를 한 줄씩 남긴다(harness_log.py).
 """
 
 import json
@@ -14,6 +16,12 @@ import os
 import re
 import sys
 
+# -I 로 돌리면 이 폴더가 모듈을 찾는 길에 없다. 옆의 harness_log 를 부르려고 직접 더한다
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import harness_log  # noqa: E402
+
+HOOK_NAME = "require_test_first"
 MAIN_ROOT = "core/src/main/kotlin/"
 TEST_ROOT = "core/src/test/kotlin/"
 
@@ -31,26 +39,21 @@ TARGET = re.compile(
 )
 
 
-def find_missing_tests(file_path: str, project_dir: str) -> list[str]:
-    """쓰려는 파일이 네 층의 클래스인데 테스트 파일이 없으면, 먼저 만들 파일의 후보를 돌려준다."""
-    relative = os.path.relpath(os.path.abspath(file_path), project_dir).replace(os.sep, "/")
+def find_required_tests(relative: str) -> list[str] | None:
+    """쓰려는 파일이 네 층의 클래스면 있어야 하는 테스트 파일의 후보를, 아니면 None 을 돌려준다."""
     if not relative.startswith(MAIN_ROOT):
-        return []
+        return None
 
     match = TARGET.match(relative[len(MAIN_ROOT):])
     if match is None:
-        return []
+        return None
 
     name = match.group("name")
-    suffixes = REQUIRED_SUFFIXES.get(match.group("layer").capitalize())
-    if suffixes is None or not name.endswith(match.group("layer").capitalize()):
-        return []
+    layer = match.group("layer").capitalize()
+    if not name.endswith(layer):
+        return None
 
-    candidates = [f"{TEST_ROOT}{match.group('dir')}/{name}{suffix}.kt" for suffix in suffixes]
-    if any(os.path.isfile(os.path.join(project_dir, candidate)) for candidate in candidates):
-        return []
-
-    return candidates
+    return [f"{TEST_ROOT}{match.group('dir')}/{name}{suffix}.kt" for suffix in REQUIRED_SUFFIXES[layer]]
 
 
 def main() -> int:
@@ -60,13 +63,19 @@ def main() -> int:
         return 0
 
     project_dir = os.environ.get("CLAUDE_PROJECT_DIR") or payload.get("cwd") or os.getcwd()
-    missing = find_missing_tests(file_path, project_dir)
-    if not missing:
+    relative = os.path.relpath(os.path.abspath(file_path), project_dir).replace(os.sep, "/")
+    required = find_required_tests(relative)
+    if required is None:
         return 0
 
+    if any(os.path.isfile(os.path.join(project_dir, candidate)) for candidate in required):
+        harness_log.record(project_dir, HOOK_NAME, "allowed", payload, file=relative)
+        return 0
+
+    harness_log.record(project_dir, HOOK_NAME, "blocked", payload, file=relative, missing=required)
     print(
         "테스트를 먼저 쓴다. 이 클래스의 테스트 파일이 아직 없다.\n"
-        f"먼저 만들 파일: {' 또는 '.join(missing)}\n"
+        f"먼저 만들 파일: {' 또는 '.join(required)}\n"
         "테스트를 쓰고 실패하는 것을 확인한 뒤에 이 파일을 쓴다 (core/.claude/rules/test-convention.md 의 순서).",
         file=sys.stderr,
     )
