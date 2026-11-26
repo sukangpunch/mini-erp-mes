@@ -23,6 +23,10 @@ import java.util.concurrent.TimeUnit
 /**
  * 같은 주문이 동시에 여러 번 들어오는 경우를 실제 Oracle 에서 본다.
  * 요청마다 따로 커밋해야 서로를 볼 수 있으므로 롤백으로 감싸지 않고, 끝난 뒤에 넣은 것을 지운다.
+ *
+ * 여덟 곳이 실제로 어떤 순서로 맞물릴지는 정할 수 없다. 먼저 끝난 하나가 커밋한 뒤에 나머지가 시작하면
+ * 유일 인덱스에 걸리는 길을 지나지 않고도 통과한다. 이 테스트가 보는 것은 "어떻게 맞물려도 결과가 같다"이고,
+ * 유일 인덱스에 걸린 뒤 다시 읽는 길은 SalesOrderServiceUnitTest 가 늘 같은 방식으로 확인한다.
  */
 @Import(TestcontainersConfiguration::class)
 @SpringBootTest
@@ -65,16 +69,21 @@ class SalesOrderServiceConcurrencyTest {
                 val pool = Executors.newFixedThreadPool(SENDERS)
 
                 // when: 여덟 곳에서 같은 주문을 같은 순간에 저장한다
-                val results = (1..SENDERS)
-                    .map {
-                        pool.submit<RegisteredSalesOrderDto> {
-                            start.await()
-                            salesOrderService.register(order)
+                val results = try {
+                    (1..SENDERS)
+                        .map {
+                            pool.submit<RegisteredSalesOrderDto> {
+                                start.await()
+                                salesOrderService.register(order)
+                            }
                         }
-                    }
-                    .also { start.countDown() }
-                    .map { it.get(30, TimeUnit.SECONDS) }
-                pool.shutdown()
+                        .also { start.countDown() }
+                        .map { it.get(30, TimeUnit.SECONDS) }
+                } finally {
+                    // 하나가 실패해도 나머지가 모두 멈춘 뒤에 지우게 한다. 그러지 않으면 지운 뒤에 커밋되는 줄이 남는다
+                    pool.shutdownNow()
+                    pool.awaitTermination(30, TimeUnit.SECONDS)
+                }
 
                 // then: 하나만 새로 만들고 나머지는 이미 있는 것을 돌려받는다. 오류로 끝나는 것은 없다
                 assertThat(results.count { it.created }).isEqualTo(1)

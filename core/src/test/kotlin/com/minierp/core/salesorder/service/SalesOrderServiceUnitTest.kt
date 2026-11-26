@@ -193,14 +193,16 @@ class SalesOrderServiceUnitTest {
             }
 
             @Test
-            fun `발주번호 없는 주문이 유일 제약에 걸리면 그 오류를 그대로 던진다`() {
-                // given: 발주번호가 없으면 다시 읽을 기준이 없다
+            fun `발주번호 없는 주문이 유일 제약에 걸리면 다시 읽지 않고 그 오류를 그대로 던진다`() {
+                // given: 발주번호가 없는 주문은 발주번호의 인덱스에 걸릴 수 없다. 걸린다면 수주번호 같은 다른 제약이고,
+                // 다시 읽을 기준(발주번호)도 없다
                 every { salesOrderMapper.findNextSalesOrderId() } returns 42
-                val duplicate = DuplicateKeyException("ORA-00001: unique constraint (APP.UK_SALES_ORDER_CUSTOMER_PO_NO) violated")
+                val duplicate = DuplicateKeyException("ORA-00001: unique constraint (APP.UK_SALES_ORDER_ORDER_NO) violated")
                 every { salesOrderMapper.insertSalesOrder(any()) } throws duplicate
 
                 // when & then
                 assertThatThrownBy { salesOrderService.register(order(customerPoNo = null)) }.isSameAs(duplicate)
+                verify(exactly = 0) { salesOrderMapper.findOrderNoByCustomerPoNo(any(), any()) }
             }
         }
     }

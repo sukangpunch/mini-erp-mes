@@ -14,6 +14,7 @@ import com.minierp.core.salesorder.dto.request.RegisterSalesOrderLineRequest
 import com.minierp.core.salesorder.dto.request.RegisterSalesOrderRequest
 import com.minierp.core.salesorder.exception.SalesOrderErrorCode
 import com.minierp.core.salesorder.service.SalesOrderService
+import com.minierp.core.support.FixedClockConfiguration
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -24,10 +25,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.ZoneId
 
 /**
  * 수주 등록의 업무 규칙을 서비스 없이 확인한다. 스프링도 DB도 띄우지 않는다.
@@ -39,8 +38,8 @@ class SalesOrderFacadeUnitTest {
     private val customerService = mockk<CustomerService>()
     private val itemService = mockk<ItemService>()
 
-    // 지금은 2026-11-23 월요일 오전 9시에 멈춰 있다
-    private val clock = Clock.fixed(NOW.atZone(ZONE).toInstant(), ZONE)
+    // 통합 테스트와 같은 멈춘 시계를 쓴다. 지금은 2026-11-23 월요일 오전 9시다
+    private val clock = FixedClockConfiguration().fixedClock()
     private val salesOrderFacade = SalesOrderFacade(salesOrderService, customerService, itemService, clock)
 
     private val saved = slot<NewSalesOrderDto>()
@@ -264,8 +263,7 @@ class SalesOrderFacadeUnitTest {
     ) = RegisterSalesOrderLineRequest(itemCode, orderQty, LocalDate.parse(dueDate))
 
     companion object {
-        private val ZONE: ZoneId = ZoneId.of("Asia/Seoul")
-        private val NOW: LocalDateTime = LocalDateTime.of(2026, 11, 23, 9, 0)
+        private val NOW: LocalDateTime = FixedClockConfiguration.NOW
         private val ITEMS = mapOf(
             "F-LH" to Item(10, "F-LH", "사이드 몰딩 LH", ItemType.FINISHED, ItemUnit.EA),
             "F-RH" to Item(11, "F-RH", "사이드 몰딩 RH", ItemType.FINISHED, ItemUnit.EA),

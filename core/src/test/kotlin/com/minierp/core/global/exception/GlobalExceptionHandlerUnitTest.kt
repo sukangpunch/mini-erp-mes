@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.context.MessageSourceResolvable
+import org.springframework.http.HttpInputMessage
 import org.springframework.http.HttpStatus
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.validation.FieldError
@@ -189,7 +190,8 @@ class GlobalExceptionHandlerUnitTest {
             @Test
             fun `요청을 읽지 못하면 안쪽의 오류 내용을 내보내지 않고 코드만 알린다`() {
                 // given: 예외의 메시지에는 클래스 이름 같은 안쪽 사정이 들어 있다
-                val exception = mockk<HttpMessageNotReadableException>()
+                val internal = "Cannot deserialize value of type `java.time.LocalDate` from String"
+                val exception = HttpMessageNotReadableException(internal, RuntimeException(internal), mockk<HttpInputMessage>())
 
                 // when
                 val response = handler.handleUnreadable(exception)
@@ -198,6 +200,7 @@ class GlobalExceptionHandlerUnitTest {
                 assertThat(response.statusCode).isEqualTo(HttpStatus.BAD_REQUEST)
                 assertThat(response.body?.code).isEqualTo("UNREADABLE_REQUEST")
                 assertThat(response.body?.details).isEmpty()
+                assertThat(response.body?.message).doesNotContain("LocalDate", "deserialize")
             }
         }
     }

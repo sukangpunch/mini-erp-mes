@@ -40,6 +40,9 @@ class SalesOrderMapperTest {
 
     @BeforeEach
     fun `고객 하나와 완제품 둘을 넣는다`() {
+        // 수를 세고 목록 전체를 견주는 테스트가 있어 빈 테이블에서 시작한다. 커밋하는 테스트가 남긴 줄이 있어도 흔들리지 않는다.
+        // 여기서 지운 것도 테스트가 끝나면 되돌아간다
+        masterFixture.`수주와 기준정보를 지운다`()
         customerId = masterFixture.`고객`("A사")
         lhItemId = masterFixture.`완제품`("F-LH", "사이드 몰딩 LH")
         rhItemId = masterFixture.`완제품`("F-RH", "사이드 몰딩 RH")
