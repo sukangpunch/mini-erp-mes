@@ -3,8 +3,9 @@
 <mapper namespace="com.minierp.core.salesorder.mapper.SalesOrderMapper">
 
     <!-- 수주의 줄 번호를 넣기 전에 먼저 받는다.
-         규칙의 selectKey 대신 따로 조회한다. selectKey 는 받은 번호를 넘긴 객체에 써넣는데, 값을 바꿀 수 없는 data class 에는 쓸 수 없다 -->
-    <select id="findNextSalesOrderId" resultType="long">
+         규칙의 selectKey 대신 따로 조회한다. selectKey 는 받은 번호를 넘긴 객체에 써넣는데, 값을 바꿀 수 없는 data class 에는 쓸 수 없다.
+         flushCache 를 켜지 않으면 한 트랜잭션에서 두 번 부를 때 MyBatis 가 앞의 결과를 그대로 돌려줘 같은 번호가 나온다 -->
+    <select id="findNextSalesOrderId" resultType="long" flushCache="true">
         SELECT seq_sales_order.NEXTVAL
         FROM dual
     </select>
@@ -17,7 +18,7 @@
     <!-- 수주 줄의 번호를 필요한 만큼 한 번에 받는다.
          CONNECT BY LEVEL 로 줄을 count 개 만들고, 줄마다 시퀀스가 한 번씩 오른다.
          count 가 0 이하여도 한 줄이 나온다. 부르는 쪽이 1 이상일 때만 부른다 -->
-    <select id="findNextSalesOrderLineIds" resultType="long">
+    <select id="findNextSalesOrderLineIds" resultType="long" flushCache="true">
         SELECT seq_sales_order_line.NEXTVAL
         FROM dual
         <![CDATA[ CONNECT BY LEVEL <= #{count} ]]>

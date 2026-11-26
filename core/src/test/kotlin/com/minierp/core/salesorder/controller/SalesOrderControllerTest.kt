@@ -1,4 +1,4 @@
-package com.minierp.core.salesorder
+package com.minierp.core.salesorder.controller
 
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.salesorder.mapper.SalesOrderMapper
