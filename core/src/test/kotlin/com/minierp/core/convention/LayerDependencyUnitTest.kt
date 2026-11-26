@@ -50,6 +50,16 @@ class LayerDependencyUnitTest {
         }
 
         @Test
+        fun `매퍼를 쓰는 것은 서비스뿐이다`() {
+            // given: SQL 을 부르는 곳이 서비스로 모여야 트랜잭션의 경계와 단위 테스트의 목이 한 계층에서 정해진다
+            val rule = noClasses().that().resideInAnyPackage(CONTROLLER, FACADE)
+                .should().dependOnClassesThat().resideInAPackage(MAPPER)
+
+            // when & then
+            rule.check(MAIN_CLASSES)
+        }
+
+        @Test
         fun `서비스는 다른 업무의 서비스와 매퍼를 쓰지 않는다`() {
             // given: 여러 업무를 엮는 것은 파사드의 일이다
             val services = MAIN_CLASSES.filter { it.layer() == "service" }
