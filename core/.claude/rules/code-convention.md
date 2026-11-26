@@ -79,6 +79,7 @@ Controller → Facade → Service → Mapper 순서로만 의존한다. 거꾸�
 - 메서드 본문에서 단계가 바뀌면 빈 줄로 나눈다.
 - private 메서드는 그것을 쓰는 메서드 바로 아래에 호출 순서대로 둔다.
 - 매직넘버와 매직스트링은 `companion object`의 `private const val`로 올린다.
+- 클래스 안의 순서는 Kotlin 공식 컨벤션의 Class layout을 따른다: 프로퍼티와 초기화 블록 → 보조 생성자 → 메서드 → `companion object`. `companion object`는 클래스의 맨 아래에 둔다. Java처럼 상수를 맨 위에 두지 않는다(2026-11-26).
 
 ## Kotlin
 

@@ -3,6 +3,7 @@ package com.minierp.core.master.fixture
 import org.apache.ibatis.annotations.Delete
 import org.apache.ibatis.annotations.Insert
 import org.apache.ibatis.annotations.Mapper
+import org.apache.ibatis.annotations.Options
 import org.apache.ibatis.annotations.Select
 
 /** 준비 데이터를 넣는 테스트 전용 매퍼. 실제 매퍼의 SQL 은 XML 에 쓴다. */
@@ -10,6 +11,7 @@ import org.apache.ibatis.annotations.Select
 interface MasterFixtureMapper {
 
     @Select("SELECT seq_customer.NEXTVAL FROM dual")
+    @Options(flushCache = Options.FlushCachePolicy.TRUE)
     fun nextCustomerId(): Long
 
     @Insert("INSERT INTO customer (customer_id, customer_name) VALUES (#{customerId}, #{customerName})")
@@ -19,6 +21,7 @@ interface MasterFixtureMapper {
     )
 
     @Select("SELECT seq_item.NEXTVAL FROM dual")
+    @Options(flushCache = Options.FlushCachePolicy.TRUE)
     fun nextItemId(): Long
 
     @Insert(

@@ -1,4 +1,4 @@
-package com.minierp.core.salesorder
+package com.minierp.core.salesorder.controller
 
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.salesorder.mapper.SalesOrderMapper
@@ -44,11 +44,11 @@ class SalesOrderControllerTest {
 
     @BeforeEach
     fun `고객 하나와 품목 셋을 넣는다`() {
-        customerId = masterFixture.`고객`("A사")
-        masterFixture.`완제품`("F-LH", "사이드 몰딩 LH")
-        masterFixture.`완제품`("F-RH", "사이드 몰딩 RH")
-        masterFixture.`반제품`("S-LH")
-        masterFixture.`원자재`("R-RESIN")
+        customerId = masterFixture.고객("A사")
+        masterFixture.완제품("F-LH", "사이드 몰딩 LH")
+        masterFixture.완제품("F-RH", "사이드 몰딩 RH")
+        masterFixture.반제품("S-LH")
+        masterFixture.원자재("R-RESIN")
     }
 
     @Nested
@@ -192,7 +192,7 @@ class SalesOrderControllerTest {
             @Test
             fun `고객이 다르면 같은 발주번호라도 따로 저장한다`() {
                 // given: 고객마다 자기 방식으로 번호를 매긴다
-                val otherCustomerId = masterFixture.`고객`("B사")
+                val otherCustomerId = masterFixture.고객("B사")
 
                 // when
                 val first = post(order(customerPoNo = "PO-100"))
