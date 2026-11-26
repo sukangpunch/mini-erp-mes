@@ -13,6 +13,8 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver
  *
  * 보는 것은 테스트 클래스가 있는가까지다. 그 안의 테스트가 갈래를 모두 다루는지는 보지 못한다.
  * 계산만 하는 클래스와 그 밖의 빈은 이름과 위치로 가려낼 수 없어 보지 않는다.
+ *
+ * 같은 대응을 파일을 쓰는 순간에 보는 훅이 있다(.claude/hooks/require_test_first.py). 층과 테스트 이름의 대응을 고치면 함께 고친다.
  */
 class LayerTestPresenceUnitTest {
 
