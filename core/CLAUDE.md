@@ -21,7 +21,7 @@
 ./gradlew bootRun                     # 로컬 실행. 먼저 infra의 Oracle을 띄우고 환경 변수를 넣는다 (README.md)
 ```
 
-작업을 마쳤다고 말하기 전에 `./gradlew build`를 통과시킨다. 테이블이나 계약을 건드렸으면 저장소 루트에서 정합성 검사도 돌린다.
+작업을 마쳤다고 말하기 전에 `./gradlew build`를 통과시킨다. 같은 명령을 core가 바뀐 PR마다 GitHub Actions가 돌린다(`.github/workflows/ci-core.yml`). 로컬에서 통과한 것을 대신하지 않는다. 테이블이나 계약을 건드렸으면 저장소 루트에서 정합성 검사도 돌린다.
 
 ## 규칙의 위치
 
