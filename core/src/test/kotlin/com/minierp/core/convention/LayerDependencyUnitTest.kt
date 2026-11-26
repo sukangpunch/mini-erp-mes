@@ -35,13 +35,14 @@ class LayerDependencyUnitTest {
         @Test
         fun `안쪽 계층은 바깥쪽 계층을 알지 못한다`() {
             // given: Controller → Facade → Service → Mapper 의 순서
+            // 패키지는 core 안의 것으로 좁힌다. 라이브러리에 같은 이름의 패키지가 있어도 걸리지 않게 한다
             val rules = listOf(
-                noClasses().that().resideInAPackage("..mapper..")
-                    .should().dependOnClassesThat().resideInAnyPackage("..service..", "..facade..", "..controller.."),
-                noClasses().that().resideInAPackage("..service..")
-                    .should().dependOnClassesThat().resideInAnyPackage("..facade..", "..controller.."),
-                noClasses().that().resideInAPackage("..facade..")
-                    .should().dependOnClassesThat().resideInAPackage("..controller.."),
+                noClasses().that().resideInAPackage(MAPPER)
+                    .should().dependOnClassesThat().resideInAnyPackage(SERVICE, FACADE, CONTROLLER),
+                noClasses().that().resideInAPackage(SERVICE)
+                    .should().dependOnClassesThat().resideInAnyPackage(FACADE, CONTROLLER),
+                noClasses().that().resideInAPackage(FACADE)
+                    .should().dependOnClassesThat().resideInAPackage(CONTROLLER),
             )
 
             // when & then
@@ -122,6 +123,10 @@ class LayerDependencyUnitTest {
 
     companion object {
         private const val BASE_PACKAGE = "com.minierp.core"
+        private const val CONTROLLER = "$BASE_PACKAGE.*.controller.."
+        private const val FACADE = "$BASE_PACKAGE.*.facade.."
+        private const val SERVICE = "$BASE_PACKAGE.*.service.."
+        private const val MAPPER = "$BASE_PACKAGE.*.mapper.."
 
         // 클래스를 읽는 데 시간이 걸려 한 번만 읽는다
         private val MAIN_CLASSES: JavaClasses = ClassFileImporter()
