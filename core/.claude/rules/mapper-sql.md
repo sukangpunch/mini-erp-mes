@@ -7,6 +7,8 @@ paths:
 
 # 매퍼와 SQL
 
+글자로 볼 수 있는 규칙은 `MapperSqlRuleUnitTest`가 XML을 읽어 검사한다. `${}`, `<selectKey>`, `SELECT *`, `(+)`, DB의 시계를 읽는 함수(`SYSDATE` 등), 번호를 받는 조회의 `flushCache`, 넣는 문장 안의 `NEXTVAL`. 그 밖의 것(조인의 모양, 줄 바꿈, 조회하는 칸과 생성자의 인자)은 보지 못한다. 규칙을 고치면 그 테스트도 함께 고친다.
+
 ## 매퍼
 
 - 인터페이스는 `{업무}/mapper/{Name}Mapper.kt`, SQL은 `resources/mapper/{업무}/{Name}Mapper.xml`에 둔다. XML의 `namespace`는 인터페이스의 전체 이름이다.
