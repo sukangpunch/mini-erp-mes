@@ -30,6 +30,7 @@ paths:
   | 실패하면 함께 되돌아가는가 | `{대상}TransactionalTest` |
   | 동시에 와도 겹치지 않는가 | `{대상}ConcurrencyTest` |
 
+- 네 층(Controller, Facade, Service, Mapper)의 테스트가 빠지면 `LayerTestPresenceUnitTest`가 실패한다. 패키지의 마지막 이름이 층이고 클래스 이름이 그 층의 말로 끝나는 클래스마다, 같은 패키지에 위 표의 이름으로 된 테스트 클래스가 있는지 본다. 어느 컨트롤러도 생성자로 받지 않는 파사드는 API가 없는 것으로 보고 통합 테스트(`{대상}Test`)도 요구한다. 계산만 하는 클래스와 그 밖의 빈, 그리고 테스트가 갈래를 모두 다루는지는 이 검사가 보지 못하므로 리뷰에서 본다.
 - 통합 테스트는 `@SpringBootTest`에 `TestcontainersConfiguration`을 가져와 실제 Oracle에서 돌린다. H2 같은 다른 DB로 대신하지 않는다. 파티션, `MERGE`, 시퀀스의 동작이 다르다.
 - 단위 테스트는 스프링을 띄우지 않고 클래스를 생성자로 직접 만든다.
 - 목은 MockK로 만든다(`mockk<T>()`, `every { } returns`, `verify { }`). 목으로 바꾸는 것은 파사드의 단위 테스트에서 서비스, 서비스의 단위 테스트에서 매퍼, 그리고 core 밖의 것(브로커, LLM 호출)이다. 매퍼의 테스트와 통합 테스트에서는 core 안의 것을 목으로 바꾸지 않는다. SQL이 틀린 것은 가짜 매퍼로 잡을 수 없다.
@@ -58,6 +59,7 @@ BDD의 순서로 쓴다(2026-11-25). 도구는 JUnit 그대로다. Kotest의 `Be
 | `schema/` | DB의 모습을 검사하는 테스트. `SchemaTest`, `DomainMirrorTest` |
 | `mybatis/` | MyBatis의 설정이 기대대로 동작하는지 확인하는 테스트 |
 | `openapi/` | API 목록의 스냅샷 |
+| `convention/` | 이 문서의 규격을 지켰는지 검사하는 테스트. `LayerTestPresenceUnitTest` |
 
 `com/minierp/core/` 바로 아래에는 `CoreApplicationTests`와 `TestCoreApplication`만 둔다. 어느 폴더에도 맞지 않는 테스트가 생기면 목적을 이름으로 한 폴더를 새로 만든다.
 
