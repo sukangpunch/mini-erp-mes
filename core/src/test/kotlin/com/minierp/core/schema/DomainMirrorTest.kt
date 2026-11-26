@@ -1,6 +1,8 @@
-package com.minierp.core
+package com.minierp.core.schema
 
+import com.minierp.core.CoreApplication
 import com.minierp.core.global.domain.MirrorsTable
+import com.minierp.core.support.TestcontainersConfiguration
 import org.apache.ibatis.annotations.Mapper
 import org.apache.ibatis.annotations.Select
 import org.assertj.core.api.Assertions.assertThat
@@ -28,7 +30,7 @@ import kotlin.reflect.full.primaryConstructor
  */
 @Import(TestcontainersConfiguration::class)
 @SpringBootTest
-class DomainMirrorIntegrationTest {
+class DomainMirrorTest {
 
     @Autowired
     lateinit var columnMapper: TableColumnProbeMapper

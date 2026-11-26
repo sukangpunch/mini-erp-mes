@@ -1,5 +1,6 @@
-package com.minierp.core
+package com.minierp.core.openapi
 
+import com.minierp.core.support.TestcontainersConfiguration
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -22,7 +23,7 @@ import java.nio.file.Path
 @Import(TestcontainersConfiguration::class)
 @SpringBootTest
 @AutoConfigureMockMvc
-class OpenApiSnapshotIntegrationTest {
+class OpenApiSnapshotTest {
 
     @Autowired
     lateinit var mvc: MockMvcTester

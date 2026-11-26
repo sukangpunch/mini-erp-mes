@@ -1,5 +1,6 @@
-package com.minierp.core
+package com.minierp.core.mybatis
 
+import com.minierp.core.support.TestcontainersConfiguration
 import org.apache.ibatis.annotations.Insert
 import org.apache.ibatis.annotations.Mapper
 import org.apache.ibatis.annotations.Select
@@ -22,7 +23,7 @@ import java.time.LocalDateTime
 @Import(TestcontainersConfiguration::class)
 @SpringBootTest
 @Transactional
-class DataClassMappingIntegrationTest {
+class DataClassMappingTest {
 
     @Autowired
     lateinit var mapper: MappingProbeMapper
@@ -96,7 +97,7 @@ class DataClassMappingIntegrationTest {
         assertThatThrownBy { mapper.selectItemWithDefaultValue(1) }
             .hasRootCauseMessage(
                 "argNameBasedConstructorAutoMapping is enabled and the class " +
-                    "'com.minierp.core.DefaultValueProbe' has multiple constructors, " +
+                    "'com.minierp.core.mybatis.DefaultValueProbe' has multiple constructors, " +
                     "so @AutomapConstructor must be added to one of the constructors.",
             )
     }
