@@ -1,5 +1,8 @@
 # core 의 빌드와 테스트를 돌린다. core 가 바뀐 PR 과 main 에서 실행한다.
 # 테스트는 Testcontainers 로 Oracle 을 띄워서 쓴다. 러너에 Docker 가 있어 따로 준비할 것이 없다.
+#
+# core 가 바뀌지 않은 PR 에서는 돌지 않는다(paths). 그래서 이 검사를 "통과해야 머지"로 걸면
+# 문서만 고친 PR 은 검사가 영영 보고되지 않아 머지할 수 없게 된다. 그렇게 걸 때는 paths 를 빼고 작업 안에서 건너뛰게 고친다.
 name: core
 
 on:
@@ -46,9 +49,10 @@ jobs:
       - name: 컴파일과 전체 테스트
         run: ./gradlew build
 
-      # 실패했을 때만 테스트 보고서를 올린다. 어느 테스트가 왜 실패했는지를 내려받아 볼 수 있다.
+      # 실패했거나 시간이 넘어 끊겼을 때 테스트 보고서를 올린다. 어느 테스트가 왜 실패했는지를 내려받아 볼 수 있다.
+      # 시간이 넘은 것은 실패가 아니라 취소로 끝나므로 둘 다 적는다.
       - name: 테스트 보고서 올리기
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: core-test-report
@@ -56,3 +60,4 @@ jobs:
             core/build/reports/tests/test
             core/build/test-results/test
           retention-days: 7
+          if-no-files-found: ignore
