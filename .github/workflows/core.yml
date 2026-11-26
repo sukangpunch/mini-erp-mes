@@ -1,0 +1,58 @@
+# core 의 빌드와 테스트를 돌린다. core 가 바뀐 PR 과 main 에서 실행한다.
+# 테스트는 Testcontainers 로 Oracle 을 띄워서 쓴다. 러너에 Docker 가 있어 따로 준비할 것이 없다.
+name: core
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "core/**"
+      - ".github/workflows/core.yml"
+  pull_request:
+    paths:
+      - "core/**"
+      - ".github/workflows/core.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-${{ github.ref }}
+  # 같은 PR 에 새 커밋이 오면 앞의 실행을 그만둔다. main 의 실행은 끝까지 한다.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: 빌드와 테스트
+    runs-on: ubuntu-latest
+    # Oracle 이미지를 받는 시간까지 넉넉히 잡는다. 멈춘 실행이 사용 시간을 끝없이 쓰지 않게 한다.
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      # 버전은 2026-11-26에 각 저장소의 최신 릴리스에서 확인했다.
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Gradle 의 의존성과 빌드 결과를 다음 실행에서 다시 쓴다.
+      - uses: gradle/actions/setup-gradle@v6.4.1
+
+      - name: 컴파일과 전체 테스트
+        run: ./gradlew build
+
+      # 실패했을 때만 테스트 보고서를 올린다. 어느 테스트가 왜 실패했는지를 내려받아 볼 수 있다.
+      - name: 테스트 보고서 올리기
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: core-test-report
+          path: |
+            core/build/reports/tests/test
+            core/build/test-results/test
+          retention-days: 7
