@@ -15,6 +15,8 @@ Controller → Facade → Service → Mapper 순서로만 의존한다. 거꾸�
 - **Facade**: 여러 업무의 Service를 엮는다. Service 하나만 부르면 되는 경우에는 만들지 않는다.
 - **Mapper**: SQL만 맡는다. 규칙은 `mapper-sql.md`.
 
+이 가운데 기계로 볼 수 있는 것은 `LayerDependencyUnitTest`(ArchUnit)가 검사한다. 안쪽 계층이 바깥쪽을 참조하지 않는가, 서비스가 다른 업무의 서비스와 매퍼를 쓰지 않는가, 계층의 이름으로 끝나는 클래스가 그 계층의 패키지에 있는가, 인자 없는 `now()`를 부르지 않는가, 매퍼의 SQL을 애노테이션에 쓰지 않는가. 컨트롤러에 업무 로직이 있는지, 파사드가 필요한 자리인지는 보지 못한다. 규칙을 고치면 그 테스트도 함께 고친다.
+
 ## 트랜잭션
 
 - 조회 메서드에는 `@Transactional(readOnly = true)`, 변경 메서드에는 `@Transactional`을 붙인다.

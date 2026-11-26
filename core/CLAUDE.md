@@ -7,7 +7,7 @@
 - Kotlin 2.3.21(JVM 21), Spring Boot 4.1.3, Gradle 9.9.2(래퍼). 코루틴은 2단계의 SSE와 계측값 요약에만 쓴다
 - MyBatis 스타터 4.1.0. JPA, Spring Data, JdbcTemplate을 쓰지 않는다
 - Oracle AI Database 26ai Free (`gvenzl/oracle-free:23.26.4`), Flyway
-- 테스트: JUnit, AssertJ, MockK 1.14.12(단위 테스트의 목), Testcontainers(Oracle), jqwik(속성 기반 테스트, 필요해질 때 추가)
+- 테스트: JUnit, AssertJ, MockK 1.14.12(단위 테스트의 목), ArchUnit 1.5.1(계층과 패키지의 규칙 검사), Testcontainers(Oracle), jqwik(속성 기반 테스트, 필요해질 때 추가)
 
 버전을 올릴 때는 `README.md`의 버전 표와 `build.gradle`을 함께 고친다. Kotlin 플러그인의 버전은 Spring Boot가 관리하는 `kotlin-stdlib`의 버전과 맞춘다(`./gradlew dependencyManagement`로 확인). MyBatis 스타터는 Spring Boot의 버전 관리 밖이므로 Spring Boot를 올리기 전에 맞는 스타터가 나왔는지 확인한다.
 
