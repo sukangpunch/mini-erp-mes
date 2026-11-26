@@ -31,6 +31,7 @@ ext {
 	// springdoc 은 Spring Boot 의 버전 관리에 들어 있지 않다. 3.2.0 은 Spring Boot 4.1.2 에 맞춰 나온 판이다(Maven Central 의 POM 에서 확인).
 	// 3.2.1 은 Spring Boot 4.2 에 맞춘 것이라 쓰지 않는다. Spring Boot 를 올릴 때 함께 확인한다.
 	springdocVersion = '3.2.0'
+	mockkVersion = '1.14.12'
 }
 
 dependencies {
@@ -53,6 +54,7 @@ dependencies {
 	testImplementation 'org.jetbrains.kotlin:kotlin-test-junit5'
 	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
 	testImplementation 'org.testcontainers:testcontainers-oracle-free'
+	testImplementation "io.mockk:mockk:${mockkVersion}"
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 

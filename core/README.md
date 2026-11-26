@@ -22,6 +22,7 @@ DB에 닿는 것은 core뿐입니다. agent, simulator, web은 DB에 직접 접�
 | Spring Boot | 4.1.3 | MyBatis 스타터가 4.1까지 맞춰 나와 있음. 4.2는 스타터가 나오면 올림 |
 | MyBatis 스타터 | 4.1.0 | Spring Boot 4.1에 맞춘 판 (MyBatis 3.5.19) |
 | springdoc | 3.2.0 | Spring Boot 4.1.2에 맞춰 나온 판(Maven Central의 POM에서 확인). 3.2.1은 4.2에 맞춘 것이라 쓰지 않음 |
+| MockK | 1.14.12 | 단위 테스트의 목. Kotlin 2.2에 맞춰 나온 판이고, Kotlin 2.3.21과 JDK 21에서 인터페이스와 클래스를 목으로 바꾸는 것을 돌려서 확인함(2026-11-26) |
 | Gradle | 9.9.2 | 래퍼로 고정. 따로 설치하지 않음 |
 | Oracle | `gvenzl/oracle-free:23.26.4` | `infra/docker-compose.yml`과 테스트가 같은 이미지를 씀 |
 
