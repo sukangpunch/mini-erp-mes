@@ -10,11 +10,11 @@ on:
     branches: [main]
     paths:
       - "core/**"
-      - ".github/workflows/core.yml"
+      - ".github/workflows/ci-core.yml"
   pull_request:
     paths:
       - "core/**"
-      - ".github/workflows/core.yml"
+      - ".github/workflows/ci-core.yml"
   workflow_dispatch:
 
 permissions:
