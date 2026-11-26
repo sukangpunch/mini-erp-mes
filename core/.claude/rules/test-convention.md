@@ -30,6 +30,8 @@ paths:
   | 실패하면 함께 되돌아가는가 | `{대상}TransactionalTest` |
   | 동시에 와도 겹치지 않는가 | `{대상}ConcurrencyTest` |
 
+- 네 층(Controller, Facade, Service, Mapper)의 테스트가 빠지면 `LayerTestPresenceUnitTest`가 실패한다. 패키지의 마지막 이름이 층이고 클래스 이름이 그 층의 말로 끝나는 클래스마다, 같은 패키지에 위 표의 이름으로 된 테스트 클래스가 있는지 본다. 어느 컨트롤러도 생성자로 받지 않는 파사드는 API가 없는 것으로 보고 통합 테스트(`{대상}Test`)도 요구한다. 계산만 하는 클래스와 그 밖의 빈, 그리고 테스트가 갈래를 모두 다루는지는 이 검사가 보지 못하므로 리뷰에서 본다.
+- 테스트를 먼저 쓰는 순서는 훅이 지키게 한다(`.claude/hooks/require_test_first.py`, 루트의 `.claude/settings.json`). Claude가 네 층의 파일을 쓰려는 순간에 그 클래스의 테스트 파일이 없으면 쓰기가 막힌다. 위의 검사는 빌드할 때 빠진 것을 잡고, 훅은 쓰는 순간에 순서를 잡는다. 훅은 Claude가 쓰는 파일만 보므로 사람이 편집기에서 쓴 것은 검사가 맡는다. 층과 테스트 이름의 대응을 바꾸면 두 곳을 함께 고친다. 훅도 테스트 파일이 있는지만 보고, 실패하는 것을 확인했는지는 보지 못한다.
 - 통합 테스트는 `@SpringBootTest`에 `TestcontainersConfiguration`을 가져와 실제 Oracle에서 돌린다. 테스트 전체가 Oracle 컨테이너 하나를 함께 쓴다. 스프링은 설정이 다른 테스트마다 컨텍스트를 따로 만들므로, 컨테이너를 컨텍스트마다 만들면 Oracle이 여러 개 뜬다. 다른 테스트가 커밋한 줄이 같은 DB에 남을 수 있으니, 커밋하는 테스트는 끝난 뒤 반드시 지운다. H2 같은 다른 DB로 대신하지 않는다. 파티션, `MERGE`, 시퀀스의 동작이 다르다.
 - 단위 테스트는 스프링을 띄우지 않고 클래스를 생성자로 직접 만든다.
 - 목은 MockK로 만든다(`mockk<T>()`, `every { } returns`, `verify { }`). 목으로 바꾸는 것은 파사드의 단위 테스트에서 서비스, 서비스의 단위 테스트에서 매퍼, 그리고 core 밖의 것(브로커, LLM 호출)이다. 매퍼의 테스트와 통합 테스트에서는 core 안의 것을 목으로 바꾸지 않는다. SQL이 틀린 것은 가짜 매퍼로 잡을 수 없다.
@@ -58,6 +60,7 @@ BDD의 순서로 쓴다(2026-11-25). 도구는 JUnit 그대로다. Kotest의 `Be
 | `schema/` | DB의 모습을 검사하는 테스트. `SchemaTest`, `DomainMirrorTest` |
 | `mybatis/` | MyBatis의 설정이 기대대로 동작하는지 확인하는 테스트 |
 | `openapi/` | API 목록의 스냅샷 |
+| `convention/` | 이 문서의 규격을 지켰는지 검사하는 테스트. `LayerTestPresenceUnitTest` |
 
 `com/minierp/core/` 바로 아래에는 `CoreApplicationTests`와 `TestCoreApplication`만 둔다. 어느 폴더에도 맞지 않는 테스트가 생기면 목적을 이름으로 한 폴더를 새로 만든다.
 
