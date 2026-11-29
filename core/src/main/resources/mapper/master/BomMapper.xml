@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.master.mapper.BomMapper">
+
+    <!-- 상위 품목에 들어가는 성형품. 클립 같은 원자재는 뺀다 -->
+    <select id="findSemiComponents" resultType="com.minierp.core.master.dto.internal.SemiComponentDto">
+        SELECT b.child_item_id AS item_id, b.qty_per
+        FROM bom b
+        JOIN item i ON i.item_id = b.child_item_id
+        WHERE b.parent_item_id = #{parentItemId}
+          AND i.item_type = 'SEMI'
+        ORDER BY b.child_item_id
+    </select>
+
+</mapper>

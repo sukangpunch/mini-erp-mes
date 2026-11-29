@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.master.mapper.MoldMapper">
+
+    <select id="countAvailableByItemId" resultType="long">
+        SELECT COUNT(*)
+        FROM mold m
+        WHERE m.item_id = #{itemId}
+          AND m.status = 'AVAILABLE'
+    </select>
+
+    <!-- 쓸 수 있는 금형과 그것을 올릴 수 있는 설비의 조합. 올릴 설비가 없는 금형은 나오지 않는다 -->
+    <select id="findOptionsByItemId" resultType="com.minierp.core.master.dto.internal.MoldEquipmentOptionDto">
+        SELECT m.mold_id, m.mold_code, e.equipment_id, e.equipment_code, m.cavity_count, m.expected_yield, me.std_cycle_time_sec
+        FROM mold m
+        JOIN mold_equipment me ON me.mold_id = m.mold_id
+        JOIN equipment e ON e.equipment_id = me.equipment_id
+        WHERE m.item_id = #{itemId}
+          AND m.status = 'AVAILABLE'
+        ORDER BY m.mold_code, e.equipment_code
+    </select>
+
+</mapper>

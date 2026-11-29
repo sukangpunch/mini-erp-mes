@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.master.mapper.WorkCalendarMapper">
+
+    <select id="findWorkingDatesAfter" resultType="java.time.LocalDate">
+        SELECT wc.work_date
+        FROM work_calendar wc
+        WHERE wc.work_date > #{date}
+          AND wc.is_working_day = TRUE
+        ORDER BY wc.work_date
+    </select>
+
+</mapper>

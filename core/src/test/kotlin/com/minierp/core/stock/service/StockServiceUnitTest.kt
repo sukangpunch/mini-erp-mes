@@ -15,6 +15,7 @@ import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import java.math.BigDecimal
 import java.time.LocalDateTime
 
 /**
@@ -27,26 +28,27 @@ class StockServiceUnitTest {
     private val stockService = StockService(stockMapper)
 
     @Nested
-    @DisplayName("reserveFromStock - 창고의 재고를 수주 줄 몫으로 잡는다")
-    inner class ReserveFromStock {
+    @DisplayName("reserveUpTo - 창고의 재고를 있는 만큼 수주 줄 몫으로 잡는다")
+    inner class ReserveUpTo {
 
         @Nested
         @DisplayName("성공")
         inner class Success {
 
             @Test
-            fun `재고가 충분하면 예약을 남기고 참을 돌려준다`() {
-                // given: 예약된 수를 늘리는 문장이 한 줄을 고쳤다
+            fun `재고가 충분하면 원하는 만큼 잡고 예약을 남긴다`() {
+                // given: 쓸 수 있는 재고가 150개다
                 val saved = slot<StockReservation>()
+                every { stockMapper.findAvailableQty(ITEM_ID) } returns BigDecimal(150)
                 every { stockMapper.updateReservedQtyIfAvailable(ITEM_ID, 100) } returns 1
                 every { stockMapper.findNextStockReservationId() } returns 55
                 every { stockMapper.insertStockReservation(capture(saved)) } just runs
 
                 // when
-                val reserved = stockService.reserveFromStock(LINE_ID, ITEM_ID, 100, RESERVED_AT)
+                val reserved = stockService.reserveUpTo(LINE_ID, ITEM_ID, 100, RESERVED_AT)
 
                 // then: 창고에 있던 것을 잡았고, 아직 출하되지 않았다
-                assertThat(reserved).isTrue()
+                assertThat(reserved).isEqualTo(100)
                 assertThat(saved.captured).isEqualTo(
                     StockReservation(
                         reservationId = 55,
@@ -60,6 +62,64 @@ class StockServiceUnitTest {
                     ),
                 )
             }
+
+            @Test
+            fun `재고가 모자라면 있는 만큼만 잡는다`() {
+                // given: 쓸 수 있는 재고가 30개다
+                val saved = slot<StockReservation>()
+                every { stockMapper.findAvailableQty(ITEM_ID) } returns BigDecimal(30)
+                every { stockMapper.updateReservedQtyIfAvailable(ITEM_ID, 30) } returns 1
+                every { stockMapper.findNextStockReservationId() } returns 55
+                every { stockMapper.insertStockReservation(capture(saved)) } just runs
+
+                // when
+                val reserved = stockService.reserveUpTo(LINE_ID, ITEM_ID, 100, RESERVED_AT)
+
+                // then
+                assertThat(reserved).isEqualTo(30)
+                assertThat(saved.captured.qty).isEqualTo(30)
+            }
+
+            @Test
+            fun `쓸 수 있는 재고가 없으면 아무것도 잡지 않고 0을 돌려준다`() {
+                // given: 창고의 것이 모두 다른 수주 줄 몫으로 잡혀 있다
+                every { stockMapper.findAvailableQty(ITEM_ID) } returns BigDecimal.ZERO
+
+                // when
+                val reserved = stockService.reserveUpTo(LINE_ID, ITEM_ID, 100, RESERVED_AT)
+
+                // then: 수량이 0인 예약을 남기지 않는다
+                assertThat(reserved).isZero()
+                verify(exactly = 0) { stockMapper.updateReservedQtyIfAvailable(any(), any()) }
+                verify(exactly = 0) { stockMapper.insertStockReservation(any()) }
+            }
+
+            @Test
+            fun `재고가 등록되지 않은 품목이면 0을 돌려준다`() {
+                // given: 재고의 줄이 없다
+                every { stockMapper.findAvailableQty(ITEM_ID) } returns null
+
+                // when & then
+                assertThat(stockService.reserveUpTo(LINE_ID, ITEM_ID, 100, RESERVED_AT)).isZero()
+                verify(exactly = 0) { stockMapper.updateReservedQtyIfAvailable(any(), any()) }
+            }
+
+            @Test
+            fun `읽은 뒤에 재고가 줄었으면 다시 읽어 그만큼만 잡는다`() {
+                // given: 30개로 읽었지만 잡으려는 사이에 다른 예약이 가져가 10개가 남았다
+                every { stockMapper.findAvailableQty(ITEM_ID) } returnsMany listOf(BigDecimal(30), BigDecimal(10))
+                every { stockMapper.updateReservedQtyIfAvailable(ITEM_ID, 30) } returns 0
+                every { stockMapper.updateReservedQtyIfAvailable(ITEM_ID, 10) } returns 1
+                every { stockMapper.findNextStockReservationId() } returns 55
+                every { stockMapper.insertStockReservation(any()) } just runs
+
+                // when
+                val reserved = stockService.reserveUpTo(LINE_ID, ITEM_ID, 100, RESERVED_AT)
+
+                // then: 잡지 못한 30개의 예약은 남지 않는다
+                assertThat(reserved).isEqualTo(10)
+                verify(exactly = 1) { stockMapper.insertStockReservation(match { it.qty == 10L }) }
+            }
         }
 
         @Nested
@@ -67,26 +127,25 @@ class StockServiceUnitTest {
         inner class Failure {
 
             @Test
-            fun `재고가 모자라면 예약을 남기지 않고 거짓을 돌려준다`() {
-                // given: 예약된 수를 늘리는 문장이 아무 줄도 고치지 못했다
-                every { stockMapper.updateReservedQtyIfAvailable(ITEM_ID, 100) } returns 0
-
-                // when
-                val reserved = stockService.reserveFromStock(LINE_ID, ITEM_ID, 100, RESERVED_AT)
-
-                // then: 현재고의 예약된 수와 예약의 줄이 어긋나지 않게, 고치지 못했으면 넣지도 않는다
-                assertThat(reserved).isFalse()
-                verify(exactly = 0) { stockMapper.insertStockReservation(any()) }
-            }
-
-            @Test
             fun `수량이 0 이하면 받지 않는다`() {
                 // given: 따로 준비할 것이 없다
 
                 // when & then: 부르는 쪽의 잘못이다. DB 에 가지 않는다
-                assertThatThrownBy { stockService.reserveFromStock(LINE_ID, ITEM_ID, 0, RESERVED_AT) }
+                assertThatThrownBy { stockService.reserveUpTo(LINE_ID, ITEM_ID, 0, RESERVED_AT) }
                     .isInstanceOf(IllegalArgumentException::class.java)
-                verify(exactly = 0) { stockMapper.updateReservedQtyIfAvailable(any(), any()) }
+                verify(exactly = 0) { stockMapper.findAvailableQty(any()) }
+            }
+
+            @Test
+            fun `다시 읽어도 계속 잡지 못하면 멈춘다`() {
+                // given: 읽을 때마다 30개가 있다고 하지만 잡히지 않는다
+                every { stockMapper.findAvailableQty(ITEM_ID) } returns BigDecimal(30)
+                every { stockMapper.updateReservedQtyIfAvailable(ITEM_ID, 30) } returns 0
+
+                // when & then: 끝없이 돌지 않는다
+                assertThatThrownBy { stockService.reserveUpTo(LINE_ID, ITEM_ID, 100, RESERVED_AT) }
+                    .isInstanceOf(IllegalStateException::class.java)
+                verify(exactly = 0) { stockMapper.insertStockReservation(any()) }
             }
         }
     }

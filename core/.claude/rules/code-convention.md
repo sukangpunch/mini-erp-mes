@@ -79,7 +79,7 @@ Controller → Facade → Service → Mapper 순서로만 의존한다. 거꾸�
 2026-11-29에 사용자가 정했다. `ImportRuleUnitTest`가 `src/main`과 `src/test`의 소스를 읽어 검사한다.
 
 - 와일드카드(`*`)로 가져오지 않는다. 쓰는 것을 하나씩 적는다. 무엇을 쓰는지가 import 에 보여야 한다.
-- 오류 코드는 상수를 직접 가져와 이름만으로 쓴다. `import ...PlanningErrorCode.PRODUCTION_NOT_SUPPORTED`로 가져오고 `BusinessException(PRODUCTION_NOT_SUPPORTED)`로 쓴다. `PlanningErrorCode.PRODUCTION_NOT_SUPPORTED`처럼 클래스 이름을 붙여 쓰지 않는다. 테스트도 같다.
+- 오류 코드는 상수를 직접 가져와 이름만으로 쓴다. `import ...PlanningErrorCode.NO_USABLE_MOLD`로 가져오고 `BusinessException(NO_USABLE_MOLD)`로 쓴다. `PlanningErrorCode.NO_USABLE_MOLD`처럼 클래스 이름을 붙여 쓰지 않는다. 테스트도 같다.
 
 ## 서식
 
