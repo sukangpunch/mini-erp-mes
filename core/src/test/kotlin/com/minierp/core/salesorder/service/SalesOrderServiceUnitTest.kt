@@ -6,6 +6,7 @@ import com.minierp.core.salesorder.domain.SalesOrder
 import com.minierp.core.salesorder.domain.SalesOrderLine
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderLineDto
+import com.minierp.core.salesorder.dto.internal.OpenSalesOrderLineDto
 import com.minierp.core.salesorder.dto.internal.RegisteredSalesOrderDto
 import com.minierp.core.salesorder.dto.internal.SalesOrderHeadDto
 import com.minierp.core.salesorder.dto.internal.SalesOrderLineDto
@@ -297,6 +298,90 @@ class SalesOrderServiceUnitTest {
         }
     }
 
+    @Nested
+    @DisplayName("findOpenLinesDueBy - 계획할 수주 줄을 읽는다")
+    inner class FindOpenLinesDueBy {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `매퍼가 돌려준 줄을 그 순서 그대로 돌려준다`() {
+                // given: 순서는 SQL 이 정한다. 서비스가 다시 섞지 않는다
+                val lines = listOf(openLine(2, lineNo = 2), openLine(1, lineNo = 1))
+                every { salesOrderMapper.findOpenLinesDueBy(DUE_LIMIT) } returns lines
+
+                // when
+                val found = salesOrderService.findOpenLinesDueBy(DUE_LIMIT)
+
+                // then
+                assertThat(found).isEqualTo(lines)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("countOpenLinesDueAfter - 납기가 멀어 남겨 둘 수주 줄을 센다")
+    inner class CountOpenLinesDueAfter {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `매퍼가 센 수를 돌려준다`() {
+                // given
+                every { salesOrderMapper.countOpenLinesDueAfter(DUE_LIMIT) } returns 3
+
+                // when
+                val count = salesOrderService.countOpenLinesDueAfter(DUE_LIMIT)
+
+                // then
+                assertThat(count).isEqualTo(3)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("markPlanned - 수주 줄을 계획한 것으로 바꾼다")
+    inner class MarkPlanned {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `OPEN 인 줄을 PLANNED 로 바꾼다`() {
+                // given
+                every { salesOrderMapper.updateLineStatus(7, OrderLineStatus.OPEN, OrderLineStatus.PLANNED) } returns 1
+
+                // when
+                salesOrderService.markPlanned(7)
+
+                // then
+                verify(exactly = 1) { salesOrderMapper.updateLineStatus(7, OrderLineStatus.OPEN, OrderLineStatus.PLANNED) }
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `OPEN 이 아닌 줄이면 받지 않는다`() {
+                // given: 그 사이에 다른 곳에서 상태를 바꿨거나 없는 줄이라 고친 줄이 없다
+                every { salesOrderMapper.updateLineStatus(7, OrderLineStatus.OPEN, OrderLineStatus.PLANNED) } returns 0
+
+                // when & then
+                assertThatThrownBy { salesOrderService.markPlanned(7) }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode")
+                    .isEqualTo(SalesOrderErrorCode.LINE_NOT_OPEN)
+            }
+        }
+    }
+
     private fun stubNewOrder(
         salesOrderId: Long,
         lineIds: List<Long>,
@@ -324,8 +409,14 @@ class SalesOrderServiceUnitTest {
         orderQty: Long,
     ) = SalesOrderLineDto(lineNo, itemCode, "이름", orderQty, DUE_DATE, OrderLineStatus.OPEN)
 
+    private fun openLine(
+        salesOrderLineId: Long,
+        lineNo: Long,
+    ) = OpenSalesOrderLineDto(salesOrderLineId, "SO-20261123-000001", lineNo, itemId = 10, orderQty = 100, dueDate = DUE_DATE)
+
     companion object {
         private val ORDERED_AT: LocalDateTime = LocalDateTime.of(2026, 11, 23, 9, 0)
         private val DUE_DATE: LocalDate = LocalDate.of(2026, 11, 27)
+        private val DUE_LIMIT: LocalDate = LocalDate.of(2026, 12, 7)
     }
 }

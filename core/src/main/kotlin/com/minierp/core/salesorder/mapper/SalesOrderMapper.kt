@@ -1,11 +1,14 @@
 package com.minierp.core.salesorder.mapper
 
+import com.minierp.core.salesorder.domain.OrderLineStatus
 import com.minierp.core.salesorder.domain.SalesOrder
 import com.minierp.core.salesorder.domain.SalesOrderLine
+import com.minierp.core.salesorder.dto.internal.OpenSalesOrderLineDto
 import com.minierp.core.salesorder.dto.internal.SalesOrderHeadDto
 import com.minierp.core.salesorder.dto.internal.SalesOrderLineDto
 import com.minierp.core.salesorder.dto.internal.SalesOrderSummaryDto
 import org.apache.ibatis.annotations.Mapper
+import java.time.LocalDate
 
 @Mapper
 interface SalesOrderMapper {
@@ -37,4 +40,23 @@ interface SalesOrderMapper {
     ): List<SalesOrderSummaryDto>
 
     fun countSalesOrders(): Long
+
+    /**
+     * 계획을 기다리는 줄을 계획하는 순서로 읽는다. 납기가 dueLimit 까지인 OPEN 줄이고, 납기가 이미 지난 줄도 들어간다.
+     * 순서는 납기, 주문한 시각, 수주번호, 줄 번호다. 앞선 줄이 재고와 설비의 자리를 먼저 가져간다.
+     */
+    fun findOpenLinesDueBy(dueLimit: LocalDate): List<OpenSalesOrderLineDto>
+
+    /** 납기가 dueLimit 보다 뒤라서 이번 계획에서 손대지 않는 OPEN 줄의 수. */
+    fun countOpenLinesDueAfter(dueLimit: LocalDate): Long
+
+    /**
+     * 줄의 상태를 from 에서 to 로 바꾼다. 지금의 상태가 from 일 때만 바뀌고, 고친 줄 수(1 또는 0)를 돌려준다.
+     * 읽은 뒤에 다른 곳에서 상태가 바뀌었으면 0 이 돌아온다.
+     */
+    fun updateLineStatus(
+        salesOrderLineId: Long,
+        from: OrderLineStatus,
+        to: OrderLineStatus,
+    ): Int
 }

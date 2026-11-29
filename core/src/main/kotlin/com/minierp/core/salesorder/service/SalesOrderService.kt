@@ -5,6 +5,7 @@ import com.minierp.core.salesorder.domain.OrderLineStatus
 import com.minierp.core.salesorder.domain.SalesOrder
 import com.minierp.core.salesorder.domain.SalesOrderLine
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderDto
+import com.minierp.core.salesorder.dto.internal.OpenSalesOrderLineDto
 import com.minierp.core.salesorder.dto.internal.RegisteredSalesOrderDto
 import com.minierp.core.salesorder.dto.response.SalesOrderPageResponse
 import com.minierp.core.salesorder.dto.response.SalesOrderResponse
@@ -130,6 +131,22 @@ class SalesOrderService(
         size = size,
         total = salesOrderMapper.countSalesOrders(),
     )
+
+    /** 계획을 기다리는 줄을 계획하는 순서로 읽는다. 순서는 SQL 이 정한다. */
+    @Transactional(readOnly = true)
+    fun findOpenLinesDueBy(dueLimit: LocalDate): List<OpenSalesOrderLineDto> = salesOrderMapper.findOpenLinesDueBy(dueLimit)
+
+    @Transactional(readOnly = true)
+    fun countOpenLinesDueAfter(dueLimit: LocalDate): Long = salesOrderMapper.countOpenLinesDueAfter(dueLimit)
+
+    /** 줄을 계획한 것으로 바꾼다. 예약과 생산오더를 만든 것과 같은 트랜잭션에서 부른다. */
+    @Transactional
+    fun markPlanned(salesOrderLineId: Long) {
+        val updated = salesOrderMapper.updateLineStatus(salesOrderLineId, OrderLineStatus.OPEN, OrderLineStatus.PLANNED)
+        if (updated == 0) {
+            throw BusinessException(SalesOrderErrorCode.LINE_NOT_OPEN, listOf("수주 줄 $salesOrderLineId"))
+        }
+    }
 
     companion object {
         private const val ORDER_NO_PREFIX = "SO"
