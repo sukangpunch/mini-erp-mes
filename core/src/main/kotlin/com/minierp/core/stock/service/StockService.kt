@@ -1,8 +1,10 @@
 package com.minierp.core.stock.service
 
+import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.stock.domain.ReservationSource
 import com.minierp.core.stock.domain.ReservationStatus
 import com.minierp.core.stock.domain.StockReservation
+import com.minierp.core.stock.exception.StockErrorCode.RESERVATION_CONTENDED
 import com.minierp.core.stock.mapper.StockMapper
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -38,7 +40,8 @@ class StockService(
             }
             // 읽은 뒤에 다른 예약이 재고를 가져갔다. 다시 읽어 남은 만큼으로 한다
         }
-        throw IllegalStateException("재고를 $MAX_ATTEMPTS 번 다시 읽어도 예약하지 못했다: 품목 $itemId")
+        // 업무 오류로 알려 계획이 이 수주 줄만 건너뛰게 한다
+        throw BusinessException(RESERVATION_CONTENDED, listOf("품목 $itemId"))
     }
 
     // 낱개로 세는 품목만 예약한다. 소수가 있으면 버린다

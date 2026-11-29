@@ -1,8 +1,10 @@
 package com.minierp.core.stock.service
 
+import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.stock.domain.ReservationSource
 import com.minierp.core.stock.domain.ReservationStatus
 import com.minierp.core.stock.domain.StockReservation
+import com.minierp.core.stock.exception.StockErrorCode.RESERVATION_CONTENDED
 import com.minierp.core.stock.mapper.StockMapper
 import io.mockk.every
 import io.mockk.just
@@ -137,14 +139,17 @@ class StockServiceUnitTest {
             }
 
             @Test
-            fun `다시 읽어도 계속 잡지 못하면 멈춘다`() {
+            fun `다시 읽어도 계속 잡지 못하면 업무 오류로 알린다`() {
                 // given: 읽을 때마다 30개가 있다고 하지만 잡히지 않는다
                 every { stockMapper.findAvailableQty(ITEM_ID) } returns BigDecimal(30)
                 every { stockMapper.updateReservedQtyIfAvailable(ITEM_ID, 30) } returns 0
 
-                // when & then: 끝없이 돌지 않는다
+                // when & then: 끝없이 돌지 않는다. 업무 오류라 계획은 이 수주 줄만 건너뛴다
                 assertThatThrownBy { stockService.reserveUpTo(LINE_ID, ITEM_ID, 100, RESERVED_AT) }
-                    .isInstanceOf(IllegalStateException::class.java)
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode")
+                    .isEqualTo(RESERVATION_CONTENDED)
+                verify(exactly = 3) { stockMapper.updateReservedQtyIfAvailable(ITEM_ID, 30) }
                 verify(exactly = 0) { stockMapper.insertStockReservation(any()) }
             }
         }
