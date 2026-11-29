@@ -26,10 +26,12 @@ object WorkDaySplitter {
         setupMinutes: Long,
         workingDays: WorkingDays,
     ): List<WorkOrderSlot> {
+        require(cavityCount >= 1) { "칸 수는 1 이상이어야 한다: $cavityCount" }
         require(plannedQty > 0 && plannedQty % cavityCount == 0L) { "지시 수량은 칸 수($cavityCount)의 배수여야 한다: $plannedQty" }
-
         // 사이클 타임은 소수 둘째 자리까지 있다. 밀리초로 바꾸면 정수로 계산할 수 있다
         val cycleMillis = cycleTimeSec.movePointRight(3).longValueExact()
+        require(cycleMillis > 0) { "사이클 타임은 0보다 커야 한다: $cycleTimeSec" }
+
         var setupMillis = if (needsSetup) setupMinutes * MILLIS_PER_MINUTE else 0
         var remainingCycles = plannedQty / cavityCount
         var startAt = startOnWorkingDay(earliestStart, workingDays)

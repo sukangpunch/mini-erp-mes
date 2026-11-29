@@ -160,6 +160,25 @@ class WorkDaySplitterUnitTest {
             }
 
             @Test
+            fun `사이클 타임이 0 이하면 받지 않는다`() {
+                // given: 0 으로는 나눌 수 없다. 스키마의 검사 제약이 막는 값이지만 계산도 스스로 확인한다
+
+                // when & then
+                assertThatThrownBy { split(startAt = at(24, 6, 0), plannedQty = 2042, needsSetup = true, cycleTimeSec = "0") }
+                    .isInstanceOf(IllegalArgumentException::class.java)
+            }
+
+            @Test
+            fun `칸 수가 1보다 작으면 받지 않는다`() {
+                // given: 따로 준비할 것이 없다
+
+                // when & then
+                assertThatThrownBy {
+                    WorkDaySplitter.split(at(24, 6, 0), plannedQty = 2042, cavityCount = 0, BigDecimal("45"), needsSetup = true, setupMinutes = 60, WEEKDAYS)
+                }.isInstanceOf(IllegalArgumentException::class.java)
+            }
+
+            @Test
             fun `지시 수량이 칸 수의 배수가 아니면 받지 않는다`() {
                 // given: 2칸 금형으로 2,041개는 찍을 수 없다. 지시 수량의 계산이 배수로 올려서 넘겨야 한다
 
