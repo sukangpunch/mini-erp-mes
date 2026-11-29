@@ -100,7 +100,7 @@ class PlanningFacadeTest {
                 // 재고로 채웠으므로 계획한 날에 준비된 것으로 본다. 늦지 않는다
                 assertThat(result.planned)
                     .extracting("orderNo", "lineNo", "readyDate", "lateDays")
-                    .containsExactly(tuple(orderNo, 1L, NOV_23, 0))
+                    .containsExactly(tuple(orderNo, 1L, NOV_23, 0L))
                 assertThat(result.skipped).isEmpty()
                 assertThat(result.leftOutCount).isZero()
             }
@@ -136,7 +136,7 @@ class PlanningFacadeTest {
                 assertThat(statusOf(orderNo)).isEqualTo(OrderLineStatus.PLANNED)
                 assertThat(result.planned)
                     .extracting("orderNo", "readyDate", "lateDays")
-                    .containsExactly(tuple(orderNo, NOV_23, 3))
+                    .containsExactly(tuple(orderNo, NOV_23, 3L))
             }
 
             @Test
