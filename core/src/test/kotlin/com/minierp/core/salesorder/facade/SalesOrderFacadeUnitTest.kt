@@ -1,7 +1,7 @@
 package com.minierp.core.salesorder.facade
 
 import com.minierp.core.global.exception.BusinessException
-import com.minierp.core.global.exception.CommonErrorCode
+import com.minierp.core.global.exception.CommonErrorCode.INVALID_REQUEST
 import com.minierp.core.master.domain.Item
 import com.minierp.core.master.domain.ItemType
 import com.minierp.core.master.domain.ItemUnit
@@ -12,7 +12,8 @@ import com.minierp.core.salesorder.dto.internal.NewSalesOrderLineDto
 import com.minierp.core.salesorder.dto.internal.RegisteredSalesOrderDto
 import com.minierp.core.salesorder.dto.request.RegisterSalesOrderLineRequest
 import com.minierp.core.salesorder.dto.request.RegisterSalesOrderRequest
-import com.minierp.core.salesorder.exception.SalesOrderErrorCode
+import com.minierp.core.salesorder.exception.SalesOrderErrorCode.CUSTOMER_NOT_FOUND
+import com.minierp.core.salesorder.exception.SalesOrderErrorCode.INVALID_LINES
 import com.minierp.core.salesorder.service.SalesOrderService
 import com.minierp.core.support.FixedClockConfiguration
 import io.mockk.every
@@ -149,7 +150,7 @@ class SalesOrderFacadeUnitTest {
                 // when & then
                 assertThatThrownBy { salesOrderFacade.register(request) }
                     .isInstanceOfSatisfying(BusinessException::class.java) {
-                        assertThat(it.errorCode).isEqualTo(CommonErrorCode.INVALID_REQUEST)
+                        assertThat(it.errorCode).isEqualTo(INVALID_REQUEST)
                         assertThat(it.details).containsExactly("lines[1]: 빈 줄이 있습니다", "lines[2]: 빈 줄이 있습니다")
                     }
                 verify(exactly = 0) { customerService.exists(any()) }
@@ -164,7 +165,7 @@ class SalesOrderFacadeUnitTest {
                 // when & then
                 assertThatThrownBy { salesOrderFacade.register(request(customerId = 999)) }
                     .isInstanceOfSatisfying(BusinessException::class.java) {
-                        assertThat(it.errorCode).isEqualTo(SalesOrderErrorCode.CUSTOMER_NOT_FOUND)
+                        assertThat(it.errorCode).isEqualTo(CUSTOMER_NOT_FOUND)
                         assertThat(it.details).containsExactly("customerId: 999")
                     }
                 verify(exactly = 0) { itemService.findByItemCodes(any()) }
@@ -241,7 +242,7 @@ class SalesOrderFacadeUnitTest {
             ) {
                 assertThatThrownBy { salesOrderFacade.register(request(lines = lines)) }
                     .isInstanceOfSatisfying(BusinessException::class.java) {
-                        assertThat(it.errorCode).isEqualTo(SalesOrderErrorCode.INVALID_LINES)
+                        assertThat(it.errorCode).isEqualTo(INVALID_LINES)
                         assertThat(it.details).containsExactly(*problems)
                     }
                 verify(exactly = 0) { salesOrderService.register(any()) }

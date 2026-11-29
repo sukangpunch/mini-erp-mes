@@ -20,4 +20,7 @@ enum class SalesOrderErrorCode(
         "SALES_ORDER_DUPLICATE_CUSTOMER_PO_NO",
         "같은 고객 발주번호의 수주가 이미 있고 내용이 다릅니다",
     ),
+
+    // 계획은 OPEN 인 줄에만 한다. 읽은 뒤에 다른 곳에서 상태가 바뀌었을 때 걸린다
+    LINE_NOT_OPEN(HttpStatus.CONFLICT, "SALES_ORDER_LINE_NOT_OPEN", "접수 상태가 아닌 수주 줄입니다"),
 }

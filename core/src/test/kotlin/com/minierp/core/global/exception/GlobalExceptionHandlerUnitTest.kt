@@ -1,7 +1,8 @@
 package com.minierp.core.global.exception
 
 import com.minierp.core.global.response.ErrorResponse
-import com.minierp.core.salesorder.exception.SalesOrderErrorCode
+import com.minierp.core.salesorder.exception.SalesOrderErrorCode.DUPLICATE_CUSTOMER_PO_NO
+import com.minierp.core.salesorder.exception.SalesOrderErrorCode.SALES_ORDER_NOT_FOUND
 import io.mockk.every
 import io.mockk.mockk
 import org.assertj.core.api.Assertions.assertThat
@@ -38,7 +39,7 @@ class GlobalExceptionHandlerUnitTest {
             @Test
             fun `업무 예외를 받으면 오류 코드의 상태와 코드와 메시지에 details 를 담아 돌려준다`() {
                 // given
-                val exception = BusinessException(SalesOrderErrorCode.DUPLICATE_CUSTOMER_PO_NO, listOf("이미 있는 수주: SO-1"))
+                val exception = BusinessException(DUPLICATE_CUSTOMER_PO_NO, listOf("이미 있는 수주: SO-1"))
 
                 // when
                 val response = handler.handleBusiness(exception)
@@ -57,7 +58,7 @@ class GlobalExceptionHandlerUnitTest {
             @Test
             fun `details 없이 던진 업무 예외는 빈 details 로 돌려준다`() {
                 // given
-                val exception = BusinessException(SalesOrderErrorCode.SALES_ORDER_NOT_FOUND)
+                val exception = BusinessException(SALES_ORDER_NOT_FOUND)
 
                 // when
                 val response = handler.handleBusiness(exception)

@@ -9,6 +9,7 @@ import com.minierp.core.salesorder.dto.internal.SalesOrderLineDto
 import com.minierp.core.support.TestcontainersConfiguration
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.assertj.core.api.Assertions.tuple
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -491,6 +492,192 @@ class SalesOrderMapperTest {
     }
 
     /** 머리 하나를 넣고 그 번호를 돌려준다. */
+    @Nested
+    @DisplayName("findOpenLinesDueBy - 계획할 수주 줄을 계획하는 순서로 읽는다")
+    inner class FindOpenLinesDueBy {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `납기가 기준일까지인 OPEN 줄만 돌려준다`() {
+                // given: 기준일은 12-07 이다. 그날이 납기인 줄, 하루 뒤인 줄, 이미 계획한 줄, 납기가 지난 줄
+                val salesOrderId = insertHead("SO-20261123-000001")
+                salesOrderMapper.insertSalesOrderLines(
+                    listOf(
+                        line(salesOrderId, 1, dueDate = "2026-12-07"),
+                        line(salesOrderId, 2, dueDate = "2026-12-08"),
+                        line(salesOrderId, 3, dueDate = "2026-11-27").copy(status = OrderLineStatus.PLANNED),
+                        line(salesOrderId, 4, dueDate = "2026-11-20"),
+                    ),
+                )
+
+                // when
+                val lines = salesOrderMapper.findOpenLinesDueBy(LocalDate.of(2026, 12, 7))
+
+                // then: 기준일 당일은 들어가고, 납기가 이미 지난 줄도 들어간다
+                assertThat(lines).extracting("lineNo").containsExactly(4L, 1L)
+            }
+
+            @Test
+            fun `줄마다 계획에 필요한 것을 돌려준다`() {
+                // given
+                val salesOrderId = insertHead("SO-20261123-000001")
+                val line = line(salesOrderId, 1, orderQty = 100)
+                salesOrderMapper.insertSalesOrderLines(listOf(line))
+
+                // when
+                val found = salesOrderMapper.findOpenLinesDueBy(LocalDate.of(2026, 12, 7)).single()
+
+                // then
+                assertThat(found.salesOrderLineId).isEqualTo(line.salesOrderLineId)
+                assertThat(found.orderNo).isEqualTo("SO-20261123-000001")
+                assertThat(found.lineNo).isEqualTo(1)
+                assertThat(found.itemId).isEqualTo(lhItemId)
+                assertThat(found.orderQty).isEqualTo(100)
+                assertThat(found.dueDate).isEqualTo(LocalDate.of(2026, 11, 27))
+            }
+
+            @Test
+            fun `납기, 주문한 시각, 수주번호, 줄 번호의 순서로 돌려준다`() {
+                // given: 넣는 순서를 일부러 섞는다
+                val late = insertHead("SO-20261123-000003", orderedAt = ORDERED_AT.plusDays(1))
+                val early = insertHead("SO-20261123-000002", orderedAt = ORDERED_AT)
+                val sameTime = insertHead("SO-20261123-000001", orderedAt = ORDERED_AT)
+                salesOrderMapper.insertSalesOrderLines(
+                    listOf(
+                        line(late, 1, dueDate = "2026-11-27"),
+                        line(late, 2, dueDate = "2026-11-25"),
+                        line(early, 2, dueDate = "2026-11-27"),
+                        line(early, 1, dueDate = "2026-11-27"),
+                        line(sameTime, 1, dueDate = "2026-11-27"),
+                    ),
+                )
+
+                // when
+                val lines = salesOrderMapper.findOpenLinesDueBy(LocalDate.of(2026, 12, 7))
+
+                // then: 납기가 가장 이른 것, 그다음은 먼저 주문한 것, 주문한 시각이 같으면 수주번호와 줄 번호
+                assertThat(lines).extracting("orderNo", "lineNo").containsExactly(
+                    tuple("SO-20261123-000003", 2L),
+                    tuple("SO-20261123-000001", 1L),
+                    tuple("SO-20261123-000002", 1L),
+                    tuple("SO-20261123-000002", 2L),
+                    tuple("SO-20261123-000003", 1L),
+                )
+            }
+
+            @Test
+            fun `해당하는 줄이 없으면 빈 목록을 돌려준다`() {
+                // given: 수주가 없다
+
+                // when
+                val lines = salesOrderMapper.findOpenLinesDueBy(LocalDate.of(2026, 12, 7))
+
+                // then
+                assertThat(lines).isEmpty()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("countOpenLinesDueAfter - 납기가 멀어 남겨 둘 수주 줄을 센다")
+    inner class CountOpenLinesDueAfter {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `납기가 기준일보다 뒤인 OPEN 줄의 수를 돌려준다`() {
+                // given: 기준일 당일, 하루 뒤, 석 달 뒤, 석 달 뒤지만 이미 계획한 줄
+                val salesOrderId = insertHead("SO-20261123-000001")
+                salesOrderMapper.insertSalesOrderLines(
+                    listOf(
+                        line(salesOrderId, 1, dueDate = "2026-12-07"),
+                        line(salesOrderId, 2, dueDate = "2026-12-08"),
+                        line(salesOrderId, 3, dueDate = "2027-02-20"),
+                        line(salesOrderId, 4, dueDate = "2027-02-20").copy(status = OrderLineStatus.PLANNED),
+                    ),
+                )
+
+                // when
+                val count = salesOrderMapper.countOpenLinesDueAfter(LocalDate.of(2026, 12, 7))
+
+                // then
+                assertThat(count).isEqualTo(2)
+            }
+
+            @Test
+            fun `해당하는 줄이 없으면 0을 돌려준다`() {
+                // given: 수주가 없다
+
+                // when
+                val count = salesOrderMapper.countOpenLinesDueAfter(LocalDate.of(2026, 12, 7))
+
+                // then
+                assertThat(count).isZero()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("updateLineStatus - 수주 줄의 상태를 바꾼다")
+    inner class UpdateLineStatus {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `지금의 상태가 맞으면 바꾸고 고친 줄 수 1을 돌려준다`() {
+                // given
+                val salesOrderId = insertHead("SO-20261123-000001")
+                val line = line(salesOrderId, 1)
+                salesOrderMapper.insertSalesOrderLines(listOf(line))
+
+                // when
+                val updated = salesOrderMapper.updateLineStatus(line.salesOrderLineId, OrderLineStatus.OPEN, OrderLineStatus.PLANNED)
+
+                // then
+                assertThat(updated).isEqualTo(1)
+                assertThat(salesOrderMapper.findLinesByOrderNo("SO-20261123-000001").single().status)
+                    .isEqualTo(OrderLineStatus.PLANNED)
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `지금의 상태가 다르면 바꾸지 않고 0을 돌려준다`() {
+                // given: 이미 계획한 줄
+                val salesOrderId = insertHead("SO-20261123-000001")
+                val line = line(salesOrderId, 1).copy(status = OrderLineStatus.PLANNED)
+                salesOrderMapper.insertSalesOrderLines(listOf(line))
+
+                // when: OPEN 인 줄을 PLANNED 로 바꾸려 한다
+                val updated = salesOrderMapper.updateLineStatus(line.salesOrderLineId, OrderLineStatus.OPEN, OrderLineStatus.PLANNED)
+
+                // then
+                assertThat(updated).isZero()
+            }
+
+            @Test
+            fun `없는 줄이면 0을 돌려준다`() {
+                // given: 따로 준비할 것이 없다
+
+                // when
+                val updated = salesOrderMapper.updateLineStatus(999_999_999, OrderLineStatus.OPEN, OrderLineStatus.PLANNED)
+
+                // then
+                assertThat(updated).isZero()
+            }
+        }
+    }
+
     private fun insertHead(
         orderNo: String,
         customerPoNo: String? = null,

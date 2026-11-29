@@ -1,7 +1,7 @@
 package com.minierp.core.salesorder.facade
 
 import com.minierp.core.global.exception.BusinessException
-import com.minierp.core.global.exception.CommonErrorCode
+import com.minierp.core.global.exception.CommonErrorCode.INVALID_REQUEST
 import com.minierp.core.master.domain.Item
 import com.minierp.core.master.domain.ItemType
 import com.minierp.core.master.service.CustomerService
@@ -11,7 +11,8 @@ import com.minierp.core.salesorder.dto.internal.NewSalesOrderLineDto
 import com.minierp.core.salesorder.dto.internal.RegisteredSalesOrderDto
 import com.minierp.core.salesorder.dto.request.RegisterSalesOrderLineRequest
 import com.minierp.core.salesorder.dto.request.RegisterSalesOrderRequest
-import com.minierp.core.salesorder.exception.SalesOrderErrorCode
+import com.minierp.core.salesorder.exception.SalesOrderErrorCode.CUSTOMER_NOT_FOUND
+import com.minierp.core.salesorder.exception.SalesOrderErrorCode.INVALID_LINES
 import com.minierp.core.salesorder.service.SalesOrderService
 import org.springframework.stereotype.Component
 import java.time.Clock
@@ -39,12 +40,12 @@ class SalesOrderFacade(
         val customerId = checkNotNull(request.customerId)
         val emptyLines = checkNotNull(request.lines).mapIndexedNotNull { index, line -> index.takeIf { line == null } }
         if (emptyLines.isNotEmpty()) {
-            throw BusinessException(CommonErrorCode.INVALID_REQUEST, emptyLines.map { "lines[$it]: 빈 줄이 있습니다" })
+            throw BusinessException(INVALID_REQUEST, emptyLines.map { "lines[$it]: 빈 줄이 있습니다" })
         }
         val lines = request.lines.filterNotNull()
 
         if (!customerService.exists(customerId)) {
-            throw BusinessException(SalesOrderErrorCode.CUSTOMER_NOT_FOUND, listOf("customerId: $customerId"))
+            throw BusinessException(CUSTOMER_NOT_FOUND, listOf("customerId: $customerId"))
         }
 
         // 주문한 시각은 보내는 쪽이 알려 주면 그것을 쓰고, 없으면 지금으로 채운다
@@ -54,7 +55,7 @@ class SalesOrderFacade(
         val problems = lines.mapIndexedNotNull { index, line ->
             problemOf(line, itemCodeToItem[line.itemCode], orderedAt.toLocalDate())?.let { "${index + 1}번 줄: $it" }
         }
-        if (problems.isNotEmpty()) throw BusinessException(SalesOrderErrorCode.INVALID_LINES, problems)
+        if (problems.isNotEmpty()) throw BusinessException(INVALID_LINES, problems)
 
         return salesOrderService.register(
             NewSalesOrderDto(

@@ -1,0 +1,32 @@
+package com.minierp.core.stock.fixture
+
+import org.springframework.stereotype.Component
+
+/** 재고의 준비 데이터. 테스트마다 필요한 것을 스스로 만들어 넣고, 계획이 남긴 것을 읽어 확인한다. */
+@Component
+class StockFixture(
+    private val mapper: StockFixtureMapper,
+) {
+
+    /** 창고에 있는 수(onHandQty)와 그 가운데 이미 다른 수주 줄 몫으로 잡힌 수(reservedQty)를 넣는다. */
+    fun 재고(
+        itemId: Long,
+        onHandQty: Long,
+        reservedQty: Long = 0,
+    ) {
+        mapper.insertStockBalance(itemId, onHandQty, reservedQty)
+    }
+
+    /** 현재고에서 예약을 뺀 수. 재고가 등록되지 않은 품목이면 null 이다. */
+    fun 쓸_수_있는_재고(itemId: Long): Long? = mapper.findAvailableQty(itemId)
+
+    fun 예약된_수(itemId: Long): Long? = mapper.findReservedQty(itemId)
+
+    /** 예약 전부. 수주번호, 줄 번호, 품목 코드의 순서다. */
+    fun 예약들(): List<ReservationRow> = mapper.findReservations()
+
+    fun 수주_줄의_번호(
+        orderNo: String,
+        lineNo: Long = 1,
+    ): Long = mapper.findSalesOrderLineId(orderNo, lineNo)
+}

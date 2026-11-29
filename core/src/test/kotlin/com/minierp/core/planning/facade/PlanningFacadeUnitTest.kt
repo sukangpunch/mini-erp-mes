@@ -1,0 +1,211 @@
+package com.minierp.core.planning.facade
+
+import com.minierp.core.global.config.ClockConfig
+import com.minierp.core.global.exception.BusinessException
+import com.minierp.core.planning.exception.PlanningErrorCode.PRODUCTION_NOT_SUPPORTED
+import com.minierp.core.salesorder.dto.internal.OpenSalesOrderLineDto
+import com.minierp.core.salesorder.service.SalesOrderService
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.runs
+import io.mockk.verify
+import io.mockk.verifyOrder
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.assertj.core.api.Assertions.tuple
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
+import java.time.Clock
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+/**
+ * 계획의 흐름을 서비스 없이 확인한다. 스프링도 DB도 띄우지 않는다.
+ * 시계를 바꿔 끼울 수 있어, 통합 테스트(PlanningFacadeTest)의 멈춘 날짜로는 볼 수 없는 경우를 여기서 본다.
+ * 줄 하나를 계획하는 일은 LinePlanningFacadeUnitTest 가 본다.
+ */
+class PlanningFacadeUnitTest {
+
+    private val linePlanningFacade = mockk<LinePlanningFacade>()
+    private val salesOrderService = mockk<SalesOrderService>()
+
+    @Nested
+    @DisplayName("plan - 쌓인 수주 줄을 계획한다")
+    inner class Plan {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `계획하는 날부터 14일째의 납기까지를 계획 기간으로 본다`() {
+                // given: 계획하는 날은 11-23 이다
+                stubLines()
+
+                // when
+                facadeAt(NOV_23_09).plan()
+
+                // then: 계획할 줄도, 남겨 둘 줄도 12-07 을 기준으로 가른다
+                verify { salesOrderService.findOpenLinesDueBy(LocalDate.of(2026, 12, 7)) }
+                verify { salesOrderService.countOpenLinesDueAfter(LocalDate.of(2026, 12, 7)) }
+            }
+
+            @Test
+            fun `남겨 둔 수주 줄은 납기가 가까워진 날에 계획된다`() {
+                // given: 납기가 2027-02-20 인 줄. 11-23 에는 계획 기간 밖이었다
+                val line = line(1, dueDate = LocalDate.of(2027, 2, 20))
+                every { salesOrderService.findOpenLinesDueBy(LocalDate.of(2027, 2, 22)) } returns listOf(line)
+                every { salesOrderService.countOpenLinesDueAfter(any()) } returns 0
+                every { linePlanningFacade.plan(any(), any()) } just runs
+
+                // when: 2027-02-08 에 계획한다. 그날부터 14일째는 02-22 다
+                val result = facadeAt(LocalDateTime.of(2027, 2, 8, 9, 0)).plan()
+
+                // then
+                assertThat(result.planned).extracting("lineNo").containsExactly(1L)
+            }
+
+            @Test
+            fun `계획한 줄을 계획한 시각과 함께 넘기고 결과에 담는다`() {
+                // given
+                val line = line(1, dueDate = NOV_27)
+                stubLines(line)
+                every { linePlanningFacade.plan(any(), any()) } just runs
+
+                // when
+                val result = facadeAt(NOV_23_09).plan()
+
+                // then: 재고로 채운 줄은 계획한 날에 준비된 것으로 본다
+                verify { linePlanningFacade.plan(line, NOV_23_09) }
+                assertThat(result.planned)
+                    .extracting("orderNo", "lineNo", "readyDate", "lateDays")
+                    .containsExactly(tuple(ORDER_NO, 1L, NOV_23_09.toLocalDate(), 0L))
+                assertThat(result.skipped).isEmpty()
+            }
+
+            @Test
+            fun `준비되는 날이 납기보다 뒤면 그 차이만큼 늦는 것으로 담는다`() {
+                // given: 납기가 사흘 전, 오늘, 나흘 뒤인 줄
+                stubLines(
+                    line(1, dueDate = LocalDate.of(2026, 11, 20)),
+                    line(2, dueDate = LocalDate.of(2026, 11, 23)),
+                    line(3, dueDate = NOV_27),
+                )
+                every { linePlanningFacade.plan(any(), any()) } just runs
+
+                // when
+                val result = facadeAt(NOV_23_09).plan()
+
+                // then: 납기일에 준비되면 늦은 것이 아니다. 일찍 준비돼도 음수가 되지 않는다
+                assertThat(result.planned).extracting("lineNo", "lateDays").containsExactly(tuple(1L, 3L), tuple(2L, 0L), tuple(3L, 0L))
+            }
+
+            @Test
+            fun `읽어 온 순서대로 계획한다`() {
+                // given: 순서는 수주 서비스가 정해서 준다. 앞선 줄이 재고를 먼저 가져간다
+                val first = line(5, dueDate = NOV_27)
+                val second = line(2, dueDate = NOV_27)
+                stubLines(first, second)
+                every { linePlanningFacade.plan(any(), any()) } just runs
+
+                // when
+                facadeAt(NOV_23_09).plan()
+
+                // then
+                verifyOrder {
+                    linePlanningFacade.plan(first, any())
+                    linePlanningFacade.plan(second, any())
+                }
+            }
+
+            @Test
+            fun `납기가 멀어 남겨 둔 수주 줄의 수를 결과에 담는다`() {
+                // given
+                stubLines()
+                every { salesOrderService.countOpenLinesDueAfter(any()) } returns 3
+
+                // when
+                val result = facadeAt(NOV_23_09).plan()
+
+                // then
+                assertThat(result.leftOutCount).isEqualTo(3)
+                assertThat(result.planned).isEmpty()
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `계획할 수 없는 줄은 이유와 함께 건너뛴다`() {
+                // given
+                stubLines(line(1, dueDate = NOV_27))
+                every { linePlanningFacade.plan(any(), any()) } throws BusinessException(PRODUCTION_NOT_SUPPORTED)
+
+                // when
+                val result = facadeAt(NOV_23_09).plan()
+
+                // then
+                assertThat(result.planned).isEmpty()
+                assertThat(result.skipped)
+                    .extracting("orderNo", "lineNo", "reason")
+                    .containsExactly(tuple(ORDER_NO, 1L, PRODUCTION_NOT_SUPPORTED))
+            }
+
+            @Test
+            fun `건너뛴 줄이 있어도 그 뒤의 줄을 계획한다`() {
+                // given: 첫 줄만 계획할 수 없다
+                val first = line(1, dueDate = NOV_27)
+                val second = line(2, dueDate = NOV_27)
+                stubLines(first, second)
+                every { linePlanningFacade.plan(first, any()) } throws BusinessException(PRODUCTION_NOT_SUPPORTED)
+                every { linePlanningFacade.plan(second, any()) } just runs
+
+                // when
+                val result = facadeAt(NOV_23_09).plan()
+
+                // then
+                assertThat(result.skipped).extracting("lineNo").containsExactly(1L)
+                assertThat(result.planned).extracting("lineNo").containsExactly(2L)
+            }
+
+            @Test
+            fun `업무 오류가 아닌 오류는 삼키지 않고 그대로 올린다`() {
+                // given: DB 가 죽은 것 같은 오류. 건너뛸 일이 아니라 계획 전체가 멈춰야 한다
+                stubLines(line(1, dueDate = NOV_27), line(2, dueDate = NOV_27))
+                every { linePlanningFacade.plan(any(), any()) } throws IllegalStateException("DB 연결이 끊겼다")
+
+                // when & then
+                assertThatThrownBy { facadeAt(NOV_23_09).plan() }.isInstanceOf(IllegalStateException::class.java)
+                verify(exactly = 1) { linePlanningFacade.plan(any(), any()) }
+            }
+        }
+    }
+
+    private fun facadeAt(now: LocalDateTime) = PlanningFacade(
+        linePlanningFacade,
+        salesOrderService,
+        Clock.fixed(now.atZone(ClockConfig.ZONE).toInstant(), ClockConfig.ZONE),
+        HORIZON_DAYS,
+    )
+
+    private fun stubLines(vararg lines: OpenSalesOrderLineDto) {
+        every { salesOrderService.findOpenLinesDueBy(any()) } returns lines.toList()
+        every { salesOrderService.countOpenLinesDueAfter(any()) } returns 0
+    }
+
+    private fun line(
+        salesOrderLineId: Long,
+        dueDate: LocalDate,
+    ) = OpenSalesOrderLineDto(salesOrderLineId, ORDER_NO, lineNo = salesOrderLineId, itemId = 10, orderQty = 100, dueDate = dueDate)
+
+    companion object {
+        private const val HORIZON_DAYS = 14L
+        private const val ORDER_NO = "SO-20261120-000001"
+        private val NOV_23_09: LocalDateTime = LocalDateTime.of(2026, 11, 23, 9, 0)
+        private val NOV_27: LocalDate = LocalDate.of(2026, 11, 27)
+    }
+}

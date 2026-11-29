@@ -23,11 +23,11 @@ class LayerTestPresenceUnitTest {
         // given: main 과 test 의 클래스를 모두 찾고, 그 가운데 네 층의 클래스를 고른다
         val classNames = findClassNames()
         val targets = classNames.filter { layerOf(it) != null }
-        val facadesBehindApi = findFacadesBehindApi(targets)
+        val innerFacades = findInnerFacades(targets)
 
         // when: 클래스마다 있어야 할 테스트 가운데 없는 것을 모은다
         val missing = targets.flatMap { target ->
-            requiredTests(target, facadesBehindApi)
+            requiredTests(target, innerFacades)
                 .filterNot { it in classNames }
                 .map { "${target.simpleName()} 의 테스트 ${it.simpleName()} 이 없다 (${it.packageName()})" }
         }
@@ -38,19 +38,19 @@ class LayerTestPresenceUnitTest {
         assertThat(missing).isEmpty()
     }
 
-    private fun requiredTests(target: String, facadesBehindApi: Set<String>): List<String> =
+    private fun requiredTests(target: String, innerFacades: Set<String>): List<String> =
         when (layerOf(target)) {
             Layer.CONTROLLER -> listOf("${target}Test")
             Layer.SERVICE -> listOf("${target}UnitTest")
             Layer.MAPPER -> listOf("${target}Test")
-            // API 가 없는 기능은 파사드가 입구다. 컨트롤러의 자리를 대신하는 통합 테스트를 함께 둔다
-            Layer.FACADE -> if (target in facadesBehindApi) listOf("${target}UnitTest") else listOf("${target}UnitTest", "${target}Test")
+            // 아무도 부르지 않는 파사드는 API 가 없는 기능의 입구다. 컨트롤러의 자리를 대신하는 통합 테스트를 함께 둔다
+            Layer.FACADE -> if (target in innerFacades) listOf("${target}UnitTest") else listOf("${target}UnitTest", "${target}Test")
             null -> emptyList()
         }
 
-    // 컨트롤러가 생성자로 받는 파사드를 모은다. 여기에 없는 파사드는 API 가 없는 것으로 본다
-    private fun findFacadesBehindApi(targets: List<String>): Set<String> =
-        targets.filter { layerOf(it) == Layer.CONTROLLER }
+    // 컨트롤러나 다른 파사드가 생성자로 받는 파사드를 모은다. 여기에 없는 파사드를 입구로 본다
+    private fun findInnerFacades(targets: List<String>): Set<String> =
+        targets.filter { layerOf(it) == Layer.CONTROLLER || layerOf(it) == Layer.FACADE }
             .flatMap { controller -> Class.forName(controller).constructors.flatMap { it.parameterTypes.toList() } }
             .map { it.name }
             .filter { layerOf(it) == Layer.FACADE }

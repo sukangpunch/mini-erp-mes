@@ -19,10 +19,11 @@ Controller → Facade → Service → Mapper 순서로만 의존한다. 거꾸�
 
 ## 트랜잭션
 
-- 조회 메서드에는 `@Transactional(readOnly = true)`, 변경 메서드에는 `@Transactional`을 붙인다.
+- 트랜잭션은 `@Transactional`로 건다(2026-11-29에 사용자가 정함). 조회 메서드에는 `@Transactional(readOnly = true)`, 변경 메서드에는 `@Transactional`을 붙인다. 되도록 이 둘로 묶는다.
 - 경계를 정하는 질문은 하나다. "A는 커밋됐는데 B가 실패한 상태가 남아도 괜찮은가?" 괜찮지 않으면 같은 트랜잭션이다.
 - 루트의 설계 규칙이 같은 트랜잭션이라고 정한 것은 반드시 지킨다. 재고 이동과 현재고 수정, 완제품 입고와 그 수주 줄의 예약이 그렇다.
-- 여러 Service에 걸친 쓰기를 한 트랜잭션으로 묶을 때는 Facade에서 `TransactionTemplate`으로 쓰기 구간만 감싼다.
+- 여러 Service에 걸친 쓰기를 한 트랜잭션으로 묶을 때는 그 흐름을 가진 Facade의 메서드에 `@Transactional`을 붙인다.
+- 한 흐름 안에서 일부만 따로 트랜잭션이어야 하면(건마다 따로 커밋하는 반복, 하나로 묶으면 안 되는 읽기) 그 부분을 다른 클래스로 떼어 `@Transactional`을 붙인다(`LinePlanningFacade`). 같은 클래스 안에서 부른 메서드의 `@Transactional`은 프록시를 거치지 않아 걸리지 않는다. 클래스를 나눠도 풀리지 않을 때만 `TransactionTemplate`을 주입받아 쓴다.
 
 ## 시각
 
@@ -73,6 +74,13 @@ Controller → Facade → Service → Mapper 순서로만 의존한다. 거꾸�
 - 조회용 Map 변수는 `{키}To{값}`으로 짓는다 (`equipmentIdToStatus`).
 - 사이클 수와 생산 수량을 같은 이름으로 부르지 않는다. `cycleCount`와 `producedQty`, `goodQty`, `defectQty`를 구분한다.
 
+## import
+
+2026-11-29에 사용자가 정했다. `ImportRuleUnitTest`가 `src/main`과 `src/test`의 소스를 읽어 검사한다.
+
+- 와일드카드(`*`)로 가져오지 않는다. 쓰는 것을 하나씩 적는다. 무엇을 쓰는지가 import 에 보여야 한다.
+- 오류 코드는 상수를 직접 가져와 이름만으로 쓴다. `import ...PlanningErrorCode.PRODUCTION_NOT_SUPPORTED`로 가져오고 `BusinessException(PRODUCTION_NOT_SUPPORTED)`로 쓴다. `PlanningErrorCode.PRODUCTION_NOT_SUPPORTED`처럼 클래스 이름을 붙여 쓰지 않는다. 테스트도 같다.
+
 ## 서식
 
 - 함수와 생성자의 파라미터가 2개 이상이면 파라미터마다 줄을 바꾸고 끝에 쉼표를 붙이며 닫는 괄호를 단독 줄에 둔다.
@@ -94,4 +102,5 @@ Controller → Facade → Service → Mapper 순서로만 의존한다. 거꾸�
 ## 주석
 
 - 주석은 한국어로 쓰고, 코드만 봐서는 알 수 없는 이유를 적는다. 코드가 하는 일을 되풀이하지 않는다.
+- 주석은 짧게 쓴다. 한두 줄이면 되고, 경우를 나열하거나 동작을 길게 풀어 쓰지 않는다. 자세한 설명은 테스트의 이름과 PR에 둔다(2026-11-29에 사용자가 지적).
 - 업무 규칙에서 나온 코드에는 그 규칙을 한 줄로 적는다. 예: `// 지시 수량 = 필요 수량 ÷ 금형의 예상 수율`
