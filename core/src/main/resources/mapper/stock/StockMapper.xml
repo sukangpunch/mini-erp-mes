@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.stock.mapper.StockMapper">
+
+    <!-- 쓸 수 있는 재고가 충분할 때만 예약된 수를 늘린다. 고친 줄 수(1 또는 0)가 돌아간다.
+
+         사용자가 직접 쓰는 자리다 (2026-11-29, 이슈 #63).
+         지켜야 할 것은 StockMapperTest 의 "updateReservedQtyIfAvailable" 묶음에 있다.
+           - 쓸 수 있는 재고가 150 일 때 100 을 요청하면 1 이 돌아가고 예약된 수가 100 늘어난다
+           - 쓸 수 있는 재고와 꼭 같은 수량도 된다
+           - 하나라도 모자라면 0 이 돌아가고 아무것도 바뀌지 않는다
+           - 재고가 등록되지 않은 품목이면 0 이 돌아간다
+         받는 값은 #{itemId} 와 #{qty} 다. 확인과 고치기를 한 문장에 둔다 -->
+    <update id="updateReservedQtyIfAvailable">
+    </update>
+
+    <!-- 예약의 번호를 넣기 전에 먼저 받는다. 한 트랜잭션에서 여러 번 받으므로 캐시를 비운다 -->
+    <select id="findNextStockReservationId" resultType="long" flushCache="true">
+        SELECT seq_stock_reservation.NEXTVAL
+        FROM dual
+    </select>
+
+    <insert id="insertStockReservation">
+        INSERT INTO stock_reservation (reservation_id, sales_order_line_id, item_id, source, qty, status, reserved_at, closed_at)
+        VALUES (#{reservationId}, #{salesOrderLineId}, #{itemId}, #{source}, #{qty}, #{status}, #{reservedAt}, #{closedAt})
+    </insert>
+
+</mapper>
