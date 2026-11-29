@@ -32,7 +32,16 @@
 | `master` (더함) | 금형과 설비의 조합, BOM, 근무 달력 | `mold`, `mold_equipment`, `bom`, `work_calendar` | `MoldService`, `BomService`, `WorkCalendarService`와 매퍼 (3) |
 | `salesorder` (더함) | 계획할 수주 줄을 순서대로 읽고 `PLANNED`로 바꾼다 | `sales_order_line` | `SalesOrderService`와 `SalesOrderMapper`에 메서드를 더한다 (1) |
 
-계산 클래스는 `planning/policy/`에 둡니다. DB와 스프링 없이 값만 받아 값을 돌려줍니다. 이름은 구현하면서 정하고, 맡는 일은 넷입니다.
+계산 클래스는 `planning/policy/`에 둡니다. DB와 스프링 없이 값만 받아 값을 돌려줍니다. 상태가 없어 Kotlin의 `object`로 만들었고 주입하지 않고 바로 부릅니다(2단계, #67). 맡는 일은 넷입니다.
+
+| 계산 | 클래스 | 함께 쓰는 값 타입 |
+| --- | --- | --- |
+| 지시 수량 | `OrderQtyCalculator` | |
+| 조합 고르기 | `MoldEquipmentSelector` | `MoldEquipmentCandidate` |
+| 작업일로 나누기 | `WorkDaySplitter` | `WorkDay`(작업일과 달력의 날짜를 오감), `WorkingDays`(근무일들), `WorkOrderSlot`(작업지시의 자리) |
+| 납기의 판정 | `LatenessCalculator` | |
+
+시나리오 문서의 숫자는 손으로 계산한 것이었는데, 이 클래스들의 단위 테스트가 처음으로 검산했고 모두 맞았습니다.
 
 | 계산 | 받는 것 | 돌려주는 것 | 시나리오 |
 | --- | --- | --- | --- |

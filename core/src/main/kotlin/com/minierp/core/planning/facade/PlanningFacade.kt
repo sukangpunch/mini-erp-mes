@@ -4,13 +4,12 @@ import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.planning.dto.internal.PlannedLineDto
 import com.minierp.core.planning.dto.internal.PlanningResultDto
 import com.minierp.core.planning.dto.internal.SkippedLineDto
+import com.minierp.core.planning.policy.LatenessCalculator
 import com.minierp.core.salesorder.service.SalesOrderService
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 import java.time.Clock
-import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.temporal.ChronoUnit
 
 /**
  * 계획의 입구. 쌓인 수주 줄을 순서대로 하나씩 계획한다. API 로 열지 않고 코드 안에서 부른다.
@@ -38,7 +37,7 @@ class PlanningFacade(
             try {
                 linePlanningFacade.plan(line, now)
                 // 재고로 채운 줄은 계획한 날에 준비된 것으로 본다
-                planned += PlannedLineDto(line.orderNo, line.lineNo, readyDate = today, lateDays = lateDays(today, line.dueDate))
+                planned += PlannedLineDto(line.orderNo, line.lineNo, readyDate = today, lateDays = LatenessCalculator.lateDays(today, line.dueDate))
             } catch (e: BusinessException) {
                 // 계획할 수 없는 줄만 건너뛰고 다음 줄로 간다. 업무 오류가 아닌 것은 잡지 않는다
                 skipped += SkippedLineDto(line.orderNo, line.lineNo, e.errorCode)
@@ -47,10 +46,4 @@ class PlanningFacade(
 
         return PlanningResultDto(planned, skipped, leftOutCount = salesOrderService.countOpenLinesDueAfter(dueLimit))
     }
-
-    // 늦는 것은 저장하지 않고 계산한다. 납기일에 준비되면 늦은 것이 아니다
-    private fun lateDays(
-        readyDate: LocalDate,
-        dueDate: LocalDate,
-    ): Long = maxOf(0, ChronoUnit.DAYS.between(dueDate, readyDate))
 }

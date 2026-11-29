@@ -15,4 +15,6 @@ enum class PlanningErrorCode(
         "PLANNING_PRODUCTION_NOT_SUPPORTED",
         "재고로 채워지지 않는 수주 줄은 아직 계획하지 못합니다",
     ),
+
+    NO_SLOT_IN_WORK_CALENDAR(HttpStatus.UNPROCESSABLE_ENTITY, "PLANNING_NO_SLOT_IN_WORK_CALENDAR", "근무 달력 안에 작업지시를 넣을 자리가 없습니다"),
 }
