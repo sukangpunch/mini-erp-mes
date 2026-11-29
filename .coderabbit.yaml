@@ -61,7 +61,7 @@ reviews:
         요청 처리와 DB 접근을 코루틴이나 WebFlux 로 바꾸라는 제안은 하지 않습니다. !! 를 쓰면 지적합니다.
         루트 .claude/CLAUDE.md 의 "지켜야 할 설계 규칙"을 어기는지 봅니다. 특히 DB 제약으로 막지 못해
         프로그램이 검사해야 하는 규칙(금형과 품목의 대응, 금형의 시간 겹침, 조립과 사출의 날짜 순서,
-        작업지시가 밤을 넘기지 않는지)이 빠졌는지 봅니다.
+        작업지시가 작업일을 넘기지 않는지)이 빠졌는지 봅니다.
     - path: "core/src/test/**"
       instructions: |
         규칙은 core/.claude/rules/test-convention.md 에 있습니다.

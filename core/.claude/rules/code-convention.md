@@ -26,7 +26,7 @@ Controller → Facade → Service → Mapper 순서로만 의존한다. 거꾸�
 
 ## 시각
 
-- "지금"은 주입받은 `Clock`에서 얻는다(`LocalDateTime.now(clock)`). `LocalDateTime.now()`를 인자 없이 부르지 않는다. 테스트는 멈춘 시계를 끼워 날짜에 따라 달라지는 규칙(다음 근무일, 하루 단위 작업지시, 납기까지 남은 날)을 확인한다.
+- "지금"은 주입받은 `Clock`에서 얻는다(`LocalDateTime.now(clock)`). `LocalDateTime.now()`를 인자 없이 부르지 않는다. 테스트는 멈춘 시계를 끼워 날짜에 따라 달라지는 규칙(다음 근무일, 작업일 단위 작업지시, 납기까지 남은 날)을 확인한다.
 - 업무 시각을 SQL의 `SYSTIMESTAMP`나 `SYSDATE`로 넣지 않는다. DB의 시계를 읽으면 멈춘 시계가 통하지 않는다. 시각은 항상 코드가 정해 바인드 변수로 넘긴다.
 - 사건이 일어난 시각은 보내는 쪽이 알려 주면 그것을 쓰고, 없으면 `Clock`의 지금으로 채운다. 시뮬레이터가 가상 시계로 과거의 날짜를 넣을 수 있어야 하기 때문이다.
 - 시간대는 한국 시간이다. `Clock`은 `Asia/Seoul`로 만든다. 서버와 컨테이너의 시간대도 한국으로 맞춘다(계획서의 "물리 모델 결정"). JVM의 기본 시간대에 기대는 변환(`Timestamp`, `Date`)을 쓰지 않고, DB의 `TIMESTAMP(3)`와 `DATE`는 시간대 없는 `LocalDateTime`과 `LocalDate`로만 주고받는다. DB 세션의 시간대에 따라 달라지는 함수(`CURRENT_TIMESTAMP`, `LOCALTIMESTAMP`)도 쓰지 않는다.

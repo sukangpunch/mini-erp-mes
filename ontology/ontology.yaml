@@ -83,7 +83,7 @@ objects:
 
   WorkCalendar:
     ko: 작업 달력
-    description: 공장이 언제 도는지. 교대(주간 06~14시, 오후 14~22시)와 근무일.
+    description: 공장이 언제 도는지. 교대(주간 06~18시, 야간 18시~다음 날 06시)와 근무일. 평일 24시간, 주 5일.
     tables: [shift, work_calendar]
 
   Customer:
@@ -134,11 +134,11 @@ objects:
       fulfills: { to: SalesOrder, ko: 어느 수주 줄 때문에 만드는가 }
       feeds: { to: ProductionOrder, ko: 성형품 생산오더가 그것을 쓰는 조립 생산오더를 가리킴 }
       produces: { to: Item }
-      splitInto: { to: WorkOrder, ko: 하루 단위의 일감으로 나뉨 }
+      splitInto: { to: WorkOrder, ko: 작업일 단위의 일감으로 나뉨 }
 
   WorkOrder:
     ko: 작업지시
-    description: 어느 설비에서 어느 금형으로 어느 날 몇 개. 하루 단위이고 밤을 넘기지 않는다. core 가 설비에 내려보낸다.
+    description: 어느 설비에서 어느 금형으로 어느 작업일에 몇 개. 작업일(06시 ~ 다음 날 06시) 단위이고 작업일을 넘기지 않는다. core 가 설비에 내려보낸다.
     isa95: Job Order (Part 4)
     tables: [work_order]
     api: [GET /api/work-orders]
