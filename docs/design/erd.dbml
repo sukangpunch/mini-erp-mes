@@ -280,6 +280,12 @@ Table work_order {
 // 올릴 수 없는 (금형, 설비) 조합이 작업지시에 적히는 것을 막는다
 Ref: work_order.(mold_id, equipment_id) > mold_equipment.(mold_id, equipment_id)
 
+Table planning_lock {
+  lock_name text [pk]
+
+  Note: '계획을 한 번에 하나만 돌게 하는 열쇠. 줄은 하나뿐이고 값은 바뀌지 않는다. 계획이 시작할 때 이 줄을 잠그고, 이미 잠겨 있으면 뒤에 온 계획은 기다리지 않고 물러난다'
+}
+
 
 // ───────────────────────── 생산 실행 ─────────────────────────
 
@@ -501,6 +507,7 @@ TableGroup sales_and_planning {
   stock_reservation
   production_order
   work_order
+  planning_lock
 }
 
 TableGroup execution {

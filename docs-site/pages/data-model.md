@@ -5,7 +5,7 @@
 | 묶음 | 테이블 | 내용 |
 | --- | --- | --- |
 | 기준정보 | {{erd.groups.master}} | 품목, BOM, 라인, 설비, 금형, 교대, 달력, 고객, 공급사, 불량 유형 |
-| 수주와 계획 | {{erd.groups.sales_and_planning}} | 수주, 수주 줄, 재고 예약, 생산오더, 작업지시 |
+| 수주와 계획 | {{erd.groups.sales_and_planning}} | 수주, 수주 줄, 재고 예약, 생산오더, 작업지시, 계획의 잠금 |
 | 생산 실행 | {{erd.groups.execution}} | 설비 상태, 사이클 로그, 계측값 1분 요약, 불량 기록, 생산실적 |
 | 자재와 재고 | {{erd.groups.material_and_stock}} | 자재 주문, 자재 LOT, 자재 투입, 현재고, 재고 이동, 출하 |
 

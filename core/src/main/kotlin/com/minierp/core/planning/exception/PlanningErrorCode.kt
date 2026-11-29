@@ -3,12 +3,15 @@ package com.minierp.core.planning.exception
 import com.minierp.core.global.exception.ErrorCode
 import org.springframework.http.HttpStatus
 
-/** 수주 줄을 계획하지 못한 이유. 계획은 그 줄만 건너뛰고 이 코드를 결과에 담아 알린다. */
+/** 계획의 오류 코드. 수주 줄을 계획하지 못한 이유는 그 줄만 건너뛰고 결과에 담아 알린다. */
 enum class PlanningErrorCode(
     override val status: HttpStatus,
     override val code: String,
     override val message: String,
 ) : ErrorCode {
+    // 계획은 한 번에 하나만 돈다. 뒤에 온 것은 기다리지 않고 물러난다
+    ALREADY_RUNNING(HttpStatus.CONFLICT, "PLANNING_ALREADY_RUNNING", "계획이 이미 실행 중입니다"),
+
     // 그 품목의 금형(조립이면 받침대)이 없거나 모두 정비 중이다
     NO_USABLE_MOLD(HttpStatus.UNPROCESSABLE_ENTITY, "PLANNING_NO_USABLE_MOLD", "쓸 수 있는 금형이 없습니다"),
     NO_EQUIPMENT_FOR_MOLD(HttpStatus.UNPROCESSABLE_ENTITY, "PLANNING_NO_EQUIPMENT_FOR_MOLD", "금형을 올릴 수 있는 설비가 없습니다"),

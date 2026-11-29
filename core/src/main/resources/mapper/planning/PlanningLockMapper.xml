@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.planning.mapper.PlanningLockMapper">
+
+    <!-- 하나뿐인 줄을 잠근다. NOWAIT 라서 이미 잠겨 있으면 기다리지 않고 ORA-00054 가 난다.
+         잠그는 것이 목적이라 앞의 결과를 다시 쓰지 않게 캐시를 비운다 -->
+    <select id="findForUpdateNowait" resultType="com.minierp.core.planning.domain.PlanningLock" flushCache="true">
+        SELECT pl.lock_name
+        FROM planning_lock pl
+        WHERE pl.lock_name = 'PLANNING'
+        FOR UPDATE NOWAIT
+    </select>
+
+</mapper>

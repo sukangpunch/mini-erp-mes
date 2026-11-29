@@ -128,7 +128,7 @@ objects:
     ko: 생산오더
     description: 무엇을 몇 개 만들 것인가. 수주 줄 하나에 완제품용과 성형품용이 하나씩 생긴다. 필요한 양품 수량을 채울 때까지 열려 있다.
     isa95: Operations Request (Part 2)
-    tables: [production_order]
+    tables: [production_order, planning_lock]
     mcp_tools: [get_sales_order, get_delivery_risk]
     links:
       fulfills: { to: SalesOrder, ko: 어느 수주 줄 때문에 만드는가 }
