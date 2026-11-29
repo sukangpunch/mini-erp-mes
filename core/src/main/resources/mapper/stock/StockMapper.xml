@@ -3,15 +3,7 @@
 <mapper namespace="com.minierp.core.stock.mapper.StockMapper">
 
     <!-- 쓸 수 있는 재고가 충분할 때만 예약된 수를 늘린다. 고친 줄 수(1 또는 0)가 돌아간다.
-
-         "충분한가"의 확인(WHERE)과 "늘린다"(SET)를 한 문장에 둔다.
-         읽어서 확인한 뒤 따로 고치면, 그 사이에 다른 예약이 끼어들어 둘 다 통과할 수 있다.
-         UPDATE 는 고칠 줄을 잠근 뒤에 WHERE 를 그 순간의 값으로 다시 본다. 그래서 동시에 둘이 와도 뒤에 온 쪽은
-         앞의 것이 늘려 놓은 reserved_qty 를 보고 판단한다.
-
-         - 모자라면 WHERE 에 맞는 줄이 없어 0 이 돌아가고 아무것도 바뀌지 않는다
-         - 재고가 등록되지 않은 품목도 줄이 없어 0 이 돌아간다
-         - 쓸 수 있는 재고와 꼭 같은 수량은 된다 (>=) -->
+         확인과 고치기를 한 문장에 둬야 동시에 온 예약이 둘 다 통과하지 않는다 -->
     <update id="updateReservedQtyIfAvailable">
         UPDATE stock_balance
         SET reserved_qty = reserved_qty + #{qty}
