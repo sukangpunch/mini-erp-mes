@@ -8,7 +8,7 @@
         UPDATE stock_balance
         SET reserved_qty = reserved_qty + #{qty}
         WHERE item_id = #{itemId}
-          <![CDATA[ AND on_hand_qty - reserved_qty >= #{qty} ]]>
+          AND on_hand_qty - reserved_qty >= #{qty}
     </update>
 
     <!-- 예약의 번호를 넣기 전에 먼저 받는다. 한 트랜잭션에서 여러 번 받으므로 캐시를 비운다 -->
