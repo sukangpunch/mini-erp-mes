@@ -1,7 +1,7 @@
 package com.minierp.core.planning.facade
 
 import com.minierp.core.global.exception.BusinessException
-import com.minierp.core.planning.exception.PlanningErrorCode
+import com.minierp.core.planning.exception.PlanningErrorCode.PRODUCTION_NOT_SUPPORTED
 import com.minierp.core.salesorder.dto.internal.OpenSalesOrderLineDto
 import com.minierp.core.salesorder.service.SalesOrderService
 import com.minierp.core.stock.service.StockService
@@ -26,7 +26,7 @@ class LinePlanningFacade(
         now: LocalDateTime,
     ) {
         if (!stockService.reserveFromStock(line.salesOrderLineId, line.itemId, line.orderQty, now)) {
-            throw BusinessException(PlanningErrorCode.PRODUCTION_NOT_SUPPORTED, listOf("${line.orderNo}의 ${line.lineNo}번 줄"))
+            throw BusinessException(PRODUCTION_NOT_SUPPORTED, listOf("${line.orderNo}의 ${line.lineNo}번 줄"))
         }
 
         salesOrderService.markPlanned(line.salesOrderLineId)

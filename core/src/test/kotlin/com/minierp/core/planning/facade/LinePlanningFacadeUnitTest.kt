@@ -1,7 +1,7 @@
 package com.minierp.core.planning.facade
 
 import com.minierp.core.global.exception.BusinessException
-import com.minierp.core.planning.exception.PlanningErrorCode
+import com.minierp.core.planning.exception.PlanningErrorCode.PRODUCTION_NOT_SUPPORTED
 import com.minierp.core.salesorder.dto.internal.OpenSalesOrderLineDto
 import com.minierp.core.salesorder.service.SalesOrderService
 import com.minierp.core.stock.service.StockService
@@ -63,7 +63,7 @@ class LinePlanningFacadeUnitTest {
                 assertThatThrownBy { linePlanningFacade.plan(LINE, NOW) }
                     .isInstanceOf(BusinessException::class.java)
                     .extracting("errorCode")
-                    .isEqualTo(PlanningErrorCode.PRODUCTION_NOT_SUPPORTED)
+                    .isEqualTo(PRODUCTION_NOT_SUPPORTED)
                 verify(exactly = 0) { salesOrderService.markPlanned(any()) }
             }
         }

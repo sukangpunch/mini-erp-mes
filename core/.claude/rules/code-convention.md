@@ -74,6 +74,13 @@ Controller → Facade → Service → Mapper 순서로만 의존한다. 거꾸�
 - 조회용 Map 변수는 `{키}To{값}`으로 짓는다 (`equipmentIdToStatus`).
 - 사이클 수와 생산 수량을 같은 이름으로 부르지 않는다. `cycleCount`와 `producedQty`, `goodQty`, `defectQty`를 구분한다.
 
+## import
+
+2026-11-29에 사용자가 정했다. `ImportRuleUnitTest`가 `src/main`과 `src/test`의 소스를 읽어 검사한다.
+
+- 와일드카드(`*`)로 가져오지 않는다. 쓰는 것을 하나씩 적는다. 무엇을 쓰는지가 import 에 보여야 한다.
+- 오류 코드는 상수를 직접 가져와 이름만으로 쓴다. `import ...PlanningErrorCode.PRODUCTION_NOT_SUPPORTED`로 가져오고 `BusinessException(PRODUCTION_NOT_SUPPORTED)`로 쓴다. `PlanningErrorCode.PRODUCTION_NOT_SUPPORTED`처럼 클래스 이름을 붙여 쓰지 않는다. 테스트도 같다.
+
 ## 서식
 
 - 함수와 생성자의 파라미터가 2개 이상이면 파라미터마다 줄을 바꾸고 끝에 쉼표를 붙이며 닫는 괄호를 단독 줄에 둔다.

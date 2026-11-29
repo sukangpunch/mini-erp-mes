@@ -1,0 +1,8 @@
+# 편집기가 import 를 와일드카드로 접지 않게 한다 (core/.claude/rules/code-convention.md 의 "import").
+# IntelliJ 는 같은 패키지에서 다섯 개를 넘게 가져오면 * 로 바꾸는 것이 기본이다.
+root = true
+
+[*.{kt,kts}]
+ij_kotlin_name_count_to_use_star_import = 2147483647
+ij_kotlin_name_count_to_use_star_import_for_members = 2147483647
+ij_kotlin_packages_to_use_import_on_demand =

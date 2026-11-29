@@ -2,7 +2,7 @@ package com.minierp.core.planning.facade
 
 import com.minierp.core.global.config.ClockConfig
 import com.minierp.core.global.exception.BusinessException
-import com.minierp.core.planning.exception.PlanningErrorCode
+import com.minierp.core.planning.exception.PlanningErrorCode.PRODUCTION_NOT_SUPPORTED
 import com.minierp.core.salesorder.dto.internal.OpenSalesOrderLineDto
 import com.minierp.core.salesorder.service.SalesOrderService
 import io.mockk.every
@@ -143,7 +143,7 @@ class PlanningFacadeUnitTest {
             fun `계획할 수 없는 줄은 이유와 함께 건너뛴다`() {
                 // given
                 stubLines(line(1, dueDate = NOV_27))
-                every { linePlanningFacade.plan(any(), any()) } throws BusinessException(PlanningErrorCode.PRODUCTION_NOT_SUPPORTED)
+                every { linePlanningFacade.plan(any(), any()) } throws BusinessException(PRODUCTION_NOT_SUPPORTED)
 
                 // when
                 val result = facadeAt(NOV_23_09).plan()
@@ -152,7 +152,7 @@ class PlanningFacadeUnitTest {
                 assertThat(result.planned).isEmpty()
                 assertThat(result.skipped)
                     .extracting("orderNo", "lineNo", "reason")
-                    .containsExactly(tuple(ORDER_NO, 1L, PlanningErrorCode.PRODUCTION_NOT_SUPPORTED))
+                    .containsExactly(tuple(ORDER_NO, 1L, PRODUCTION_NOT_SUPPORTED))
             }
 
             @Test
@@ -161,7 +161,7 @@ class PlanningFacadeUnitTest {
                 val first = line(1, dueDate = NOV_27)
                 val second = line(2, dueDate = NOV_27)
                 stubLines(first, second)
-                every { linePlanningFacade.plan(first, any()) } throws BusinessException(PlanningErrorCode.PRODUCTION_NOT_SUPPORTED)
+                every { linePlanningFacade.plan(first, any()) } throws BusinessException(PRODUCTION_NOT_SUPPORTED)
                 every { linePlanningFacade.plan(second, any()) } just runs
 
                 // when

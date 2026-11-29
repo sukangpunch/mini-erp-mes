@@ -11,7 +11,9 @@ import com.minierp.core.salesorder.dto.internal.RegisteredSalesOrderDto
 import com.minierp.core.salesorder.dto.internal.SalesOrderHeadDto
 import com.minierp.core.salesorder.dto.internal.SalesOrderLineDto
 import com.minierp.core.salesorder.dto.internal.SalesOrderSummaryDto
-import com.minierp.core.salesorder.exception.SalesOrderErrorCode
+import com.minierp.core.salesorder.exception.SalesOrderErrorCode.DUPLICATE_CUSTOMER_PO_NO
+import com.minierp.core.salesorder.exception.SalesOrderErrorCode.LINE_NOT_OPEN
+import com.minierp.core.salesorder.exception.SalesOrderErrorCode.SALES_ORDER_NOT_FOUND
 import com.minierp.core.salesorder.mapper.SalesOrderMapper
 import io.mockk.every
 import io.mockk.just
@@ -159,7 +161,7 @@ class SalesOrderServiceUnitTest {
                 assertThatThrownBy {
                     salesOrderService.register(order(customerPoNo = "PO-100", lines = listOf(line(10, "F-LH", 3000))))
                 }.isInstanceOfSatisfying(BusinessException::class.java) {
-                    assertThat(it.errorCode).isEqualTo(SalesOrderErrorCode.DUPLICATE_CUSTOMER_PO_NO)
+                    assertThat(it.errorCode).isEqualTo(DUPLICATE_CUSTOMER_PO_NO)
                     assertThat(it.details).containsExactly("이미 있는 수주: SO-20261123-000001")
                 }
                 verify(exactly = 0) { salesOrderMapper.insertSalesOrder(any()) }
@@ -176,7 +178,7 @@ class SalesOrderServiceUnitTest {
                 assertThatThrownBy {
                     salesOrderService.register(order(customerPoNo = "PO-100", lines = listOf(line(10, "F-LH", 2000))))
                 }.isInstanceOfSatisfying(BusinessException::class.java) {
-                    assertThat(it.errorCode).isEqualTo(SalesOrderErrorCode.DUPLICATE_CUSTOMER_PO_NO)
+                    assertThat(it.errorCode).isEqualTo(DUPLICATE_CUSTOMER_PO_NO)
                 }
             }
 
@@ -247,7 +249,7 @@ class SalesOrderServiceUnitTest {
                 // when & then
                 assertThatThrownBy { salesOrderService.get("SO-NOPE") }
                     .isInstanceOfSatisfying(BusinessException::class.java) {
-                        assertThat(it.errorCode).isEqualTo(SalesOrderErrorCode.SALES_ORDER_NOT_FOUND)
+                        assertThat(it.errorCode).isEqualTo(SALES_ORDER_NOT_FOUND)
                         assertThat(it.details).containsExactly("SO-NOPE")
                     }
                 verify(exactly = 0) { salesOrderMapper.findLinesByOrderNo(any()) }
@@ -377,7 +379,7 @@ class SalesOrderServiceUnitTest {
                 assertThatThrownBy { salesOrderService.markPlanned(7) }
                     .isInstanceOf(BusinessException::class.java)
                     .extracting("errorCode")
-                    .isEqualTo(SalesOrderErrorCode.LINE_NOT_OPEN)
+                    .isEqualTo(LINE_NOT_OPEN)
             }
         }
     }

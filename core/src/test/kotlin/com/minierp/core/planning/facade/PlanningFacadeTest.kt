@@ -1,7 +1,7 @@
 package com.minierp.core.planning.facade
 
 import com.minierp.core.master.fixture.MasterFixture
-import com.minierp.core.planning.exception.PlanningErrorCode
+import com.minierp.core.planning.exception.PlanningErrorCode.PRODUCTION_NOT_SUPPORTED
 import com.minierp.core.salesorder.domain.OrderLineStatus
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderLineDto
@@ -251,7 +251,7 @@ class PlanningFacadeTest {
                 assertThat(result.planned).isEmpty()
                 assertThat(result.skipped)
                     .extracting("orderNo", "lineNo", "reason")
-                    .containsExactly(tuple(orderNo, 1L, PlanningErrorCode.PRODUCTION_NOT_SUPPORTED))
+                    .containsExactly(tuple(orderNo, 1L, PRODUCTION_NOT_SUPPORTED))
             }
 
             @Test
@@ -268,7 +268,7 @@ class PlanningFacadeTest {
                 assertThat(stockFixture.예약된_수(itemId)).isEqualTo(80)
                 assertThat(result.skipped)
                     .extracting("orderNo", "reason")
-                    .containsExactly(tuple(orderNo, PlanningErrorCode.PRODUCTION_NOT_SUPPORTED))
+                    .containsExactly(tuple(orderNo, PRODUCTION_NOT_SUPPORTED))
             }
 
             @Test
@@ -293,7 +293,7 @@ class PlanningFacadeTest {
                 assertThat(result.planned).extracting("lineNo").containsExactly(1L, 3L)
                 assertThat(result.skipped)
                     .extracting("lineNo", "reason")
-                    .containsExactly(tuple(2L, PlanningErrorCode.PRODUCTION_NOT_SUPPORTED))
+                    .containsExactly(tuple(2L, PRODUCTION_NOT_SUPPORTED))
             }
         }
     }

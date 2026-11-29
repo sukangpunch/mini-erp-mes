@@ -60,7 +60,7 @@ BDD의 순서로 쓴다(2026-11-25). 도구는 JUnit 그대로다. Kotest의 `Be
 | `schema/` | DB의 모습을 검사하는 테스트. `SchemaTest`, `DomainMirrorTest` |
 | `mybatis/` | MyBatis의 설정이 기대대로 동작하는지 확인하는 테스트 |
 | `openapi/` | API 목록의 스냅샷 |
-| `convention/` | 규칙 문서의 규격을 지켰는지 검사하는 테스트. `LayerTestPresenceUnitTest`(층마다의 테스트), `LayerDependencyUnitTest`(계층과 패키지), `MapperSqlRuleUnitTest`(매퍼 XML) |
+| `convention/` | 규칙 문서의 규격을 지켰는지 검사하는 테스트. `LayerTestPresenceUnitTest`(층마다의 테스트), `LayerDependencyUnitTest`(계층과 패키지), `MapperSqlRuleUnitTest`(매퍼 XML), `ImportRuleUnitTest`(import) |
 
 `com/minierp/core/` 바로 아래에는 `CoreApplicationTests`와 `TestCoreApplication`만 둔다. 어느 폴더에도 맞지 않는 테스트가 생기면 목적을 이름으로 한 폴더를 새로 만든다.
 
