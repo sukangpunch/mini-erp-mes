@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
-import org.springframework.dao.PessimisticLockingFailureException
+import org.springframework.dao.CannotAcquireLockException
 import org.springframework.transaction.support.TransactionTemplate
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
@@ -75,7 +75,7 @@ class PlanningLockMapperTest {
                     // then: 풀릴 때까지 기다리지 않는다. 기다렸다면 여기서 시간 초과로 끝난다
                     assertThatThrownBy { lockInAnotherTransaction() }
                         .isInstanceOf(ExecutionException::class.java)
-                        .hasCauseInstanceOf(PessimisticLockingFailureException::class.java)
+                        .hasCauseInstanceOf(CannotAcquireLockException::class.java)
                 }
             }
         }

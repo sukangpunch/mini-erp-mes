@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.dao.CannotAcquireLockException
+import org.springframework.dao.PessimisticLockingFailureException
 
 /** 계획의 잠금을 매퍼 없이 확인한다. 정말로 잠기는지는 PlanningLockMapperTest 와 PlanningFacadeConcurrencyTest 가 본다. */
 class PlanningLockServiceUnitTest {
@@ -48,11 +49,21 @@ class PlanningLockServiceUnitTest {
                 // given: Oracle 이 기다리지 않고 오류를 냈다
                 every { planningLockMapper.findForUpdateNowait() } throws CannotAcquireLockException("ORA-00054")
 
-                // when & then
+                // when & then: 무엇 때문이었는지를 원인으로 남긴다
                 assertThatThrownBy { planningLockService.acquire() }
                     .isInstanceOf(BusinessException::class.java)
+                    .hasCauseInstanceOf(CannotAcquireLockException::class.java)
                     .extracting("errorCode")
                     .isEqualTo(ALREADY_RUNNING)
+            }
+
+            @Test
+            fun `잠겨 있어서가 아닌 잠금 오류는 이미 실행 중으로 바꾸지 않는다`() {
+                // given: 교착 같은 다른 종류의 잠금 오류
+                every { planningLockMapper.findForUpdateNowait() } throws PessimisticLockingFailureException("ORA-00060")
+
+                // when & then: 실행 중인 계획이 없는데 있다고 알리지 않는다
+                assertThatThrownBy { planningLockService.acquire() }.isExactlyInstanceOf(PessimisticLockingFailureException::class.java)
             }
 
             @Test

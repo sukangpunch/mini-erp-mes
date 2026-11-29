@@ -30,6 +30,7 @@ class PlanningFacade(
     @Value("\${minierp.planning.horizon-days}") private val horizonDays: Long,
 ) {
 
+    /** 트랜잭션 안에서 부르지 않는다. 수주 줄은 다른 연결에서 계획하므로 부른 쪽이 아직 커밋하지 않은 수주를 보지 못한다. */
     // 이 트랜잭션은 열쇠를 쥐고 있기만 한다. 수주 줄은 LinePlanningFacade 가 줄마다 새 트랜잭션으로 따로 커밋한다
     @Transactional
     fun plan(): PlanningResultDto {
@@ -46,6 +47,8 @@ class PlanningFacade(
         val planned = mutableListOf<PlannedLineDto>()
         val skipped = mutableListOf<SkippedLineDto>()
         for (line in salesOrderService.findOpenLinesDueBy(dueLimit)) {
+            // 잠금을 쥔 연결이 도중에 끊기면 열쇠가 풀린다. 아직 쥐고 있는지 줄마다 확인하고, 아니면 멈춘다
+            planningLockService.acquire()
             try {
                 val readyDate = linePlanningFacade.plan(line, now, workingDays)
                 planned += PlannedLineDto(line.orderNo, line.lineNo, readyDate, lateDays = LatenessCalculator.lateDays(readyDate, line.dueDate))

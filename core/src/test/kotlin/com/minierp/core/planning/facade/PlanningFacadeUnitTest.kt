@@ -148,6 +148,19 @@ class PlanningFacadeUnitTest {
             }
 
             @Test
+            fun `수주 줄을 계획하기 전마다 열쇠를 아직 쥐고 있는지 확인한다`() {
+                // given
+                stubLines(line(1, dueDate = NOV_27), line(2, dueDate = NOV_27))
+                every { linePlanningFacade.plan(any(), any(), any()) } returns NOV_23_09.toLocalDate()
+
+                // when
+                facadeAt(NOV_23_09).plan()
+
+                // then: 시작할 때 한 번, 수주 줄마다 한 번
+                verify(exactly = 3) { planningLockService.acquire() }
+            }
+
+            @Test
             fun `납기가 멀어 남겨 둔 수주 줄의 수를 결과에 담는다`() {
                 // given
                 stubLines()
@@ -177,6 +190,17 @@ class PlanningFacadeUnitTest {
                     .extracting("errorCode")
                     .isEqualTo(ALREADY_RUNNING)
                 verify(exactly = 0) { salesOrderService.findOpenLinesDueBy(any()) }
+                verify(exactly = 0) { linePlanningFacade.plan(any(), any(), any()) }
+            }
+
+            @Test
+            fun `도중에 열쇠를 잃으면 남은 수주 줄을 계획하지 않고 멈춘다`() {
+                // given: 시작할 때는 잡았지만, 첫 수주 줄을 계획하려는 때에는 잠금을 쥔 연결이 끊겨 있다
+                stubLines(line(1, dueDate = NOV_27), line(2, dueDate = NOV_27))
+                every { planningLockService.acquire() } just runs andThenThrows IllegalStateException("연결이 끊겼다")
+
+                // when & then: 열쇠 없이 계속하면 다른 계획과 같은 자리에 작업지시를 넣는다
+                assertThatThrownBy { facadeAt(NOV_23_09).plan() }.isInstanceOf(IllegalStateException::class.java)
                 verify(exactly = 0) { linePlanningFacade.plan(any(), any(), any()) }
             }
 

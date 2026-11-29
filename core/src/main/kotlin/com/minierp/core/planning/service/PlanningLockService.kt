@@ -3,7 +3,7 @@ package com.minierp.core.planning.service
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.planning.exception.PlanningErrorCode.ALREADY_RUNNING
 import com.minierp.core.planning.mapper.PlanningLockMapper
-import org.springframework.dao.PessimisticLockingFailureException
+import org.springframework.dao.CannotAcquireLockException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
@@ -22,8 +22,9 @@ class PlanningLockService(
     fun acquire() {
         val lock = try {
             planningLockMapper.findForUpdateNowait()
-        } catch (e: PessimisticLockingFailureException) {
-            throw BusinessException(ALREADY_RUNNING)
+        } catch (e: CannotAcquireLockException) {
+            // ORA-00054 만 "이미 실행 중"이다. 교착 같은 다른 잠금 오류는 그대로 올린다
+            throw BusinessException(ALREADY_RUNNING).apply { initCause(e) }
         }
         // 줄이 없으면 잠글 것이 없어 아무도 막지 못한다. 잡은 것으로 치지 않는다
         checkNotNull(lock) { "planning_lock 에 열쇠의 줄이 없다. 스키마 파일(V7)이 넣은 줄이 지워졌다" }
