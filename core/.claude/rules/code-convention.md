@@ -19,10 +19,11 @@ Controller → Facade → Service → Mapper 순서로만 의존한다. 거꾸�
 
 ## 트랜잭션
 
-- 조회 메서드에는 `@Transactional(readOnly = true)`, 변경 메서드에는 `@Transactional`을 붙인다.
+- 트랜잭션은 `@Transactional`로 건다(2026-11-29에 사용자가 정함). 조회 메서드에는 `@Transactional(readOnly = true)`, 변경 메서드에는 `@Transactional`을 붙인다. 되도록 이 둘로 묶는다.
 - 경계를 정하는 질문은 하나다. "A는 커밋됐는데 B가 실패한 상태가 남아도 괜찮은가?" 괜찮지 않으면 같은 트랜잭션이다.
 - 루트의 설계 규칙이 같은 트랜잭션이라고 정한 것은 반드시 지킨다. 재고 이동과 현재고 수정, 완제품 입고와 그 수주 줄의 예약이 그렇다.
-- 여러 Service에 걸친 쓰기를 한 트랜잭션으로 묶을 때는 Facade에서 `TransactionTemplate`으로 쓰기 구간만 감싼다.
+- 여러 Service에 걸친 쓰기를 한 트랜잭션으로 묶을 때는 그 흐름을 가진 Facade의 메서드에 `@Transactional`을 붙인다.
+- 한 흐름 안에서 일부만 따로 트랜잭션이어야 하면(건마다 따로 커밋하는 반복, 하나로 묶으면 안 되는 읽기) 그 부분을 다른 클래스로 떼어 `@Transactional`을 붙인다(`LinePlanningFacade`). 같은 클래스 안에서 부른 메서드의 `@Transactional`은 프록시를 거치지 않아 걸리지 않는다. 클래스를 나눠도 풀리지 않을 때만 `TransactionTemplate`을 주입받아 쓴다.
 
 ## 시각
 

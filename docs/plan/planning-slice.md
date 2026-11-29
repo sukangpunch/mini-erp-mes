@@ -26,7 +26,7 @@
 
 | 업무 | 맡는 것 | 테이블 | 클래스 (단계) |
 | --- | --- | --- | --- |
-| `planning` | 입구, 수주 줄 하나를 계획하는 흐름, 계산 | `production_order` | `PlanningFacade` (1), `ProductionOrderService`와 `ProductionOrderMapper` (3), 계산 클래스들 (2) |
+| `planning` | 입구, 수주 줄 하나를 계획하는 흐름, 계산 | `production_order` | `PlanningFacade`와 `LinePlanningFacade` (1), `ProductionOrderService`와 `ProductionOrderMapper` (3), 계산 클래스들 (2) |
 | `stock` (새로) | 쓸 수 있는 재고를 읽고 예약한다 | `stock_balance`, `stock_reservation` | `StockService`, `StockMapper` (1) |
 | `workorder` (새로) | 설비와 금형의 마지막 작업을 읽고 작업지시를 넣는다 | `work_order` | `WorkOrderService`, `WorkOrderMapper` (3) |
 | `master` (더함) | 금형과 설비의 조합, BOM, 근무 달력 | `mold`, `mold_equipment`, `bom`, `work_calendar` | `MoldService`, `BomService`, `WorkCalendarService`와 매퍼 (3) |
@@ -60,8 +60,8 @@
 ## 트랜잭션
 
 - 수주 줄 하나가 한 묶음입니다. 예약, 생산오더, 작업지시, 수주 줄의 상태 변경이 함께 커밋되거나 함께 되돌아갑니다.
-- 파사드가 수주 줄마다 `TransactionTemplate`으로 트랜잭션을 따로 엽니다. 코드 규칙의 "여러 서비스에 걸친 쓰기를 한 트랜잭션으로 묶을 때는 파사드에서 `TransactionTemplate`으로 감싼다"를 따릅니다.
-- 같은 클래스 안에서 `@Transactional`이 붙은 메서드를 부르면 프록시를 거치지 않아 트랜잭션이 걸리지 않습니다. `TransactionTemplate`은 프록시에 기대지 않으므로 이 함정을 피합니다.
+- 트랜잭션은 `@Transactional`로 겁니다(2026-11-29에 사용자가 정함). 수주 줄 하나를 계획하는 일을 `LinePlanningFacade`로 떼어 그 메서드에 `@Transactional`을 붙였고, 입구(`PlanningFacade`)가 수주 줄마다 그것을 부릅니다. 입구에는 붙이지 않습니다. 붙이면 모든 수주 줄이 한 트랜잭션이 됩니다.
+- 클래스를 나눈 까닭: 같은 클래스 안에서 `@Transactional`이 붙은 메서드를 부르면 프록시를 거치지 않아 트랜잭션이 걸리지 않습니다. 처음에는 파사드 안에서 `TransactionTemplate`으로 감쌌다가 바꿨습니다.
 - 계획할 수 없는 수주 줄은 업무 예외로 알리고, 파사드가 그 수주 줄의 트랜잭션을 되돌린 뒤 이유를 결과에 담고 다음 수주 줄로 갑니다. 업무 예외가 아닌 오류(DB가 죽음 등)는 삼키지 않고 그대로 올립니다.
 - 번호를 받는 조회에는 `flushCache="true"`를 붙입니다. 한 트랜잭션에서 작업지시 번호를 여러 번 받습니다. `MapperSqlRuleUnitTest`가 봅니다.
 

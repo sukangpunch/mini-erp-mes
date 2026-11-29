@@ -1,10 +1,10 @@
 package com.minierp.core.planning.facade
 
 import com.minierp.core.global.config.ClockConfig
+import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.planning.exception.PlanningErrorCode
 import com.minierp.core.salesorder.dto.internal.OpenSalesOrderLineDto
 import com.minierp.core.salesorder.service.SalesOrderService
-import com.minierp.core.stock.service.StockService
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -17,20 +17,19 @@ import org.assertj.core.api.Assertions.tuple
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import org.springframework.transaction.support.TransactionOperations
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
- * 계획의 흐름을 서비스 없이 확인한다. 스프링도 DB도 띄우지 않고, 트랜잭션은 열지 않는 것으로 바꿔 끼운다.
+ * 계획의 흐름을 서비스 없이 확인한다. 스프링도 DB도 띄우지 않는다.
  * 시계를 바꿔 끼울 수 있어, 통합 테스트(PlanningFacadeTest)의 멈춘 날짜로는 볼 수 없는 경우를 여기서 본다.
- * 정말로 동작하는지는 PlanningFacadeTest 가, SQL 은 매퍼의 테스트들이 본다.
+ * 줄 하나를 계획하는 일은 LinePlanningFacadeUnitTest 가 본다.
  */
 class PlanningFacadeUnitTest {
 
+    private val linePlanningFacade = mockk<LinePlanningFacade>()
     private val salesOrderService = mockk<SalesOrderService>()
-    private val stockService = mockk<StockService>()
 
     @Nested
     @DisplayName("plan - 쌓인 수주 줄을 계획한다")
@@ -59,7 +58,7 @@ class PlanningFacadeUnitTest {
                 val line = line(1, dueDate = LocalDate.of(2027, 2, 20))
                 every { salesOrderService.findOpenLinesDueBy(LocalDate.of(2027, 2, 22)) } returns listOf(line)
                 every { salesOrderService.countOpenLinesDueAfter(any()) } returns 0
-                stubReserve(succeeds = true)
+                every { linePlanningFacade.plan(any(), any()) } just runs
 
                 // when: 2027-02-08 에 계획한다. 그날부터 14일째는 02-22 다
                 val result = facadeAt(LocalDateTime.of(2027, 2, 8, 9, 0)).plan()
@@ -69,18 +68,17 @@ class PlanningFacadeUnitTest {
             }
 
             @Test
-            fun `재고를 잡으면 줄을 PLANNED 로 바꾸고 결과에 담는다`() {
+            fun `계획한 줄을 계획한 시각과 함께 넘기고 결과에 담는다`() {
                 // given
-                stubLines(line(1, dueDate = NOV_27))
-                stubReserve(succeeds = true)
+                val line = line(1, dueDate = NOV_27)
+                stubLines(line)
+                every { linePlanningFacade.plan(any(), any()) } just runs
 
                 // when
                 val result = facadeAt(NOV_23_09).plan()
 
-                // then: 주문한 수량 전부를, 계획한 시각으로 잡는다
-                verify { stockService.reserveFromStock(salesOrderLineId = 1, itemId = ITEM_ID, qty = 100, reservedAt = NOV_23_09) }
-                verify { salesOrderService.markPlanned(1) }
-                // 재고로 채운 줄은 계획한 날에 준비된 것으로 본다
+                // then: 재고로 채운 줄은 계획한 날에 준비된 것으로 본다
+                verify { linePlanningFacade.plan(line, NOV_23_09) }
                 assertThat(result.planned)
                     .extracting("orderNo", "lineNo", "readyDate", "lateDays")
                     .containsExactly(tuple(ORDER_NO, 1L, NOV_23_09.toLocalDate(), 0L))
@@ -95,7 +93,7 @@ class PlanningFacadeUnitTest {
                     line(2, dueDate = LocalDate.of(2026, 11, 23)),
                     line(3, dueDate = NOV_27),
                 )
-                stubReserve(succeeds = true)
+                every { linePlanningFacade.plan(any(), any()) } just runs
 
                 // when
                 val result = facadeAt(NOV_23_09).plan()
@@ -107,16 +105,18 @@ class PlanningFacadeUnitTest {
             @Test
             fun `읽어 온 순서대로 계획한다`() {
                 // given: 순서는 수주 서비스가 정해서 준다. 앞선 줄이 재고를 먼저 가져간다
-                stubLines(line(5, dueDate = NOV_27), line(2, dueDate = NOV_27))
-                stubReserve(succeeds = true)
+                val first = line(5, dueDate = NOV_27)
+                val second = line(2, dueDate = NOV_27)
+                stubLines(first, second)
+                every { linePlanningFacade.plan(any(), any()) } just runs
 
                 // when
                 facadeAt(NOV_23_09).plan()
 
                 // then
                 verifyOrder {
-                    stockService.reserveFromStock(5, any(), any(), any())
-                    stockService.reserveFromStock(2, any(), any(), any())
+                    linePlanningFacade.plan(first, any())
+                    linePlanningFacade.plan(second, any())
                 }
             }
 
@@ -140,16 +140,15 @@ class PlanningFacadeUnitTest {
         inner class Failure {
 
             @Test
-            fun `재고를 잡지 못한 줄은 PLANNED 로 바꾸지 않고 이유와 함께 건너뛴다`() {
-                // given: 1단계는 생산을 계획하지 못한다
+            fun `계획할 수 없는 줄은 이유와 함께 건너뛴다`() {
+                // given
                 stubLines(line(1, dueDate = NOV_27))
-                stubReserve(succeeds = false)
+                every { linePlanningFacade.plan(any(), any()) } throws BusinessException(PlanningErrorCode.PRODUCTION_NOT_SUPPORTED)
 
                 // when
                 val result = facadeAt(NOV_23_09).plan()
 
                 // then
-                verify(exactly = 0) { salesOrderService.markPlanned(any()) }
                 assertThat(result.planned).isEmpty()
                 assertThat(result.skipped)
                     .extracting("orderNo", "lineNo", "reason")
@@ -158,11 +157,12 @@ class PlanningFacadeUnitTest {
 
             @Test
             fun `건너뛴 줄이 있어도 그 뒤의 줄을 계획한다`() {
-                // given: 첫 줄만 재고가 모자란다
-                stubLines(line(1, dueDate = NOV_27), line(2, dueDate = NOV_27))
-                every { stockService.reserveFromStock(1, any(), any(), any()) } returns false
-                every { stockService.reserveFromStock(2, any(), any(), any()) } returns true
-                every { salesOrderService.markPlanned(any()) } just runs
+                // given: 첫 줄만 계획할 수 없다
+                val first = line(1, dueDate = NOV_27)
+                val second = line(2, dueDate = NOV_27)
+                stubLines(first, second)
+                every { linePlanningFacade.plan(first, any()) } throws BusinessException(PlanningErrorCode.PRODUCTION_NOT_SUPPORTED)
+                every { linePlanningFacade.plan(second, any()) } just runs
 
                 // when
                 val result = facadeAt(NOV_23_09).plan()
@@ -176,20 +176,18 @@ class PlanningFacadeUnitTest {
             fun `업무 오류가 아닌 오류는 삼키지 않고 그대로 올린다`() {
                 // given: DB 가 죽은 것 같은 오류. 건너뛸 일이 아니라 계획 전체가 멈춰야 한다
                 stubLines(line(1, dueDate = NOV_27), line(2, dueDate = NOV_27))
-                every { stockService.reserveFromStock(any(), any(), any(), any()) } throws IllegalStateException("DB 연결이 끊겼다")
+                every { linePlanningFacade.plan(any(), any()) } throws IllegalStateException("DB 연결이 끊겼다")
 
                 // when & then
                 assertThatThrownBy { facadeAt(NOV_23_09).plan() }.isInstanceOf(IllegalStateException::class.java)
-                verify(exactly = 1) { stockService.reserveFromStock(any(), any(), any(), any()) }
+                verify(exactly = 1) { linePlanningFacade.plan(any(), any()) }
             }
         }
     }
 
     private fun facadeAt(now: LocalDateTime) = PlanningFacade(
+        linePlanningFacade,
         salesOrderService,
-        stockService,
-        // 트랜잭션을 열지 않고 넘겨받은 일을 그대로 실행한다
-        TransactionOperations.withoutTransaction(),
         Clock.fixed(now.atZone(ClockConfig.ZONE).toInstant(), ClockConfig.ZONE),
         HORIZON_DAYS,
     )
@@ -199,19 +197,13 @@ class PlanningFacadeUnitTest {
         every { salesOrderService.countOpenLinesDueAfter(any()) } returns 0
     }
 
-    private fun stubReserve(succeeds: Boolean) {
-        every { stockService.reserveFromStock(any(), any(), any(), any()) } returns succeeds
-        every { salesOrderService.markPlanned(any()) } just runs
-    }
-
     private fun line(
         salesOrderLineId: Long,
         dueDate: LocalDate,
-    ) = OpenSalesOrderLineDto(salesOrderLineId, ORDER_NO, lineNo = salesOrderLineId, itemId = ITEM_ID, orderQty = 100, dueDate = dueDate)
+    ) = OpenSalesOrderLineDto(salesOrderLineId, ORDER_NO, lineNo = salesOrderLineId, itemId = 10, orderQty = 100, dueDate = dueDate)
 
     companion object {
         private const val HORIZON_DAYS = 14L
-        private const val ITEM_ID = 10L
         private const val ORDER_NO = "SO-20261120-000001"
         private val NOV_23_09: LocalDateTime = LocalDateTime.of(2026, 11, 23, 9, 0)
         private val NOV_27: LocalDate = LocalDate.of(2026, 11, 27)
