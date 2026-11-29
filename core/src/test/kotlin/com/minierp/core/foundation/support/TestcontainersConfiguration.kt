@@ -1,4 +1,4 @@
-package com.minierp.core.support
+package com.minierp.core.foundation.support
 
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection

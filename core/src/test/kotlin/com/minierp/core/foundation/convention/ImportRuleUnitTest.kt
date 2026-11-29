@@ -1,4 +1,4 @@
-package com.minierp.core.convention
+package com.minierp.core.foundation.convention
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test

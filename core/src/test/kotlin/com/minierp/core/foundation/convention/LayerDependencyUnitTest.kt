@@ -1,4 +1,4 @@
-package com.minierp.core.convention
+package com.minierp.core.foundation.convention
 
 import com.tngtech.archunit.core.domain.JavaClass
 import com.tngtech.archunit.core.domain.JavaClasses

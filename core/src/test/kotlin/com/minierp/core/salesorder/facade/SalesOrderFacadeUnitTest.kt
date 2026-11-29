@@ -1,5 +1,6 @@
 package com.minierp.core.salesorder.facade
 
+import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.global.exception.CommonErrorCode.INVALID_REQUEST
 import com.minierp.core.master.domain.Item
@@ -15,7 +16,6 @@ import com.minierp.core.salesorder.dto.request.RegisterSalesOrderRequest
 import com.minierp.core.salesorder.exception.SalesOrderErrorCode.CUSTOMER_NOT_FOUND
 import com.minierp.core.salesorder.exception.SalesOrderErrorCode.INVALID_LINES
 import com.minierp.core.salesorder.service.SalesOrderService
-import com.minierp.core.support.FixedClockConfiguration
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
