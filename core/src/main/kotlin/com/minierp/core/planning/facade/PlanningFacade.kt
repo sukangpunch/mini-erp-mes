@@ -7,9 +7,11 @@ import com.minierp.core.planning.dto.internal.PlannedLineDto
 import com.minierp.core.planning.dto.internal.PlanningResultDto
 import com.minierp.core.planning.dto.internal.SkippedLineDto
 import com.minierp.core.planning.policy.LatenessCalculator
+import com.minierp.core.planning.service.PlanningLockService
 import com.minierp.core.salesorder.service.SalesOrderService
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.time.LocalDateTime
 
@@ -22,13 +24,19 @@ class PlanningFacade(
     private val linePlanningFacade: LinePlanningFacade,
     private val salesOrderService: SalesOrderService,
     private val workCalendarService: WorkCalendarService,
+    private val planningLockService: PlanningLockService,
     private val clock: Clock,
 
     @Value("\${minierp.planning.horizon-days}") private val horizonDays: Long,
 ) {
 
-    // 여기에 @Transactional 을 붙이지 않는다. 붙이면 모든 줄이 한 트랜잭션이 되어 한 줄의 실패가 앞의 줄까지 되돌린다
+    /** 트랜잭션 안에서 부르지 않는다. 수주 줄은 다른 연결에서 계획하므로 부른 쪽이 아직 커밋하지 않은 수주를 보지 못한다. */
+    // 이 트랜잭션은 열쇠를 쥐고 있기만 한다. 수주 줄은 LinePlanningFacade 가 줄마다 새 트랜잭션으로 따로 커밋한다
+    @Transactional
     fun plan(): PlanningResultDto {
+        // 계획은 한 번에 하나만 돈다. 다른 계획이 돌고 있으면 여기서 물러난다
+        planningLockService.acquire()
+
         val now = LocalDateTime.now(clock)
         val today = now.toLocalDate()
         // 납기가 먼 주문이 가까운 자리와 재고를 먼저 차지하지 않게, 계획 기간 안의 줄만 계획한다
@@ -39,6 +47,8 @@ class PlanningFacade(
         val planned = mutableListOf<PlannedLineDto>()
         val skipped = mutableListOf<SkippedLineDto>()
         for (line in salesOrderService.findOpenLinesDueBy(dueLimit)) {
+            // 잠금을 쥔 연결이 도중에 끊기면 열쇠가 풀린다. 아직 쥐고 있는지 줄마다 확인하고, 아니면 멈춘다
+            planningLockService.acquire()
             try {
                 val readyDate = linePlanningFacade.plan(line, now, workingDays)
                 planned += PlannedLineDto(line.orderNo, line.lineNo, readyDate, lateDays = LatenessCalculator.lateDays(readyDate, line.dueDate))

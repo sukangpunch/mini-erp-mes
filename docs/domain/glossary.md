@@ -58,6 +58,7 @@
 | 납기일 | Request Date, Promise Date | | 고객이 요청한 날짜(요청일)와 회사가 약속한 날짜(약속일) 두 가지가 있다 | 고객이 납품지시에서 요청한 날짜. 수주의 줄마다 있다 | [17] |
 | 생산오더 | Production Order | Operations Request (Part 2) | 어떤 품목을 언제까지 몇 개 만들라는 지시. SAP에서 제조오더(Manufacturing Order)는 생산오더와 공정오더를 아우르는 상위 개념이다 | 수주 줄에서 전개된다. 필요 수량을 채울 때까지 열려 있다 | [27], ISA-95 이름은 [2] |
 | 작업지시 | Work Order, Job Order | Job Order (Part 4) | 실행할 작업 한 단위에 대한 요청. 생산오더를 설비와 시간대에 배정한 것 | 작업일 단위. core가 MQTT로 설비에 내려보낸다 | [5], [3]. "ERP는 생산오더, MES는 작업지시"라는 구분은 현장의 관행이며 출처는 확인 못 함 |
+| 계획 잠금 | Planning Lock | 대응하는 객체 없음 | 계획이 한 번에 하나만 돌게 하는 장치 | 줄이 하나뿐인 테이블 `planning_lock`의 그 줄을 계획이 도는 동안 잠근다. 뒤에 온 계획은 기다리지 않고 물러난다 | 프로젝트 정의 [P3] |
 | 계획 수량 | Planned Quantity | | 지시에서 만들기로 한 수량 | 필요 수량 ÷ 금형의 예상 수율 | [16] |
 | 전개 | BOM Explosion | | 상위 지시를 BOM에 따라 하위 지시로 펼치는 일 | 계획 배치가 수행 | 확인 못 함 |
 | 일정 계획 | Detailed Scheduling | Work Schedule (Part 4) | 작업지시를 설비와 시간에 배정하는 일. ERP가 MES에 내려보내는 요청의 묶음은 Operations Schedule(Part 2)로 따로 부른다 | 계획 배치가 수행 | [3], [2] |

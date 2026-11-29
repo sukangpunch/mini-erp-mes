@@ -26,6 +26,7 @@ import com.minierp.core.workorder.dto.internal.NewWorkOrderDto
 import com.minierp.core.workorder.service.WorkOrderService
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -54,7 +55,8 @@ class LinePlanningFacade(
      * @param workingDays 계획한 작업일 뒤의 근무일들
      * @return 납품할 것이 준비되는 날
      */
-    @Transactional
+    // 입구가 열쇠를 쥔 트랜잭션 안에서 부른다. 거기에 합쳐지면 줄마다 따로 커밋할 수 없으므로 새 트랜잭션을 연다
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     fun plan(
         line: OpenSalesOrderLineDto,
         now: LocalDateTime,

@@ -4,16 +4,21 @@ import com.minierp.core.global.config.ClockConfig
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.master.domain.WorkingDays
 import com.minierp.core.master.service.WorkCalendarService
+import com.minierp.core.planning.exception.PlanningErrorCode.ALREADY_RUNNING
 import com.minierp.core.planning.exception.PlanningErrorCode.NO_USABLE_MOLD
+import com.minierp.core.planning.service.PlanningLockService
 import com.minierp.core.salesorder.dto.internal.OpenSalesOrderLineDto
 import com.minierp.core.salesorder.service.SalesOrderService
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.runs
 import io.mockk.verify
 import io.mockk.verifyOrder
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.assertj.core.api.Assertions.tuple
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -31,6 +36,12 @@ class PlanningFacadeUnitTest {
     private val linePlanningFacade = mockk<LinePlanningFacade>()
     private val salesOrderService = mockk<SalesOrderService>()
     private val workCalendarService = mockk<WorkCalendarService>()
+    private val planningLockService = mockk<PlanningLockService>()
+
+    @BeforeEach
+    fun `다른 계획이 돌고 있지 않다고 답하게 한다`() {
+        every { planningLockService.acquire() } just runs
+    }
 
     @Nested
     @DisplayName("plan - 쌓인 수주 줄을 계획한다")
@@ -137,6 +148,19 @@ class PlanningFacadeUnitTest {
             }
 
             @Test
+            fun `수주 줄을 계획하기 전마다 열쇠를 아직 쥐고 있는지 확인한다`() {
+                // given
+                stubLines(line(1, dueDate = NOV_27), line(2, dueDate = NOV_27))
+                every { linePlanningFacade.plan(any(), any(), any()) } returns NOV_23_09.toLocalDate()
+
+                // when
+                facadeAt(NOV_23_09).plan()
+
+                // then: 시작할 때 한 번, 수주 줄마다 한 번
+                verify(exactly = 3) { planningLockService.acquire() }
+            }
+
+            @Test
             fun `납기가 멀어 남겨 둔 수주 줄의 수를 결과에 담는다`() {
                 // given
                 stubLines()
@@ -154,6 +178,31 @@ class PlanningFacadeUnitTest {
         @Nested
         @DisplayName("실패")
         inner class Failure {
+
+            @Test
+            fun `다른 계획이 실행 중이면 아무것도 읽지 않고 물러난다`() {
+                // given
+                every { planningLockService.acquire() } throws BusinessException(ALREADY_RUNNING)
+
+                // when & then: 수주 줄을 읽기 전에 열쇠부터 잡는다
+                assertThatThrownBy { facadeAt(NOV_23_09).plan() }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode")
+                    .isEqualTo(ALREADY_RUNNING)
+                verify(exactly = 0) { salesOrderService.findOpenLinesDueBy(any()) }
+                verify(exactly = 0) { linePlanningFacade.plan(any(), any(), any()) }
+            }
+
+            @Test
+            fun `도중에 열쇠를 잃으면 남은 수주 줄을 계획하지 않고 멈춘다`() {
+                // given: 시작할 때는 잡았지만, 첫 수주 줄을 계획하려는 때에는 잠금을 쥔 연결이 끊겨 있다
+                stubLines(line(1, dueDate = NOV_27), line(2, dueDate = NOV_27))
+                every { planningLockService.acquire() } just runs andThenThrows IllegalStateException("연결이 끊겼다")
+
+                // when & then: 열쇠 없이 계속하면 다른 계획과 같은 자리에 작업지시를 넣는다
+                assertThatThrownBy { facadeAt(NOV_23_09).plan() }.isInstanceOf(IllegalStateException::class.java)
+                verify(exactly = 0) { linePlanningFacade.plan(any(), any(), any()) }
+            }
 
             @Test
             fun `계획할 수 없는 줄은 이유와 함께 건너뛴다`() {
@@ -205,6 +254,7 @@ class PlanningFacadeUnitTest {
         linePlanningFacade,
         salesOrderService,
         workCalendarService,
+        planningLockService,
         Clock.fixed(now.atZone(ClockConfig.ZONE).toInstant(), ClockConfig.ZONE),
         HORIZON_DAYS,
     )
