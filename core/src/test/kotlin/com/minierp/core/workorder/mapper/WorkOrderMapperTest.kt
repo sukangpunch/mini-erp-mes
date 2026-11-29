@@ -154,6 +154,65 @@ class WorkOrderMapperTest {
     }
 
     @Nested
+    @DisplayName("countMoldsForProductionOrder - 금형이 그 생산오더의 품목을 만드는 금형인지 센다")
+    inner class CountMoldsForProductionOrder {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `그 품목을 만드는 금형이면 1, 다른 품목의 금형이면 0을 돌려준다`() {
+                // given: 생산오더는 S-LH 를 만든다. M-09 는 S-RH 의 금형이다
+                val m09 = masterFixture.금형("M-09", masterFixture.반제품("S-RH"))
+
+                // when & then
+                assertThat(workOrderMapper.countMoldsForProductionOrder(productionOrderId, m01)).isEqualTo(1)
+                assertThat(workOrderMapper.countMoldsForProductionOrder(productionOrderId, m09)).isZero()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("countMoldOverlapsOnOtherEquipment - 금형이 같은 시간에 다른 설비에 잡혀 있는지 센다")
+    inner class CountMoldOverlapsOnOtherEquipment {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `시간이 겹치는 다른 설비의 작업지시를 센다`() {
+                // given: M-01 이 eq03 에서 06시부터 12시까지 쓰인다
+                insert(workOrder(eq03, m01, 1, at(24, 6), at(24, 12)))
+
+                // when & then: eq05 에서 10시부터 쓰려 하면 겹친다
+                assertThat(workOrderMapper.countMoldOverlapsOnOtherEquipment(m01, eq05, at(24, 10), at(24, 15))).isEqualTo(1)
+            }
+
+            @Test
+            fun `앞의 작업이 끝나는 시각에 시작하면 겹치지 않는다`() {
+                // given
+                insert(workOrder(eq03, m01, 1, at(24, 6), at(24, 12)))
+
+                // when & then: 12시에 풀린 금형을 12시부터 쓴다
+                assertThat(workOrderMapper.countMoldOverlapsOnOtherEquipment(m01, eq05, at(24, 12), at(24, 15))).isZero()
+            }
+
+            @Test
+            fun `같은 설비의 작업과 다른 금형의 작업과 취소된 작업은 세지 않는다`() {
+                // given
+                insert(workOrder(eq05, m01, 1, at(24, 6), at(24, 12)))
+                insert(workOrder(eq03, m02, 1, at(24, 6), at(24, 12)))
+                insert(workOrder(eq03, m01, 2, at(24, 12), at(24, 20), WorkOrderStatus.CANCELLED))
+
+                // when & then
+                assertThat(workOrderMapper.countMoldOverlapsOnOtherEquipment(m01, eq05, at(24, 10), at(24, 15))).isZero()
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("findMaxSeqNo - 그 설비의 그 작업일에 매긴 가장 큰 순번을 읽는다")
     inner class FindMaxSeqNo {
 

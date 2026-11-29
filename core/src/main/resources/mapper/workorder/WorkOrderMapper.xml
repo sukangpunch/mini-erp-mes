@@ -20,6 +20,26 @@
           AND wo.status != 'CANCELLED'
     </select>
 
+    <!-- 작업지시의 금형은 그 생산오더의 품목을 만드는 금형이어야 한다 -->
+    <select id="countMoldsForProductionOrder" resultType="long">
+        SELECT COUNT(*)
+        FROM production_order po
+        JOIN mold m ON m.item_id = po.item_id
+        WHERE po.production_order_id = #{productionOrderId}
+          AND m.mold_id = #{moldId}
+    </select>
+
+    <!-- 금형 하나가 같은 시간에 두 설비에 잡히면 안 된다. 끝과 시작이 맞닿는 것은 겹치지 않는다 -->
+    <select id="countMoldOverlapsOnOtherEquipment" resultType="long"><![CDATA[
+        SELECT COUNT(*)
+        FROM work_order wo
+        WHERE wo.mold_id = #{moldId}
+          AND wo.equipment_id != #{equipmentId}
+          AND wo.status != 'CANCELLED'
+          AND wo.planned_start_at < #{endAt}
+          AND wo.planned_end_at > #{startAt}
+    ]]></select>
+
     <select id="findMaxSeqNo" resultType="long">
         SELECT MAX(wo.seq_no)
         FROM work_order wo

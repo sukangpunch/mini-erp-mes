@@ -1,9 +1,12 @@
 package com.minierp.core.workorder.service
 
+import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.workorder.domain.WorkOrder
 import com.minierp.core.workorder.domain.WorkOrderStatus
 import com.minierp.core.workorder.dto.internal.LastWorkOnEquipmentDto
 import com.minierp.core.workorder.dto.internal.NewWorkOrderDto
+import com.minierp.core.workorder.exception.WorkOrderErrorCode.MOLD_BOOKED_ON_OTHER_EQUIPMENT
+import com.minierp.core.workorder.exception.WorkOrderErrorCode.MOLD_NOT_FOR_ITEM
 import com.minierp.core.workorder.mapper.WorkOrderMapper
 import io.mockk.every
 import io.mockk.just
@@ -12,7 +15,9 @@ import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.assertj.core.api.Assertions.tuple
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -24,6 +29,12 @@ class WorkOrderServiceUnitTest {
 
     private val workOrderMapper = mockk<WorkOrderMapper>()
     private val workOrderService = WorkOrderService(workOrderMapper)
+
+    @BeforeEach
+    fun `금형이 그 품목의 것이고 다른 설비에 잡혀 있지 않다고 답하게 한다`() {
+        every { workOrderMapper.countMoldsForProductionOrder(any(), any()) } returns 1
+        every { workOrderMapper.countMoldOverlapsOnOtherEquipment(any(), any(), any(), any()) } returns 0
+    }
 
     @Nested
     @DisplayName("findLastOnEquipment - 설비에 잡힌 마지막 작업지시를 읽는다")
@@ -134,6 +145,39 @@ class WorkOrderServiceUnitTest {
 
                 // then
                 verify(exactly = 0) { workOrderMapper.findNextWorkOrderIds(any()) }
+                verify(exactly = 0) { workOrderMapper.insertWorkOrders(any()) }
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `그 생산오더의 품목을 만드는 금형이 아니면 받지 않는다`() {
+                // given
+                every { workOrderMapper.countMoldsForProductionOrder(PRODUCTION_ORDER_ID, M01) } returns 0
+
+                // when & then
+                assertThatThrownBy { workOrderService.create(listOf(newWorkOrder(day(24), at(24, 6), at(24, 9), 100))) }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode")
+                    .isEqualTo(MOLD_NOT_FOR_ITEM)
+                verify(exactly = 0) { workOrderMapper.insertWorkOrders(any()) }
+            }
+
+            @Test
+            fun `금형이 같은 시간에 다른 설비에 잡혀 있으면 받지 않는다`() {
+                // given: 둘째 작업지시의 시간에 금형이 다른 설비에 있다
+                every { workOrderMapper.countMoldOverlapsOnOtherEquipment(M01, EQ03, at(25, 6), at(25, 9)) } returns 1
+
+                // when & then: 하나라도 겹치면 아무것도 넣지 않는다
+                assertThatThrownBy {
+                    workOrderService.create(listOf(newWorkOrder(day(24), at(24, 6), at(25, 6), 3680), newWorkOrder(day(25), at(25, 6), at(25, 9), 480)))
+                }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode")
+                    .isEqualTo(MOLD_BOOKED_ON_OTHER_EQUIPMENT)
                 verify(exactly = 0) { workOrderMapper.insertWorkOrders(any()) }
             }
         }

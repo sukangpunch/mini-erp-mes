@@ -1,9 +1,12 @@
 package com.minierp.core.workorder.service
 
+import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.workorder.domain.WorkOrder
 import com.minierp.core.workorder.domain.WorkOrderStatus
 import com.minierp.core.workorder.dto.internal.LastWorkOnEquipmentDto
 import com.minierp.core.workorder.dto.internal.NewWorkOrderDto
+import com.minierp.core.workorder.exception.WorkOrderErrorCode.MOLD_BOOKED_ON_OTHER_EQUIPMENT
+import com.minierp.core.workorder.exception.WorkOrderErrorCode.MOLD_NOT_FOR_ITEM
 import com.minierp.core.workorder.mapper.WorkOrderMapper
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -28,6 +31,7 @@ class WorkOrderService(
     @Transactional
     fun create(newWorkOrders: List<NewWorkOrderDto>) {
         if (newWorkOrders.isEmpty()) return
+        validateMolds(newWorkOrders)
 
         val workOrderIds = workOrderMapper.findNextWorkOrderIds(newWorkOrders.size).sorted()
         // 순번은 설비의 작업일마다 1부터다. 한 번에 넣는 것끼리도 이어서 매긴다
@@ -53,6 +57,20 @@ class WorkOrderService(
             )
         }
         workOrderMapper.insertWorkOrders(workOrders)
+    }
+
+    // DB 제약으로 막지 못하는 두 규칙을 넣기 전에 본다. 하나라도 어기면 아무것도 넣지 않는다
+    private fun validateMolds(newWorkOrders: List<NewWorkOrderDto>) {
+        newWorkOrders.map { it.productionOrderId to it.moldId }.distinct().forEach { (productionOrderId, moldId) ->
+            if (workOrderMapper.countMoldsForProductionOrder(productionOrderId, moldId) == 0L) {
+                throw BusinessException(MOLD_NOT_FOR_ITEM, listOf("생산오더 $productionOrderId, 금형 $moldId"))
+            }
+        }
+        newWorkOrders.forEach {
+            if (workOrderMapper.countMoldOverlapsOnOtherEquipment(it.moldId, it.equipmentId, it.plannedStartAt, it.plannedEndAt) > 0) {
+                throw BusinessException(MOLD_BOOKED_ON_OTHER_EQUIPMENT, listOf("금형 ${it.moldId}, ${it.plannedStartAt} ~ ${it.plannedEndAt}"))
+            }
+        }
     }
 
     // 작업지시 번호 = WO-작업일-순번
