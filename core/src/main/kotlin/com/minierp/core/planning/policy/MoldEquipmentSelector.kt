@@ -1,12 +1,13 @@
 package com.minierp.core.planning.policy
 
+import com.minierp.core.planning.dto.internal.MoldEquipmentCandidateDto
 import java.time.LocalDateTime
 
 /** 금형과 설비를 함께 고른다. 수율이 높은 금형이 빌 때까지 기다리지 않고, 가장 일찍 시작할 수 있는 조합을 쓴다. */
 object MoldEquipmentSelector {
 
     // 일찍 시작하는 것 → 셋업이 없는 것 → 수율이 높은 것 → 사이클이 짧은 것. 끝까지 같으면 코드의 순서라 결과가 흔들리지 않는다
-    private val ORDER = compareBy<MoldEquipmentCandidate> { it.startAt }
+    private val ORDER = compareBy<MoldEquipmentCandidateDto> { it.startAt }
         .thenBy { it.needsSetup }
         .thenByDescending { it.expectedYield }
         .thenBy { it.cycleTimeSec }
@@ -27,5 +28,5 @@ object MoldEquipmentSelector {
     ): LocalDateTime = listOfNotNull(planStart, equipmentFreeAt, moldFreeAt).max()
 
     /** 조합이 하나도 없으면 null 이다. 쓸 수 있는 금형이 없거나 올릴 설비가 없는 경우다. */
-    fun select(candidates: List<MoldEquipmentCandidate>): MoldEquipmentCandidate? = candidates.minWithOrNull(ORDER)
+    fun select(candidates: List<MoldEquipmentCandidateDto>): MoldEquipmentCandidateDto? = candidates.minWithOrNull(ORDER)
 }

@@ -1,6 +1,9 @@
 package com.minierp.core.planning.policy
 
 import com.minierp.core.global.exception.BusinessException
+import com.minierp.core.master.domain.WorkDay
+import com.minierp.core.master.domain.WorkingDays
+import com.minierp.core.planning.dto.internal.WorkOrderSlotDto
 import com.minierp.core.planning.exception.PlanningErrorCode.NO_SLOT_IN_WORK_CALENDAR
 import java.math.BigDecimal
 import java.time.Duration
@@ -25,7 +28,7 @@ object WorkDaySplitter {
         needsSetup: Boolean,
         setupMinutes: Long,
         workingDays: WorkingDays,
-    ): List<WorkOrderSlot> {
+    ): List<WorkOrderSlotDto> {
         require(cavityCount >= 1) { "칸 수는 1 이상이어야 한다: $cavityCount" }
         require(plannedQty > 0 && plannedQty % cavityCount == 0L) { "지시 수량은 칸 수($cavityCount)의 배수여야 한다: $plannedQty" }
         // 사이클 타임은 소수 둘째 자리까지 있다. 밀리초로 바꾸면 정수로 계산할 수 있다
@@ -36,7 +39,7 @@ object WorkDaySplitter {
         var remainingCycles = plannedQty / cavityCount
         var startAt = startOnWorkingDay(earliestStart, workingDays)
 
-        val slots = mutableListOf<WorkOrderSlot>()
+        val slots = mutableListOf<WorkOrderSlotDto>()
         while (remainingCycles > 0) {
             val workDate = WorkDay.dateOf(startAt)
             val productionMillis = Duration.between(startAt, WorkDay.endOf(workDate)).toMillis() - setupMillis
@@ -45,7 +48,7 @@ object WorkDaySplitter {
             // 남은 시간이 셋업과 사이클 한 번에 못 미치면 그 작업일에는 작업지시를 만들지 않는다
             if (cycles > 0) {
                 val endAt = startAt.plus(Duration.ofMillis(setupMillis + cycles * cycleMillis))
-                slots += WorkOrderSlot(workDate, startAt, endAt, qty = cycles * cavityCount)
+                slots += WorkOrderSlotDto(workDate, startAt, endAt, qty = cycles * cavityCount)
                 remainingCycles -= cycles
                 // 금형이 올라가 있으므로 이어지는 작업일에는 셋업이 없다
                 setupMillis = 0

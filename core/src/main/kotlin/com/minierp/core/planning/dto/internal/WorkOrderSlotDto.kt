@@ -1,4 +1,4 @@
-package com.minierp.core.planning.policy
+package com.minierp.core.planning.dto.internal
 
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -9,7 +9,7 @@ import java.time.LocalDateTime
  * @param startAt 셋업이 있으면 셋업을 시작하는 시각
  * @param endAt 생산이 끝나는 시각. 자정을 넘길 수 있지만 작업일의 끝(다음 날 06시)을 넘지 않는다
  */
-data class WorkOrderSlot(
+data class WorkOrderSlotDto(
     val workDate: LocalDate,
     val startAt: LocalDateTime,
     val endAt: LocalDateTime,

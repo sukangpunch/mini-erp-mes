@@ -1,4 +1,4 @@
-package com.minierp.core.planning.policy
+package com.minierp.core.master.domain
 
 import java.time.LocalDate
 import java.time.LocalDateTime

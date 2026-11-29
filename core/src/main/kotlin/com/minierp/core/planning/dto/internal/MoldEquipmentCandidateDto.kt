@@ -1,4 +1,4 @@
-package com.minierp.core.planning.policy
+package com.minierp.core.planning.dto.internal
 
 import java.math.BigDecimal
 import java.time.LocalDateTime
@@ -9,7 +9,7 @@ import java.time.LocalDateTime
  * @param startAt 이 조합이 시작할 수 있는 가장 이른 시각
  * @param needsSetup 설비의 직전 작업지시와 금형이 달라 금형을 바꿔 끼워야 하는가
  */
-data class MoldEquipmentCandidate(
+data class MoldEquipmentCandidateDto(
     val moldCode: String,
     val equipmentCode: String,
     val startAt: LocalDateTime,

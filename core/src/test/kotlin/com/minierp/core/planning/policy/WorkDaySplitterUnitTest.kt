@@ -1,6 +1,7 @@
 package com.minierp.core.planning.policy
 
 import com.minierp.core.global.exception.BusinessException
+import com.minierp.core.master.domain.WorkingDays
 import com.minierp.core.planning.exception.PlanningErrorCode.NO_SLOT_IN_WORK_CALENDAR
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy

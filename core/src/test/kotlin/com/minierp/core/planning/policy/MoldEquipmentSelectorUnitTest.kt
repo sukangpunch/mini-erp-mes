@@ -1,5 +1,6 @@
 package com.minierp.core.planning.policy
 
+import com.minierp.core.planning.dto.internal.MoldEquipmentCandidateDto
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -174,7 +175,7 @@ class MoldEquipmentSelectorUnitTest {
         needsSetup: Boolean = true,
         expectedYield: String = "0.98",
         cycleTimeSec: String = "45",
-    ) = MoldEquipmentCandidate(moldCode, equipmentCode, startAt, needsSetup, BigDecimal(expectedYield), BigDecimal(cycleTimeSec))
+    ) = MoldEquipmentCandidateDto(moldCode, equipmentCode, startAt, needsSetup, BigDecimal(expectedYield), BigDecimal(cycleTimeSec))
 
     companion object {
         // 계획한 다음 근무일(11-24 화요일)의 06시
