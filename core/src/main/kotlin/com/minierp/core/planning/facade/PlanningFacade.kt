@@ -1,6 +1,7 @@
 package com.minierp.core.planning.facade
 
 import com.minierp.core.global.exception.BusinessException
+import com.minierp.core.master.domain.WorkDay
 import com.minierp.core.master.service.WorkCalendarService
 import com.minierp.core.planning.dto.internal.PlannedLineDto
 import com.minierp.core.planning.dto.internal.PlanningResultDto
@@ -32,8 +33,8 @@ class PlanningFacade(
         val today = now.toLocalDate()
         // 납기가 먼 주문이 가까운 자리와 재고를 먼저 차지하지 않게, 계획 기간 안의 줄만 계획한다
         val dueLimit = today.plusDays(horizonDays)
-        // 근무 달력은 계획하는 동안 바뀌지 않는다. 줄마다 다시 읽지 않는다
-        val workingDays = workCalendarService.findWorkingDaysAfter(today)
+        // 근무 달력은 계획하는 동안 바뀌지 않는다. 줄마다 다시 읽지 않는다. 납기와 달리 작업일을 기준으로 읽는다
+        val workingDays = workCalendarService.findWorkingDaysAfter(WorkDay.dateOf(now))
 
         val planned = mutableListOf<PlannedLineDto>()
         val skipped = mutableListOf<SkippedLineDto>()

@@ -89,6 +89,19 @@ class PlanningFacadeUnitTest {
             }
 
             @Test
+            fun `새벽에 계획하면 근무일은 전날 작업일의 뒤부터 읽고 계획 기간은 달력의 날짜로 센다`() {
+                // given: 화요일 03시. 공장에서는 아직 월요일 작업일이다
+                stubLines()
+
+                // when
+                facadeAt(LocalDateTime.of(2026, 11, 24, 3, 0)).plan()
+
+                // then: 화요일이 다음 근무일로 잡히게 월요일의 뒤를 읽는다. 납기는 달력의 날짜라 11-24 부터 14일째다
+                verify { workCalendarService.findWorkingDaysAfter(LocalDate.of(2026, 11, 23)) }
+                verify { salesOrderService.findOpenLinesDueBy(LocalDate.of(2026, 12, 8)) }
+            }
+
+            @Test
             fun `준비되는 날이 납기보다 뒤면 그 차이만큼 늦는 것으로 담는다`() {
                 // given: 납기가 사흘 전, 오늘, 나흘 뒤인 줄
                 stubLines(

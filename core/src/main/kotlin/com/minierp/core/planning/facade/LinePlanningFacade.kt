@@ -51,7 +51,7 @@ class LinePlanningFacade(
     /**
      * 예약, 생산오더, 작업지시, 상태 변경이 함께 커밋되거나 함께 되돌아간다. 계획할 수 없으면 업무 예외를 던진다.
      *
-     * @param workingDays 계획한 날 뒤의 근무일들
+     * @param workingDays 계획한 작업일 뒤의 근무일들
      * @return 납품할 것이 준비되는 날
      */
     @Transactional
@@ -71,8 +71,8 @@ class LinePlanningFacade(
 
         val semi = bomService.findSemiComponents(line.itemId).singleOrNull()
             ?: throw BusinessException(NO_SINGLE_SEMI_IN_BOM, listOf("${line.orderNo}의 ${line.lineNo}번 줄"))
-        // 계획한 다음 근무일의 06시부터 넣는다
-        val planStart = WorkDay.startOf(workingDays.nextAfter(today) ?: throw BusinessException(NO_SLOT_IN_WORK_CALENDAR))
+        // 계획한 작업일의 다음 근무일 06시부터 넣는다. 새벽은 전날 작업일이라 달력의 날짜로 세면 하루를 비운다
+        val planStart = WorkDay.startOf(workingDays.nextAfter(WorkDay.dateOf(now)) ?: throw BusinessException(NO_SLOT_IN_WORK_CALENDAR))
 
         // 조립이 버릴 것까지 성형품이 필요하므로 조립의 지시 수량을 사출보다 먼저 정한다
         val assembly = choose(line.itemId, planStart)

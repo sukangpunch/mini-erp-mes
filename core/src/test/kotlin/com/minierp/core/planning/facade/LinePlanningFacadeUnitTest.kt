@@ -118,6 +118,20 @@ class LinePlanningFacadeUnitTest {
             }
 
             @Test
+            fun `새벽에 계획하면 그날 06시부터 만든다`() {
+                // given: 화요일 03시. 공장에서는 아직 월요일 작업일이다
+                val tuesdayDawn = LocalDateTime.of(2026, 11, 24, 3, 0)
+
+                // when
+                val readyDate = linePlanningFacade.plan(LINE, tuesdayDawn, WORKING_DAYS)
+
+                // then: 3시간 뒤에 시작하는 화요일 작업일을 비우지 않는다. 생산오더 번호의 날짜는 달력의 날짜다
+                verify { productionOrderService.create(any(), day(24)) }
+                verify { workOrderService.create(listOf(NewWorkOrderDto(MOLDING_PO, EQ03, M01, day(24), at(24, 6, 0), at(24, 7, 39), 104))) }
+                assertThat(readyDate).isEqualTo(day(26))
+            }
+
+            @Test
             fun `완제품 재고가 모자라면 남은 만큼만 만든다`() {
                 // given: 30개를 재고에서 잡았다
                 every { stockService.reserveUpTo(LINE_ID, FINISHED, 100, NOW) } returns 30
