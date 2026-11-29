@@ -1,6 +1,6 @@
 package com.minierp.core
 
-import com.minierp.core.support.TestcontainersConfiguration
+import com.minierp.core.foundation.support.TestcontainersConfiguration
 import org.springframework.boot.fromApplication
 import org.springframework.boot.with
 

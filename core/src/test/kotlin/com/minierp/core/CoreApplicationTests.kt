@@ -1,7 +1,7 @@
 package com.minierp.core
 
-import com.minierp.core.support.DualMapper
-import com.minierp.core.support.TestcontainersConfiguration
+import com.minierp.core.foundation.support.DualMapper
+import com.minierp.core.foundation.support.TestcontainersConfiguration
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired

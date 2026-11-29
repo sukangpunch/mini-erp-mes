@@ -1,6 +1,6 @@
-package com.minierp.core.schema
+package com.minierp.core.foundation.schema
 
-import com.minierp.core.support.TestcontainersConfiguration
+import com.minierp.core.foundation.support.TestcontainersConfiguration
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterEach

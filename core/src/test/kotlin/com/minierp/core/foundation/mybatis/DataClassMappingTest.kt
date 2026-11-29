@@ -1,6 +1,6 @@
-package com.minierp.core.mybatis
+package com.minierp.core.foundation.mybatis
 
-import com.minierp.core.support.TestcontainersConfiguration
+import com.minierp.core.foundation.support.TestcontainersConfiguration
 import org.apache.ibatis.annotations.Insert
 import org.apache.ibatis.annotations.Mapper
 import org.apache.ibatis.annotations.Select
@@ -97,7 +97,7 @@ class DataClassMappingTest {
         assertThatThrownBy { mapper.selectItemWithDefaultValue(1) }
             .hasRootCauseMessage(
                 "argNameBasedConstructorAutoMapping is enabled and the class " +
-                    "'com.minierp.core.mybatis.DefaultValueProbe' has multiple constructors, " +
+                    "'com.minierp.core.foundation.mybatis.DefaultValueProbe' has multiple constructors, " +
                     "so @AutomapConstructor must be added to one of the constructors.",
             )
     }
