@@ -97,6 +97,37 @@ class LayerDependencyUnitTest {
             // when & then
             rules.forEach { it.check(MAIN_CLASSES) }
         }
+
+        @Test
+        fun `dto 패키지의 타입은 자리에 맞는 말로 끝나고 Dto 로 끝나는 타입은 dto 의 internal 에 있다`() {
+            // given: 계층 사이에서 오가는 값의 묶음은 계산 옆이 아니라 dto 에 둔다
+            val rules = listOf(
+                classes().that().resideInAPackage("$BASE_PACKAGE.*.dto.internal").and().areTopLevelClasses()
+                    .should().haveSimpleNameEndingWith("Dto"),
+                classes().that().resideInAPackage("$BASE_PACKAGE.*.dto.request").and().areTopLevelClasses()
+                    .should().haveSimpleNameEndingWith("Request"),
+                classes().that().resideInAPackage("$BASE_PACKAGE.*.dto.response").and().areTopLevelClasses()
+                    .should().haveSimpleNameEndingWith("Response"),
+                classes().that().haveSimpleNameEndingWith("Dto").should().resideInAPackage("$BASE_PACKAGE.*.dto.internal"),
+            ).map { it.allowEmptyShould(true) }
+
+            // when & then
+            rules.forEach { it.check(MAIN_CLASSES) }
+        }
+
+        @Test
+        fun `policy 패키지에는 계산만 두고 data class 를 두지 않는다`() {
+            // given: 값의 묶음은 dto 의 internal 에, 업무 규칙을 가진 값은 domain 에 둔다
+            val policyClasses = MAIN_CLASSES.filter { it.packageName.endsWith(".policy") && it.isTopLevelClass }
+
+            // when
+            val problems = policyClasses.filter { it.reflect().kotlin.isData }
+                .map { "${it.simpleName} 은 data class 다. policy 가 아니라 dto 의 internal 이나 domain 에 둔다" }
+
+            // then
+            assertThat(policyClasses).isNotEmpty()
+            assertThat(problems).isEmpty()
+        }
     }
 
     @Nested

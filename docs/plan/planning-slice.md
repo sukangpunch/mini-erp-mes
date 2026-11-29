@@ -32,7 +32,18 @@
 | `master` (더함) | 금형과 설비의 조합, BOM, 근무 달력 | `mold`, `mold_equipment`, `bom`, `work_calendar` | `MoldService`, `BomService`, `WorkCalendarService`와 매퍼 (3) |
 | `salesorder` (더함) | 계획할 수주 줄을 순서대로 읽고 `PLANNED`로 바꾼다 | `sales_order_line` | `SalesOrderService`와 `SalesOrderMapper`에 메서드를 더한다 (1) |
 
-계산 클래스는 `planning/policy/`에 둡니다. DB와 스프링 없이 값만 받아 값을 돌려줍니다. 이름은 구현하면서 정하고, 맡는 일은 넷입니다.
+계산 클래스는 `planning/policy/`에 둡니다. DB와 스프링 없이 값만 받아 값을 돌려줍니다. 상태가 없어 Kotlin의 `object`로 만들었고 주입하지 않고 바로 부릅니다(2단계, #67). 맡는 일은 넷입니다.
+
+| 계산 | 클래스 (`planning/policy/`) | 함께 쓰는 값 타입 |
+| --- | --- | --- |
+| 지시 수량 | `OrderQtyCalculator` | |
+| 조합 고르기 | `MoldEquipmentSelector` | `MoldEquipmentCandidateDto` (`planning/dto/internal/`) |
+| 작업일로 나누기 | `WorkDaySplitter` | `WorkOrderSlotDto` (`planning/dto/internal/`), `WorkDay`와 `WorkingDays` (`master/domain/`) |
+| 납기의 판정 | `LatenessCalculator` | |
+
+값 타입 넷은 처음에 계산 옆(`policy`)에 두었다가 구조 규칙에 맞는 자리로 옮겼습니다. 하루의 경계(06시)는 코드의 `WorkDay` 하나를 기준으로 삼고, 교대 테이블의 시각은 실적에 주간조와 야간조의 이름을 붙이는 데만 씁니다(2026-11-29에 사용자가 그대로 두기로 함). 24시간 가동이라 시각 자체는 만드는 양에 영향이 없고, 끊는 곳이 하나로 정해져 있으면 됩니다. 작업일과 근무일은 계획만의 개념이 아니라 공장 전체의 개념이라 기준정보(`master`)에 둡니다.
+
+시나리오 문서의 숫자는 손으로 계산한 것이었는데, 이 클래스들의 단위 테스트가 처음으로 검산했고 모두 맞았습니다.
 
 | 계산 | 받는 것 | 돌려주는 것 | 시나리오 |
 | --- | --- | --- | --- |
