@@ -1,0 +1,279 @@
+package com.minierp.core.workorder.mapper
+
+import com.minierp.core.foundation.support.TestcontainersConfiguration
+import com.minierp.core.master.fixture.MasterFixture
+import com.minierp.core.planning.domain.ProductionOrder
+import com.minierp.core.planning.domain.ProductionOrderStatus
+import com.minierp.core.planning.fixture.PlanningFixture
+import com.minierp.core.planning.mapper.ProductionOrderMapper
+import com.minierp.core.salesorder.dto.internal.NewSalesOrderDto
+import com.minierp.core.salesorder.dto.internal.NewSalesOrderLineDto
+import com.minierp.core.salesorder.service.SalesOrderService
+import com.minierp.core.stock.fixture.StockFixture
+import com.minierp.core.workorder.domain.WorkOrder
+import com.minierp.core.workorder.domain.WorkOrderStatus
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.assertj.core.api.Assertions.tuple
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Import
+import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.dao.DuplicateKeyException
+import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+/** 작업지시를 읽고 넣는 SQL 을 실제 Oracle 에서 확인한다. 금형 M-01 은 eq03 과 eq05 에 올릴 수 있다. */
+@Import(TestcontainersConfiguration::class)
+@SpringBootTest
+@Transactional
+class WorkOrderMapperTest {
+
+    @Autowired
+    lateinit var workOrderMapper: WorkOrderMapper
+
+    @Autowired
+    lateinit var productionOrderMapper: ProductionOrderMapper
+
+    @Autowired
+    lateinit var salesOrderService: SalesOrderService
+
+    @Autowired
+    lateinit var masterFixture: MasterFixture
+
+    @Autowired
+    lateinit var stockFixture: StockFixture
+
+    @Autowired
+    lateinit var planningFixture: PlanningFixture
+
+    private var productionOrderId: Long = 0
+    private var eq03: Long = 0
+    private var eq05: Long = 0
+    private var m01: Long = 0
+    private var m02: Long = 0
+
+    @BeforeEach
+    fun `생산오더 하나와 설비 둘, 금형 둘을 넣는다`() {
+        val finishedId = masterFixture.완제품("F-LH")
+        val semiId = masterFixture.반제품("S-LH")
+        val line = NewSalesOrderLineDto(finishedId, "F-LH", 100, LocalDate.of(2026, 11, 27))
+        val orderNo = salesOrderService.register(NewSalesOrderDto(masterFixture.고객("A사"), null, at(20, 9), listOf(line))).orderNo
+        productionOrderId = productionOrderMapper.findNextProductionOrderId()
+        productionOrderMapper.insertProductionOrder(
+            ProductionOrder(
+                productionOrderId, "PO-20261123-$productionOrderId", stockFixture.수주_줄의_번호(orderNo), null,
+                semiId, 100, 104, LocalDate.of(2026, 11, 27), ProductionOrderStatus.PLANNED,
+            ),
+        )
+        eq03 = masterFixture.사출기("eq03")
+        eq05 = masterFixture.사출기("eq05")
+        m01 = masterFixture.금형("M-01", semiId)
+        m02 = masterFixture.금형("M-02", semiId)
+        masterFixture.금형을_올릴_수_있다(m01, eq03)
+        masterFixture.금형을_올릴_수_있다(m01, eq05)
+        masterFixture.금형을_올릴_수_있다(m02, eq03)
+        masterFixture.근무_달력(day(23), day(30))
+    }
+
+    @Nested
+    @DisplayName("findLastOnEquipment - 설비에 잡힌 마지막 작업지시를 읽는다")
+    inner class FindLastOnEquipment {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `끝나는 시각이 가장 늦은 작업지시의 금형과 끝 시각을 돌려준다`() {
+                // given: eq03 에 M-01 의 작업 뒤에 M-02 의 작업이 있고, eq05 에 더 늦게 끝나는 작업이 있다
+                insert(workOrder(eq03, m01, 1, at(24, 6), at(24, 12)))
+                insert(workOrder(eq03, m02, 2, at(24, 12), at(24, 20)))
+                insert(workOrder(eq05, m01, 1, at(24, 20), at(25, 3)))
+
+                // when
+                val last = workOrderMapper.findLastOnEquipment(eq03)
+
+                // then: 다른 설비의 것은 보지 않는다
+                assertThat(last?.moldId).isEqualTo(m02)
+                assertThat(last?.plannedEndAt).isEqualTo(at(24, 20))
+            }
+
+            @Test
+            fun `취소된 작업지시는 보지 않는다`() {
+                // given
+                insert(workOrder(eq03, m01, 1, at(24, 6), at(24, 12)))
+                insert(workOrder(eq03, m02, 2, at(24, 12), at(24, 20), WorkOrderStatus.CANCELLED))
+
+                // when & then
+                assertThat(workOrderMapper.findLastOnEquipment(eq03)?.moldId).isEqualTo(m01)
+            }
+
+            @Test
+            fun `잡힌 작업지시가 없으면 null 을 돌려준다`() {
+                // given: 작업지시가 없다
+
+                // when & then
+                assertThat(workOrderMapper.findLastOnEquipment(eq03)).isNull()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findLastEndAtByMoldId - 금형이 비는 시각을 읽는다")
+    inner class FindLastEndAtByMoldId {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `어느 설비에 있든 그 금형의 가장 늦은 끝 시각을 돌려준다`() {
+                // given: M-01 이 eq03 에서 12시까지, eq05 에서 그 뒤 새벽 3시까지 쓰인다
+                insert(workOrder(eq03, m01, 1, at(24, 6), at(24, 12)))
+                insert(workOrder(eq05, m01, 1, at(24, 20), at(25, 3)))
+                insert(workOrder(eq03, m02, 2, at(25, 6), at(25, 9)))
+
+                // when & then
+                assertThat(workOrderMapper.findLastEndAtByMoldId(m01)).isEqualTo(at(25, 3))
+            }
+
+            @Test
+            fun `그 금형의 작업지시가 없으면 null 을 돌려준다`() {
+                // given: 작업지시가 없다
+
+                // when & then
+                assertThat(workOrderMapper.findLastEndAtByMoldId(m01)).isNull()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findMaxSeqNo - 그 설비의 그 작업일에 매긴 가장 큰 순번을 읽는다")
+    inner class FindMaxSeqNo {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `그 설비와 그 작업일의 것만 본다`() {
+                // given
+                insert(workOrder(eq03, m01, 1, at(24, 6), at(24, 12)))
+                insert(workOrder(eq03, m02, 2, at(24, 12), at(24, 20)))
+                insert(workOrder(eq05, m01, 5, at(24, 20), at(25, 3)))
+
+                // when & then
+                assertThat(workOrderMapper.findMaxSeqNo(eq03, day(24))).isEqualTo(2)
+                assertThat(workOrderMapper.findMaxSeqNo(eq03, day(25))).isNull()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findNextWorkOrderIds - 작업지시의 번호를 필요한 만큼 받는다")
+    inner class FindNextWorkOrderIds {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `요청한 수만큼 서로 다른 번호를 받고 다시 부르면 더 큰 번호를 받는다`() {
+                // given: 따로 준비할 것이 없다
+
+                // when: 사흘짜리 작업의 번호 셋을 받고, 이어서 조립의 번호 셋을 받는다
+                val first = workOrderMapper.findNextWorkOrderIds(3)
+                val second = workOrderMapper.findNextWorkOrderIds(3)
+
+                // then
+                assertThat(first).hasSize(3).doesNotHaveDuplicates()
+                assertThat(second.min()).isGreaterThan(first.max())
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("insertWorkOrders - 작업지시 여러 개를 문장 하나로 넣는다")
+    inner class InsertWorkOrders {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `넣은 작업지시를 읽으면 같은 내용이다`() {
+                // given: 화요일과 수요일로 나뉜 작업
+                val workOrders = listOf(
+                    workOrder(eq03, m01, 1, at(24, 6), at(25, 6), workDate = day(24), plannedQty = 3680),
+                    workOrder(eq03, m01, 1, at(25, 6), at(25, 9), workDate = day(25), plannedQty = 480),
+                )
+
+                // when
+                workOrderMapper.insertWorkOrders(workOrders)
+
+                // then
+                assertThat(planningFixture.작업지시들())
+                    .extracting("itemCode", "equipmentCode", "moldCode", "workDate", "seqNo", "plannedQty", "plannedStartAt", "plannedEndAt", "status")
+                    .containsExactly(
+                        tuple("S-LH", "eq03", "M-01", day(24), 1L, 3680L, at(24, 6), at(25, 6), "RELEASED"),
+                        tuple("S-LH", "eq03", "M-01", day(25), 1L, 480L, at(25, 6), at(25, 9), "RELEASED"),
+                    )
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `한 설비의 한 작업일에 같은 순번을 두 번 넣으면 유일 제약에 걸린다`() {
+                // given
+                insert(workOrder(eq03, m01, 1, at(24, 6), at(24, 12)))
+
+                // when & then
+                assertThatThrownBy { insert(workOrder(eq03, m02, 1, at(24, 12), at(24, 20))) }
+                    .isInstanceOf(DuplicateKeyException::class.java)
+            }
+
+            @Test
+            fun `올릴 수 없는 금형과 설비의 조합이면 외래 키에 걸린다`() {
+                // given: M-02 는 eq05 에 올릴 수 없다
+
+                // when & then
+                assertThatThrownBy { insert(workOrder(eq05, m02, 1, at(24, 6), at(24, 12))) }
+                    .isInstanceOf(DataIntegrityViolationException::class.java)
+            }
+        }
+    }
+
+    private fun insert(workOrder: WorkOrder) = workOrderMapper.insertWorkOrders(listOf(workOrder))
+
+    private fun workOrder(
+        equipmentId: Long,
+        moldId: Long,
+        seqNo: Long,
+        startAt: LocalDateTime,
+        endAt: LocalDateTime,
+        status: WorkOrderStatus = WorkOrderStatus.RELEASED,
+        workDate: LocalDate = day(24),
+        plannedQty: Long = 100,
+    ): WorkOrder {
+        val id = workOrderMapper.findNextWorkOrderIds(1).single()
+        return WorkOrder(id, "WO-20261124-$id", productionOrderId, equipmentId, moldId, workDate, seqNo, plannedQty, startAt, endAt, status)
+    }
+
+    companion object {
+        private fun day(dayOfMonth: Int): LocalDate = LocalDate.of(2026, 11, dayOfMonth)
+
+        private fun at(
+            dayOfMonth: Int,
+            hour: Int,
+        ): LocalDateTime = LocalDateTime.of(2026, 11, dayOfMonth, hour, 0)
+    }
+}

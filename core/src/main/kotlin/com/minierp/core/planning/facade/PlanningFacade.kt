@@ -1,6 +1,7 @@
 package com.minierp.core.planning.facade
 
 import com.minierp.core.global.exception.BusinessException
+import com.minierp.core.master.service.WorkCalendarService
 import com.minierp.core.planning.dto.internal.PlannedLineDto
 import com.minierp.core.planning.dto.internal.PlanningResultDto
 import com.minierp.core.planning.dto.internal.SkippedLineDto
@@ -13,14 +14,15 @@ import java.time.LocalDateTime
 
 /**
  * 계획의 입구. 쌓인 수주 줄을 순서대로 하나씩 계획한다. API 로 열지 않고 코드 안에서 부른다.
- * 지금은 완제품 재고로 전부 채워지는 수주 줄만 계획한다 (docs/plan/planning-slice.md 의 1단계).
+ * 결과는 돌려주기만 하고 저장하지 않는다.
  */
 @Component
 class PlanningFacade(
     private val linePlanningFacade: LinePlanningFacade,
     private val salesOrderService: SalesOrderService,
-
+    private val workCalendarService: WorkCalendarService,
     private val clock: Clock,
+
     @Value("\${minierp.planning.horizon-days}") private val horizonDays: Long,
 ) {
 
@@ -30,20 +32,20 @@ class PlanningFacade(
         val today = now.toLocalDate()
         // 납기가 먼 주문이 가까운 자리와 재고를 먼저 차지하지 않게, 계획 기간 안의 줄만 계획한다
         val dueLimit = today.plusDays(horizonDays)
+        // 근무 달력은 계획하는 동안 바뀌지 않는다. 줄마다 다시 읽지 않는다
+        val workingDays = workCalendarService.findWorkingDaysAfter(today)
 
         val planned = mutableListOf<PlannedLineDto>()
         val skipped = mutableListOf<SkippedLineDto>()
         for (line in salesOrderService.findOpenLinesDueBy(dueLimit)) {
             try {
-                linePlanningFacade.plan(line, now)
-                // 재고로 채운 줄은 계획한 날에 준비된 것으로 본다
-                planned += PlannedLineDto(line.orderNo, line.lineNo, readyDate = today, lateDays = LatenessCalculator.lateDays(today, line.dueDate))
+                val readyDate = linePlanningFacade.plan(line, now, workingDays)
+                planned += PlannedLineDto(line.orderNo, line.lineNo, readyDate, lateDays = LatenessCalculator.lateDays(readyDate, line.dueDate))
             } catch (e: BusinessException) {
                 // 계획할 수 없는 줄만 건너뛰고 다음 줄로 간다. 업무 오류가 아닌 것은 잡지 않는다
                 skipped += SkippedLineDto(line.orderNo, line.lineNo, e.errorCode)
             }
         }
-
         return PlanningResultDto(planned, skipped, leftOutCount = salesOrderService.countOpenLinesDueAfter(dueLimit))
     }
 }

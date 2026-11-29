@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.workorder.mapper.WorkOrderMapper">
+
+    <!-- 설비가 언제 비는지와 어떤 금형이 올라가 있는지. 새 작업은 이 뒤에만 붙인다 -->
+    <select id="findLastOnEquipment" resultType="com.minierp.core.workorder.dto.internal.LastWorkOnEquipmentDto">
+        SELECT wo.mold_id, wo.planned_end_at
+        FROM work_order wo
+        WHERE wo.equipment_id = #{equipmentId}
+          AND wo.status != 'CANCELLED'
+        ORDER BY wo.planned_end_at DESC, wo.work_order_id DESC
+        FETCH FIRST 1 ROWS ONLY
+    </select>
+
+    <!-- 금형은 한 번에 한 설비에만 있을 수 있다. 어느 설비에서든 마지막으로 풀리는 시각이다 -->
+    <select id="findLastEndAtByMoldId" resultType="java.time.LocalDateTime">
+        SELECT MAX(wo.planned_end_at)
+        FROM work_order wo
+        WHERE wo.mold_id = #{moldId}
+          AND wo.status != 'CANCELLED'
+    </select>
+
+    <select id="findMaxSeqNo" resultType="long">
+        SELECT MAX(wo.seq_no)
+        FROM work_order wo
+        WHERE wo.equipment_id = #{equipmentId}
+          AND wo.work_date = #{workDate}
+    </select>
+
+    <!-- 며칠짜리 작업의 번호를 한 번에 받는다. 한 트랜잭션에서 사출과 조립이 이어서 받으므로 캐시를 비운다 -->
+    <select id="findNextWorkOrderIds" resultType="long" flushCache="true"><![CDATA[
+        SELECT seq_work_order.NEXTVAL
+        FROM dual
+        CONNECT BY LEVEL <= #{count}
+    ]]></select>
+
+    <insert id="insertWorkOrders">
+        INSERT INTO work_order (work_order_id, work_order_no, production_order_id, equipment_id, mold_id, work_date, seq_no,
+                                planned_qty, planned_start_at, planned_end_at, status)
+        <foreach collection="workOrders" item="workOrder" separator="UNION ALL">
+            SELECT #{workOrder.workOrderId},
+                   #{workOrder.workOrderNo},
+                   #{workOrder.productionOrderId},
+                   #{workOrder.equipmentId},
+                   #{workOrder.moldId},
+                   #{workOrder.workDate},
+                   #{workOrder.seqNo},
+                   #{workOrder.plannedQty},
+                   #{workOrder.plannedStartAt},
+                   #{workOrder.plannedEndAt},
+                   #{workOrder.status}
+            FROM dual
+        </foreach>
+    </insert>
+
+</mapper>

@@ -1,0 +1,161 @@
+package com.minierp.core.workorder.service
+
+import com.minierp.core.workorder.domain.WorkOrder
+import com.minierp.core.workorder.domain.WorkOrderStatus
+import com.minierp.core.workorder.dto.internal.LastWorkOnEquipmentDto
+import com.minierp.core.workorder.dto.internal.NewWorkOrderDto
+import com.minierp.core.workorder.mapper.WorkOrderMapper
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.runs
+import io.mockk.slot
+import io.mockk.verify
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.tuple
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+/** 작업지시 서비스의 로직을 매퍼 없이 확인한다. SQL 은 WorkOrderMapperTest 가 본다. */
+class WorkOrderServiceUnitTest {
+
+    private val workOrderMapper = mockk<WorkOrderMapper>()
+    private val workOrderService = WorkOrderService(workOrderMapper)
+
+    @Nested
+    @DisplayName("findLastOnEquipment - 설비에 잡힌 마지막 작업지시를 읽는다")
+    inner class FindLastOnEquipment {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `매퍼가 읽은 것을 그대로 돌려준다`() {
+                // given
+                val last = LastWorkOnEquipmentDto(moldId = 1, plannedEndAt = at(24, 12))
+                every { workOrderMapper.findLastOnEquipment(EQ03) } returns last
+
+                // when & then
+                assertThat(workOrderService.findLastOnEquipment(EQ03)).isEqualTo(last)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findMoldFreeAt - 금형이 비는 시각을 읽는다")
+    inner class FindMoldFreeAt {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `잡힌 작업지시가 없으면 null 을 돌려준다`() {
+                // given
+                every { workOrderMapper.findLastEndAtByMoldId(M01) } returns null
+
+                // when & then
+                assertThat(workOrderService.findMoldFreeAt(M01)).isNull()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("create - 작업지시들을 만든다")
+    inner class Create {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `번호는 작업일의 날짜와 순번으로 매기고 RELEASED 로 넣는다`() {
+                // given: 화요일과 수요일로 나뉜 작업
+                val saved = slot<List<WorkOrder>>()
+                every { workOrderMapper.findNextWorkOrderIds(2) } returns listOf(42, 41)
+                every { workOrderMapper.findMaxSeqNo(any(), any()) } returns null
+                every { workOrderMapper.insertWorkOrders(capture(saved)) } just runs
+
+                // when
+                workOrderService.create(listOf(newWorkOrder(day(24), at(24, 6), at(25, 6), 3680), newWorkOrder(day(25), at(25, 6), at(25, 9), 480)))
+
+                // then: 받은 번호를 작은 것부터 쓴다
+                assertThat(saved.captured)
+                    .extracting("workOrderId", "workOrderNo", "workDate", "seqNo", "plannedQty", "status")
+                    .containsExactly(
+                        tuple(41L, "WO-20261124-000041", day(24), 1L, 3680L, WorkOrderStatus.RELEASED),
+                        tuple(42L, "WO-20261125-000042", day(25), 1L, 480L, WorkOrderStatus.RELEASED),
+                    )
+                assertThat(saved.captured.first())
+                    .extracting("productionOrderId", "equipmentId", "moldId", "plannedStartAt", "plannedEndAt")
+                    .containsExactly(PRODUCTION_ORDER_ID, EQ03, M01, at(24, 6), at(25, 6))
+            }
+
+            @Test
+            fun `그 설비의 그 작업일에 이미 작업지시가 있으면 그다음 순번을 매긴다`() {
+                // given: eq03 의 화요일에 이미 둘이 있다
+                val saved = slot<List<WorkOrder>>()
+                every { workOrderMapper.findNextWorkOrderIds(1) } returns listOf(41)
+                every { workOrderMapper.findMaxSeqNo(EQ03, day(24)) } returns 2
+                every { workOrderMapper.insertWorkOrders(capture(saved)) } just runs
+
+                // when
+                workOrderService.create(listOf(newWorkOrder(day(24), at(24, 12), at(24, 15), 100)))
+
+                // then
+                assertThat(saved.captured.single().seqNo).isEqualTo(3)
+            }
+
+            @Test
+            fun `한 번에 넣는 것들이 같은 설비의 같은 작업일이면 순번을 이어서 매긴다`() {
+                // given
+                val saved = slot<List<WorkOrder>>()
+                every { workOrderMapper.findNextWorkOrderIds(2) } returns listOf(41, 42)
+                every { workOrderMapper.findMaxSeqNo(EQ03, day(24)) } returns null
+                every { workOrderMapper.insertWorkOrders(capture(saved)) } just runs
+
+                // when
+                workOrderService.create(listOf(newWorkOrder(day(24), at(24, 6), at(24, 9), 100), newWorkOrder(day(24), at(24, 9), at(24, 12), 100)))
+
+                // then
+                assertThat(saved.captured).extracting("seqNo").containsExactly(1L, 2L)
+            }
+
+            @Test
+            fun `만들 것이 없으면 DB 에 가지 않는다`() {
+                // given: 따로 준비할 것이 없다
+
+                // when
+                workOrderService.create(emptyList())
+
+                // then
+                verify(exactly = 0) { workOrderMapper.findNextWorkOrderIds(any()) }
+                verify(exactly = 0) { workOrderMapper.insertWorkOrders(any()) }
+            }
+        }
+    }
+
+    private fun newWorkOrder(
+        workDate: LocalDate,
+        startAt: LocalDateTime,
+        endAt: LocalDateTime,
+        qty: Long,
+    ) = NewWorkOrderDto(PRODUCTION_ORDER_ID, EQ03, M01, workDate, startAt, endAt, qty)
+
+    companion object {
+        private const val PRODUCTION_ORDER_ID = 9L
+        private const val EQ03 = 3L
+        private const val M01 = 1L
+
+        private fun day(dayOfMonth: Int): LocalDate = LocalDate.of(2026, 11, dayOfMonth)
+
+        private fun at(
+            dayOfMonth: Int,
+            hour: Int,
+        ): LocalDateTime = LocalDateTime.of(2026, 11, dayOfMonth, hour, 0)
+    }
+}

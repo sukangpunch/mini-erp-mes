@@ -21,6 +21,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.transaction.annotation.Transactional
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -53,6 +54,33 @@ class StockMapperTest {
     @BeforeEach
     fun `완제품 하나를 넣는다`() {
         itemId = masterFixture.완제품("F-LH")
+    }
+
+    @Nested
+    @DisplayName("findAvailableQty - 쓸 수 있는 재고를 읽는다")
+    inner class FindAvailableQty {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `현재고에서 예약된 수를 뺀 수를 돌려준다`() {
+                // given
+                stockFixture.재고(itemId, onHandQty = 100, reservedQty = 80)
+
+                // when & then
+                assertThat(stockMapper.findAvailableQty(itemId)).isEqualByComparingTo(BigDecimal(20))
+            }
+
+            @Test
+            fun `재고가 등록되지 않은 품목이면 null 을 돌려준다`() {
+                // given: 품목은 있지만 재고의 줄이 없다
+
+                // when & then
+                assertThat(stockMapper.findAvailableQty(itemId)).isNull()
+            }
+        }
     }
 
     @Nested
