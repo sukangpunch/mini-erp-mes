@@ -75,8 +75,26 @@ class MasterFixture(
         mapper.updateToDayOff(workDate)
     }
 
+    /** 주간(06 ~ 18시)과 야간(18시 ~ 다음 날 06시)의 두 교대를 넣는다. */
+    fun 교대() {
+        mapper.insertShift(mapper.nextShiftId(), "주간", "06:00", "18:00")
+        mapper.insertShift(mapper.nextShiftId(), "야간", "18:00", "06:00")
+    }
+
+    /** 불량 유형. 검사가 불량을 기록할 때 가리킨다. */
+    fun 불량_유형(
+        code: String,
+        name: String = code,
+        isStartupScrap: Boolean = false,
+    ) {
+        mapper.insertDefectType(code, name, isStartupScrap)
+    }
+
     /** 커밋된 계획의 결과와 수주와 기준정보를 모두 지운다. 실제로 커밋하는 테스트의 뒤에 쓴다. 가리키는 쪽부터 지운다. */
     fun 계획과_기준정보를_지운다() {
+        mapper.deleteProductionResults()
+        mapper.deleteDefectRecords()
+        mapper.deleteCycleLogs()
         mapper.deleteWorkOrders()
         mapper.deleteProductionOrders()
         mapper.deleteStockReservations()
@@ -89,6 +107,8 @@ class MasterFixture(
         mapper.deleteLines()
         mapper.deleteBoms()
         mapper.deleteWorkCalendars()
+        mapper.deleteDefectTypes()
+        mapper.deleteShifts()
         mapper.deleteItems()
         mapper.deleteCustomers()
     }

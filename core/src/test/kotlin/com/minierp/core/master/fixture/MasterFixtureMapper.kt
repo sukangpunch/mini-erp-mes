@@ -116,6 +116,45 @@ interface MasterFixtureMapper {
     @Update("UPDATE work_calendar SET is_working_day = FALSE WHERE work_date = #{workDate}")
     fun updateToDayOff(workDate: LocalDate)
 
+    @Select("SELECT seq_shift.NEXTVAL FROM dual")
+    @Options(flushCache = Options.FlushCachePolicy.TRUE)
+    fun nextShiftId(): Long
+
+    @Insert("INSERT INTO shift (shift_id, shift_name, start_time, end_time) VALUES (#{shiftId}, #{shiftName}, #{startTime}, #{endTime})")
+    fun insertShift(
+        shiftId: Long,
+        shiftName: String,
+        startTime: String,
+        endTime: String,
+    )
+
+    @Insert(
+        """
+        INSERT INTO defect_type (defect_type_code, defect_type_name, is_startup_scrap)
+        VALUES (#{defectTypeCode}, #{defectTypeName}, #{isStartupScrap})
+        """,
+    )
+    fun insertDefectType(
+        defectTypeCode: String,
+        defectTypeName: String,
+        isStartupScrap: Boolean,
+    )
+
+    @Delete("DELETE FROM production_result")
+    fun deleteProductionResults()
+
+    @Delete("DELETE FROM defect_record")
+    fun deleteDefectRecords()
+
+    @Delete("DELETE FROM cycle_log")
+    fun deleteCycleLogs()
+
+    @Delete("DELETE FROM defect_type")
+    fun deleteDefectTypes()
+
+    @Delete("DELETE FROM shift")
+    fun deleteShifts()
+
     @Delete("DELETE FROM work_order")
     fun deleteWorkOrders()
 
