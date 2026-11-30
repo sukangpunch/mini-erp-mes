@@ -9,6 +9,12 @@
           AND m.status = 'AVAILABLE'
     </select>
 
+    <select id="findCavityCount" resultType="long">
+        SELECT m.cavity_count
+        FROM mold m
+        WHERE m.mold_id = #{moldId}
+    </select>
+
     <!-- 쓸 수 있는 금형과 그것을 올릴 수 있는 설비의 조합. 올릴 설비가 없는 금형은 나오지 않는다 -->
     <select id="findOptionsByItemId" resultType="com.minierp.core.master.dto.internal.MoldEquipmentOptionDto">
         SELECT m.mold_id, m.mold_code, e.equipment_id, e.equipment_code, m.cavity_count, m.expected_yield, me.std_cycle_time_sec

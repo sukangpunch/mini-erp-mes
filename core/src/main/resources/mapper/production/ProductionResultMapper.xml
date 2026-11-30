@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.production.mapper.ProductionResultMapper">
+
+    <!-- 다시 계산한 값을 넣거나 고친다. 고칠 때는 수량만 바꾼다. 마감된 줄의 상태와 마감한 시각은 그대로 둔다 -->
+    <update id="mergeProductionResult">
+        MERGE INTO production_result pr
+        USING (SELECT #{workOrderId} AS work_order_id, #{shiftId} AS shift_id FROM dual) src
+        ON (pr.work_order_id = src.work_order_id AND pr.shift_id = src.shift_id)
+        WHEN MATCHED THEN
+            UPDATE SET pr.cycle_count = #{cycleCount},
+                       pr.produced_qty = #{producedQty},
+                       pr.defect_qty = #{defectQty},
+                       pr.good_qty = #{goodQty}
+        WHEN NOT MATCHED THEN
+            INSERT (work_order_id, shift_id, cycle_count, produced_qty, defect_qty, good_qty, status, closed_at)
+            VALUES (#{workOrderId}, #{shiftId}, #{cycleCount}, #{producedQty}, #{defectQty}, #{goodQty}, #{status}, #{closedAt})
+    </update>
+
+    <select id="findByWorkOrderId" resultType="com.minierp.core.production.domain.ProductionResult">
+        SELECT pr.work_order_id, pr.shift_id, pr.cycle_count, pr.produced_qty, pr.defect_qty, pr.good_qty, pr.status, pr.closed_at
+        FROM production_result pr
+        WHERE pr.work_order_id = #{workOrderId}
+        ORDER BY pr.shift_id
+    </select>
+
+</mapper>

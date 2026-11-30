@@ -9,6 +9,7 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.slot
+import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -20,6 +21,28 @@ class ProductionOrderServiceUnitTest {
 
     private val productionOrderMapper = mockk<ProductionOrderMapper>()
     private val productionOrderService = ProductionOrderService(productionOrderMapper)
+
+    @Nested
+    @DisplayName("markInProgress - 생산오더를 진행 중으로 바꾼다")
+    inner class MarkInProgress {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `계획된 상태일 때만 진행 중으로 바꾼다`() {
+                // given: 이미 진행 중이면 매퍼가 0을 돌려준다. 같은 생산오더의 둘째 작업지시가 시작할 때가 그렇다
+                every { productionOrderMapper.updateStatus(12, ProductionOrderStatus.PLANNED, ProductionOrderStatus.IN_PROGRESS) } returns 0
+
+                // when
+                productionOrderService.markInProgress(12)
+
+                // then
+                verify(exactly = 1) { productionOrderMapper.updateStatus(12, ProductionOrderStatus.PLANNED, ProductionOrderStatus.IN_PROGRESS) }
+            }
+        }
+    }
 
     @Nested
     @DisplayName("create - 생산오더를 만든다")

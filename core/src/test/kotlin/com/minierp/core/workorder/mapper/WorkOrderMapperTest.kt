@@ -213,6 +213,94 @@ class WorkOrderMapperTest {
     }
 
     @Nested
+    @DisplayName("findByIdForUpdate - 작업지시 하나를 잠그고 읽는다")
+    inner class FindByIdForUpdate {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `있는 작업지시를 그대로 돌려준다`() {
+                // given
+                val workOrder = workOrder(eq03, m01, 1, at(24, 6), at(24, 12))
+                insert(workOrder)
+
+                // when & then
+                assertThat(workOrderMapper.findByIdForUpdate(workOrder.workOrderId)).isEqualTo(workOrder)
+            }
+
+            @Test
+            fun `없는 번호면 null 을 돌려준다`() {
+                // given: 작업지시가 없다
+
+                // when & then
+                assertThat(workOrderMapper.findByIdForUpdate(999_999_999)).isNull()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findActiveIdsUntil - 설비에 내려갔거나 도는 중이고 작업일이 그날까지인 작업지시를 읽는다")
+    inner class FindActiveIdsUntil {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `끝났거나 취소된 것과 작업일이 그 뒤인 것은 빼고 시작하는 시각의 순서로 돌려준다`() {
+                // given
+                val later = workOrder(eq03, m01, 2, at(24, 12), at(24, 15))
+                val earlier = workOrder(eq03, m01, 1, at(24, 6), at(24, 12), WorkOrderStatus.RUNNING)
+                val closed = workOrder(eq05, m01, 1, at(24, 15), at(24, 18), WorkOrderStatus.CLOSED)
+                val cancelled = workOrder(eq05, m01, 2, at(24, 18), at(24, 20), WorkOrderStatus.CANCELLED)
+                val tomorrow = workOrder(eq03, m01, 1, at(25, 6), at(25, 9), workDate = day(25))
+                listOf(later, earlier, closed, cancelled, tomorrow).forEach { insert(it) }
+
+                // when & then
+                assertThat(workOrderMapper.findActiveIdsUntil(day(24))).containsExactly(earlier.workOrderId, later.workOrderId)
+                assertThat(workOrderMapper.findActiveIdsUntil(day(25))).containsExactly(earlier.workOrderId, later.workOrderId, tomorrow.workOrderId)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("updateStatus - 작업지시의 상태를 바꾼다")
+    inner class UpdateStatus {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `지금 상태가 맞으면 바꾸고 1을 돌려준다`() {
+                // given
+                val workOrder = workOrder(eq03, m01, 1, at(24, 6), at(24, 12))
+                insert(workOrder)
+
+                // when
+                val updated = workOrderMapper.updateStatus(workOrder.workOrderId, WorkOrderStatus.RELEASED, WorkOrderStatus.RUNNING)
+
+                // then
+                assertThat(updated).isEqualTo(1)
+                assertThat(workOrderMapper.findByIdForUpdate(workOrder.workOrderId)?.status).isEqualTo(WorkOrderStatus.RUNNING)
+            }
+
+            @Test
+            fun `지금 상태가 다르면 바꾸지 않고 0을 돌려준다`() {
+                // given: 이미 도는 중이다
+                val workOrder = workOrder(eq03, m01, 1, at(24, 6), at(24, 12), WorkOrderStatus.RUNNING)
+                insert(workOrder)
+
+                // when & then
+                assertThat(workOrderMapper.updateStatus(workOrder.workOrderId, WorkOrderStatus.RELEASED, WorkOrderStatus.CLOSED)).isZero()
+                assertThat(workOrderMapper.findByIdForUpdate(workOrder.workOrderId)?.status).isEqualTo(WorkOrderStatus.RUNNING)
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("findMaxSeqNo - 그 설비의 그 작업일에 매긴 가장 큰 순번을 읽는다")
     inner class FindMaxSeqNo {
 

@@ -125,6 +125,33 @@ class ProductionOrderMapperTest {
         }
     }
 
+    @Nested
+    @DisplayName("updateStatus - 생산오더의 상태를 바꾼다")
+    inner class UpdateStatus {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `지금 상태가 맞으면 바꾸고 1을, 다르면 바꾸지 않고 0을 돌려준다`() {
+                // given
+                val productionOrder = productionOrder(semiId, requiredQty = 100, plannedQty = 104, parentId = null)
+                productionOrderMapper.insertProductionOrder(productionOrder)
+                val id = productionOrder.productionOrderId
+
+                // when: 계획된 것을 진행 중으로 두 번 바꾼다
+                val first = productionOrderMapper.updateStatus(id, ProductionOrderStatus.PLANNED, ProductionOrderStatus.IN_PROGRESS)
+                val second = productionOrderMapper.updateStatus(id, ProductionOrderStatus.PLANNED, ProductionOrderStatus.IN_PROGRESS)
+
+                // then
+                assertThat(first).isEqualTo(1)
+                assertThat(second).isZero()
+                assertThat(planningFixture.생산오더들()).extracting("status").containsExactly("IN_PROGRESS")
+            }
+        }
+    }
+
     private fun productionOrder(
         itemId: Long,
         requiredQty: Long,

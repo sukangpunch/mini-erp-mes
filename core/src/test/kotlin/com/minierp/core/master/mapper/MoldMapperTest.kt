@@ -59,6 +59,26 @@ class MoldMapperTest {
     }
 
     @Nested
+    @DisplayName("findCavityCount - 금형의 칸 수를 읽는다")
+    inner class FindCavityCount {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `그 금형의 칸 수를 돌려주고 없는 금형이면 null 을 돌려준다`() {
+                // given
+                val moldId = masterFixture.금형("M-01", masterFixture.반제품("S-LH"), cavityCount = 4)
+
+                // when & then
+                assertThat(moldMapper.findCavityCount(moldId)).isEqualTo(4)
+                assertThat(moldMapper.findCavityCount(999_999_999)).isNull()
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("findOptionsByItemId - 쓸 수 있는 금형과 올릴 수 있는 설비의 조합을 읽는다")
     inner class FindOptionsByItemId {
 

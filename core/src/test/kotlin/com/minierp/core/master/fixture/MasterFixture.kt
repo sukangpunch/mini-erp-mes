@@ -75,8 +75,34 @@ class MasterFixture(
         mapper.updateToDayOff(workDate)
     }
 
+    /** 주간(06 ~ 18시)과 야간(18시 ~ 다음 날 06시)의 두 교대를 넣고 그 번호를 주간, 야간의 순서로 돌려준다. */
+    fun 교대(): Pair<Long, Long> {
+        val dayShiftId = mapper.nextShiftId()
+        val nightShiftId = mapper.nextShiftId()
+        mapper.insertShift(dayShiftId, "주간", "06:00", "18:00")
+        mapper.insertShift(nightShiftId, "야간", "18:00", "06:00")
+        return dayShiftId to nightShiftId
+    }
+
+    /** 그 이름의 교대를 지운다. 교대 테이블이 하루를 다 덮지 않는 경우를 만든다. */
+    fun 교대를_지운다(shiftName: String) {
+        mapper.deleteShiftByName(shiftName)
+    }
+
+    /** 불량 유형. 검사가 불량을 기록할 때 가리킨다. */
+    fun 불량_유형(
+        code: String,
+        name: String = code,
+        isStartupScrap: Boolean = false,
+    ) {
+        mapper.insertDefectType(code, name, isStartupScrap)
+    }
+
     /** 커밋된 계획의 결과와 수주와 기준정보를 모두 지운다. 실제로 커밋하는 테스트의 뒤에 쓴다. 가리키는 쪽부터 지운다. */
     fun 계획과_기준정보를_지운다() {
+        mapper.deleteProductionResults()
+        mapper.deleteDefectRecords()
+        mapper.deleteCycleLogs()
         mapper.deleteWorkOrders()
         mapper.deleteProductionOrders()
         mapper.deleteStockReservations()
@@ -89,6 +115,8 @@ class MasterFixture(
         mapper.deleteLines()
         mapper.deleteBoms()
         mapper.deleteWorkCalendars()
+        mapper.deleteDefectTypes()
+        mapper.deleteShifts()
         mapper.deleteItems()
         mapper.deleteCustomers()
     }

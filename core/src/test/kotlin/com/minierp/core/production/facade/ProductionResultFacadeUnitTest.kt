@@ -1,0 +1,146 @@
+package com.minierp.core.production.facade
+
+import com.minierp.core.global.config.ClockConfig
+import com.minierp.core.global.exception.BusinessException
+import com.minierp.core.workorder.exception.WorkOrderErrorCode.WORK_ORDER_NOT_FOUND
+import com.minierp.core.workorder.service.WorkOrderService
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.runs
+import io.mockk.verify
+import io.mockk.verifyOrder
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.assertj.core.api.Assertions.tuple
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
+import java.time.Clock
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+/**
+ * 실적을 다시 계산하는 입구의 흐름을 서비스 없이 확인한다. 스프링도 DB도 띄우지 않는다.
+ * 작업지시 하나를 다시 계산하는 일은 WorkOrderResultFacadeUnitTest 가 본다.
+ */
+class ProductionResultFacadeUnitTest {
+
+    private val workOrderResultFacade = mockk<WorkOrderResultFacade>()
+    private val workOrderService = mockk<WorkOrderService>()
+    private val productionResultFacade = ProductionResultFacade(
+        workOrderResultFacade,
+        workOrderService,
+        Clock.fixed(TUESDAY_0730.atZone(ClockConfig.ZONE).toInstant(), ClockConfig.ZONE),
+    )
+
+    @Nested
+    @DisplayName("recalculateActive - 진행 중인 작업지시를 모두 다시 계산한다")
+    inner class RecalculateActive {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `작업일이 지금의 작업일까지인 작업지시를 읽은 순서대로 하나씩 다시 계산한다`() {
+                // given: 화요일 07:30 의 작업일은 화요일이다
+                every { workOrderService.findActiveIds(TUESDAY) } returns listOf(41, 42)
+                every { workOrderResultFacade.recalculate(any()) } just runs
+
+                // when
+                val result = productionResultFacade.recalculateActive(TUESDAY_0730)
+
+                // then
+                verifyOrder {
+                    workOrderResultFacade.recalculate(41)
+                    workOrderResultFacade.recalculate(42)
+                }
+                assertThat(result.recalculatedCount).isEqualTo(2)
+                assertThat(result.failed).isEmpty()
+            }
+
+            @Test
+            fun `새벽은 전날 작업일이다`() {
+                // given: 수요일 03:30 은 아직 화요일 작업일이다
+                every { workOrderService.findActiveIds(TUESDAY) } returns emptyList()
+
+                // when
+                productionResultFacade.recalculateActive(LocalDateTime.of(2026, 11, 25, 3, 30))
+
+                // then: 달력의 날짜(수요일)로 읽으면 수요일 06시에 시작할 작업지시까지 본다
+                verify { workOrderService.findActiveIds(TUESDAY) }
+            }
+
+            @Test
+            fun `시각을 넘기지 않으면 시계의 지금으로 본다`() {
+                // given: 시계는 화요일 07:30 이다
+                every { workOrderService.findActiveIds(TUESDAY) } returns emptyList()
+
+                // when
+                productionResultFacade.recalculateActive()
+
+                // then
+                verify { workOrderService.findActiveIds(TUESDAY) }
+            }
+
+            @Test
+            fun `다시 계산하지 못한 작업지시가 있어도 그 뒤의 작업지시를 계속한다`() {
+                // given: 첫 작업지시만 실패한다
+                every { workOrderService.findActiveIds(TUESDAY) } returns listOf(41, 42)
+                every { workOrderResultFacade.recalculate(41) } throws BusinessException(WORK_ORDER_NOT_FOUND)
+                every { workOrderResultFacade.recalculate(42) } just runs
+
+                // when
+                val result = productionResultFacade.recalculateActive(TUESDAY_0730)
+
+                // then: 못 한 것은 이유와 함께 결과에 담는다
+                assertThat(result.recalculatedCount).isEqualTo(1)
+                assertThat(result.failed).extracting("workOrderId", "reason").containsExactly(tuple(41L, WORK_ORDER_NOT_FOUND))
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `업무 오류가 아닌 오류는 삼키지 않고 그대로 올린다`() {
+                // given: DB 가 죽은 것 같은 오류. 건너뛸 일이 아니라 전체가 멈춰야 한다
+                every { workOrderService.findActiveIds(TUESDAY) } returns listOf(41, 42)
+                every { workOrderResultFacade.recalculate(any()) } throws IllegalStateException("DB 연결이 끊겼다")
+
+                // when & then
+                assertThatThrownBy { productionResultFacade.recalculateActive(TUESDAY_0730) }.isInstanceOf(IllegalStateException::class.java)
+                verify(exactly = 1) { workOrderResultFacade.recalculate(any()) }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("recalculate - 작업지시 하나의 실적을 다시 계산한다")
+    inner class Recalculate {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `그 작업지시 하나를 다시 계산한다`() {
+                // given: 끝난 작업지시도 받는다. 늦게 온 기록 때문에 부르는 길이다
+                every { workOrderResultFacade.recalculate(41) } just runs
+
+                // when
+                productionResultFacade.recalculate(41)
+
+                // then
+                verify(exactly = 1) { workOrderResultFacade.recalculate(41) }
+            }
+        }
+    }
+
+    companion object {
+        private val TUESDAY: LocalDate = LocalDate.of(2026, 11, 24)
+        private val TUESDAY_0730: LocalDateTime = LocalDateTime.of(2026, 11, 24, 7, 30)
+    }
+}

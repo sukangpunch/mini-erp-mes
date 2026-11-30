@@ -5,6 +5,7 @@ import com.minierp.core.master.mapper.MoldMapper
 import io.mockk.every
 import io.mockk.mockk
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -31,6 +32,39 @@ class MoldServiceUnitTest {
 
                 // when & then
                 assertThat(moldService.countAvailable(10)).isEqualTo(2)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findCavityCount - 금형의 칸 수를 읽는다")
+    inner class FindCavityCount {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `매퍼가 읽은 칸 수를 돌려준다`() {
+                // given
+                every { moldMapper.findCavityCount(1) } returns 2
+
+                // when & then
+                assertThat(moldService.findCavityCount(1)).isEqualTo(2)
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `없는 금형이면 멈춘다`() {
+                // given: 작업지시가 가리키는 금형은 외래 키로 반드시 있다. 없으면 데이터가 깨진 것이다
+                every { moldMapper.findCavityCount(1) } returns null
+
+                // when & then
+                assertThatThrownBy { moldService.findCavityCount(1) }.isInstanceOf(IllegalStateException::class.java)
             }
         }
     }

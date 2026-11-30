@@ -14,6 +14,10 @@ class MoldService(
     @Transactional(readOnly = true)
     fun countAvailable(itemId: Long): Long = moldMapper.countAvailableByItemId(itemId)
 
+    /** 금형이 한 사이클에 찍는 개수. 생산 수량 = 사이클 수 × 이 값이다. */
+    @Transactional(readOnly = true)
+    fun findCavityCount(moldId: Long): Long = checkNotNull(moldMapper.findCavityCount(moldId)) { "금형이 없다: $moldId" }
+
     /** 쓸 수 있는 금형과 그것을 올릴 수 있는 설비의 조합. 올릴 설비가 없는 금형은 나오지 않는다. */
     @Transactional(readOnly = true)
     fun findOptions(itemId: Long): List<MoldEquipmentOptionDto> = moldMapper.findOptionsByItemId(itemId)
