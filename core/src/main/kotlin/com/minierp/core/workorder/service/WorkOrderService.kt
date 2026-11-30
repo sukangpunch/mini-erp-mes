@@ -7,8 +7,10 @@ import com.minierp.core.workorder.dto.internal.LastWorkOnEquipmentDto
 import com.minierp.core.workorder.dto.internal.NewWorkOrderDto
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.MOLD_BOOKED_ON_OTHER_EQUIPMENT
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.MOLD_NOT_FOR_ITEM
+import com.minierp.core.workorder.exception.WorkOrderErrorCode.WORK_ORDER_NOT_FOUND
 import com.minierp.core.workorder.mapper.WorkOrderMapper
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -26,6 +28,22 @@ class WorkOrderService(
     /** 금형이 어느 설비에서든 마지막으로 풀리는 시각. 잡힌 작업지시가 없으면 null 이다. */
     @Transactional(readOnly = true)
     fun findMoldFreeAt(moldId: Long): LocalDateTime? = workOrderMapper.findLastEndAtByMoldId(moldId)
+
+    /** 작업지시 하나를 잠그고 읽는다. 부른 쪽의 트랜잭션이 끝날 때까지 다른 곳에서 같은 작업지시를 잠그지 못하고 기다린다. */
+    // 잠금은 트랜잭션이 끝나면 풀린다. 여기서 새로 열면 돌아가자마자 풀리므로, 부른 쪽에 트랜잭션이 없으면 실패하게 한다
+    @Transactional(propagation = Propagation.MANDATORY)
+    fun lock(workOrderId: Long): WorkOrder =
+        workOrderMapper.findByIdForUpdate(workOrderId) ?: throw BusinessException(WORK_ORDER_NOT_FOUND, listOf("작업지시 $workOrderId"))
+
+    /** 설비에 내려갔거나 도는 중이고 작업일이 그날까지인 작업지시의 번호. */
+    @Transactional(readOnly = true)
+    fun findActiveIds(until: LocalDate): List<Long> = workOrderMapper.findActiveIdsUntil(until)
+
+    /** 설비에 내려간 작업지시를 도는 중으로 바꾼다. 이미 도는 중이면 아무것도 하지 않는다. */
+    @Transactional
+    fun markRunning(workOrderId: Long) {
+        workOrderMapper.updateStatus(workOrderId, WorkOrderStatus.RELEASED, WorkOrderStatus.RUNNING)
+    }
 
     /** 작업지시들을 만든다. 번호와 순번은 여기서 매긴다. */
     @Transactional

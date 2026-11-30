@@ -15,4 +15,11 @@
                 #{itemId}, #{requiredQty}, #{plannedQty}, #{dueDate}, #{status})
     </insert>
 
+    <update id="updateStatus">
+        UPDATE production_order
+        SET status = #{to}
+        WHERE production_order_id = #{productionOrderId}
+          AND status = #{from}
+    </update>
+
 </mapper>

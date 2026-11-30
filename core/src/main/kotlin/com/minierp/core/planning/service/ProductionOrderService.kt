@@ -38,6 +38,12 @@ class ProductionOrderService(
         return productionOrderId
     }
 
+    /** 계획된 생산오더를 진행 중으로 바꾼다. 이미 진행 중이면 아무것도 하지 않는다. */
+    @Transactional
+    fun markInProgress(productionOrderId: Long) {
+        productionOrderMapper.updateStatus(productionOrderId, ProductionOrderStatus.PLANNED, ProductionOrderStatus.IN_PROGRESS)
+    }
+
     // 생산오더 번호 = PO-계획한 날-순번
     private fun productionOrderNoOf(
         plannedOn: LocalDate,

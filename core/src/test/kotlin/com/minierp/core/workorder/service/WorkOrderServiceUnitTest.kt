@@ -7,6 +7,7 @@ import com.minierp.core.workorder.dto.internal.LastWorkOnEquipmentDto
 import com.minierp.core.workorder.dto.internal.NewWorkOrderDto
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.MOLD_BOOKED_ON_OTHER_EQUIPMENT
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.MOLD_NOT_FOR_ITEM
+import com.minierp.core.workorder.exception.WorkOrderErrorCode.WORK_ORDER_NOT_FOUND
 import com.minierp.core.workorder.mapper.WorkOrderMapper
 import io.mockk.every
 import io.mockk.just
@@ -71,6 +72,84 @@ class WorkOrderServiceUnitTest {
 
                 // when & then
                 assertThat(workOrderService.findMoldFreeAt(M01)).isNull()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("lock - 작업지시 하나를 잠그고 읽는다")
+    inner class Lock {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `있는 작업지시를 돌려준다`() {
+                // given
+                val workOrder = WorkOrder(41, "WO-20261124-000041", PRODUCTION_ORDER_ID, EQ03, M01, day(24), 1, 104, at(24, 6), at(24, 8), WorkOrderStatus.RELEASED)
+                every { workOrderMapper.findByIdForUpdate(41) } returns workOrder
+
+                // when & then
+                assertThat(workOrderService.lock(41)).isEqualTo(workOrder)
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `없는 작업지시면 알린다`() {
+                // given
+                every { workOrderMapper.findByIdForUpdate(41) } returns null
+
+                // when & then
+                assertThatThrownBy { workOrderService.lock(41) }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode")
+                    .isEqualTo(WORK_ORDER_NOT_FOUND)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findActiveIds - 다시 계산할 작업지시의 번호를 읽는다")
+    inner class FindActiveIds {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `매퍼가 읽은 것을 그대로 돌려준다`() {
+                // given
+                every { workOrderMapper.findActiveIdsUntil(day(24)) } returns listOf(41, 42)
+
+                // when & then
+                assertThat(workOrderService.findActiveIds(day(24))).containsExactly(41L, 42L)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("markRunning - 작업지시를 도는 중으로 바꾼다")
+    inner class MarkRunning {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `설비에 내려간 상태일 때만 도는 중으로 바꾼다`() {
+                // given: 이미 도는 중이면 매퍼가 0을 돌려준다. 그것은 오류가 아니다
+                every { workOrderMapper.updateStatus(41, WorkOrderStatus.RELEASED, WorkOrderStatus.RUNNING) } returns 0
+
+                // when
+                workOrderService.markRunning(41)
+
+                // then
+                verify(exactly = 1) { workOrderMapper.updateStatus(41, WorkOrderStatus.RELEASED, WorkOrderStatus.RUNNING) }
             }
         }
     }

@@ -75,10 +75,13 @@ class MasterFixture(
         mapper.updateToDayOff(workDate)
     }
 
-    /** 주간(06 ~ 18시)과 야간(18시 ~ 다음 날 06시)의 두 교대를 넣는다. */
-    fun 교대() {
-        mapper.insertShift(mapper.nextShiftId(), "주간", "06:00", "18:00")
-        mapper.insertShift(mapper.nextShiftId(), "야간", "18:00", "06:00")
+    /** 주간(06 ~ 18시)과 야간(18시 ~ 다음 날 06시)의 두 교대를 넣고 그 번호를 주간, 야간의 순서로 돌려준다. */
+    fun 교대(): Pair<Long, Long> {
+        val dayShiftId = mapper.nextShiftId()
+        val nightShiftId = mapper.nextShiftId()
+        mapper.insertShift(dayShiftId, "주간", "06:00", "18:00")
+        mapper.insertShift(nightShiftId, "야간", "18:00", "06:00")
+        return dayShiftId to nightShiftId
     }
 
     /** 불량 유형. 검사가 불량을 기록할 때 가리킨다. */

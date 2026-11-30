@@ -1,6 +1,7 @@
 package com.minierp.core.workorder.mapper
 
 import com.minierp.core.workorder.domain.WorkOrder
+import com.minierp.core.workorder.domain.WorkOrderStatus
 import com.minierp.core.workorder.dto.internal.LastWorkOnEquipmentDto
 import org.apache.ibatis.annotations.Mapper
 import java.time.LocalDate
@@ -28,6 +29,19 @@ interface WorkOrderMapper {
         startAt: LocalDateTime,
         endAt: LocalDateTime,
     ): Long
+
+    /** 작업지시 하나를 잠그고 읽는다. 잠금은 부른 쪽의 트랜잭션이 끝날 때 풀리고, 다른 트랜잭션이 잠가 두었으면 풀릴 때까지 기다린다. */
+    fun findByIdForUpdate(workOrderId: Long): WorkOrder?
+
+    /** 설비에 내려갔거나 도는 중이고 작업일이 그날까지인 작업지시의 번호. 시작하는 시각의 순서다. */
+    fun findActiveIdsUntil(workDate: LocalDate): List<Long>
+
+    /** 지금 상태가 from 일 때만 to 로 바꾼다. 바꾼 줄 수(1 또는 0)를 돌려준다. */
+    fun updateStatus(
+        workOrderId: Long,
+        from: WorkOrderStatus,
+        to: WorkOrderStatus,
+    ): Int
 
     /** 그 설비의 그 작업일에 매긴 가장 큰 순번. 없으면 null 이다. */
     fun findMaxSeqNo(

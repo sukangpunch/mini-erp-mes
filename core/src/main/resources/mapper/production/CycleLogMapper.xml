@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.production.mapper.CycleLogMapper">
+
+    <!-- 찍힌 시각의 시:분을 교대의 시작과 끝에 견줘 교대를 정한다. 시작이 끝보다 큰 야간은 자정을 넘긴다.
+         occurred_at 의 범위는 읽을 파티션을 좁히려고 넣는다 -->
+    <select id="countByShift" resultType="com.minierp.core.production.dto.internal.ShiftCycleCountDto"><![CDATA[
+        SELECT s.shift_id, COUNT(*) AS cycle_count, MAX(cl.occurred_at) AS last_occurred_at
+        FROM cycle_log cl
+        JOIN shift s
+          ON (s.start_time < s.end_time
+              AND TO_CHAR(cl.occurred_at, 'HH24:MI') >= s.start_time
+              AND TO_CHAR(cl.occurred_at, 'HH24:MI') < s.end_time)
+          OR (s.start_time > s.end_time
+              AND (TO_CHAR(cl.occurred_at, 'HH24:MI') >= s.start_time
+                   OR TO_CHAR(cl.occurred_at, 'HH24:MI') < s.end_time))
+        WHERE cl.work_order_id = #{workOrderId}
+          AND cl.occurred_at >= #{from}
+          AND cl.occurred_at < #{to}
+        GROUP BY s.shift_id
+        ORDER BY s.shift_id
+    ]]></select>
+
+</mapper>

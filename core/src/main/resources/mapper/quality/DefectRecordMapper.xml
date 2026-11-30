@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.quality.mapper.DefectRecordMapper">
+
+    <!-- 작업지시 하나의 불량 수량을 발견한 시각의 교대마다 더한다. 교대를 정하는 방식은 사이클을 세는 조회와 같다 -->
+    <select id="findDefectQtyByShift" resultType="com.minierp.core.quality.dto.internal.ShiftDefectQtyDto"><![CDATA[
+        SELECT s.shift_id, SUM(dr.qty) AS defect_qty
+        FROM defect_record dr
+        JOIN shift s
+          ON (s.start_time < s.end_time
+              AND TO_CHAR(dr.detected_at, 'HH24:MI') >= s.start_time
+              AND TO_CHAR(dr.detected_at, 'HH24:MI') < s.end_time)
+          OR (s.start_time > s.end_time
+              AND (TO_CHAR(dr.detected_at, 'HH24:MI') >= s.start_time
+                   OR TO_CHAR(dr.detected_at, 'HH24:MI') < s.end_time))
+        WHERE dr.work_order_id = #{workOrderId}
+        GROUP BY s.shift_id
+        ORDER BY s.shift_id
+    ]]></select>
+
+</mapper>

@@ -94,7 +94,7 @@ class ProductionResultFacadeTest {
                 productionFixture.불량(molding, qty = 2, detectedAt = at(24, 7, 10))
 
                 // when
-                productionResultFacade.recalculate(molding.workOrderId, at(24, 7, 30))
+                productionResultFacade.recalculate(molding.workOrderId)
 
                 // then: 만든 수량은 30 × 2칸이다. 아직 마감되지 않았다
                 assertThat(productionFixture.실적들())
@@ -110,7 +110,7 @@ class ProductionResultFacadeTest {
                 productionFixture.불량(molding, qty = 2, detectedAt = at(24, 7, 10))
 
                 // when: 세 번 다시 계산한다
-                repeat(3) { productionResultFacade.recalculate(molding.workOrderId, at(24, 7, 30)) }
+                repeat(3) { productionResultFacade.recalculate(molding.workOrderId) }
 
                 // then: 받을 때마다 더하지 않으므로 숫자가 불어나지 않는다
                 assertThat(productionFixture.실적들())
@@ -124,12 +124,12 @@ class ProductionResultFacadeTest {
                 val molding = planOrderOf(100).molding()
                 productionFixture.사이클(molding, count = 30, from = at(24, 7, 0))
                 productionFixture.불량(molding, qty = 2, detectedAt = at(24, 7, 10))
-                productionResultFacade.recalculate(molding.workOrderId, at(24, 7, 25))
+                productionResultFacade.recalculate(molding.workOrderId)
                 productionFixture.사이클(molding, count = 10, from = at(24, 7, 22, 30))
                 productionFixture.불량(molding, qty = 1, detectedAt = at(24, 7, 28), defectTypeCode = "SHORT_SHOT")
 
                 // when
-                productionResultFacade.recalculate(molding.workOrderId, at(24, 7, 30))
+                productionResultFacade.recalculate(molding.workOrderId)
 
                 // then: 불량은 유형을 가리지 않고 더한다
                 assertThat(productionFixture.실적들())
@@ -144,7 +144,7 @@ class ProductionResultFacadeTest {
                 productionFixture.사이클(assembly, count = 40, from = at(25, 7, 0), everySec = 30)
 
                 // when
-                productionResultFacade.recalculate(assembly.workOrderId, at(25, 7, 30))
+                productionResultFacade.recalculate(assembly.workOrderId)
 
                 // then: 받침대는 1칸이다
                 assertThat(productionFixture.실적들())
@@ -158,7 +158,7 @@ class ProductionResultFacadeTest {
                 val molding = planOrderOf(100).molding()
 
                 // when
-                productionResultFacade.recalculate(molding.workOrderId, at(24, 7, 30))
+                productionResultFacade.recalculate(molding.workOrderId)
 
                 // then
                 assertThat(productionFixture.실적들()).isEmpty()
@@ -174,7 +174,7 @@ class ProductionResultFacadeTest {
                 productionFixture.불량(molding, qty = 5, detectedAt = at(24, 7, 5))
 
                 // when
-                productionResultFacade.recalculate(molding.workOrderId, at(24, 7, 30))
+                productionResultFacade.recalculate(molding.workOrderId)
 
                 // then
                 assertThat(productionFixture.실적들()).extracting("producedQty", "defectQty", "goodQty").containsExactly(tuple(2L, 5L, 0L))
@@ -190,7 +190,7 @@ class ProductionResultFacadeTest {
                 productionFixture.불량(molding, qty = 16, detectedAt = at(24, 23, 0))
 
                 // when
-                productionResultFacade.recalculate(molding.workOrderId, at(25, 5, 59))
+                productionResultFacade.recalculate(molding.workOrderId)
 
                 // then
                 assertThat(productionFixture.실적들())
@@ -208,7 +208,7 @@ class ProductionResultFacadeTest {
                 productionFixture.사이클(molding, count = 1, from = LocalDateTime.of(2026, 11, 25, 3, 0))
 
                 // when
-                productionResultFacade.recalculate(molding.workOrderId, at(25, 3, 30))
+                productionResultFacade.recalculate(molding.workOrderId)
 
                 // then
                 assertThat(productionFixture.실적들()).extracting("workDate", "shiftName", "cycleCount").containsExactly(tuple(day(24), "야간", 1L))
@@ -222,7 +222,7 @@ class ProductionResultFacadeTest {
                 productionFixture.사이클(molding, count = 1, from = at(24, 18, 0))
 
                 // when
-                productionResultFacade.recalculate(molding.workOrderId, at(24, 19, 0))
+                productionResultFacade.recalculate(molding.workOrderId)
 
                 // then: 06:00:00 은 주간, 18:00:00 은 야간이다
                 assertThat(productionFixture.실적들()).extracting("shiftName", "cycleCount").containsExactly(tuple("주간", 1L), tuple("야간", 1L))
@@ -236,7 +236,7 @@ class ProductionResultFacadeTest {
                 productionFixture.사이클(molding, count = 1, from = at(25, 6, 0))
 
                 // when
-                productionResultFacade.recalculate(molding.workOrderId, at(25, 6, 30))
+                productionResultFacade.recalculate(molding.workOrderId)
 
                 // then
                 assertThat(productionFixture.실적들()).extracting("shiftName", "cycleCount").containsExactly(tuple("주간", 1L))
@@ -250,7 +250,7 @@ class ProductionResultFacadeTest {
                 productionFixture.불량(molding, qty = 3, detectedAt = at(24, 18, 5))
 
                 // when
-                productionResultFacade.recalculate(molding.workOrderId, at(24, 18, 30))
+                productionResultFacade.recalculate(molding.workOrderId)
 
                 // then: 야간의 실적은 생기지 않고, 불량은 주간의 양품에서 빠진다
                 assertThat(productionFixture.실적들())
@@ -265,7 +265,7 @@ class ProductionResultFacadeTest {
                 productionFixture.사이클(molding, count = 1, from = at(24, 7, 0))
 
                 // when
-                productionResultFacade.recalculate(molding.workOrderId, at(24, 7, 5))
+                productionResultFacade.recalculate(molding.workOrderId)
 
                 // then: 조립 쪽은 아직 그대로다
                 assertThat(planningFixture.작업지시들()).extracting("itemCode", "status")
@@ -284,7 +284,7 @@ class ProductionResultFacadeTest {
                 // given: 작업지시가 없다
 
                 // when & then
-                assertThatThrownBy { productionResultFacade.recalculate(999_999_999, at(24, 7, 30)) }
+                assertThatThrownBy { productionResultFacade.recalculate(999_999_999) }
                     .isInstanceOf(BusinessException::class.java)
                     .extracting("errorCode")
                     .isEqualTo(WORK_ORDER_NOT_FOUND)

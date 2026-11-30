@@ -40,6 +40,31 @@
           AND wo.planned_end_at > #{startAt}
     ]]></select>
 
+    <!-- 다시 계산하는 동안 같은 작업지시를 다른 곳에서 건드리지 못하게 줄을 잠근다. 잠겨 있으면 풀릴 때까지 기다린다 -->
+    <select id="findByIdForUpdate" resultType="com.minierp.core.workorder.domain.WorkOrder" flushCache="true">
+        SELECT wo.work_order_id, wo.work_order_no, wo.production_order_id, wo.equipment_id, wo.mold_id, wo.work_date, wo.seq_no,
+               wo.planned_qty, wo.planned_start_at, wo.planned_end_at, wo.status
+        FROM work_order wo
+        WHERE wo.work_order_id = #{workOrderId}
+        FOR UPDATE
+    </select>
+
+    <!-- 실적을 다시 계산할 작업지시. 작업일이 아직 오지 않은 것은 찍힌 것이 없으므로 뺀다 -->
+    <select id="findActiveIdsUntil" resultType="long"><![CDATA[
+        SELECT wo.work_order_id
+        FROM work_order wo
+        WHERE wo.status IN ('RELEASED', 'RUNNING')
+          AND wo.work_date <= #{workDate}
+        ORDER BY wo.planned_start_at, wo.work_order_id
+    ]]></select>
+
+    <update id="updateStatus">
+        UPDATE work_order
+        SET status = #{to}
+        WHERE work_order_id = #{workOrderId}
+          AND status = #{from}
+    </update>
+
     <select id="findMaxSeqNo" resultType="long">
         SELECT MAX(wo.seq_no)
         FROM work_order wo

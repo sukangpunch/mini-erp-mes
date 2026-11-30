@@ -1,0 +1,37 @@
+package com.minierp.core.production.service
+
+import com.minierp.core.production.domain.ProductionResult
+import com.minierp.core.production.domain.ResultStatus
+import com.minierp.core.production.dto.internal.ShiftResultDto
+import com.minierp.core.production.mapper.ProductionResultMapper
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+
+@Service
+class ProductionResultService(
+    private val productionResultMapper: ProductionResultMapper,
+) {
+
+    /** 다시 계산한 실적을 교대마다 넣거나 고친다. 이미 있는 줄은 수량만 바뀐다. */
+    @Transactional
+    fun save(
+        workOrderId: Long,
+        results: List<ShiftResultDto>,
+    ) {
+        results.forEach {
+            productionResultMapper.mergeProductionResult(
+                ProductionResult(
+                    workOrderId = workOrderId,
+                    shiftId = it.shiftId,
+                    cycleCount = it.cycleCount,
+                    producedQty = it.producedQty,
+                    defectQty = it.defectQty,
+                    goodQty = it.goodQty,
+                    // 새로 넣는 줄의 상태다. 있는 줄의 상태와 마감한 시각은 고치지 않는다
+                    status = ResultStatus.OPEN,
+                    closedAt = null,
+                ),
+            )
+        }
+    }
+}
