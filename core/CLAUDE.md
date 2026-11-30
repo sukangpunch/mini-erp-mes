@@ -4,7 +4,7 @@
 
 ## 스택
 
-- Kotlin 2.3.21(JVM 21), Spring Boot 4.1.3, Gradle 9.9.2(래퍼). 코루틴은 2단계의 SSE와 계측값 요약에만 쓴다
+- Kotlin 2.3.21(JVM 21), Spring Boot 4.1.3, Gradle 9.9.2(래퍼). 코루틴은 2단계의 SSE와 계측값 요약에만 쓴다. 테스트에서 kotest-property의 `checkAll`(suspend 함수)을 `runBlocking`으로 감싸는 것은 예외다
 - MyBatis 스타터 4.1.0. JPA, Spring Data, JdbcTemplate을 쓰지 않는다
 - Oracle AI Database 26ai Free (`gvenzl/oracle-free:23.26.4`), Flyway
 - 테스트: JUnit, AssertJ, MockK 1.14.12(단위 테스트의 목), ArchUnit 1.5.1(계층과 패키지의 규칙 검사), Testcontainers(Oracle), kotest-property 6.2.7(속성 기반 테스트)

@@ -63,6 +63,8 @@ dependencies {
 	testImplementation "io.mockk:mockk:${mockkVersion}"
 	testImplementation "com.tngtech.archunit:archunit:${archunitVersion}"
 	testImplementation "io.kotest:kotest-property:${kotestVersion}"
+	// checkAll 이 suspend 함수라 runBlocking 으로 감싼다. 버전은 Spring Boot 가 정한다
+	testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 

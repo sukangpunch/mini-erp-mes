@@ -165,7 +165,7 @@ Kotlin이라 달라진 곳 (코드를 쓰면서 채웁니다):
 ### JUnit, Testcontainers, kotest-property
 
 - **이유**: 이 프로젝트에서 틀리기 쉬운 곳이 SQL이라 실제 Oracle에서 테스트합니다. H2는 파티션, `MERGE`, 시퀀스의 동작이 다릅니다. 승인 준수와 수집기의 멱등성은 사례 몇 개로 증명되지 않아 속성 기반 테스트로 봅니다.
-- **확인한 것**: 테스트 21개가 Testcontainers의 빈 Oracle에 스키마를 적용한 뒤 돕니다.
+- **확인한 것**: 통합 테스트가 Testcontainers의 빈 Oracle에 스키마를 적용한 뒤 돕니다. 실적 계산의 규칙을 무작위 입력 1,000가지로 확인했고, 그 테스트가 시나리오에 없던 경우 하나를 찾았습니다(`docs/records/verification/2026-11-30-result-calculation-properties.md`).
 - **약점**: 속성 기반 테스트는 실적의 계산에만 썼습니다(#81). 승인 준수와 수집기의 멱등성은 그 단계에서 씁니다. jqwik은 JUnit Platform 6을 공식 지원하지 않고 AI 에이전트의 사용을 말려 kotest-property로 바꿨습니다(2026-11-30).
 
 ### Langfuse Cloud
