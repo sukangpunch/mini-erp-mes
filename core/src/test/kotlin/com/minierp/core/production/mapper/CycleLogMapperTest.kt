@@ -105,6 +105,20 @@ class CycleLogMapperTest {
             }
 
             @Test
+            fun `어느 교대에도 들지 않는 사이클은 버리지 않고 교대를 비워 돌려준다`() {
+                // given: 교대 테이블이 하루를 다 덮지 않는다. 야간을 지워 주간만 남긴다
+                masterFixture.교대를_지운다("야간")
+                productionFixture.사이클(workOrder, count = 2, from = at(24, 7, 0))
+                productionFixture.사이클(workOrder, count = 3, from = at(24, 18, 0))
+
+                // when
+                val counts = cycleLogMapper.countByShift(workOrder.workOrderId, DAY_START, DAY_END)
+
+                // then: 조용히 빠지면 찍은 것이 실적에서 사라진다
+                assertThat(counts).extracting("shiftId", "cycleCount").containsExactly(tuple(dayShiftId, 2L), tuple(null, 3L))
+            }
+
+            @Test
             fun `사이클이 없으면 빈 목록을 돌려준다`() {
                 // given: 사이클이 없다
 

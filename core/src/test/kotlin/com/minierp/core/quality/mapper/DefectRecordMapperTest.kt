@@ -72,10 +72,24 @@ class DefectRecordMapperTest {
                 productionFixture.불량(workOrder, qty = 4, detectedAt = at(18, 0))
 
                 // when
-                val defects = defectRecordMapper.findDefectQtyByShift(workOrder.workOrderId)
+                val defects = defectRecordMapper.findDefectQtyByShift(workOrder.workOrderId, DAY_START, DAY_END)
 
                 // then: 교대의 번호 순서다
                 assertThat(defects).extracting("shiftId", "defectQty").containsExactly(tuple(dayShiftId, 3L), tuple(nightShiftId, 4L))
+            }
+
+            @Test
+            fun `작업일 밖에서 발견한 불량은 교대를 비워 따로 더한다`() {
+                // given: 야간에 4개, 작업일이 끝난 다음 날 06:05 와 08:00 에 3개와 1개
+                productionFixture.불량(workOrder, qty = 4, detectedAt = at(23, 0))
+                productionFixture.불량(workOrder, qty = 3, detectedAt = LocalDateTime.of(2026, 11, 25, 6, 5))
+                productionFixture.불량(workOrder, qty = 1, detectedAt = LocalDateTime.of(2026, 11, 25, 8, 0))
+
+                // when
+                val defects = defectRecordMapper.findDefectQtyByShift(workOrder.workOrderId, DAY_START, DAY_END)
+
+                // then: 시와 분만 보면 다음 날 아침은 주간이지만, 이 작업지시의 주간이 아니다
+                assertThat(defects).extracting("shiftId", "defectQty").containsExactly(tuple(nightShiftId, 4L), tuple(null, 4L))
             }
 
             @Test
@@ -85,7 +99,7 @@ class DefectRecordMapperTest {
                 productionFixture.불량(other, qty = 9, detectedAt = at(7, 20))
 
                 // when & then
-                assertThat(defectRecordMapper.findDefectQtyByShift(workOrder.workOrderId))
+                assertThat(defectRecordMapper.findDefectQtyByShift(workOrder.workOrderId, DAY_START, DAY_END))
                     .extracting("shiftId", "defectQty").containsExactly(tuple(dayShiftId, 2L))
             }
 
@@ -94,13 +108,18 @@ class DefectRecordMapperTest {
                 // given: 불량 기록이 없다
 
                 // when & then
-                assertThat(defectRecordMapper.findDefectQtyByShift(workOrder.workOrderId)).isEmpty()
+                assertThat(defectRecordMapper.findDefectQtyByShift(workOrder.workOrderId, DAY_START, DAY_END)).isEmpty()
             }
         }
     }
 
-    private fun at(
-        hour: Int,
-        minute: Int,
-    ): LocalDateTime = LocalDateTime.of(2026, 11, 24, hour, minute)
+    companion object {
+        private val DAY_START: LocalDateTime = LocalDateTime.of(2026, 11, 24, 6, 0)
+        private val DAY_END: LocalDateTime = LocalDateTime.of(2026, 11, 25, 6, 0)
+
+        private fun at(
+            hour: Int,
+            minute: Int,
+        ): LocalDateTime = LocalDateTime.of(2026, 11, 24, hour, minute)
+    }
 }

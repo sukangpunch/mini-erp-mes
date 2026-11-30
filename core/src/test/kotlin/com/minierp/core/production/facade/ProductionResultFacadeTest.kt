@@ -259,6 +259,40 @@ class ProductionResultFacadeTest {
             }
 
             @Test
+            fun `작업일이 끝난 뒤에 발견한 불량은 마지막으로 찍은 교대에 넣는다`() {
+                // given: 화요일 주간과 야간에 찍었다. 마지막에 찍은 것의 불량 3개가 수요일 06:05 에 발견됐다
+                val molding = planOrderOf(10000).molding()
+                productionFixture.사이클(molding, count = 880, from = at(24, 7, 0))
+                productionFixture.사이클(molding, count = 960, from = at(24, 18, 0))
+                productionFixture.불량(molding, qty = 3, detectedAt = at(25, 6, 5))
+
+                // when
+                productionResultFacade.recalculate(molding.workOrderId)
+
+                // then: 시와 분만 보면 주간이지만 이 작업지시의 주간이 아니다. 야간의 양품에서 빠진다
+                assertThat(productionFixture.실적들())
+                    .extracting("shiftName", "defectQty", "goodQty")
+                    .containsExactly(tuple("주간", 0L, 1760L), tuple("야간", 3L, 1917L))
+            }
+
+            @Test
+            fun `교대가 찍은 것보다 많은 불량은 앞의 교대로 넘겨 양품의 합이 맞게 한다`() {
+                // given: 주간에 1,000개를 찍고 야간에는 4개만 찍었다. 주간에 찍은 것의 불량 10개가 야간에 발견됐다
+                val molding = planOrderOf(10000).molding()
+                productionFixture.사이클(molding, count = 500, from = at(24, 7, 0))
+                productionFixture.사이클(molding, count = 2, from = at(24, 18, 0))
+                productionFixture.불량(molding, qty = 10, detectedAt = at(24, 18, 20))
+
+                // when
+                productionResultFacade.recalculate(molding.workOrderId)
+
+                // then: 양품의 합은 1,004 - 10 = 994 다
+                assertThat(productionFixture.실적들())
+                    .extracting("shiftName", "producedQty", "defectQty", "goodQty")
+                    .containsExactly(tuple("주간", 1000L, 6L, 994L), tuple("야간", 4L, 4L, 0L))
+            }
+
+            @Test
             fun `첫 사이클이 세어지면 작업지시는 도는 중, 그 생산오더는 진행 중이 된다`() {
                 // given: 사출 작업지시에 사이클 하나가 찍혔다
                 val molding = planOrderOf(100).molding()

@@ -34,7 +34,7 @@ class WorkOrderResultFacade(
         // 실적은 받을 때마다 더하지 않고 사이클 기록과 불량 기록에서 다시 계산한다
         val results = ResultCalculator.calculate(
             cycles = cycleLogService.countByShift(workOrderId, workOrder.workDate),
-            defects = defectRecordService.findDefectQtyByShift(workOrderId),
+            defects = defectRecordService.findDefectQtyByShift(workOrderId, workOrder.workDate),
             cavityCount = moldService.findCavityCount(workOrder.moldId),
         )
         if (results.isEmpty()) return

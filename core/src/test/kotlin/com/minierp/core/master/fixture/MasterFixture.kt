@@ -84,6 +84,11 @@ class MasterFixture(
         return dayShiftId to nightShiftId
     }
 
+    /** 그 이름의 교대를 지운다. 교대 테이블이 하루를 다 덮지 않는 경우를 만든다. */
+    fun 교대를_지운다(shiftName: String) {
+        mapper.deleteShiftByName(shiftName)
+    }
+
     /** 불량 유형. 검사가 불량을 기록할 때 가리킨다. */
     fun 불량_유형(
         code: String,

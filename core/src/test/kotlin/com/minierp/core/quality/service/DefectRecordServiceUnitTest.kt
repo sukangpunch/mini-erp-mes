@@ -8,6 +8,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** 불량 기록 서비스의 로직을 매퍼 없이 확인한다. SQL 은 DefectRecordMapperTest 가 본다. */
 class DefectRecordServiceUnitTest {
@@ -24,13 +26,15 @@ class DefectRecordServiceUnitTest {
         inner class Success {
 
             @Test
-            fun `매퍼가 더한 것을 그대로 돌려준다`() {
-                // given
-                val defects = listOf(ShiftDefectQtyDto(1, 2))
-                every { defectRecordMapper.findDefectQtyByShift(7) } returns defects
+            fun `그 작업일의 06시부터 다음 날 06시 전까지를 그 작업지시의 교대로 본다`() {
+                // given: 작업일은 11-24 화요일이다. 그 밖에서 발견한 것은 교대가 비어 온다
+                val defects = listOf(ShiftDefectQtyDto(1, 2), ShiftDefectQtyDto(null, 3))
+                every {
+                    defectRecordMapper.findDefectQtyByShift(7, LocalDateTime.of(2026, 11, 24, 6, 0), LocalDateTime.of(2026, 11, 25, 6, 0))
+                } returns defects
 
                 // when & then
-                assertThat(defectRecordService.findDefectQtyByShift(7)).isEqualTo(defects)
+                assertThat(defectRecordService.findDefectQtyByShift(7, LocalDate.of(2026, 11, 24))).isEqualTo(defects)
             }
         }
     }

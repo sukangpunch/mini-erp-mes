@@ -87,6 +87,32 @@ class ResultCalculatorUnitTest {
             }
 
             @Test
+            fun `교대를 정하지 못한 불량도 마지막으로 찍은 교대에 넣는다`() {
+                // given: 작업일이 끝난 뒤에 발견해 교대가 비어 있는 불량 3개
+                val cycles = listOf(ShiftCycleCountDto(DAY, 880, at(17, 59)), ShiftCycleCountDto(NIGHT, 960, at(23, 59)))
+                val defects = listOf(ShiftDefectQtyDto(DAY, 20), ShiftDefectQtyDto(null, 3))
+
+                // when & then: 마지막에 찍은 것에서 나왔을 불량이다
+                assertThat(ResultCalculator.calculate(cycles, defects, cavityCount = 2)).containsExactly(
+                    ShiftResultDto(DAY, 880, 1760, 20, 1740),
+                    ShiftResultDto(NIGHT, 960, 1920, 3, 1917),
+                )
+            }
+
+            @Test
+            fun `교대가 찍은 것보다 많은 불량은 앞의 교대로 넘긴다`() {
+                // given: 주간에 1,000개를 찍고 야간에는 4개만 찍었다. 주간에 찍은 것의 불량 10개가 야간에 발견됐다
+                val cycles = listOf(ShiftCycleCountDto(DAY, 500, at(17, 59)), ShiftCycleCountDto(NIGHT, 2, at(18, 1)))
+                val defects = listOf(ShiftDefectQtyDto(NIGHT, 10))
+
+                // when & then: 야간이 감당하지 못하는 6개는 주간에서 뺀다. 양품의 합은 1,004 - 10 = 994 다
+                assertThat(ResultCalculator.calculate(cycles, defects, cavityCount = 2)).containsExactly(
+                    ShiftResultDto(DAY, 500, 1000, 6, 994),
+                    ShiftResultDto(NIGHT, 2, 4, 4, 0),
+                )
+            }
+
+            @Test
             fun `마지막으로 찍은 교대는 사이클이 찍힌 시각으로 가린다`() {
                 // given: 야간에 시작해 다음 날 새벽까지 찍은 뒤 불량이 주간(작업일이 끝난 뒤)에 발견됐다. 교대의 번호 순서로 고르면 틀린다
                 val cycles = listOf(ShiftCycleCountDto(NIGHT, 10, at(23, 0)))

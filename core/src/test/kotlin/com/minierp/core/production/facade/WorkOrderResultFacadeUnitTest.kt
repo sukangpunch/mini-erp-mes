@@ -55,7 +55,7 @@ class WorkOrderResultFacadeUnitTest {
         every { workOrderService.markRunning(any()) } just runs
         every { moldService.findCavityCount(MOLD_ID) } returns 2
         every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns emptyList()
-        every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID) } returns emptyList()
+        every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID, WORK_DATE) } returns emptyList()
         every { productionResultService.save(any(), any()) } just runs
         every { productionOrderService.markInProgress(any()) } just runs
     }
@@ -72,7 +72,7 @@ class WorkOrderResultFacadeUnitTest {
             fun `작업지시를 잠근 뒤에 세고, 계산한 실적을 저장한다`() {
                 // given: 30번 찍었고 불량이 2개다
                 every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 30, AT_0722))
-                every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID) } returns listOf(ShiftDefectQtyDto(DAY, 2))
+                every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftDefectQtyDto(DAY, 2))
 
                 // when
                 workOrderResultFacade.recalculate(WORK_ORDER_ID)
@@ -116,7 +116,7 @@ class WorkOrderResultFacadeUnitTest {
             @Test
             fun `사이클이 없으면 실적도 상태도 건드리지 않는다`() {
                 // given: 불량 기록만 먼저 들어왔다
-                every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID) } returns listOf(ShiftDefectQtyDto(DAY, 2))
+                every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftDefectQtyDto(DAY, 2))
 
                 // when
                 workOrderResultFacade.recalculate(WORK_ORDER_ID)

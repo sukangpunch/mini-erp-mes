@@ -152,6 +152,9 @@ interface MasterFixtureMapper {
     @Delete("DELETE FROM defect_type")
     fun deleteDefectTypes()
 
+    @Delete("DELETE FROM shift WHERE shift_name = #{shiftName}")
+    fun deleteShiftByName(shiftName: String)
+
     @Delete("DELETE FROM shift")
     fun deleteShifts()
 
