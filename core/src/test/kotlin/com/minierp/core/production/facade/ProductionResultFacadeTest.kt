@@ -293,6 +293,23 @@ class ProductionResultFacadeTest {
             }
 
             @Test
+            fun `앞의 교대에서 넘친 불량은 뒤의 교대의 양품에서 빼지 않는다`() {
+                // given: 주간의 사이클이 아직 2번(4개)만 들어왔는데 주간에 불량 10개가 발견됐다. 야간에는 100번(200개)을 찍었다
+                val molding = planOrderOf(10000).molding()
+                productionFixture.사이클(molding, count = 2, from = at(24, 7, 0))
+                productionFixture.사이클(molding, count = 100, from = at(24, 18, 0))
+                productionFixture.불량(molding, qty = 10, detectedAt = at(24, 7, 5))
+
+                // when
+                productionResultFacade.recalculate(molding.workOrderId)
+
+                // then: 주간에 발견한 불량은 야간에 만든 것에서 나올 수 없다. 주간의 사이클이 마저 들어오면 맞춰진다
+                assertThat(productionFixture.실적들())
+                    .extracting("shiftName", "producedQty", "defectQty", "goodQty")
+                    .containsExactly(tuple("주간", 4L, 10L, 0L), tuple("야간", 200L, 0L, 200L))
+            }
+
+            @Test
             fun `첫 사이클이 세어지면 작업지시는 도는 중, 그 생산오더는 진행 중이 된다`() {
                 // given: 사출 작업지시에 사이클 하나가 찍혔다
                 val molding = planOrderOf(100).molding()
