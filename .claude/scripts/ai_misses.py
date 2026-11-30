@@ -7,11 +7,14 @@ from __future__ import annotations
 
 import argparse
 import csv
+import re
 import sys
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
 LEDGER = Path("docs/records/harness/ai-misses.csv")
+ISSUE = re.compile(r"(#\d+)?")
 COLUMNS = ["date", "pr", "type", "caught_by", "what", "source", "note"]
 TYPES = ["틀린 결과", "규칙 위반", "틀린 보고", "전달 부족", "과한 범위"]
 CATCHERS = ["사용자", "로컬 리뷰", "테스트와 빌드", "훅", "CI와 리뷰 봇", "Claude 스스로"]
@@ -26,6 +29,16 @@ def read_ledger(path: Path) -> list[dict[str, str]]:
 
     errors = []
     for line_no, row in enumerate(rows, start=2):
+        # 따옴표 없이 쉼표를 쓰면 칸이 밀린다. 남는 칸은 None 열쇠에, 모자란 칸은 None 값으로 들어온다
+        if None in row or None in row.values():
+            errors.append(f"{line_no}번째 줄: 칸이 {len(COLUMNS)}개가 아니다. 쉼표가 든 칸은 큰따옴표로 감싼다")
+            continue
+        try:
+            date.fromisoformat(row["date"])
+        except ValueError:
+            errors.append(f"{line_no}번째 줄: 날짜가 YYYY-MM-DD 모양이 아니다: {row['date']!r}")
+        if not ISSUE.fullmatch(row["pr"]):
+            errors.append(f"{line_no}번째 줄: 이슈 번호가 #70 모양이 아니다: {row['pr']!r}")
         if row["type"] not in TYPES:
             errors.append(f"{line_no}번째 줄: 유형이 정해진 낱말이 아니다: {row['type']!r}")
         if row["caught_by"] not in CATCHERS:
@@ -52,8 +65,8 @@ def by_pr_table(rows: list[dict[str, str]]) -> str:
     counts: dict[str, Counter] = {}
     for row in rows:
         counts.setdefault(row["pr"] or "(없음)", Counter())[row["caught_by"]] += 1
-    lines = ["| PR | " + " | ".join(CATCHERS) + " | 합 |", "| --- |" + " ---: |" * (len(CATCHERS) + 1)]
-    for pr in sorted(counts, key=lambda p: (not p.startswith("#"), int(p[1:]) if p[1:].isdigit() else 0)):
+    lines = ["| 이슈 | " + " | ".join(CATCHERS) + " | 합 |", "| --- |" + " ---: |" * (len(CATCHERS) + 1)]
+    for pr in sorted(counts, key=lambda p: (not p.startswith("#"), int(p[1:]) if p.startswith("#") else 0)):
         cells = [counts[pr][catcher] for catcher in CATCHERS]
         lines.append(f"| {pr} | " + " | ".join(str(c) for c in cells) + f" | {sum(cells)} |")
     return "\n".join(lines)
@@ -61,7 +74,7 @@ def by_pr_table(rows: list[dict[str, str]]) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="AI가 틀린 것을 유형과 잡은 쪽으로 센다")
-    parser.add_argument("--by-pr", action="store_true", help="PR마다의 건수를 함께 낸다")
+    parser.add_argument("--by-pr", action="store_true", help="작업(이슈)마다의 건수를 함께 낸다")
     parser.add_argument("--ledger", type=Path, default=LEDGER, help="장부의 경로")
     args = parser.parse_args()
 
