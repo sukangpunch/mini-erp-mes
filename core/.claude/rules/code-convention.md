@@ -76,7 +76,7 @@ Controller → Facade → Service → Mapper 순서로만 의존한다. 거꾸�
 
 ## import
 
-`ImportRuleUnitTest`가 `src/main`과 `src/test`의 소스를 읽어 검사한다(2026-11-29에 사용자가 정함).
+`ImportRuleUnitTest`가 `src/main`과 `src/test`의 소스를 읽어 검사한다.
 
 - 와일드카드(`*`)로 가져오지 않는다. 쓰는 것을 하나씩 적는다. 무엇을 쓰는지가 import 에 보여야 한다(2026-11-29에 사용자가 정함).
 - 오류 코드는 상수를 직접 가져와 이름만으로 쓴다. `import ...PlanningErrorCode.NO_USABLE_MOLD`로 가져오고 `BusinessException(NO_USABLE_MOLD)`로 쓴다. `PlanningErrorCode.NO_USABLE_MOLD`처럼 클래스 이름을 붙여 쓰지 않는다. 테스트도 같다(2026-11-29에 사용자가 정함).
@@ -89,7 +89,7 @@ Controller → Facade → Service → Mapper 순서로만 의존한다. 거꾸�
 - 메서드 본문에서 단계가 바뀌면 빈 줄로 나눈다(2026-11-24에 사용자가 정함).
 - private 메서드는 그것을 쓰는 메서드 바로 아래에 호출 순서대로 둔다(2026-11-24에 사용자가 정함).
 - 매직넘버와 매직스트링은 `companion object`의 `private const val`로 올린다(2026-11-24에 사용자가 정함).
-- 클래스 안의 순서는 Kotlin 공식 컨벤션의 Class layout을 따른다: 프로퍼티와 초기화 블록 → 보조 생성자 → 메서드 → `companion object`. `companion object`는 클래스의 맨 아래에 둔다. Java처럼 상수를 맨 위에 두지 않는다(2026-11-26).
+- 클래스 안의 순서는 Kotlin 공식 컨벤션의 Class layout을 따른다: 프로퍼티와 초기화 블록 → 보조 생성자 → 메서드 → `companion object`. `companion object`는 클래스의 맨 아래에 둔다. Java처럼 상수를 맨 위에 두지 않는다(2026-11-26에 사용자가 짚음).
 
 ## Kotlin
 

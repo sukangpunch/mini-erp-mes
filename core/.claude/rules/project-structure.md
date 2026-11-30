@@ -52,9 +52,11 @@ com.minierp.core/
 
 | 무엇 | 두는 곳 | 예 |
 | --- | --- | --- |
-| 계산 (값을 받아 값을 돌려주는 것) | `policy/` | `OrderQtyCalculator`, `WorkDaySplitter` (2026-11-29에 사용자가 짚음) |
-| 계산이나 계층 사이에서 오가는 값의 묶음 | `dto/internal/`. 이름은 `Dto`로 끝낸다 | `MoldEquipmentCandidateDto`, `WorkOrderSlotDto` (2026-11-29에 사용자가 짚음) |
-| 업무 규칙을 가진 값 | 그 규칙이 속한 업무의 `domain/` | 작업일과 근무일은 기준정보라 `master/domain/`의 `WorkDay`, `WorkingDays` (2026-11-29에 사용자가 짚음) |
+| 계산 (값을 받아 값을 돌려주는 것) | `policy/` | `OrderQtyCalculator`, `WorkDaySplitter` |
+| 계산이나 계층 사이에서 오가는 값의 묶음 | `dto/internal/`. 이름은 `Dto`로 끝낸다 | `MoldEquipmentCandidateDto`, `WorkOrderSlotDto` |
+| 업무 규칙을 가진 값 | 그 규칙이 속한 업무의 `domain/` | 작업일과 근무일은 기준정보라 `master/domain/`의 `WorkDay`, `WorkingDays` |
+
+(위 표는 2026-11-29에 사용자가 짚음)
 
 `LayerDependencyUnitTest`가 본다. `policy`에 `data class`가 있으면 실패하고, `dto`의 타입이 자리에 맞는 말(`Dto`, `Request`, `Response`)로 끝나지 않거나 `Dto`로 끝나는 타입이 `dto/internal` 밖에 있어도 실패한다. 규칙을 가진 값이 `domain`에 있는지는 보지 못한다.
 

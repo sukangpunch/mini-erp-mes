@@ -26,7 +26,7 @@ Gravit-Server와 organic-agent-server의 규격을 바탕으로 이 저장소(�
 
 ### 번호
 
-제목에 번호를 손으로 쓰지 않는다(2026-11-25). <!-- GIT-11 -->
+제목에 번호를 손으로 쓰지 않는다(2026-11-25에 사용자가 정함). <!-- GIT-11 -->
 
 - 작업 브랜치의 커밋 제목과 PR 제목에는 이슈 번호도 PR 번호도 적지 않는다.
 - `main`의 커밋 제목에는 GitHub이 squash 머지 때 붙이는 PR 번호 하나만 남는다: `feat(core): 수주 줄 재고 예약 추가 (#31)`
@@ -38,14 +38,16 @@ Gravit-Server와 organic-agent-server의 규격을 바탕으로 이 저장소(�
 
 | 종류 | 설명 | 제목 접두사 | 브랜치 접두사 | 이슈 라벨 |
 |---|---|---|---|---|
-| feat | 새로운 기능 추가 | `feat` | `feat/` | `feat` (2026-11-23에 사용자가 정함) |
-| fix | 버그 수정 | `fix` | `fix/` | `fix` (2026-11-23에 사용자가 정함) |
-| refactor | 동작 변경 없는 코드 개선 | `refactor` | `refactor/` | `refactor` (2026-11-23에 사용자가 정함) |
-| hotfix | 배포된 데모의 긴급 수정 | `hotfix` | `hotfix/` | `hotfix` (2026-11-23에 사용자가 정함) |
-| docs | 문서 추가, 수정 | `docs` | `docs/` | `docs` (2026-11-23에 사용자가 정함) |
-| test | 테스트 코드 추가, 수정 | `test` | `test/` | `test` (2026-11-23에 사용자가 정함) |
+| feat | 새로운 기능 추가 | `feat` | `feat/` | `feat` |
+| fix | 버그 수정 | `fix` | `fix/` | `fix` |
+| refactor | 동작 변경 없는 코드 개선 | `refactor` | `refactor/` | `refactor` |
+| hotfix | 배포된 데모의 긴급 수정 | `hotfix` | `hotfix/` | `hotfix` |
+| docs | 문서 추가, 수정 | `docs` | `docs/` | `docs` |
+| test | 테스트 코드 추가, 수정 | `test` | `test/` | `test` |
 | cicd | CI/CD 파이프라인, 빌드 설정 | `cicd` | `cicd/` | `cicd` |
 | chore | 그 외 잡무 (의존성, 설정, 하네스 등) | `chore` | `chore/` | `chore` |
+
+(위 표의 feat, fix, refactor, hotfix, docs, test 줄은 2026-11-23에 사용자가 정함)
 
 ### 파트
 

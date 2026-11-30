@@ -12,13 +12,15 @@ paths:
 
 | 층 | 종류 | 이름 | 보는 것 | 보지 않는 것 |
 | --- | --- | --- | --- | --- |
-| Controller | 통합 | `SalesOrderControllerTest` | 업무 규칙의 모든 갈래(성공과 실패), HTTP의 모양과 상태 코드. 응답과 DB에 남은 것을 함께 본다 | 같은 갈래에서 값만 바꾼 경우들 (2026-11-26에 사용자가 정함) |
-| Facade | 단위 | `SalesOrderFacadeUnitTest` | 업무 규칙의 모든 갈래. 서비스는 목으로 바꾼다 | SQL, HTTP, 트랜잭션 (2026-11-26에 사용자가 정함) |
-| Service | 단위 | `SalesOrderServiceUnitTest` | 서비스 안의 로직, 매퍼가 돌려준 값에 따른 처리. 매퍼는 목으로 바꾼다 | SQL이 맞는지 (2026-11-26에 사용자가 정함) |
-| Mapper | 통합 | `SalesOrderMapperTest` | SQL이 의도대로 읽고 쓰는가. 조건, 정렬, 빈 결과, 제약 | 업무 규칙 (2026-11-26에 사용자가 정함) |
-| 계산만 하는 클래스 | 단위 | `OrderQtyCalculatorUnitTest` | 값의 경우 전부(경계값, 0, 나누어떨어질 때) | (2026-11-26에 사용자가 정함) |
-| 그 밖의 빈(`@Component` 등) | 그 클래스가 하는 일에 맞게 | `{대상}Test` 또는 `{대상}UnitTest` | | (2026-11-26에 사용자가 정함) |
-| 스프링의 바탕(스키마, 설정, 스냅샷) | 통합 | `SchemaTest` 등 | | (2026-11-26에 사용자가 정함) |
+| Controller | 통합 | `SalesOrderControllerTest` | 업무 규칙의 모든 갈래(성공과 실패), HTTP의 모양과 상태 코드. 응답과 DB에 남은 것을 함께 본다 | 같은 갈래에서 값만 바꾼 경우들 |
+| Facade | 단위 | `SalesOrderFacadeUnitTest` | 업무 규칙의 모든 갈래. 서비스는 목으로 바꾼다 | SQL, HTTP, 트랜잭션 |
+| Service | 단위 | `SalesOrderServiceUnitTest` | 서비스 안의 로직, 매퍼가 돌려준 값에 따른 처리. 매퍼는 목으로 바꾼다 | SQL이 맞는지 |
+| Mapper | 통합 | `SalesOrderMapperTest` | SQL이 의도대로 읽고 쓰는가. 조건, 정렬, 빈 결과, 제약 | 업무 규칙 |
+| 계산만 하는 클래스 | 단위 | `OrderQtyCalculatorUnitTest` | 값의 경우 전부(경계값, 0, 나누어떨어질 때) | |
+| 그 밖의 빈(`@Component` 등) | 그 클래스가 하는 일에 맞게 | `{대상}Test` 또는 `{대상}UnitTest` | | |
+| 스프링의 바탕(스키마, 설정, 스냅샷) | 통합 | `SchemaTest` 등 | | |
+
+(위 표는 2026-11-26에 사용자가 정함)
 
 - API가 없는 기능(배치, 수집기)은 그 기능을 시작하는 클래스가 입구다. 입구에는 컨트롤러의 자리를 대신하는 통합 테스트(`PlanningFacadeTest`)를 단위 테스트(`PlanningFacadeUnitTest`)와 함께 둔다.
 - 입구의 통합 테스트와 파사드의 단위 테스트가 같은 갈래를 보는 것은 일부러 겹친 것이다. 통합 테스트는 정말로 동작한다는 증거이고, 단위 테스트는 빨리 돌려 보는 것과 깨졌을 때 어느 층인지 알려 주는 것이다. 규칙이 바뀌면 두 곳을 함께 고친다(2026-11-26에 사용자가 정함).
@@ -27,8 +29,10 @@ paths:
 
   | 무엇 | 이름 |
   | --- | --- |
-  | 실패하면 함께 되돌아가는가 | `{대상}TransactionalTest` (2026-11-26에 사용자가 정함) |
-  | 동시에 와도 겹치지 않는가 | `{대상}ConcurrencyTest` (2026-11-26에 사용자가 정함) |
+  | 실패하면 함께 되돌아가는가 | `{대상}TransactionalTest` |
+  | 동시에 와도 겹치지 않는가 | `{대상}ConcurrencyTest` |
+
+  (위 표는 2026-11-26에 사용자가 정함)
 
 - 네 층(Controller, Facade, Service, Mapper)의 테스트가 빠지면 `LayerTestPresenceUnitTest`가 실패한다. 패키지의 마지막 이름이 층이고 클래스 이름이 그 층의 말로 끝나는 클래스마다, 같은 패키지에 위 표의 이름으로 된 테스트 클래스가 있는지 본다. 컨트롤러도 다른 파사드도 생성자로 받지 않는 파사드는 API가 없는 기능의 입구로 보고 통합 테스트(`{대상}Test`)도 요구한다. 다른 파사드가 쓰는 파사드(`LinePlanningFacade`)는 단위 테스트만 요구하고, 정말로 동작하는지는 그것을 쓰는 입구의 통합 테스트가 본다. 계산만 하는 클래스와 그 밖의 빈, 그리고 테스트가 갈래를 모두 다루는지는 이 검사가 보지 못하므로 리뷰에서 본다(2026-11-26에 사용자가 짚음).
 - 테스트를 먼저 쓰는 순서는 훅이 지키게 한다(`.claude/hooks/require_test_first.py`, 루트의 `.claude/settings.json`). Claude가 네 층의 파일을 쓰려는 순간에 그 클래스의 테스트 파일이 없으면 쓰기가 막힌다. 위의 검사는 빌드할 때 빠진 것을 잡고, 훅은 쓰는 순간에 순서를 잡는다. 훅은 Claude가 쓰는 파일만 보므로 사람이 편집기에서 쓴 것은 검사가 맡는다. 층과 테스트 이름의 대응을 바꾸면 두 곳을 함께 고친다. 훅도 테스트 파일이 있는지만 보고, 실패하는 것을 확인했는지는 보지 못한다(2026-11-26에 사용자가 정함).
@@ -44,7 +48,7 @@ paths:
 
 BDD의 순서로 쓴다(2026-11-25에 사용자가 정함). 도구는 JUnit 그대로다. Kotest의 `BehaviorSpec`은 조사하고 돌려 본 뒤 쓰지 않기로 했다. 지금의 모양과 차이가 크지 않고, `Given` 블록에서 넣은 데이터가 롤백되지 않는다.
 
-1. 업무 규칙을 시나리오로 적는다. "이런 상황에서(given), 이렇게 하면(when), 이렇게 된다(then)"를 업무의 말로 쓴다. **시나리오는 인터뷰로 정한다**(2026-11-26, `docs/domain/scenarios/`). Claude가 결과가 갈리는 경우를 찾아 한 번에 하나씩 묻고, 사용자가 고른 것을 Claude가 시나리오로 적는다. 묻지 않고 정한 것은 따로 표시한다. 시나리오가 확정되기 전에는 테스트와 구현을 시작하지 않는다(2026-11-26에 사용자가 정함).
+1. 업무 규칙을 시나리오로 적는다. "이런 상황에서(given), 이렇게 하면(when), 이렇게 된다(then)"를 업무의 말로 쓴다. **시나리오는 인터뷰로 정한다**(`docs/domain/scenarios/`). Claude가 결과가 갈리는 경우를 찾아 한 번에 하나씩 묻고, 사용자가 고른 것을 Claude가 시나리오로 적는다. 묻지 않고 정한 것은 따로 표시한다. 시나리오가 확정되기 전에는 테스트와 구현을 시작하지 않는다(2026-11-26에 사용자가 정함).
 2. 시나리오를 입구의 통합 테스트로 옮기고, 실패하는 것을 확인한다. 테스트의 이름은 시나리오의 문장이다(2026-11-25에 사용자가 정함).
 3. 안쪽으로 내려가며 구현한다. 클래스를 만들 때마다 그 층의 테스트를 먼저 쓰고(실패 → 통과) 다음 층으로 간다. 매퍼는 통합 테스트, 서비스와 파사드와 계산은 단위 테스트다(2026-11-25에 사용자가 정함).
 4. 입구의 통합 테스트가 통과하면 그 시나리오가 끝난다(2026-11-25에 사용자가 정함).
@@ -56,14 +60,17 @@ BDD의 순서로 쓴다(2026-11-25에 사용자가 정함). 도구는 JUnit 그�
 
 | 폴더 | 들어가는 것 |
 | --- | --- |
-| `{업무}/` | 업무의 테스트. `src/main/kotlin`의 구조를 따른다 (2026-11-24에 사용자가 정함) |
-| `{업무}/fixture/` | 그 업무의 준비 데이터를 만드는 코드 (2026-11-24에 사용자가 정함) |
-| `foundation/` | 테스트에만 있는 것. 업무 폴더와 구분하려고 한 폴더 아래에 모은다(2026-11-29에 사용자가 정함) |
-| `foundation/support/` | 테스트를 돕는 것. `TestcontainersConfiguration`, `FixedClockConfiguration` (2026-11-29에 사용자가 정함) |
-| `foundation/schema/` | DB의 모습을 검사하는 테스트. `SchemaTest`, `DomainMirrorTest` (2026-11-29에 사용자가 정함) |
-| `foundation/mybatis/` | MyBatis의 설정이 기대대로 동작하는지 확인하는 테스트 (2026-11-29에 사용자가 정함) |
-| `foundation/openapi/` | API 목록의 스냅샷 (2026-11-29에 사용자가 정함) |
-| `foundation/convention/` | 규칙 문서의 규격을 지켰는지 검사하는 테스트. `LayerTestPresenceUnitTest`(층마다의 테스트), `LayerDependencyUnitTest`(계층과 패키지), `MapperSqlRuleUnitTest`(매퍼 XML), `ImportRuleUnitTest`(import) (2026-11-29에 사용자가 정함) |
+| `{업무}/` | 업무의 테스트. `src/main/kotlin`의 구조를 따른다 |
+| `{업무}/fixture/` | 그 업무의 준비 데이터를 만드는 코드 |
+| `foundation/` | 테스트에만 있는 것. 업무 폴더와 구분하려고 한 폴더 아래에 모은다 |
+| `foundation/support/` | 테스트를 돕는 것. `TestcontainersConfiguration`, `FixedClockConfiguration` |
+| `foundation/schema/` | DB의 모습을 검사하는 테스트. `SchemaTest`, `DomainMirrorTest` |
+| `foundation/mybatis/` | MyBatis의 설정이 기대대로 동작하는지 확인하는 테스트 |
+| `foundation/openapi/` | API 목록의 스냅샷 |
+| `foundation/convention/` | 규칙 문서의 규격을 지켰는지 검사하는 테스트. `LayerTestPresenceUnitTest`(층마다의 테스트), `LayerDependencyUnitTest`(계층과 패키지), `MapperSqlRuleUnitTest`(매퍼 XML), `ImportRuleUnitTest`(import) |
+
+(위 표의 `{업무}/`, `{업무}/fixture/` 줄은 2026-11-24에 사용자가 정함)
+(위 표의 `foundation/`, `foundation/support/`, `foundation/schema/`, `foundation/mybatis/`, `foundation/openapi/`, `foundation/convention/` 줄은 2026-11-29에 사용자가 정함)
 
 `com/minierp/core/` 바로 아래에는 업무 폴더와 `foundation/`, 그리고 `CoreApplicationTests`와 `TestCoreApplication`만 둔다. 구현 쪽과 견주어 `foundation/`만 다르다. 업무에 속하지 않는 테스트나 도우미가 생기면 `foundation/` 아래에 목적을 이름으로 한 폴더를 만든다.
 
@@ -73,9 +80,11 @@ BDD의 순서로 쓴다(2026-11-25에 사용자가 정함). 도구는 JUnit 그�
 
   | 종류 | 이름 | 예 |
   | --- | --- | --- |
-  | 통합 (스프링과 Oracle을 띄운다) | `{대상}Test` | `SalesOrderControllerTest` (2026-11-25에 사용자가 정함) |
-  | 단위 (스프링 없이 클래스를 직접 부른다) | `{대상}UnitTest` | `OrderQtyCalculatorUnitTest` (2026-11-25에 사용자가 정함) |
-  | 속성 기반 | `{대상}PropertyTest` | `CollectorPropertyTest` (2026-11-25에 사용자가 정함) |
+  | 통합 (스프링과 Oracle을 띄운다) | `{대상}Test` | `SalesOrderControllerTest` |
+  | 단위 (스프링 없이 클래스를 직접 부른다) | `{대상}UnitTest` | `OrderQtyCalculatorUnitTest` |
+  | 속성 기반 | `{대상}PropertyTest` | `CollectorPropertyTest` |
+
+  (위 표는 2026-11-25에 사용자가 정함)
 
   꼬리말이 `Test`뿐이면 통합 테스트다. 트랜잭션과 동시성을 보는 통합 테스트는 `{대상}TransactionalTest`, `{대상}ConcurrencyTest`다.
 - 대상 클래스가 없는 테스트(스키마, 설정, 스냅샷)는 검사하는 것의 이름을 쓴다(`SchemaTest`, `DomainMirrorTest`).
@@ -85,8 +94,10 @@ BDD의 순서로 쓴다(2026-11-25에 사용자가 정함). 도구는 JUnit 그�
 
   | 단계 | 기준 | 클래스 이름 | `@DisplayName` |
   | --- | --- | --- | --- |
-  | 첫째 | 대상의 메서드 하나. 컨트롤러라면 API 하나 | 그 메서드의 이름 (`Register`) | "무엇을 부르는가 - 무엇을 하는가". 컨트롤러는 `"POST /api/sales-orders - 수주를 등록한다"`, 그 밖은 `"calculate - 지시 수량을 계산한다"` (2026-11-25에 사용자가 짚음) |
-  | 둘째 | 결과 | `Success`, `Failure` | `"성공"`, `"실패"` (2026-11-25에 사용자가 짚음) |
+  | 첫째 | 대상의 메서드 하나. 컨트롤러라면 API 하나 | 그 메서드의 이름 (`Register`) | "무엇을 부르는가 - 무엇을 하는가". 컨트롤러는 `"POST /api/sales-orders - 수주를 등록한다"`, 그 밖은 `"calculate - 지시 수량을 계산한다"` |
+  | 둘째 | 결과 | `Success`, `Failure` | `"성공"`, `"실패"` |
+
+  (위 표는 2026-11-25에 사용자가 짚음)
 
   - 어떤 테스트든 성공과 실패 중 하나에 넣는다. 상황("다시 온 주문")으로 묶지 않고, 상황은 테스트의 이름에 적는다(2026-11-25에 사용자가 짚음).
   - 테스트가 없는 묶음은 만들지 않는다. 실패할 경우가 없는 메서드에는 `Failure`가 없다.
