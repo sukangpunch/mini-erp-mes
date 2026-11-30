@@ -40,7 +40,7 @@
 | SSE | WebSocket, 폴링 | 설계 | 설명함 |
 | React, Canvas | SVG, 게임 엔진 | 개인, 설계 | 없음에 가까움 |
 | 자체 로그인과 JWT | 외부 인증 서비스 | 설계 | 설명함 |
-| JUnit, Testcontainers, jqwik | H2, 목 | 설계 | 확인함 (jqwik은 아직 쓰지 않음) |
+| JUnit, Testcontainers, kotest-property | H2, 목, jqwik | 설계 | 확인함 |
 | Langfuse Cloud | 자체 호스팅 | 개인 | 없음 |
 | Docker Compose, EC2 1대, Terraform, Nginx | 쿠버네티스, 관리형 서비스 | 개인 | 없음 |
 
@@ -162,11 +162,11 @@ Kotlin이라 달라진 곳 (코드를 쓰면서 채웁니다):
 - **이유**: 역할별 데모 계정으로 가입 없이 두 역할을 바로 써 볼 수 있어야 합니다. 에이전트가 JWT를 MCP 호출에 그대로 넘기면 권한 검사를 MCP 서버 한 곳에서 합니다.
 - **약점**: 아직 구현하지 않았습니다.
 
-### JUnit, Testcontainers, jqwik
+### JUnit, Testcontainers, kotest-property
 
 - **이유**: 이 프로젝트에서 틀리기 쉬운 곳이 SQL이라 실제 Oracle에서 테스트합니다. H2는 파티션, `MERGE`, 시퀀스의 동작이 다릅니다. 승인 준수와 수집기의 멱등성은 사례 몇 개로 증명되지 않아 속성 기반 테스트로 봅니다.
-- **확인한 것**: 테스트 21개가 Testcontainers의 빈 Oracle에 스키마를 적용한 뒤 돕니다.
-- **약점**: jqwik은 아직 쓰지 않았습니다.
+- **확인한 것**: 통합 테스트가 Testcontainers의 빈 Oracle에 스키마를 적용한 뒤 돕니다. 실적 계산의 규칙을 무작위 입력 1,000가지로 확인했고, 그 테스트가 시나리오에 없던 경우 하나를 찾았습니다(`docs/records/verification/2026-11-30-result-calculation-properties.md`).
+- **약점**: 속성 기반 테스트는 실적의 계산에만 썼습니다(#81). 승인 준수와 수집기의 멱등성은 그 단계에서 씁니다. jqwik은 JUnit Platform 6을 공식 지원하지 않고 AI 에이전트의 사용을 말려 kotest-property로 바꿨습니다(2026-11-30).
 
 ### Langfuse Cloud
 
@@ -199,7 +199,7 @@ Kotlin이라 달라진 곳 (코드를 쓰면서 채웁니다):
 | 전역 인덱스와 지역 인덱스 | 중복 방지 인덱스 | 1단계 5번 |
 | 조회용 인덱스의 전후 | "재 본 뒤에 추가한다"는 인덱스 정책 | 1단계 5번 |
 | 수집기의 부하 시험 | RabbitMQ, 사건과 계측값을 나눈 설계 | 2단계 |
-| 유실, 중복, 순서 뒤바뀜을 주입한 순열 테스트 | 수집기의 멱등성, jqwik | 2단계 |
+| 유실, 중복, 순서 뒤바뀜을 주입한 순열 테스트 | 수집기의 멱등성, kotest-property | 2단계 |
 | `Flow`와 가상 스레드 | 코루틴을 쓰는 범위, SSE | 2단계 |
 | 승인 없는 변경 도구 호출이 실행되지 않는가 | MCP의 3단계 변경 | 5단계 |
 | 평가셋에서의 정답률과 비용 | LangGraph, 모델 선택 | 4~5단계 |

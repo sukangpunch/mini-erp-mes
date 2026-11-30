@@ -113,6 +113,19 @@ class ResultCalculatorUnitTest {
             }
 
             @Test
+            fun `앞의 교대에서 넘친 불량은 뒤의 교대의 양품에서 빼지 않는다`() {
+                // given: 주간의 사이클이 늦게 들어와 주간에 발견한 불량이 주간에 만든 것보다 많다
+                val cycles = listOf(ShiftCycleCountDto(DAY, 91, at(17, 59)), ShiftCycleCountDto(NIGHT, 198, at(23, 59)))
+                val defects = listOf(ShiftDefectQtyDto(DAY, 779))
+
+                // when & then: 양품의 합은 594 다. 만든 것의 합에서 불량의 합을 뺀 88 이 아니다
+                assertThat(ResultCalculator.calculate(cycles, defects, cavityCount = 3)).containsExactly(
+                    ShiftResultDto(DAY, 91, 273, 779, 0),
+                    ShiftResultDto(NIGHT, 198, 594, 0, 594),
+                )
+            }
+
+            @Test
             fun `마지막으로 찍은 교대는 사이클이 찍힌 시각으로 가린다`() {
                 // given: 야간에 시작해 다음 날 새벽까지 찍은 뒤 불량이 주간(작업일이 끝난 뒤)에 발견됐다. 교대의 번호 순서로 고르면 틀린다
                 val cycles = listOf(ShiftCycleCountDto(NIGHT, 10, at(23, 0)))
