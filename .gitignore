@@ -44,6 +44,8 @@ crash.log
 # 생성 데이터, DB 볼륨, 로그
 simulator/output/
 *.csv
+# AI가 틀린 것의 장부는 생성 데이터가 아니라 손으로 적는 기록이다
+!docs/records/harness/*.csv
 *.dmp
 oradata/
 *.log

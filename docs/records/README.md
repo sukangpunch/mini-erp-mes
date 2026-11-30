@@ -10,7 +10,7 @@
 | `collector/` | 수집기 검증. 중복, 지연, 순서 뒤바뀜을 주입한 테스트의 결과 | 2 |
 | `load-test/` | 수집기 부하 시험. 초당 처리량, 어디서 막히는지, 대기열에 쌓이는 양 | 2 |
 | `evaluation/` | 에이전트 평가. 평가셋, 지표, 개선 이력, 비용 최적화 전후 | 5 |
-| `harness/` | 하네스의 동작. 작업마다 AI가 쓴 토큰과 도구 호출, 훅이 막은 횟수. 하네스가 있을 때와 없을 때의 비교 | 1 |
+| `harness/` | 하네스의 동작. 작업마다 AI가 쓴 토큰과 도구 호출, 훅이 막은 횟수. AI가 틀린 것의 장부(`ai-misses.csv`)와 그 집계. 하네스가 있을 때와 없을 때의 비교 | 1 |
 
 ## 쓰는 규칙
 
@@ -21,12 +21,13 @@
 
 ## 하네스 기록의 재료
 
-하네스의 숫자는 저장소의 `.harness-log/`에서 나옵니다. 이 폴더는 개인 기록이라 깃에 올리지 않고, 뽑은 숫자만 `harness/`에 기록으로 남깁니다.
+하네스의 숫자는 대부분 저장소의 `.harness-log/`에서 나옵니다. 이 폴더는 개인 기록이라 깃에 올리지 않고, 뽑은 숫자만 `harness/`에 기록으로 남깁니다. AI가 틀린 것의 장부만은 손으로 적고 깃에 올립니다.
 
 | 재료 | 무엇 | 누가 쌓나 |
 | --- | --- | --- |
 | `.harness-log/transcripts/` | Claude Code 대화 기록의 사본. 한 말, 답, 도구 호출, 토큰 사용량 | 세션을 시작하고 끝낼 때의 훅 (`.claude/hooks/backup_transcripts.py`) |
 | `.harness-log/hook-events.jsonl` | 훅이 볼 때마다 막았는지 통과시켰는지 | 훅 자신 (`.claude/hooks/harness_log.py`) |
+| `harness/ai-misses.csv` (깃에 올림) | AI가 틀린 것 한 건에 한 줄. 유형과 잡은 쪽. 세는 법은 `.claude/spec/ai-misses.md` | PR을 만들 때 Claude (`open-pr` 스킬의 Phase 6) |
 
 브랜치마다의 숫자는 `python3 -I .claude/scripts/harness_metrics.py`로 뽑습니다. 여기서 나오는 것은 하네스가 있는 쪽의 숫자뿐이라 "줄였다"를 말하지 못합니다. 줄였다고 적으려면 같은 과제를 하네스가 없는 채로도 돌린 기록이 있어야 합니다.
 

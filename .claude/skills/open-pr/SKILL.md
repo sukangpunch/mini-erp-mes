@@ -122,6 +122,7 @@ PR을 만들기 전에 `docs/journal/`에 일지 한 장을 쓴다. 틀과 규�
 2. `gh pr view {번호} --json assignees,labels,milestone,url`로 붙었는지 확인한다.
 3. Phase 2의 리뷰 결과와 Phase 3의 문서 영향을 PR 댓글 하나로 올린다 (`gh pr comment {번호} --body-file {파일}`). 제목은 "로컬 리뷰 결과"이고, "고친 것", "물어서 정한 것", "남긴 것"을 표로 적고 끝에 "문서 영향"을 한 줄로 적는다. 리뷰를 건너뛰었으면 건너뛰었다고 한 줄로 적는다. 대화에만 있는 리뷰는 기록으로 남지 않는다.
    - 댓글의 끝에 "들인 것"을 한 줄로 적는다. 저장소의 맨 위에서 `python3 -I .claude/scripts/harness_metrics.py --refresh --branch {브랜치}`를 돌려 나온 숫자(사용자 발화, 응답, 출력 토큰, 도구 호출, 훅이 막음 / 봄)를 옮긴다. PR을 연 순간까지의 숫자이고 그 뒤의 수정은 들어 있지 않다고 함께 적는다.
+4. 이 작업에서 AI가 틀린 것을 `docs/records/harness/ai-misses.csv`에 한 줄씩 더하고 `commit-push`로 같은 브랜치에 올린다. 푸시하지 않으면 머지에 들어가지 않는다. `pr` 칸에는 PR 번호가 아니라 이슈 번호를 쓴다. 유형과 잡은 쪽의 낱말, 무엇을 적고 무엇을 빼는지는 `.claude/spec/ai-misses.md`에 있다. Phase 2의 "고친 것"과 "물어서 정한 것", 일지의 "AI를 어떻게 썼나"에 적은 틀린 것이 재료다. 더한 뒤 `python3 -I .claude/scripts/ai_misses.py`가 멈추지 않는지 확인한다. 틀린 것이 없었으면 더하지 않는다.
 
 ### 리뷰 봇의 댓글
 
