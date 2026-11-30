@@ -4,10 +4,10 @@
 
 ## 스택
 
-- Kotlin 2.3.21(JVM 21), Spring Boot 4.1.3, Gradle 9.9.2(래퍼). 코루틴은 2단계의 SSE와 계측값 요약에만 쓴다. 테스트에서 kotest-property의 `checkAll`(suspend 함수)을 `runBlocking`으로 감싸는 것은 예외다
+- Kotlin 2.3.21(JVM 21), Spring Boot 4.1.3, Gradle 9.9.2(래퍼). 코루틴은 2단계의 SSE와 계측값 요약에만 쓴다(2026-11-25에 사용자가 정함). 테스트에서 kotest-property의 `checkAll`(suspend 함수)을 `runBlocking`으로 감싸는 것은 예외다
 - MyBatis 스타터 4.1.0. JPA, Spring Data, JdbcTemplate을 쓰지 않는다
 - Oracle AI Database 26ai Free (`gvenzl/oracle-free:23.26.4`), Flyway
-- 테스트: JUnit, AssertJ, MockK 1.14.12(단위 테스트의 목), ArchUnit 1.5.1(계층과 패키지의 규칙 검사), Testcontainers(Oracle), kotest-property 6.2.7(속성 기반 테스트)
+- 테스트: JUnit, AssertJ, MockK 1.14.12(단위 테스트의 목, 2026-11-26에 사용자가 정함), ArchUnit 1.5.1(계층과 패키지의 규칙 검사), Testcontainers(Oracle), kotest-property 6.2.7(속성 기반 테스트, 2026-11-30에 사용자가 정함)
 
 버전을 올릴 때는 `README.md`의 버전 표와 `build.gradle`을 함께 고친다. Kotlin 플러그인의 버전은 Spring Boot가 관리하는 `kotlin-stdlib`의 버전과 맞춘다(`./gradlew dependencyManagement`로 확인). MyBatis 스타터는 Spring Boot의 버전 관리 밖이므로 Spring Boot를 올리기 전에 맞는 스타터가 나왔는지 확인한다.
 
@@ -40,7 +40,7 @@
 ## 작업 분담에서 core에 해당하는 것
 
 - 집계 쿼리와 튜닝, 수집기의 멱등성 설계, MCP 도구의 권한과 승인 설계는 사용자가 직접 한다. 이 영역의 SQL과 설계를 먼저 써 주지 않는다. 사용자가 쓴 것을 검토하고 빠진 경우를 짚는다.
-- 조회용 인덱스와 힌트는 실행계획과 전후 시간을 잰 기록(`docs/records/tuning/`)이 있을 때만 추가한다.
+- 조회용 인덱스와 힌트는 실행계획과 전후 시간을 잰 기록(`docs/records/tuning/`)이 있을 때만 추가한다(2026-11-23에 사용자가 정함).
 - 두 번째 이후의 CRUD와 매퍼, DTO, 테스트 뼈대는 위임받아 쓴다.
 
 ## 아직 정하지 않은 것
