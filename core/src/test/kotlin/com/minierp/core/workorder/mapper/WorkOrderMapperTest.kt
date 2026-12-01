@@ -301,6 +301,27 @@ class WorkOrderMapperTest {
     }
 
     @Nested
+    @DisplayName("countOpenByProductionOrder - 생산오더의 작업지시 가운데 끝나지 않은 것을 센다")
+    inner class CountOpenByProductionOrder {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `설비에 내려갔거나 도는 중인 것만 센다`() {
+                // given: 같은 생산오더에 내려감, 도는 중, 끝남이 하나씩이다
+                insert(workOrder(eq03, m01, 1, at(24, 6), at(24, 12)))
+                insert(workOrder(eq03, m01, 2, at(24, 12), at(24, 18), WorkOrderStatus.RUNNING))
+                insert(workOrder(eq03, m01, 3, at(24, 18), at(24, 23), WorkOrderStatus.CLOSED))
+
+                // when & then
+                assertThat(workOrderMapper.countOpenByProductionOrder(productionOrderId)).isEqualTo(2L)
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("findMaxSeqNo - 그 설비의 그 작업일에 매긴 가장 큰 순번을 읽는다")
     inner class FindMaxSeqNo {
 

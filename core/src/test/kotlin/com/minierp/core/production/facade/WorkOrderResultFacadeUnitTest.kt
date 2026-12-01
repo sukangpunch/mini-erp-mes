@@ -1,14 +1,21 @@
 package com.minierp.core.production.facade
 
 import com.minierp.core.global.exception.BusinessException
+import com.minierp.core.master.domain.Shift
 import com.minierp.core.master.service.MoldService
+import com.minierp.core.master.service.ShiftService
+import com.minierp.core.planning.domain.ProductionOrder
+import com.minierp.core.planning.domain.ProductionOrderStatus
 import com.minierp.core.planning.service.ProductionOrderService
+import com.minierp.core.production.domain.ProductionResult
+import com.minierp.core.production.domain.ResultStatus
 import com.minierp.core.production.dto.internal.ShiftCycleCountDto
 import com.minierp.core.production.dto.internal.ShiftResultDto
 import com.minierp.core.production.service.CycleLogService
 import com.minierp.core.production.service.ProductionResultService
 import com.minierp.core.quality.dto.internal.ShiftDefectQtyDto
 import com.minierp.core.quality.service.DefectRecordService
+import com.minierp.core.stock.service.StockService
 import com.minierp.core.workorder.domain.WorkOrder
 import com.minierp.core.workorder.domain.WorkOrderStatus
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.WORK_ORDER_NOT_FOUND
@@ -29,7 +36,7 @@ import java.time.LocalDateTime
 
 /**
  * 작업지시 하나의 실적을 다시 계산하는 흐름을 서비스 없이 확인한다. 스프링도 DB도 띄우지 않는다.
- * 작업지시 41 은 11-24 화요일의 사출(금형 1, 2칸, 104개)이고 생산오더 12 의 것이다. 주간은 1번 교대다.
+ * 작업지시 41 은 11-24 화요일의 사출(금형 1, 2칸, 104개)이고 생산오더 12(성형품 10, 수주 줄 7, 필요 100개)의 것이다. 주간은 1번, 야간은 2번 교대다.
  * 정말로 동작하는지는 입구의 통합 테스트(ProductionResultFacadeTest)가 본다.
  */
 class WorkOrderResultFacadeUnitTest {
@@ -40,6 +47,8 @@ class WorkOrderResultFacadeUnitTest {
     private val defectRecordService = mockk<DefectRecordService>()
     private val productionOrderService = mockk<ProductionOrderService>()
     private val moldService = mockk<MoldService>()
+    private val shiftService = mockk<ShiftService>()
+    private val stockService = mockk<StockService>()
     private val workOrderResultFacade = WorkOrderResultFacade(
         workOrderService,
         cycleLogService,
@@ -47,6 +56,8 @@ class WorkOrderResultFacadeUnitTest {
         defectRecordService,
         productionOrderService,
         moldService,
+        shiftService,
+        stockService,
     )
 
     @BeforeEach
@@ -58,6 +69,15 @@ class WorkOrderResultFacadeUnitTest {
         every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID, WORK_DATE) } returns emptyList()
         every { productionResultService.save(any(), any()) } just runs
         every { productionOrderService.markInProgress(any()) } just runs
+        every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns emptyList()
+        every { shiftService.findAll() } returns SHIFTS
+        every { productionOrderService.lock(PRODUCTION_ORDER_ID) } returns PRODUCTION_ORDER
+        every { productionResultService.close(any(), any(), any()) } returns true
+        every { stockService.receiveProduction(any(), any(), any(), any(), any(), any()) } returns 0
+        every { workOrderService.close(any()) } just runs
+        every { workOrderService.countOpen(PRODUCTION_ORDER_ID) } returns 0
+        every { productionResultService.sumClosedGoodQty(PRODUCTION_ORDER_ID) } returns 0
+        every { productionOrderService.complete(any()) } just runs
     }
 
     @Nested
@@ -75,7 +95,7 @@ class WorkOrderResultFacadeUnitTest {
                 every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftDefectQtyDto(DAY, 2))
 
                 // when
-                workOrderResultFacade.recalculate(WORK_ORDER_ID)
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0722)
 
                 // then: 잠그기 전에 세면 같은 작업지시를 동시에 다시 계산하는 다른 쪽과 엇갈린다
                 verifyOrder {
@@ -91,7 +111,7 @@ class WorkOrderResultFacadeUnitTest {
                 every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 1, AT_0722))
 
                 // when
-                workOrderResultFacade.recalculate(WORK_ORDER_ID)
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0722)
 
                 // then
                 verify { workOrderService.markRunning(WORK_ORDER_ID) }
@@ -105,7 +125,7 @@ class WorkOrderResultFacadeUnitTest {
                 every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 40, AT_0722))
 
                 // when
-                workOrderResultFacade.recalculate(WORK_ORDER_ID)
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0722)
 
                 // then: 실적은 고치고 상태는 그대로 둔다
                 verify { productionResultService.save(WORK_ORDER_ID, listOf(ShiftResultDto(DAY, 40, 80, 0, 80))) }
@@ -119,12 +139,180 @@ class WorkOrderResultFacadeUnitTest {
                 every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftDefectQtyDto(DAY, 2))
 
                 // when
-                workOrderResultFacade.recalculate(WORK_ORDER_ID)
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0722)
 
                 // then
                 verify(exactly = 0) { productionResultService.save(any(), any()) }
                 verify(exactly = 0) { workOrderService.markRunning(any()) }
                 verify(exactly = 0) { productionOrderService.markInProgress(any()) }
+            }
+
+            @Test
+            fun `지시한 수량을 다 만들면 열린 실적을 마감해 양품을 재고에 넣고 작업지시를 끝낸다`() {
+                // given: 104개를 다 찍었고 양품이 102개다
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 104, goodQty = 102))
+
+                // when
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0740)
+
+                // then: 예약을 잡기 전에 생산오더를 잠근다
+                verifyOrder {
+                    productionOrderService.lock(PRODUCTION_ORDER_ID)
+                    productionResultService.close(WORK_ORDER_ID, DAY, AT_0740)
+                    stockService.receiveProduction(SEMI_ID, 102, WORK_ORDER_ID, LINE_ID, 100, AT_0740)
+                    workOrderService.close(WORK_ORDER_ID)
+                }
+            }
+
+            @Test
+            fun `작업지시가 끝나지 않았어도 교대가 끝났으면 그 교대의 실적만 마감한다`() {
+                // given: 18시가 지났다. 주간은 끝났고 야간은 열려 있다
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns
+                    listOf(result(DAY, producedQty = 40, goodQty = 40), result(NIGHT, producedQty = 10, goodQty = 10))
+
+                // when
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_1830)
+
+                // then
+                verify(exactly = 1) { productionResultService.close(WORK_ORDER_ID, DAY, AT_1830) }
+                verify(exactly = 0) { productionResultService.close(WORK_ORDER_ID, NIGHT, any()) }
+                verify(exactly = 1) { stockService.receiveProduction(SEMI_ID, 40, WORK_ORDER_ID, LINE_ID, 100, AT_1830) }
+                verify(exactly = 0) { workOrderService.close(any()) }
+            }
+
+            @Test
+            fun `이미 마감된 실적은 다시 마감하지 않아 재고에 두 번 넣지 않는다`() {
+                // given: 주간은 앞선 계산에서 마감됐다
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns
+                    listOf(result(DAY, producedQty = 40, goodQty = 40, ResultStatus.CLOSED), result(NIGHT, producedQty = 64, goodQty = 64))
+
+                // when: 다 찍었다
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_1830)
+
+                // then
+                verify(exactly = 0) { productionResultService.close(WORK_ORDER_ID, DAY, any()) }
+                verify(exactly = 1) { stockService.receiveProduction(SEMI_ID, 64, WORK_ORDER_ID, LINE_ID, 100, AT_1830) }
+            }
+
+            @Test
+            fun `다른 쪽이 먼저 마감했으면 재고에 넣지 않는다`() {
+                // given: 읽을 때는 열려 있었지만 마감하려 하니 이미 마감돼 있다
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 104, goodQty = 102))
+                every { productionResultService.close(WORK_ORDER_ID, DAY, AT_0740) } returns false
+
+                // when
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0740)
+
+                // then
+                verify(exactly = 0) { stockService.receiveProduction(any(), any(), any(), any(), any(), any()) }
+            }
+
+            @Test
+            fun `양품이 없는 실적은 마감만 하고 재고에 넣지 않는다`() {
+                // given: 4개를 찍었는데 모두 불량이고 18시가 지났다
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 4, goodQty = 0))
+
+                // when
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_1830)
+
+                // then
+                verify(exactly = 1) { productionResultService.close(WORK_ORDER_ID, DAY, AT_1830) }
+                verify(exactly = 0) { stockService.receiveProduction(any(), any(), any(), any(), any(), any()) }
+            }
+
+            @Test
+            fun `마감할 것이 없으면 생산오더를 잠그지 않는다`() {
+                // given: 도는 중이고 교대도 끝나지 않았다
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 60, goodQty = 58))
+
+                // when
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0722)
+
+                // then
+                verify(exactly = 0) { productionOrderService.lock(any()) }
+                verify(exactly = 0) { productionResultService.close(any(), any(), any()) }
+            }
+
+            @Test
+            fun `사이클 없이 작업일이 끝나면 작업지시만 끝낸다`() {
+                // given: 실적이 없다(RES-05-3)
+
+                // when: 수요일 06시가 지났다
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, WEDNESDAY_0600)
+
+                // then
+                verify(exactly = 1) { workOrderService.close(WORK_ORDER_ID) }
+                verify(exactly = 0) { stockService.receiveProduction(any(), any(), any(), any(), any(), any()) }
+            }
+
+            @Test
+            fun `작업지시가 모두 끝났고 양품이 필요한 만큼이면 생산오더를 끝낸다`() {
+                // given
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 104, goodQty = 102))
+                every { productionResultService.sumClosedGoodQty(PRODUCTION_ORDER_ID) } returns 102
+
+                // when
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0740)
+
+                // then
+                verify(exactly = 1) { productionOrderService.complete(PRODUCTION_ORDER_ID) }
+            }
+
+            @Test
+            fun `양품이 모자라면 생산오더를 끝내지 않는다`() {
+                // given: 필요 수량 100개에 양품 98개
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 104, goodQty = 98))
+                every { productionResultService.sumClosedGoodQty(PRODUCTION_ORDER_ID) } returns 98
+
+                // when
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0740)
+
+                // then
+                verify(exactly = 0) { productionOrderService.complete(any()) }
+            }
+
+            @Test
+            fun `남은 작업지시가 있으면 양품이 넘쳐도 생산오더를 끝내지 않는다`() {
+                // given
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 104, goodQty = 102))
+                every { workOrderService.countOpen(PRODUCTION_ORDER_ID) } returns 1
+                every { productionResultService.sumClosedGoodQty(PRODUCTION_ORDER_ID) } returns 102
+
+                // when
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0740)
+
+                // then
+                verify(exactly = 0) { productionOrderService.complete(any()) }
+            }
+
+            @Test
+            fun `이미 끝난 작업지시는 세지도 고치지도 않는다`() {
+                // given: 늦게 온 기록으로 다시 부른다. 맞추는 것은 정정의 일이다(RES-08). 고치면 닫히지 않을 열린 줄이 생긴다
+                every { workOrderService.lock(WORK_ORDER_ID) } returns workOrder(WorkOrderStatus.CLOSED)
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(NIGHT, 1, AT_1830))
+
+                // when
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_1830)
+
+                // then
+                verify(exactly = 0) { cycleLogService.countByShift(any(), any()) }
+                verify(exactly = 0) { productionResultService.save(any(), any()) }
+                verify(exactly = 0) { productionOrderService.lock(any()) }
+            }
+
+            @Test
+            fun `취소된 작업지시는 세지도 재고에 넣지도 않는다`() {
+                // given: 취소된 작업지시에 기록이 남아 있다
+                every { workOrderService.lock(WORK_ORDER_ID) } returns workOrder(WorkOrderStatus.CANCELLED)
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 52, AT_0722))
+
+                // when: 작업일이 지났다
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, WEDNESDAY_0600)
+
+                // then
+                verify(exactly = 0) { productionResultService.save(any(), any()) }
+                verify(exactly = 0) { stockService.receiveProduction(any(), any(), any(), any(), any(), any()) }
+                verify(exactly = 0) { workOrderService.close(any()) }
             }
         }
 
@@ -138,7 +326,7 @@ class WorkOrderResultFacadeUnitTest {
                 every { workOrderService.lock(WORK_ORDER_ID) } throws BusinessException(WORK_ORDER_NOT_FOUND)
 
                 // when & then
-                assertThatThrownBy { workOrderResultFacade.recalculate(WORK_ORDER_ID) }
+                assertThatThrownBy { workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0722) }
                     .isInstanceOf(BusinessException::class.java)
                     .extracting("errorCode")
                     .isEqualTo(WORK_ORDER_NOT_FOUND)
@@ -146,6 +334,13 @@ class WorkOrderResultFacadeUnitTest {
             }
         }
     }
+
+    private fun result(
+        shiftId: Long,
+        producedQty: Long,
+        goodQty: Long,
+        status: ResultStatus = ResultStatus.OPEN,
+    ) = ProductionResult(WORK_ORDER_ID, shiftId, producedQty / 2, producedQty, producedQty - goodQty, goodQty, status, closedAt = null)
 
     private fun workOrder(status: WorkOrderStatus) = WorkOrder(
         workOrderId = WORK_ORDER_ID,
@@ -166,7 +361,17 @@ class WorkOrderResultFacadeUnitTest {
         private const val PRODUCTION_ORDER_ID = 12L
         private const val MOLD_ID = 1L
         private const val DAY = 1L
+        private const val NIGHT = 2L
+        private const val SEMI_ID = 10L
+        private const val LINE_ID = 7L
         private val WORK_DATE: LocalDate = LocalDate.of(2026, 11, 24)
         private val AT_0722: LocalDateTime = LocalDateTime.of(2026, 11, 24, 7, 22)
+        private val AT_0740: LocalDateTime = LocalDateTime.of(2026, 11, 24, 7, 40)
+        private val AT_1830: LocalDateTime = LocalDateTime.of(2026, 11, 24, 18, 30)
+        private val WEDNESDAY_0600: LocalDateTime = LocalDateTime.of(2026, 11, 25, 6, 0)
+        private val SHIFTS = listOf(Shift(DAY, "주간", "06:00", "18:00"), Shift(NIGHT, "야간", "18:00", "06:00"))
+        private val PRODUCTION_ORDER = ProductionOrder(
+            PRODUCTION_ORDER_ID, "PO-20261123-000012", LINE_ID, 20, SEMI_ID, 100, 104, LocalDate.of(2026, 11, 27), ProductionOrderStatus.IN_PROGRESS,
+        )
     }
 }

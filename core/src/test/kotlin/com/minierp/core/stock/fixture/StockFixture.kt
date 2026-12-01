@@ -22,7 +22,13 @@ class StockFixture(
 
     fun 예약된_수(itemId: Long): Long? = mapper.findReservedQty(itemId)
 
-    /** 예약 전부. 수주번호, 줄 번호, 품목 코드의 순서다. */
+    /** 창고에 있는 수. 재고가 등록되지 않은 품목이면 null 이다. */
+    fun 현재고(itemId: Long): Long? = mapper.findOnHandQty(itemId)
+
+    /** 재고 이동 전부. 적힌 순서다. */
+    fun 이동들(): List<MovementRow> = mapper.findMovements()
+
+    /** 예약 전부. 수주번호, 줄 번호, 품목 코드, 잡은 순서다. */
     fun 예약들(): List<ReservationRow> = mapper.findReservations()
 
     fun 수주_줄의_번호(

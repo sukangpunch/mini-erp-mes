@@ -152,6 +152,60 @@ class ProductionOrderMapperTest {
         }
     }
 
+    @Nested
+    @DisplayName("findById - 생산오더 하나를 읽는다")
+    inner class FindById {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `있으면 그 생산오더를 돌려준다`() {
+                // given
+                val productionOrder = productionOrder(semiId, requiredQty = 100, plannedQty = 104, parentId = null)
+                productionOrderMapper.insertProductionOrder(productionOrder)
+
+                // when & then
+                assertThat(productionOrderMapper.findById(productionOrder.productionOrderId)).isEqualTo(productionOrder)
+            }
+
+            @Test
+            fun `없으면 null 이다`() {
+                // given: 따로 준비할 것이 없다
+                // when & then
+                assertThat(productionOrderMapper.findById(-1)).isNull()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findByIdForUpdate - 생산오더 하나를 잠그고 읽는다")
+    inner class FindByIdForUpdate {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `있으면 잠그고 그 생산오더를 돌려준다`() {
+                // given: 잠금이 다른 트랜잭션을 기다리게 하는지는 WorkOrderResultFacadeConcurrencyTest 가 본다
+                val productionOrder = productionOrder(semiId, requiredQty = 100, plannedQty = 104, parentId = null)
+                productionOrderMapper.insertProductionOrder(productionOrder)
+
+                // when & then
+                assertThat(productionOrderMapper.findByIdForUpdate(productionOrder.productionOrderId)).isEqualTo(productionOrder)
+            }
+
+            @Test
+            fun `없으면 null 이다`() {
+                // given: 따로 준비할 것이 없다
+                // when & then
+                assertThat(productionOrderMapper.findByIdForUpdate(-1)).isNull()
+            }
+        }
+    }
+
     private fun productionOrder(
         itemId: Long,
         requiredQty: Long,

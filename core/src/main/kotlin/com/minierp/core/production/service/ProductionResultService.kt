@@ -6,6 +6,7 @@ import com.minierp.core.production.dto.internal.ShiftResultDto
 import com.minierp.core.production.mapper.ProductionResultMapper
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDateTime
 
 @Service
 class ProductionResultService(
@@ -34,4 +35,20 @@ class ProductionResultService(
             )
         }
     }
+
+    /** 작업지시 하나의 실적. 교대의 번호 순서다. */
+    @Transactional(readOnly = true)
+    fun findByWorkOrderId(workOrderId: Long): List<ProductionResult> = productionResultMapper.findByWorkOrderId(workOrderId)
+
+    /** 열린 실적 하나를 마감한다. 이미 마감되어 있었으면 거짓이다. 재고에 두 번 넣지 않으려면 이 값을 본다. */
+    @Transactional
+    fun close(
+        workOrderId: Long,
+        shiftId: Long,
+        closedAt: LocalDateTime,
+    ): Boolean = productionResultMapper.closeProductionResult(workOrderId, shiftId, closedAt) == 1
+
+    /** 생산오더의 작업지시들에서 마감된 양품의 합. */
+    @Transactional(readOnly = true)
+    fun sumClosedGoodQty(productionOrderId: Long): Long = productionResultMapper.sumClosedGoodQty(productionOrderId) ?: 0
 }

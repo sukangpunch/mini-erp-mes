@@ -2,6 +2,11 @@ package com.minierp.core.production.facade
 
 import com.minierp.core.global.config.ClockConfig
 import com.minierp.core.global.exception.BusinessException
+import com.minierp.core.planning.domain.ProductionOrder
+import com.minierp.core.planning.domain.ProductionOrderStatus
+import com.minierp.core.planning.exception.PlanningErrorCode.PRODUCTION_ORDER_NOT_FOUND
+import com.minierp.core.planning.service.ProductionOrderService
+import com.minierp.core.production.service.ProductionResultService
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.WORK_ORDER_NOT_FOUND
 import com.minierp.core.workorder.service.WorkOrderService
 import io.mockk.every
@@ -28,9 +33,13 @@ class ProductionResultFacadeUnitTest {
 
     private val workOrderResultFacade = mockk<WorkOrderResultFacade>()
     private val workOrderService = mockk<WorkOrderService>()
+    private val productionOrderService = mockk<ProductionOrderService>()
+    private val productionResultService = mockk<ProductionResultService>()
     private val productionResultFacade = ProductionResultFacade(
         workOrderResultFacade,
         workOrderService,
+        productionOrderService,
+        productionResultService,
         Clock.fixed(TUESDAY_0730.atZone(ClockConfig.ZONE).toInstant(), ClockConfig.ZONE),
     )
 
@@ -46,15 +55,15 @@ class ProductionResultFacadeUnitTest {
             fun `작업일이 지금의 작업일까지인 작업지시를 읽은 순서대로 하나씩 다시 계산한다`() {
                 // given: 화요일 07:30 의 작업일은 화요일이다
                 every { workOrderService.findActiveIds(TUESDAY) } returns listOf(41, 42)
-                every { workOrderResultFacade.recalculate(any()) } just runs
+                every { workOrderResultFacade.recalculate(any(), any()) } just runs
 
                 // when
                 val result = productionResultFacade.recalculateActive(TUESDAY_0730)
 
                 // then
                 verifyOrder {
-                    workOrderResultFacade.recalculate(41)
-                    workOrderResultFacade.recalculate(42)
+                    workOrderResultFacade.recalculate(41, TUESDAY_0730)
+                    workOrderResultFacade.recalculate(42, TUESDAY_0730)
                 }
                 assertThat(result.recalculatedCount).isEqualTo(2)
                 assertThat(result.failed).isEmpty()
@@ -88,8 +97,8 @@ class ProductionResultFacadeUnitTest {
             fun `다시 계산하지 못한 작업지시가 있어도 그 뒤의 작업지시를 계속한다`() {
                 // given: 첫 작업지시만 실패한다
                 every { workOrderService.findActiveIds(TUESDAY) } returns listOf(41, 42)
-                every { workOrderResultFacade.recalculate(41) } throws BusinessException(WORK_ORDER_NOT_FOUND)
-                every { workOrderResultFacade.recalculate(42) } just runs
+                every { workOrderResultFacade.recalculate(41, TUESDAY_0730) } throws BusinessException(WORK_ORDER_NOT_FOUND)
+                every { workOrderResultFacade.recalculate(42, TUESDAY_0730) } just runs
 
                 // when
                 val result = productionResultFacade.recalculateActive(TUESDAY_0730)
@@ -108,11 +117,11 @@ class ProductionResultFacadeUnitTest {
             fun `업무 오류가 아닌 오류는 삼키지 않고 그대로 올린다`() {
                 // given: DB 가 죽은 것 같은 오류. 건너뛸 일이 아니라 전체가 멈춰야 한다
                 every { workOrderService.findActiveIds(TUESDAY) } returns listOf(41, 42)
-                every { workOrderResultFacade.recalculate(any()) } throws IllegalStateException("DB 연결이 끊겼다")
+                every { workOrderResultFacade.recalculate(any(), any()) } throws IllegalStateException("DB 연결이 끊겼다")
 
                 // when & then
                 assertThatThrownBy { productionResultFacade.recalculateActive(TUESDAY_0730) }.isInstanceOf(IllegalStateException::class.java)
-                verify(exactly = 1) { workOrderResultFacade.recalculate(any()) }
+                verify(exactly = 1) { workOrderResultFacade.recalculate(any(), any()) }
             }
         }
     }
@@ -128,16 +137,79 @@ class ProductionResultFacadeUnitTest {
             @Test
             fun `그 작업지시 하나를 다시 계산한다`() {
                 // given: 끝난 작업지시도 받는다. 늦게 온 기록 때문에 부르는 길이다
-                every { workOrderResultFacade.recalculate(41) } just runs
+                every { workOrderResultFacade.recalculate(41, TUESDAY_0730) } just runs
 
                 // when
                 productionResultFacade.recalculate(41)
 
                 // then
-                verify(exactly = 1) { workOrderResultFacade.recalculate(41) }
+                verify(exactly = 1) { workOrderResultFacade.recalculate(41, TUESDAY_0730) }
             }
         }
     }
+
+    @Nested
+    @DisplayName("findShortageQty - 생산오더가 양품을 몇 개 모자라게 끝났는지 계산한다")
+    inner class FindShortageQty {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `작업지시가 모두 끝났으면 필요 수량에서 마감된 양품을 뺀다`() {
+                // given: 필요 100개에 양품 98개
+                every { productionOrderService.find(12) } returns productionOrder(requiredQty = 100)
+                every { workOrderService.countOpen(12) } returns 0
+                every { productionResultService.sumClosedGoodQty(12) } returns 98
+
+                // when & then
+                assertThat(productionResultFacade.findShortageQty(12)).isEqualTo(2L)
+            }
+
+            @Test
+            fun `남은 작업지시가 있으면 아직 모자란 것이 아니다`() {
+                // given
+                every { productionOrderService.find(12) } returns productionOrder(requiredQty = 10000)
+                every { workOrderService.countOpen(12) } returns 2
+
+                // when & then: 남은 작업지시가 채울 수 있다
+                assertThat(productionResultFacade.findShortageQty(12)).isEqualTo(0L)
+                verify(exactly = 0) { productionResultService.sumClosedGoodQty(any()) }
+            }
+
+            @Test
+            fun `양품이 넘치면 0 이다`() {
+                // given
+                every { productionOrderService.find(12) } returns productionOrder(requiredQty = 100)
+                every { workOrderService.countOpen(12) } returns 0
+                every { productionResultService.sumClosedGoodQty(12) } returns 102
+
+                // when & then
+                assertThat(productionResultFacade.findShortageQty(12)).isEqualTo(0L)
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `없는 생산오더면 알린다`() {
+                // given
+                every { productionOrderService.find(12) } throws BusinessException(PRODUCTION_ORDER_NOT_FOUND)
+
+                // when & then
+                assertThatThrownBy { productionResultFacade.findShortageQty(12) }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode")
+                    .isEqualTo(PRODUCTION_ORDER_NOT_FOUND)
+            }
+        }
+    }
+
+    private fun productionOrder(requiredQty: Long) =
+        ProductionOrder(12, "PO-20261123-000012", 7, null, 10, requiredQty, requiredQty, LocalDate.of(2026, 11, 27), ProductionOrderStatus.IN_PROGRESS)
 
     companion object {
         private val TUESDAY: LocalDate = LocalDate.of(2026, 11, 24)

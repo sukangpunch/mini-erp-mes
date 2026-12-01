@@ -2,11 +2,14 @@ package com.minierp.core.stock.mapper
 
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.master.fixture.MasterFixture
+import com.minierp.core.production.fixture.WorkOrderSeed
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderLineDto
 import com.minierp.core.salesorder.service.SalesOrderService
+import com.minierp.core.stock.domain.MovementType
 import com.minierp.core.stock.domain.ReservationSource
 import com.minierp.core.stock.domain.ReservationStatus
+import com.minierp.core.stock.domain.StockMovement
 import com.minierp.core.stock.domain.StockReservation
 import com.minierp.core.stock.fixture.StockFixture
 import org.assertj.core.api.Assertions.assertThat
@@ -51,9 +54,12 @@ class StockMapperTest {
 
     private var itemId: Long = 0
 
+    @Autowired
+    lateinit var workOrderSeed: WorkOrderSeed
+
     @BeforeEach
     fun `완제품 하나를 넣는다`() {
-        itemId = masterFixture.완제품("F-LH")
+        itemId = masterFixture.완제품("F-RH")
     }
 
     @Nested
@@ -191,7 +197,7 @@ class StockMapperTest {
                 // then
                 assertThat(stockFixture.예약들())
                     .extracting("orderNo", "lineNo", "itemCode", "qty", "source", "status")
-                    .containsExactly(tuple(orderNo, 1L, "F-LH", 100L, "FROM_STOCK", "ACTIVE"))
+                    .containsExactly(tuple(orderNo, 1L, "F-RH", 100L, "FROM_STOCK", "ACTIVE"))
             }
         }
 
@@ -211,9 +217,115 @@ class StockMapperTest {
         }
     }
 
+    @Nested
+    @DisplayName("insertStockMovement - 재고 이동을 남긴다")
+    inner class InsertStockMovement {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `작업지시를 원인으로 생산 입고를 남긴다`() {
+                // given: 생산 입고는 작업지시를 가리켜야 한다(ck_stock_movement_cause)
+                val workOrderId = workOrderSeed.사출_작업지시_둘().first.workOrderId
+
+                // when
+                stockMapper.insertStockMovement(productionMovement(workOrderId, qty = 102))
+
+                // then
+                assertThat(stockFixture.이동들()).extracting("itemCode", "movementType", "qty")
+                    .containsExactly(tuple("F-RH", "PRODUCTION", 102L))
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `작업지시가 없는 생산 입고는 받지 않는다`() {
+                // given: 따로 준비할 것이 없다
+                // when & then: 원인이 없는 이동은 검사 제약이 막는다
+                assertThatThrownBy { stockMapper.insertStockMovement(productionMovement(workOrderId = null, qty = 102)) }
+                    .isInstanceOf(DataIntegrityViolationException::class.java)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("addOnHandQty - 창고에 있는 수를 늘린다")
+    inner class AddOnHandQty {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `재고가 등록되지 않은 품목이면 그 수로 새로 만든다`() {
+                // given: 따로 준비할 것이 없다
+                // when
+                stockMapper.addOnHandQty(itemId, 102)
+
+                // then: 예약된 수는 0 이다
+                assertThat(stockFixture.현재고(itemId)).isEqualTo(102L)
+                assertThat(stockFixture.예약된_수(itemId)).isEqualTo(0L)
+            }
+
+            @Test
+            fun `재고가 있으면 더한다`() {
+                // given
+                stockFixture.재고(itemId, onHandQty = 30, reservedQty = 30)
+
+                // when
+                stockMapper.addOnHandQty(itemId, 70)
+
+                // then
+                assertThat(stockFixture.현재고(itemId)).isEqualTo(100L)
+                assertThat(stockFixture.예약된_수(itemId)).isEqualTo(30L)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("sumProductionReservedQty - 수주 줄의 품목을 생산해서 잡은 예약을 더한다")
+    inner class SumProductionReservedQty {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `풀린 것을 빼고 잡혀 있거나 소비된 생산 예약을 더한다`() {
+                // given: 잡혀 있는 생산 예약 60, 출하로 소비된 생산 예약 40, 재고에서 잡은 예약 30, 풀린 생산 예약 5
+                val lineId = stockFixture.수주_줄의_번호(registerOrder())
+                stockMapper.insertStockReservation(reservation(lineId).copy(source = ReservationSource.FROM_PRODUCTION, qty = 60))
+                stockMapper.insertStockReservation(
+                    reservation(lineId).copy(source = ReservationSource.FROM_PRODUCTION, qty = 40, status = ReservationStatus.CONSUMED, closedAt = RESERVED_AT),
+                )
+                stockMapper.insertStockReservation(reservation(lineId).copy(qty = 30))
+                stockMapper.insertStockReservation(
+                    reservation(lineId).copy(source = ReservationSource.FROM_PRODUCTION, qty = 5, status = ReservationStatus.RELEASED, closedAt = RESERVED_AT),
+                )
+
+                // when & then
+                assertThat(stockMapper.sumProductionReservedQty(lineId, itemId)).isEqualTo(100L)
+            }
+
+            @Test
+            fun `생산 예약이 없으면 null 이다`() {
+                // given
+                val lineId = stockFixture.수주_줄의_번호(registerOrder())
+
+                // when & then
+                assertThat(stockMapper.sumProductionReservedQty(lineId, itemId)).isNull()
+            }
+        }
+    }
+
     private fun registerOrder(): String {
         val customerId = masterFixture.고객("A사")
-        val line = NewSalesOrderLineDto(itemId, "F-LH", 100, LocalDate.of(2026, 11, 27))
+        val line = NewSalesOrderLineDto(itemId, "F-RH", 100, LocalDate.of(2026, 11, 27))
 
         return salesOrderService.register(NewSalesOrderDto(customerId, null, RESERVED_AT, listOf(line))).orderNo
     }
@@ -227,6 +339,22 @@ class StockMapperTest {
         status = ReservationStatus.ACTIVE,
         reservedAt = RESERVED_AT,
         closedAt = null,
+    )
+
+    private fun productionMovement(
+        workOrderId: Long?,
+        qty: Long,
+    ) = StockMovement(
+        movementId = stockMapper.findNextStockMovementId(),
+        itemId = itemId,
+        lotId = null,
+        movementType = MovementType.PRODUCTION,
+        qty = BigDecimal(qty),
+        occurredAt = RESERVED_AT,
+        purchaseOrderId = null,
+        chargeId = null,
+        workOrderId = workOrderId,
+        shipmentId = null,
     )
 
     companion object {

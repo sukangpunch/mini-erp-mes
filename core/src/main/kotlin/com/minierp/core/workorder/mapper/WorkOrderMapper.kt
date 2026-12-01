@@ -43,6 +43,9 @@ interface WorkOrderMapper {
         to: WorkOrderStatus,
     ): Int
 
+    /** 그 생산오더의 작업지시 가운데 설비에 내려갔거나 도는 중인 것의 수. */
+    fun countOpenByProductionOrder(productionOrderId: Long): Long
+
     /** 그 설비의 그 작업일에 매긴 가장 큰 순번. 없으면 null 이다. */
     fun findMaxSeqNo(
         equipmentId: Long,

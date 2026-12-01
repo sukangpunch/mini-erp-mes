@@ -45,6 +45,18 @@ class WorkOrderService(
         workOrderMapper.updateStatus(workOrderId, WorkOrderStatus.RELEASED, WorkOrderStatus.RUNNING)
     }
 
+    /** 작업지시를 끝낸다. 한 번도 돌지 못한 것은 설비에 내려간 상태에서 끝난다. 이미 끝났으면 아무것도 하지 않는다. */
+    @Transactional
+    fun close(workOrderId: Long) {
+        if (workOrderMapper.updateStatus(workOrderId, WorkOrderStatus.RUNNING, WorkOrderStatus.CLOSED) == 0) {
+            workOrderMapper.updateStatus(workOrderId, WorkOrderStatus.RELEASED, WorkOrderStatus.CLOSED)
+        }
+    }
+
+    /** 생산오더의 작업지시 가운데 설비에 내려갔거나 도는 중인 것의 수. 0 이면 그 생산오더의 작업지시가 모두 끝났다. */
+    @Transactional(readOnly = true)
+    fun countOpen(productionOrderId: Long): Long = workOrderMapper.countOpenByProductionOrder(productionOrderId)
+
     /** 작업지시들을 만든다. 번호와 순번은 여기서 매긴다. */
     @Transactional
     fun create(newWorkOrders: List<NewWorkOrderDto>) {

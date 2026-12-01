@@ -26,6 +26,16 @@ interface ProductionFixtureMapper {
         workDate: LocalDate,
     ): WorkOrderRef
 
+    @Select(
+        """
+        SELECT po.production_order_id
+        FROM production_order po
+        JOIN item i ON i.item_id = po.item_id
+        WHERE i.item_code = #{itemCode}
+        """,
+    )
+    fun findProductionOrderId(itemCode: String): Long
+
     @Select("SELECT NVL(MAX(cl.cycle_seq), 0) FROM cycle_log cl WHERE cl.equipment_id = #{equipmentId}")
     @Options(flushCache = Options.FlushCachePolicy.TRUE)
     fun findMaxCycleSeq(equipmentId: Long): Long

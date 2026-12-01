@@ -15,6 +15,22 @@
                 #{itemId}, #{requiredQty}, #{plannedQty}, #{dueDate}, #{status})
     </insert>
 
+    <select id="findById" resultType="com.minierp.core.planning.domain.ProductionOrder">
+        SELECT po.production_order_id, po.production_order_no, po.sales_order_line_id, po.parent_production_order_id, po.item_id,
+               po.required_qty, po.planned_qty, po.due_date, po.status
+        FROM production_order po
+        WHERE po.production_order_id = #{productionOrderId}
+    </select>
+
+    <!-- 작업지시 둘이 같은 생산오더의 예약을 동시에 잡지 않게 줄을 잠근다. 잠겨 있으면 풀릴 때까지 기다린다 -->
+    <select id="findByIdForUpdate" resultType="com.minierp.core.planning.domain.ProductionOrder" flushCache="true">
+        SELECT po.production_order_id, po.production_order_no, po.sales_order_line_id, po.parent_production_order_id, po.item_id,
+               po.required_qty, po.planned_qty, po.due_date, po.status
+        FROM production_order po
+        WHERE po.production_order_id = #{productionOrderId}
+        FOR UPDATE
+    </select>
+
     <update id="updateStatus">
         UPDATE production_order
         SET status = #{to}

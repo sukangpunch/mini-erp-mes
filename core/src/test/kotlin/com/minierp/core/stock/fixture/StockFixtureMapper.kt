@@ -26,6 +26,19 @@ interface StockFixtureMapper {
     @Select("SELECT reserved_qty FROM stock_balance WHERE item_id = #{itemId}")
     fun findReservedQty(itemId: Long): Long?
 
+    @Select("SELECT on_hand_qty FROM stock_balance WHERE item_id = #{itemId}")
+    fun findOnHandQty(itemId: Long): Long?
+
+    @Select(
+        """
+        SELECT i.item_code, sm.movement_type, sm.qty
+        FROM stock_movement sm
+        JOIN item i ON i.item_id = sm.item_id
+        ORDER BY sm.movement_id
+        """,
+    )
+    fun findMovements(): List<MovementRow>
+
     @Select(
         """
         SELECT so.order_no, sol.line_no, i.item_code, sr.qty, sr.source, sr.status
@@ -33,7 +46,7 @@ interface StockFixtureMapper {
         JOIN sales_order_line sol ON sol.sales_order_line_id = sr.sales_order_line_id
         JOIN sales_order so ON so.sales_order_id = sol.sales_order_id
         JOIN item i ON i.item_id = sr.item_id
-        ORDER BY so.order_no, sol.line_no, i.item_code
+        ORDER BY so.order_no, sol.line_no, i.item_code, sr.reservation_id
         """,
     )
     fun findReservations(): List<ReservationRow>

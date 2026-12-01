@@ -11,6 +11,7 @@ import com.minierp.core.production.fixture.WorkOrderRef
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderLineDto
 import com.minierp.core.salesorder.service.SalesOrderService
+import com.minierp.core.stock.fixture.StockFixture
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.WORK_ORDER_NOT_FOUND
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -28,7 +29,7 @@ import java.time.LocalDateTime
 
 /**
  * 실적을 다시 계산하는 입구를 실제 Oracle 에서 끝까지 돌린다. API 가 없는 기능이라 이 클래스가 컨트롤러의 자리를 대신한다.
- * 시나리오(docs/domain/scenarios/production-result.md)의 RES-01 ~ RES-03 을 옮긴 것이다.
+ * 시나리오(docs/domain/scenarios/production-result.md)의 RES-01 ~ RES-07, RES-09, RES-10-1, RES-10-2 를 옮긴 것이다.
  *
  * 설비가 없는 단계라 사이클 기록과 불량 기록은 테스트가 직접 넣는다. 작업지시는 계획을 실제로 실행해 만든다.
  * 계획하는 날은 멈춘 시계의 2026-11-23 월요일이고, 사출은 11-24 화요일, 조립은 그 뒤의 근무일이다.
@@ -56,14 +57,18 @@ class ProductionResultFacadeTest {
     @Autowired
     lateinit var productionFixture: ProductionFixture
 
+    @Autowired
+    lateinit var stockFixture: StockFixture
+
     private var customerId: Long = 0
     private var finishedId: Long = 0
+    private var semiId: Long = 0
 
     @BeforeEach
     fun `작은 공장과 교대, 불량 유형을 넣는다`() {
         customerId = masterFixture.고객("A사")
         finishedId = masterFixture.완제품("F-LH")
-        val semiId = masterFixture.반제품("S-LH")
+        semiId = masterFixture.반제품("S-LH")
         masterFixture.자재명세(finishedId, semiId)
         masterFixture.금형을_올릴_수_있다(masterFixture.금형("M-01", semiId), masterFixture.사출기("eq03"), cycleTimeSec = "45")
         masterFixture.금형을_올릴_수_있다(masterFixture.받침대("J-01", finishedId), masterFixture.조립기("as01"), cycleTimeSec = "30")
@@ -324,6 +329,346 @@ class ProductionResultFacadeTest {
                 assertThat(planningFixture.생산오더들()).extracting("itemCode", "status")
                     .containsExactly(tuple("F-LH", "PLANNED"), tuple("S-LH", "IN_PROGRESS"))
             }
+
+            @Test
+            fun `지시한 수량을 다 만들면 작업지시가 끝나고 실적이 마감된다`() {
+                // given: 사출 작업지시(104개)에 사이클 52개가 찍혔고 불량은 2개다
+                val molding = planOrderOf(100).molding()
+                productionFixture.사이클(molding, count = 52, from = at(24, 7, 0))
+                productionFixture.불량(molding, qty = 2, detectedAt = at(24, 7, 10))
+
+                // when: 주간이 끝나기 전이다
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 7, 40))
+
+                // then
+                assertThat(productionFixture.실적들())
+                    .extracting("producedQty", "goodQty", "status")
+                    .containsExactly(tuple(104L, 102L, "CLOSED"))
+                assertThat(planningFixture.작업지시들()).extracting("itemCode", "status")
+                    .containsExactly(tuple("S-LH", "CLOSED"), tuple("F-LH", "RELEASED"))
+            }
+
+            @Test
+            fun `양품이 모자라도 지시한 수량을 다 만들면 끝난다`() {
+                // given: 불량이 6개라 양품이 98개다
+                val molding = planOrderOf(100).molding()
+                productionFixture.사이클(molding, count = 52, from = at(24, 7, 0))
+                productionFixture.불량(molding, qty = 6, detectedAt = at(24, 7, 10))
+
+                // when
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 7, 40))
+
+                // then
+                assertThat(productionFixture.실적들()).extracting("goodQty", "status").containsExactly(tuple(98L, "CLOSED"))
+                assertThat(planningFixture.작업지시들()).extracting("itemCode", "status").first().isEqualTo(tuple("S-LH", "CLOSED"))
+            }
+
+            @Test
+            fun `덜 만들었고 작업일이 끝나지 않았으면 작업지시는 도는 중이고 실적은 열려 있다`() {
+                // given: 사이클 51개(102개)
+                val molding = planOrderOf(100).molding()
+                productionFixture.사이클(molding, count = 51, from = at(24, 7, 0))
+
+                // when
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 7, 40))
+
+                // then
+                assertThat(productionFixture.실적들()).extracting("status").containsExactly("OPEN")
+                assertThat(planningFixture.작업지시들()).extracting("itemCode", "status").first().isEqualTo(tuple("S-LH", "RUNNING"))
+            }
+
+            @Test
+            fun `지시한 것보다 더 찍혔으면 있는 그대로 적고 끝낸다`() {
+                // given: 사이클 53개(106개)
+                val molding = planOrderOf(100).molding()
+                productionFixture.사이클(molding, count = 53, from = at(24, 7, 0))
+
+                // when
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 7, 45))
+
+                // then
+                assertThat(productionFixture.실적들()).extracting("producedQty", "status").containsExactly(tuple(106L, "CLOSED"))
+            }
+
+            @Test
+            fun `작업일이 끝나면 다 못 만들었어도 만든 만큼으로 끝난다`() {
+                // given: 큰 작업이 화요일 주간에 880사이클만 찍고 멈췄다
+                val molding = planOrderOf(10000).molding()
+                productionFixture.사이클(molding, count = 880, from = at(24, 7, 0))
+
+                // when: 수요일 06시가 지났다
+                productionResultFacade.recalculate(molding.workOrderId, now = at(25, 6, 0, 1))
+
+                // then
+                assertThat(productionFixture.실적들()).extracting("producedQty", "status").containsExactly(tuple(1760L, "CLOSED"))
+                assertThat(planningFixture.작업지시들()).extracting("workDate", "status").first().isEqualTo(tuple(day(24), "CLOSED"))
+            }
+
+            @Test
+            fun `작업일이 끝나지 않았으면 덜 만든 작업지시는 그대로다`() {
+                // given
+                val molding = planOrderOf(10000).molding()
+                productionFixture.사이클(molding, count = 880, from = at(24, 7, 0))
+
+                // when: 수요일 05시다
+                productionResultFacade.recalculate(molding.workOrderId, now = at(25, 5, 0))
+
+                // then: 주간은 18시에 끝나 마감되지만 작업지시는 도는 중이다
+                assertThat(planningFixture.작업지시들()).extracting("workDate", "status").first().isEqualTo(tuple(day(24), "RUNNING"))
+            }
+
+            @Test
+            fun `한 번도 돌지 못한 작업지시도 작업일이 끝나면 끝난다`() {
+                // given: 사이클이 하나도 없다
+                val molding = planOrderOf(100).molding()
+
+                // when
+                productionResultFacade.recalculate(molding.workOrderId, now = at(25, 6, 0, 1))
+
+                // then: 실적도 재고의 변화도 없다
+                assertThat(planningFixture.작업지시들()).extracting("itemCode", "status").first().isEqualTo(tuple("S-LH", "CLOSED"))
+                assertThat(productionFixture.실적들()).isEmpty()
+                assertThat(stockFixture.이동들()).isEmpty()
+            }
+
+            @Test
+            fun `작업지시가 끝나면 양품만큼 재고가 늘고 생산 입고가 남는다`() {
+                // given: S-LH 의 재고는 없다
+                val molding = planOrderOf(100).molding()
+                productionFixture.사이클(molding, count = 52, from = at(24, 7, 0))
+                productionFixture.불량(molding, qty = 2, detectedAt = at(24, 7, 10))
+
+                // when
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 7, 40))
+
+                // then
+                assertThat(stockFixture.현재고(semiId)).isEqualTo(102L)
+                assertThat(stockFixture.이동들()).extracting("itemCode", "movementType", "qty")
+                    .containsExactly(tuple("S-LH", "PRODUCTION", 102L))
+            }
+
+            @Test
+            fun `교대가 끝나면 그 교대의 실적이 마감되고 작업지시는 계속 돈다`() {
+                // given: 큰 작업이 주간에 880사이클(불량 20개), 야간에 들어서 10사이클을 찍었다
+                val molding = planOrderOf(10000).molding()
+                productionFixture.사이클(molding, count = 880, from = at(24, 7, 0))
+                productionFixture.불량(molding, qty = 20, detectedAt = at(24, 12, 0))
+                productionFixture.사이클(molding, count = 10, from = at(24, 18, 0))
+
+                // when: 18시가 지났다
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 18, 30))
+
+                // then
+                assertThat(productionFixture.실적들())
+                    .extracting("shiftName", "goodQty", "status")
+                    .containsExactly(tuple("주간", 1740L, "CLOSED"), tuple("야간", 20L, "OPEN"))
+                assertThat(stockFixture.현재고(semiId)).isEqualTo(1740L)
+                assertThat(planningFixture.작업지시들()).extracting("workDate", "status").first().isEqualTo(tuple(day(24), "RUNNING"))
+            }
+
+            @Test
+            fun `마감 전에는 재고가 늘지 않는다`() {
+                // given: 양품이 58개이고 작업지시는 도는 중이다
+                val molding = planOrderOf(100).molding()
+                productionFixture.사이클(molding, count = 30, from = at(24, 7, 0))
+                productionFixture.불량(molding, qty = 2, detectedAt = at(24, 7, 10))
+
+                // when
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 7, 30))
+
+                // then
+                assertThat(stockFixture.현재고(semiId)).isNull()
+                assertThat(stockFixture.이동들()).isEmpty()
+            }
+
+            @Test
+            fun `마감한 뒤에 다시 계산해도 재고는 한 번만 늘어난다`() {
+                // given: 양품 102개로 마감됐다
+                val molding = planOrderOf(100).molding()
+                productionFixture.사이클(molding, count = 52, from = at(24, 7, 0))
+                productionFixture.불량(molding, qty = 2, detectedAt = at(24, 7, 10))
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 7, 40))
+
+                // when: 두 번 더 다시 계산한다
+                repeat(2) { productionResultFacade.recalculate(molding.workOrderId, now = at(24, 8, 0)) }
+
+                // then
+                assertThat(stockFixture.현재고(semiId)).isEqualTo(102L)
+                assertThat(stockFixture.이동들()).hasSize(1)
+            }
+
+            @Test
+            fun `마감한 실적은 늦게 온 기록으로 덮어쓰지 않는다`() {
+                // given: 양품 102개로 마감된 뒤에 불량 3개가 늦게 들어왔다. 맞추는 것은 정정의 일이다(RES-08)
+                val molding = planOrderOf(100).molding()
+                productionFixture.사이클(molding, count = 52, from = at(24, 7, 0))
+                productionFixture.불량(molding, qty = 2, detectedAt = at(24, 7, 10))
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 7, 40))
+                productionFixture.불량(molding, qty = 3, detectedAt = at(24, 8, 0))
+
+                // when
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 8, 5))
+
+                // then: 실적과 재고가 함께 102개로 남는다
+                assertThat(productionFixture.실적들()).extracting("goodQty", "status").containsExactly(tuple(102L, "CLOSED"))
+                assertThat(stockFixture.현재고(semiId)).isEqualTo(102L)
+            }
+
+            @Test
+            fun `양품이 없는 교대가 끝나면 실적만 마감되고 이동은 남지 않는다`() {
+                // given: 주간에 4개를 찍었는데 모두 불량이다
+                val molding = planOrderOf(10000).molding()
+                productionFixture.사이클(molding, count = 2, from = at(24, 7, 0))
+                productionFixture.불량(molding, qty = 4, detectedAt = at(24, 7, 10))
+
+                // when: 18시가 지났다
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 18, 1))
+
+                // then
+                assertThat(productionFixture.실적들()).extracting("goodQty", "status").containsExactly(tuple(0L, "CLOSED"))
+                assertThat(stockFixture.이동들()).isEmpty()
+            }
+
+            @Test
+            fun `완제품이 들어오면 그 수주 줄 몫으로 예약해 쓸 수 있는 재고는 늘지 않는다`() {
+                // given: 조립 작업지시(100개)가 다 찍었다
+                val assembly = planOrderOf(100).assembly()
+                productionFixture.사이클(assembly, count = 100, from = at(25, 7, 0), everySec = 30)
+
+                // when
+                productionResultFacade.recalculate(assembly.workOrderId, now = at(25, 8, 0))
+
+                // then
+                assertThat(stockFixture.현재고(finishedId)).isEqualTo(100L)
+                assertThat(stockFixture.쓸_수_있는_재고(finishedId)).isEqualTo(0L)
+                assertThat(stockFixture.예약들()).extracting("itemCode", "qty", "source")
+                    .containsExactly(tuple("F-LH", 100L, "FROM_PRODUCTION"))
+            }
+
+            @Test
+            fun `성형품이 들어오면 그 수주 줄의 조립에 필요한 만큼만 예약한다`() {
+                // given: 양품 102개. 조립에는 100개가 필요하다
+                val molding = planOrderOf(100).molding()
+                productionFixture.사이클(molding, count = 52, from = at(24, 7, 0))
+                productionFixture.불량(molding, qty = 2, detectedAt = at(24, 7, 10))
+
+                // when
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 7, 40))
+
+                // then
+                assertThat(stockFixture.예약들()).extracting("itemCode", "qty", "source")
+                    .containsExactly(tuple("S-LH", 100L, "FROM_PRODUCTION"))
+                assertThat(stockFixture.쓸_수_있는_재고(semiId)).isEqualTo(2L)
+            }
+
+            @Test
+            fun `다른 주문의 계획은 예약된 성형품을 가져가지 못한다`() {
+                // given: A사의 성형품 102개 가운데 100개가 예약됐다. B사가 F-LH 100개를 주문했다
+                val molding = planOrderOf(100).molding()
+                productionFixture.사이클(molding, count = 52, from = at(24, 7, 0))
+                productionFixture.불량(molding, qty = 2, detectedAt = at(24, 7, 10))
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 7, 40))
+                val otherCustomerId = masterFixture.고객("B사")
+                salesOrderService.register(
+                    NewSalesOrderDto(otherCustomerId, null, LocalDateTime.of(2026, 11, 20, 10, 0), listOf(NewSalesOrderLineDto(finishedId, "F-LH", 100, LocalDate.of(2026, 12, 4)))),
+                )
+
+                // when
+                planningFacade.plan()
+
+                // then: B사는 쓸 수 있는 2개만 재고에서 잡는다
+                assertThat(stockFixture.예약들()).filteredOn { it.source == "FROM_STOCK" }.extracting("itemCode", "qty")
+                    .containsExactly(tuple("S-LH", 2L))
+            }
+
+            @Test
+            fun `양품이 모자라면 있는 만큼만 예약한다`() {
+                // given: 양품 98개. 조립에는 100개가 필요하다
+                val molding = planOrderOf(100).molding()
+                productionFixture.사이클(molding, count = 52, from = at(24, 7, 0))
+                productionFixture.불량(molding, qty = 6, detectedAt = at(24, 7, 10))
+
+                // when
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 7, 40))
+
+                // then
+                assertThat(stockFixture.예약들()).extracting("qty").containsExactly(98L)
+                assertThat(stockFixture.쓸_수_있는_재고(semiId)).isEqualTo(0L)
+            }
+
+            @Test
+            fun `계획할 때 재고로 채운 만큼은 빼고 예약한다`() {
+                // given: 완제품 재고 30개를 계획이 예약했고 70개를 조립하기로 했다. 조립이 70개를 다 찍었다
+                stockFixture.재고(finishedId, onHandQty = 30)
+                val assembly = planOrderOf(100).assembly()
+                productionFixture.사이클(assembly, count = 70, from = at(25, 7, 0), everySec = 30)
+
+                // when
+                productionResultFacade.recalculate(assembly.workOrderId, now = at(25, 8, 0))
+
+                // then: 그 수주 줄의 완제품 예약은 모두 100개다
+                assertThat(stockFixture.예약들()).filteredOn { it.itemCode == "F-LH" }.extracting("qty", "source")
+                    .containsExactlyInAnyOrder(tuple(30L, "FROM_STOCK"), tuple(70L, "FROM_PRODUCTION"))
+            }
+
+            @Test
+            fun `여러 번에 나눠 들어와도 필요한 만큼까지만 예약한다`() {
+                // given: 조립에 성형품 100개가 필요하다. 주간에 60개를 만들고 18시가 지나 마감됐다
+                val molding = planOrderOf(100).molding()
+                productionFixture.사이클(molding, count = 30, from = at(24, 17, 0), everySec = 60)
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 18, 1))
+                productionFixture.사이클(molding, count = 22, from = at(24, 18, 10))
+
+                // when: 야간에 44개를 더 만들어 104개를 채웠다
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 18, 30))
+
+                // then: 주간에 60개, 야간에 40개를 예약해 모두 100개다. 남은 4개는 쓸 수 있다
+                assertThat(stockFixture.예약들()).extracting("qty").containsExactly(60L, 40L)
+                assertThat(stockFixture.쓸_수_있는_재고(semiId)).isEqualTo(4L)
+            }
+
+            @Test
+            fun `작업지시가 모두 끝나고 양품이 필요한 만큼이면 생산오더가 끝난다`() {
+                // given: 사출 생산오더의 필요 수량은 100개다
+                val molding = planOrderOf(100).molding()
+                productionFixture.사이클(molding, count = 52, from = at(24, 7, 0))
+                productionFixture.불량(molding, qty = 2, detectedAt = at(24, 7, 10))
+
+                // when
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 7, 40))
+
+                // then
+                assertThat(planningFixture.생산오더들()).extracting("itemCode", "status")
+                    .containsExactly(tuple("F-LH", "PLANNED"), tuple("S-LH", "COMPLETED"))
+            }
+
+            @Test
+            fun `양품이 모자라면 생산오더는 끝나지 않은 채로 남는다`() {
+                // given: 양품 98개로 하나뿐인 작업지시가 끝났다
+                val molding = planOrderOf(100).molding()
+                productionFixture.사이클(molding, count = 52, from = at(24, 7, 0))
+                productionFixture.불량(molding, qty = 6, detectedAt = at(24, 7, 10))
+
+                // when
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 7, 40))
+
+                // then: 추가 작업지시는 생기지 않는다
+                assertThat(planningFixture.생산오더들()).extracting("itemCode", "status").last().isEqualTo(tuple("S-LH", "IN_PROGRESS"))
+                assertThat(planningFixture.작업지시들()).hasSize(2)
+            }
+
+            @Test
+            fun `작업지시가 여럿이면 마지막 것이 끝나야 생산오더가 끝난다`() {
+                // given: 사흘짜리 생산오더(필요 10,000개)의 첫날 작업지시가 기계가 멈추지 않아 10,200개를 찍었다
+                val molding = planOrderOf(10000).molding()
+                productionFixture.사이클(molding, count = 5100, from = at(24, 6, 0), everySec = 10)
+
+                // when
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 21, 0))
+
+                // then: 양품의 합은 이미 넘었지만 남은 작업지시가 있다
+                assertThat(planningFixture.생산오더들()).extracting("itemCode", "status").last().isEqualTo(tuple("S-LH", "IN_PROGRESS"))
+            }
         }
 
         @Nested
@@ -390,6 +735,62 @@ class ProductionResultFacadeTest {
                 // then
                 assertThat(result.recalculatedCount).isZero()
                 assertThat(result.failed).isEmpty()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findShortageQty - 생산오더가 양품을 몇 개 모자라게 끝났는지 계산한다")
+    inner class FindShortageQty {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `작업지시가 모두 끝났는데 양품이 모자라면 모자란 수량이 나온다`() {
+                // given: 필요 수량 100개에 양품 98개로 끝났다
+                val molding = planOrderOf(100).molding()
+                productionFixture.사이클(molding, count = 52, from = at(24, 7, 0))
+                productionFixture.불량(molding, qty = 6, detectedAt = at(24, 7, 10))
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 7, 40))
+
+                // when & then
+                assertThat(productionResultFacade.findShortageQty(productionFixture.생산오더("S-LH"))).isEqualTo(2L)
+            }
+
+            @Test
+            fun `작업일이 끝나 못 만든 것도 모자란 수량에 든다`() {
+                // given: 104개를 지시했는데 40사이클(80개)만 찍고 작업일이 끝났다
+                val molding = planOrderOf(100).molding()
+                productionFixture.사이클(molding, count = 40, from = at(24, 7, 0))
+                productionResultFacade.recalculate(molding.workOrderId, now = at(25, 6, 0, 1))
+
+                // when & then
+                assertThat(productionResultFacade.findShortageQty(productionFixture.생산오더("S-LH"))).isEqualTo(20L)
+            }
+
+            @Test
+            fun `남은 작업지시가 있으면 아직 모자란 것이 아니다`() {
+                // given: 사흘짜리 생산오더의 첫날 작업지시만 끝났다
+                val molding = planOrderOf(10000).molding()
+                productionFixture.사이클(molding, count = 880, from = at(24, 7, 0))
+                productionResultFacade.recalculate(molding.workOrderId, now = at(25, 6, 0, 1))
+
+                // when & then
+                assertThat(productionResultFacade.findShortageQty(productionFixture.생산오더("S-LH"))).isEqualTo(0L)
+            }
+
+            @Test
+            fun `양품이 필요한 만큼이면 모자라지 않다`() {
+                // given
+                val molding = planOrderOf(100).molding()
+                productionFixture.사이클(molding, count = 52, from = at(24, 7, 0))
+                productionFixture.불량(molding, qty = 2, detectedAt = at(24, 7, 10))
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 7, 40))
+
+                // when & then
+                assertThat(productionResultFacade.findShortageQty(productionFixture.생산오더("S-LH"))).isEqualTo(0L)
             }
         }
     }

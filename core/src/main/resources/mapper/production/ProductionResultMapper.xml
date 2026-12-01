@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.minierp.core.production.mapper.ProductionResultMapper">
 
-    <!-- 다시 계산한 값을 넣거나 고친다. 고칠 때는 수량만 바꾼다. 마감된 줄의 상태와 마감한 시각은 그대로 둔다 -->
+    <!-- 다시 계산한 값을 넣거나 고친다. 고칠 때는 수량만 바꾼다. 마감된 줄은 재고에 들어갔으므로 고치지 않는다. 맞추는 것은 정정의 일이다 -->
     <update id="mergeProductionResult">
         MERGE INTO production_result pr
         USING (SELECT #{workOrderId} AS work_order_id, #{shiftId} AS shift_id FROM dual) src
@@ -12,10 +12,29 @@
                        pr.produced_qty = #{producedQty},
                        pr.defect_qty = #{defectQty},
                        pr.good_qty = #{goodQty}
+            WHERE pr.status = 'OPEN'
         WHEN NOT MATCHED THEN
             INSERT (work_order_id, shift_id, cycle_count, produced_qty, defect_qty, good_qty, status, closed_at)
             VALUES (#{workOrderId}, #{shiftId}, #{cycleCount}, #{producedQty}, #{defectQty}, #{goodQty}, #{status}, #{closedAt})
     </update>
+
+    <!-- 이미 마감된 줄은 고치지 않아 먼저 마감한 시각이 남는다 -->
+    <update id="closeProductionResult">
+        UPDATE production_result
+        SET status = 'CLOSED',
+            closed_at = #{closedAt}
+        WHERE work_order_id = #{workOrderId}
+          AND shift_id = #{shiftId}
+          AND status = 'OPEN'
+    </update>
+
+    <select id="sumClosedGoodQty" resultType="long">
+        SELECT SUM(pr.good_qty)
+        FROM production_result pr
+        JOIN work_order wo ON wo.work_order_id = pr.work_order_id
+        WHERE wo.production_order_id = #{productionOrderId}
+          AND pr.status = 'CLOSED'
+    </select>
 
     <select id="findByWorkOrderId" resultType="com.minierp.core.production.domain.ProductionResult">
         SELECT pr.work_order_id, pr.shift_id, pr.cycle_count, pr.produced_qty, pr.defect_qty, pr.good_qty, pr.status, pr.closed_at

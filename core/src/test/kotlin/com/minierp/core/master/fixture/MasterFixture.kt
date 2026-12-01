@@ -103,6 +103,7 @@ class MasterFixture(
         mapper.deleteProductionResults()
         mapper.deleteDefectRecords()
         mapper.deleteCycleLogs()
+        mapper.deleteStockMovements()
         mapper.deleteWorkOrders()
         mapper.deleteProductionOrders()
         mapper.deleteStockReservations()
