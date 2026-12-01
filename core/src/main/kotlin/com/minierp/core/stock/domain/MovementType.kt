@@ -16,4 +16,7 @@ enum class MovementType {
 
     /** 출하(-). 원인은 출하 */
     SHIPMENT,
+
+    /** 정정(+ 또는 -). 마감 뒤에 늦게 온 생산 기록으로 생산 입고를 고친 것. 원인은 작업지시 */
+    ADJUSTMENT,
 }

@@ -257,6 +257,26 @@ class SchemaTest {
             assertThatThrownBy { execute(receipt(3, "500", "NULL")) }
                 .hasMessageContaining("CK_STOCK_MOVEMENT_CAUSE")
         }
+
+        @Test
+        fun `정정은 작업지시를 가리켜야 하고 늘리든 줄이든 0 이 아니어야 한다`() {
+            // given: 마감한 뒤에 늦게 온 기록으로 고치는 작업지시
+            `생산오더까지 만든다`()
+            execute(workOrder(workOrderId = 1, equipmentId = 1, status = "CLOSED"))
+            fun adjustment(movementId: Int, qty: String, workOrderId: String) =
+                """
+                INSERT INTO stock_movement (movement_id, item_id, movement_type, qty, occurred_at, work_order_id)
+                VALUES ($movementId, 1, 'ADJUSTMENT', $qty, SYSTIMESTAMP, $workOrderId)
+                """
+
+            // when & then
+            execute(adjustment(1, "-3", "1"))
+            execute(adjustment(2, "2", "1"))
+            assertThatThrownBy { execute(adjustment(3, "0", "1")) }
+                .hasMessageContaining("CK_STOCK_MOVEMENT_QTY")
+            assertThatThrownBy { execute(adjustment(4, "-3", "NULL")) }
+                .hasMessageContaining("CK_STOCK_MOVEMENT_CAUSE")
+        }
     }
 
     @Nested
