@@ -142,6 +142,28 @@ class ProductionOrderServiceUnitTest {
     }
 
     @Nested
+    @DisplayName("reopen - 끝난 생산오더를 다시 연다")
+    inner class Reopen {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `끝났을 때만 진행 중으로 되돌린다`() {
+                // given
+                every { productionOrderMapper.updateStatus(12, ProductionOrderStatus.COMPLETED, ProductionOrderStatus.IN_PROGRESS) } returns 1
+
+                // when
+                productionOrderService.reopen(12)
+
+                // then
+                verify(exactly = 1) { productionOrderMapper.updateStatus(12, ProductionOrderStatus.COMPLETED, ProductionOrderStatus.IN_PROGRESS) }
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("create - 생산오더를 만든다")
     inner class Create {
 

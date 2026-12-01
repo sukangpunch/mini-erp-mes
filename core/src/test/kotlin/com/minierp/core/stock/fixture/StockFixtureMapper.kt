@@ -3,6 +3,7 @@ package com.minierp.core.stock.fixture
 import org.apache.ibatis.annotations.Insert
 import org.apache.ibatis.annotations.Mapper
 import org.apache.ibatis.annotations.Select
+import org.apache.ibatis.annotations.Update
 
 /** 재고의 준비 데이터를 넣고, 테스트가 결과를 확인하려고 읽는 테스트 전용 매퍼. 실제 매퍼의 SQL 은 XML 에 쓴다. */
 @Mapper
@@ -25,6 +26,15 @@ interface StockFixtureMapper {
 
     @Select("SELECT reserved_qty FROM stock_balance WHERE item_id = #{itemId}")
     fun findReservedQty(itemId: Long): Long?
+
+    @Update("UPDATE stock_balance SET on_hand_qty = on_hand_qty - #{qty}, reserved_qty = reserved_qty - #{qty} WHERE item_id = #{itemId}")
+    fun consumeReserved(
+        itemId: Long,
+        qty: Long,
+    )
+
+    @Update("UPDATE stock_reservation SET status = 'CONSUMED', closed_at = SYSTIMESTAMP WHERE item_id = #{itemId} AND status = 'ACTIVE'")
+    fun markReservationsConsumed(itemId: Long)
 
     @Select("SELECT on_hand_qty FROM stock_balance WHERE item_id = #{itemId}")
     fun findOnHandQty(itemId: Long): Long?

@@ -22,6 +22,15 @@ class StockFixture(
 
     fun 예약된_수(itemId: Long): Long? = mapper.findReservedQty(itemId)
 
+    /** 조립이 잡아 둔 것을 qty 만큼 쓴 것처럼 현재고와 예약된 수를 줄이고 잡혀 있던 예약을 소비된 것으로 둔다. 조립 조각 전에 쓰는 흉내다. */
+    fun 조립에_썼다(
+        itemId: Long,
+        qty: Long,
+    ) {
+        mapper.consumeReserved(itemId, qty)
+        mapper.markReservationsConsumed(itemId)
+    }
+
     /** 창고에 있는 수. 재고가 등록되지 않은 품목이면 null 이다. */
     fun 현재고(itemId: Long): Long? = mapper.findOnHandQty(itemId)
 

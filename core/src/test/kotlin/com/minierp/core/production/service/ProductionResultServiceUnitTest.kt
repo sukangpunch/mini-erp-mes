@@ -11,6 +11,7 @@ import io.mockk.runs
 import io.mockk.verify
 import io.mockk.verifyOrder
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -74,6 +75,42 @@ class ProductionResultServiceUnitTest {
 
                 // when & then
                 assertThat(productionResultService.findByWorkOrderId(7)).isEqualTo(results)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("correct - 마감된 실적을 다시 계산한 값으로 고친다")
+    inner class Correct {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `다시 계산한 숫자로 마감된 줄을 고친다`() {
+                // given
+                every { productionResultMapper.correctClosedResult(any()) } returns 1
+
+                // when
+                productionResultService.correct(7, ShiftResultDto(1, 52, 104, 5, 99))
+
+                // then
+                verify(exactly = 1) { productionResultMapper.correctClosedResult(ProductionResult(7, 1, 52, 104, 5, 99, ResultStatus.CLOSED, null)) }
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `고친 줄이 없으면 재고를 정정하기 전에 멈춘다`() {
+                // given: 마감된 줄이 없다. 이대로 재고를 정정하면 실적과 어긋난다
+                every { productionResultMapper.correctClosedResult(any()) } returns 0
+
+                // when & then
+                assertThatThrownBy { productionResultService.correct(7, ShiftResultDto(1, 52, 104, 5, 99)) }.isInstanceOf(IllegalStateException::class.java)
             }
         }
     }

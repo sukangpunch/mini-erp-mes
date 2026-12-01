@@ -18,6 +18,18 @@
             VALUES (#{workOrderId}, #{shiftId}, #{cycleCount}, #{producedQty}, #{defectQty}, #{goodQty}, #{status}, #{closedAt})
     </update>
 
+    <!-- 마감 뒤에 늦게 온 기록으로 다시 계산한 값. 재고는 부르는 쪽이 정정으로 맞춘다 -->
+    <update id="correctClosedResult">
+        UPDATE production_result
+        SET cycle_count = #{cycleCount},
+            produced_qty = #{producedQty},
+            defect_qty = #{defectQty},
+            good_qty = #{goodQty}
+        WHERE work_order_id = #{workOrderId}
+          AND shift_id = #{shiftId}
+          AND status = 'CLOSED'
+    </update>
+
     <!-- 이미 마감된 줄은 고치지 않아 먼저 마감한 시각이 남는다 -->
     <update id="closeProductionResult">
         UPDATE production_result

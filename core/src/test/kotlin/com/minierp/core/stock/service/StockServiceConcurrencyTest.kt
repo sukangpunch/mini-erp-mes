@@ -104,7 +104,7 @@ class StockServiceConcurrencyTest {
     }
 
     @Nested
-    @DisplayName("receiveProduction - 생산한 양품을 재고에 넣고 그 수주 줄 몫으로 필요한 만큼 예약한다")
+    @DisplayName("receiveProduction - 생산한 양품을 재고에 넣고 생산 입고를 남긴다")
     inner class ReceiveProduction {
 
         @Nested
@@ -116,13 +116,11 @@ class StockServiceConcurrencyTest {
                 // given: 다른 생산오더의 입고가 같은 새 품목의 재고 줄(10개)을 만들고 아직 커밋하지 않았다
                 val workOrderId = workOrderSeed.사출_작업지시_둘().first.workOrderId
                 val itemId = masterFixture.완제품("F-RH")
-                val line = NewSalesOrderLineDto(itemId, "F-RH", 100, LocalDate.of(2026, 11, 27))
-                val lineId = stockFixture.수주_줄의_번호(salesOrderService.register(NewSalesOrderDto(masterFixture.고객("B사"), null, NOW, listOf(line))).orderNo)
                 val created = CountDownLatch(1)
                 val release = CountDownLatch(1)
                 val pool = Executors.newFixedThreadPool(2)
 
-                val reserved = try {
+                try {
                     val other = pool.submit {
                         transactionTemplate.executeWithoutResult {
                             stockFixture.재고(itemId, onHandQty = 10)
@@ -133,7 +131,7 @@ class StockServiceConcurrencyTest {
                     created.await(10, TimeUnit.SECONDS)
 
                     // when: 이 입고는 그 줄이 커밋될 때까지 기다리다가 키가 부딪힌다
-                    val receipt = pool.submit<Long> { stockService.receiveProduction(itemId, 102, workOrderId, lineId, 100, NOW) }
+                    val receipt = pool.submit { stockService.receiveProduction(itemId, 102, workOrderId, NOW) }
                     // 입고가 그 줄을 기다리기 시작할 틈을 둔다. 그 전에 커밋하면 부딪히지 않고 지나가 이 경우를 보지 못한다
                     Thread.sleep(500)
                     release.countDown()
@@ -146,7 +144,6 @@ class StockServiceConcurrencyTest {
                 }
 
                 // then: 먼저 만든 10개에 102개가 더해진다
-                assertThat(reserved).isEqualTo(100)
                 assertThat(stockFixture.현재고(itemId)).isEqualTo(112L)
             }
         }

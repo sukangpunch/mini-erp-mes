@@ -54,6 +54,51 @@
             VALUES (#{itemId}, #{qty}, 0)
     </update>
 
+    <!-- 정정으로 줄일 때 쓴다. 장부를 실물에 맞추므로 다른 수주 줄 몫으로 잡힌 재고도 줄인다(RES-08-6). 실물이 없을 때만 줄이지 않는다 -->
+    <update id="subtractOnHandQtyIfEnough">
+        UPDATE stock_balance
+        SET on_hand_qty = on_hand_qty - #{qty}
+        WHERE item_id = #{itemId}
+          AND on_hand_qty >= #{qty}
+    </update>
+
+    <!-- 예약 초과. 누구 몫을 줄일지는 사람이 정한다 -->
+    <select id="findOverReservations" resultType="com.minierp.core.stock.dto.internal.OverReservationDto">
+        SELECT sb.item_id, sb.reserved_qty - sb.on_hand_qty AS over_qty
+        FROM stock_balance sb
+        WHERE sb.reserved_qty > sb.on_hand_qty
+        ORDER BY sb.item_id
+    </select>
+
+    <update id="subtractReservedQty">
+        UPDATE stock_balance
+        SET reserved_qty = reserved_qty - #{qty}
+        WHERE item_id = #{itemId}
+    </update>
+
+    <select id="findActiveProductionReservations" resultType="com.minierp.core.stock.domain.StockReservation">
+        SELECT sr.reservation_id, sr.sales_order_line_id, sr.item_id, sr.source, sr.qty, sr.status, sr.reserved_at, sr.closed_at
+        FROM stock_reservation sr
+        WHERE sr.sales_order_line_id = #{salesOrderLineId}
+          AND sr.item_id = #{itemId}
+          AND sr.source = 'FROM_PRODUCTION'
+          AND sr.status = 'ACTIVE'
+        ORDER BY sr.reservation_id DESC
+    </select>
+
+    <update id="updateReservationQty">
+        UPDATE stock_reservation
+        SET qty = #{qty}
+        WHERE reservation_id = #{reservationId}
+    </update>
+
+    <update id="releaseReservation">
+        UPDATE stock_reservation
+        SET status = 'RELEASED',
+            closed_at = #{closedAt}
+        WHERE reservation_id = #{reservationId}
+    </update>
+
     <!-- 출하되거나 조립에 쓰여 소비된 예약도 그 수주 줄의 몫이었으므로 센다. 풀린 것만 뺀다 -->
     <select id="sumProductionReservedQty" resultType="long">
         SELECT SUM(sr.qty)

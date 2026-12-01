@@ -15,6 +15,7 @@ import com.minierp.core.production.service.CycleLogService
 import com.minierp.core.production.service.ProductionResultService
 import com.minierp.core.quality.dto.internal.ShiftDefectQtyDto
 import com.minierp.core.quality.service.DefectRecordService
+import com.minierp.core.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
 import com.minierp.core.stock.service.StockService
 import com.minierp.core.workorder.domain.WorkOrder
 import com.minierp.core.workorder.domain.WorkOrderStatus
@@ -26,6 +27,7 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.verify
 import io.mockk.verifyOrder
+import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -41,6 +43,7 @@ import java.time.LocalDateTime
  */
 class WorkOrderResultFacadeUnitTest {
 
+    private val resultCorrectionFacade = mockk<ResultCorrectionFacade>()
     private val workOrderService = mockk<WorkOrderService>()
     private val cycleLogService = mockk<CycleLogService>()
     private val productionResultService = mockk<ProductionResultService>()
@@ -50,6 +53,7 @@ class WorkOrderResultFacadeUnitTest {
     private val shiftService = mockk<ShiftService>()
     private val stockService = mockk<StockService>()
     private val workOrderResultFacade = WorkOrderResultFacade(
+        resultCorrectionFacade,
         workOrderService,
         cycleLogService,
         productionResultService,
@@ -73,7 +77,12 @@ class WorkOrderResultFacadeUnitTest {
         every { shiftService.findAll() } returns SHIFTS
         every { productionOrderService.lock(PRODUCTION_ORDER_ID) } returns PRODUCTION_ORDER
         every { productionResultService.close(any(), any(), any()) } returns true
-        every { stockService.receiveProduction(any(), any(), any(), any(), any(), any()) } returns 0
+        every { stockService.receiveProduction(any(), any(), any(), any()) } just runs
+        every { stockService.adjustProduction(any(), any(), any(), any()) } just runs
+        every { stockService.matchProductionReservation(any(), any(), any(), any()) } just runs
+        every { productionResultService.correct(any(), any()) } just runs
+        every { productionOrderService.reopen(any()) } just runs
+        every { resultCorrectionFacade.correctDecrease(any(), any(), any(), any(), any()) } just runs
         every { workOrderService.close(any()) } just runs
         every { workOrderService.countOpen(PRODUCTION_ORDER_ID) } returns 0
         every { productionResultService.sumClosedGoodQty(PRODUCTION_ORDER_ID) } returns 0
@@ -150,6 +159,7 @@ class WorkOrderResultFacadeUnitTest {
             @Test
             fun `지시한 수량을 다 만들면 열린 실적을 마감해 양품을 재고에 넣고 작업지시를 끝낸다`() {
                 // given: 104개를 다 찍었고 양품이 102개다
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 52, AT_0722))
                 every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 104, goodQty = 102))
 
                 // when
@@ -159,7 +169,7 @@ class WorkOrderResultFacadeUnitTest {
                 verifyOrder {
                     productionOrderService.lock(PRODUCTION_ORDER_ID)
                     productionResultService.close(WORK_ORDER_ID, DAY, AT_0740)
-                    stockService.receiveProduction(SEMI_ID, 102, WORK_ORDER_ID, LINE_ID, 100, AT_0740)
+                    stockService.receiveProduction(SEMI_ID, 102, WORK_ORDER_ID, AT_0740)
                     workOrderService.close(WORK_ORDER_ID)
                 }
             }
@@ -167,6 +177,7 @@ class WorkOrderResultFacadeUnitTest {
             @Test
             fun `작업지시가 끝나지 않았어도 교대가 끝났으면 그 교대의 실적만 마감한다`() {
                 // given: 18시가 지났다. 주간은 끝났고 야간은 열려 있다
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 20, AT_0722), ShiftCycleCountDto(NIGHT, 5, AT_1830))
                 every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns
                     listOf(result(DAY, producedQty = 40, goodQty = 40), result(NIGHT, producedQty = 10, goodQty = 10))
 
@@ -176,13 +187,15 @@ class WorkOrderResultFacadeUnitTest {
                 // then
                 verify(exactly = 1) { productionResultService.close(WORK_ORDER_ID, DAY, AT_1830) }
                 verify(exactly = 0) { productionResultService.close(WORK_ORDER_ID, NIGHT, any()) }
-                verify(exactly = 1) { stockService.receiveProduction(SEMI_ID, 40, WORK_ORDER_ID, LINE_ID, 100, AT_1830) }
+                verify(exactly = 1) { stockService.receiveProduction(SEMI_ID, 40, WORK_ORDER_ID, AT_1830) }
                 verify(exactly = 0) { workOrderService.close(any()) }
             }
 
             @Test
             fun `이미 마감된 실적은 다시 마감하지 않아 재고에 두 번 넣지 않는다`() {
                 // given: 주간은 앞선 계산에서 마감됐다
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns
+                    listOf(ShiftCycleCountDto(DAY, 20, AT_0722), ShiftCycleCountDto(NIGHT, 32, AT_1830))
                 every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns
                     listOf(result(DAY, producedQty = 40, goodQty = 40, ResultStatus.CLOSED), result(NIGHT, producedQty = 64, goodQty = 64))
 
@@ -191,12 +204,13 @@ class WorkOrderResultFacadeUnitTest {
 
                 // then
                 verify(exactly = 0) { productionResultService.close(WORK_ORDER_ID, DAY, any()) }
-                verify(exactly = 1) { stockService.receiveProduction(SEMI_ID, 64, WORK_ORDER_ID, LINE_ID, 100, AT_1830) }
+                verify(exactly = 1) { stockService.receiveProduction(SEMI_ID, 64, WORK_ORDER_ID, AT_1830) }
             }
 
             @Test
             fun `다른 쪽이 먼저 마감했으면 재고에 넣지 않는다`() {
                 // given: 읽을 때는 열려 있었지만 마감하려 하니 이미 마감돼 있다
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 52, AT_0722))
                 every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 104, goodQty = 102))
                 every { productionResultService.close(WORK_ORDER_ID, DAY, AT_0740) } returns false
 
@@ -204,12 +218,13 @@ class WorkOrderResultFacadeUnitTest {
                 workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0740)
 
                 // then
-                verify(exactly = 0) { stockService.receiveProduction(any(), any(), any(), any(), any(), any()) }
+                verify(exactly = 0) { stockService.receiveProduction(any(), any(), any(), any()) }
             }
 
             @Test
             fun `양품이 없는 실적은 마감만 하고 재고에 넣지 않는다`() {
                 // given: 4개를 찍었는데 모두 불량이고 18시가 지났다
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 2, AT_0722))
                 every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 4, goodQty = 0))
 
                 // when
@@ -217,12 +232,13 @@ class WorkOrderResultFacadeUnitTest {
 
                 // then
                 verify(exactly = 1) { productionResultService.close(WORK_ORDER_ID, DAY, AT_1830) }
-                verify(exactly = 0) { stockService.receiveProduction(any(), any(), any(), any(), any(), any()) }
+                verify(exactly = 0) { stockService.receiveProduction(any(), any(), any(), any()) }
             }
 
             @Test
             fun `마감할 것이 없으면 생산오더를 잠그지 않는다`() {
                 // given: 도는 중이고 교대도 끝나지 않았다
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 30, AT_0722))
                 every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 60, goodQty = 58))
 
                 // when
@@ -242,12 +258,13 @@ class WorkOrderResultFacadeUnitTest {
 
                 // then
                 verify(exactly = 1) { workOrderService.close(WORK_ORDER_ID) }
-                verify(exactly = 0) { stockService.receiveProduction(any(), any(), any(), any(), any(), any()) }
+                verify(exactly = 0) { stockService.receiveProduction(any(), any(), any(), any()) }
             }
 
             @Test
             fun `작업지시가 모두 끝났고 양품이 필요한 만큼이면 생산오더를 끝낸다`() {
                 // given
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 52, AT_0722))
                 every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 104, goodQty = 102))
                 every { productionResultService.sumClosedGoodQty(PRODUCTION_ORDER_ID) } returns 102
 
@@ -261,6 +278,7 @@ class WorkOrderResultFacadeUnitTest {
             @Test
             fun `양품이 모자라면 생산오더를 끝내지 않는다`() {
                 // given: 필요 수량 100개에 양품 98개
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 52, AT_0722))
                 every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 104, goodQty = 98))
                 every { productionResultService.sumClosedGoodQty(PRODUCTION_ORDER_ID) } returns 98
 
@@ -274,6 +292,7 @@ class WorkOrderResultFacadeUnitTest {
             @Test
             fun `남은 작업지시가 있으면 양품이 넘쳐도 생산오더를 끝내지 않는다`() {
                 // given
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 52, AT_0722))
                 every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 104, goodQty = 102))
                 every { workOrderService.countOpen(PRODUCTION_ORDER_ID) } returns 1
                 every { productionResultService.sumClosedGoodQty(PRODUCTION_ORDER_ID) } returns 102
@@ -286,18 +305,101 @@ class WorkOrderResultFacadeUnitTest {
             }
 
             @Test
-            fun `이미 끝난 작업지시는 세지도 고치지도 않는다`() {
-                // given: 늦게 온 기록으로 다시 부른다. 맞추는 것은 정정의 일이다(RES-08). 고치면 닫히지 않을 열린 줄이 생긴다
+            fun `끝난 작업지시에 늦게 온 불량은 마감된 실적을 고치고 예약을 맞춘 뒤에 재고에서 뺀다`() {
+                // given: 양품 102개로 마감됐는데 다시 세니 불량이 5개, 양품이 99개다(RES-08-1)
                 every { workOrderService.lock(WORK_ORDER_ID) } returns workOrder(WorkOrderStatus.CLOSED)
-                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(NIGHT, 1, AT_1830))
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 52, AT_0722))
+                every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftDefectQtyDto(DAY, 5))
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 104, goodQty = 102, ResultStatus.CLOSED))
+                every { productionResultService.sumClosedGoodQty(PRODUCTION_ORDER_ID) } returns 99
 
                 // when
-                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_1830)
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0740)
+
+                // then: 줄어든 정정은 저장점을 두고 따로 한다. 막혀도 그것만 되돌리려는 것이다
+                verifyOrder {
+                    productionOrderService.lock(PRODUCTION_ORDER_ID)
+                    resultCorrectionFacade.correctDecrease(WORK_ORDER_ID, PRODUCTION_ORDER, ShiftResultDto(DAY, 52, 104, 5, 99), -3, AT_0740)
+                }
+                verify(exactly = 0) { productionResultService.correct(any(), any()) }
+                verify(exactly = 0) { stockService.adjustProduction(any(), any(), any(), any()) }
+                verify(exactly = 0) { workOrderService.close(any()) }
+            }
+
+            @Test
+            fun `줄어든 정정이 막혀도 나머지 마감은 진행하고 그 이유를 돌려준다`() {
+                // given: 주간은 102개로 마감됐는데 다시 세니 99개다. 야간까지 104개를 다 찍었다. 줄일 재고가 다른 주문에 잡혀 있다
+                every { workOrderService.lock(WORK_ORDER_ID) } returns workOrder(WorkOrderStatus.RUNNING)
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns
+                    listOf(ShiftCycleCountDto(DAY, 51, AT_0722), ShiftCycleCountDto(NIGHT, 1, AT_1830))
+                every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftDefectQtyDto(DAY, 3))
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(
+                    ProductionResult(WORK_ORDER_ID, DAY, 51, 102, 0, 102, ResultStatus.CLOSED, closedAt = null),
+                    ProductionResult(WORK_ORDER_ID, NIGHT, 1, 2, 0, 2, ResultStatus.OPEN, closedAt = null),
+                )
+                every { resultCorrectionFacade.correctDecrease(any(), any(), any(), any(), any()) } throws BusinessException(CORRECTION_EXCEEDS_STOCK)
+
+                // when
+                val blocked = workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_1830)
 
                 // then
-                verify(exactly = 0) { cycleLogService.countByShift(any(), any()) }
-                verify(exactly = 0) { productionResultService.save(any(), any()) }
+                assertThat(blocked).isEqualTo(CORRECTION_EXCEEDS_STOCK)
+                verify(exactly = 1) { stockService.receiveProduction(SEMI_ID, 2, WORK_ORDER_ID, AT_1830) }
+                verify(exactly = 1) { workOrderService.close(WORK_ORDER_ID) }
+            }
+
+            @Test
+            fun `늦게 온 사이클로 양품이 늘면 재고에 먼저 더하고 예약을 맞춘다`() {
+                // given: 양품 100개로 마감됐는데 다시 세니 102개다(RES-08-2)
+                every { workOrderService.lock(WORK_ORDER_ID) } returns workOrder(WorkOrderStatus.CLOSED)
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 52, AT_0722))
+                every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftDefectQtyDto(DAY, 2))
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns
+                    listOf(ProductionResult(WORK_ORDER_ID, DAY, 51, 102, 2, 100, ResultStatus.CLOSED, closedAt = null))
+                every { productionResultService.sumClosedGoodQty(PRODUCTION_ORDER_ID) } returns 102
+
+                // when
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0740)
+
+                // then
+                verifyOrder {
+                    stockService.adjustProduction(SEMI_ID, 2, WORK_ORDER_ID, AT_0740)
+                    stockService.matchProductionReservation(LINE_ID, SEMI_ID, 100, AT_0740)
+                }
+            }
+
+            @Test
+            fun `끝난 작업지시에 달라진 것이 없으면 생산오더를 잠그지 않는다`() {
+                // given: 마감된 숫자와 다시 센 숫자가 같다(RES-08-3)
+                every { workOrderService.lock(WORK_ORDER_ID) } returns workOrder(WorkOrderStatus.CLOSED)
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 52, AT_0722))
+                every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftDefectQtyDto(DAY, 2))
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 104, goodQty = 102, ResultStatus.CLOSED))
+
+                // when
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0900)
+
+                // then
                 verify(exactly = 0) { productionOrderService.lock(any()) }
+                verify(exactly = 0) { productionResultService.correct(any(), any()) }
+            }
+
+            @Test
+            fun `정정으로 양품이 모자라게 되면 끝난 생산오더를 다시 연다`() {
+                // given: 생산오더가 끝나 있었는데 양품이 97개가 됐다(RES-10-3)
+                every { workOrderService.lock(WORK_ORDER_ID) } returns workOrder(WorkOrderStatus.CLOSED)
+                every { productionOrderService.lock(PRODUCTION_ORDER_ID) } returns PRODUCTION_ORDER.copy(status = ProductionOrderStatus.COMPLETED)
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 52, AT_0722))
+                every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftDefectQtyDto(DAY, 7))
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 104, goodQty = 100, ResultStatus.CLOSED))
+                every { productionResultService.sumClosedGoodQty(PRODUCTION_ORDER_ID) } returns 97
+
+                // when
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0740)
+
+                // then
+                verify(exactly = 1) { productionOrderService.reopen(PRODUCTION_ORDER_ID) }
+                verify(exactly = 0) { productionOrderService.complete(any()) }
             }
 
             @Test
@@ -311,7 +413,7 @@ class WorkOrderResultFacadeUnitTest {
 
                 // then
                 verify(exactly = 0) { productionResultService.save(any(), any()) }
-                verify(exactly = 0) { stockService.receiveProduction(any(), any(), any(), any(), any(), any()) }
+                verify(exactly = 0) { stockService.receiveProduction(any(), any(), any(), any()) }
                 verify(exactly = 0) { workOrderService.close(any()) }
             }
         }
@@ -367,6 +469,7 @@ class WorkOrderResultFacadeUnitTest {
         private val WORK_DATE: LocalDate = LocalDate.of(2026, 11, 24)
         private val AT_0722: LocalDateTime = LocalDateTime.of(2026, 11, 24, 7, 22)
         private val AT_0740: LocalDateTime = LocalDateTime.of(2026, 11, 24, 7, 40)
+        private val AT_0900: LocalDateTime = LocalDateTime.of(2026, 11, 24, 9, 0)
         private val AT_1830: LocalDateTime = LocalDateTime.of(2026, 11, 24, 18, 30)
         private val WEDNESDAY_0600: LocalDateTime = LocalDateTime.of(2026, 11, 25, 6, 0)
         private val SHIFTS = listOf(Shift(DAY, "주간", "06:00", "18:00"), Shift(NIGHT, "야간", "18:00", "06:00"))

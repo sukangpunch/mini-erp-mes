@@ -32,6 +32,8 @@ interface ProductionFixtureMapper {
         FROM production_order po
         JOIN item i ON i.item_id = po.item_id
         WHERE i.item_code = #{itemCode}
+        ORDER BY po.production_order_id
+        FETCH FIRST 1 ROW ONLY
         """,
     )
     fun findProductionOrderId(itemCode: String): Long

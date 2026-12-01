@@ -64,6 +64,12 @@ class ProductionOrderService(
         productionOrderMapper.updateStatus(productionOrderId, ProductionOrderStatus.IN_PROGRESS, ProductionOrderStatus.COMPLETED)
     }
 
+    /** 끝난 생산오더를 진행 중으로 되돌린다. 정정으로 양품이 모자라게 됐을 때다(RES-10-3). 끝나지 않았으면 아무것도 하지 않는다. */
+    @Transactional
+    fun reopen(productionOrderId: Long) {
+        productionOrderMapper.updateStatus(productionOrderId, ProductionOrderStatus.COMPLETED, ProductionOrderStatus.IN_PROGRESS)
+    }
+
     // 생산오더 번호 = PO-계획한 날-순번
     private fun productionOrderNoOf(
         plannedOn: LocalDate,
