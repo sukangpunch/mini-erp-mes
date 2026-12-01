@@ -118,6 +118,35 @@ class StockMapperTest {
     }
 
     @Nested
+    @DisplayName("findStockBalanceForUpdate - 품목의 재고 줄을 잠그고 읽는다")
+    inner class FindStockBalanceForUpdate {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `창고에 있는 수와 예약된 수를 돌려준다`() {
+                // given
+                stockFixture.재고(itemId, onHandQty = 100, reservedQty = 80)
+
+                // when & then
+                val balance = stockMapper.findStockBalanceForUpdate(itemId)
+                assertThat(balance?.onHandQty).isEqualByComparingTo(BigDecimal(100))
+                assertThat(balance?.reservedQty).isEqualByComparingTo(BigDecimal(80))
+            }
+
+            @Test
+            fun `재고가 등록되지 않은 품목이면 null 을 돌려준다`() {
+                // given: 재고를 넣지 않았다
+
+                // when & then
+                assertThat(stockMapper.findStockBalanceForUpdate(itemId)).isNull()
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("updateReservedQtyIfAvailable - 쓸 수 있는 재고가 충분할 때만 예약된 수를 늘린다")
     inner class UpdateReservedQtyIfAvailable {
 
@@ -455,8 +484,8 @@ class StockMapperTest {
     }
 
     @Nested
-    @DisplayName("consumeReservation - 예약 하나를 소비된 것으로 바꾼다")
-    inner class ConsumeReservation {
+    @DisplayName("updateReservationConsumed - 예약 하나를 소비된 것으로 바꾼다")
+    inner class UpdateReservationConsumed {
 
         @Nested
         @DisplayName("성공")
@@ -470,7 +499,7 @@ class StockMapperTest {
                 stockMapper.insertStockReservation(reservation)
 
                 // when
-                stockMapper.consumeReservation(reservation.reservationId, RESERVED_AT)
+                stockMapper.updateReservationConsumed(reservation.reservationId, RESERVED_AT)
 
                 // then: 소비된 생산 예약은 그 수주 줄의 몫이었으므로 더할 때 센다
                 assertThat(stockMapper.findActiveReservationsForUpdate(lineId, itemId)).isEmpty()

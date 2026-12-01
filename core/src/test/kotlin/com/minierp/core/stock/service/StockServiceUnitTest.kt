@@ -19,6 +19,7 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
+import io.mockk.verifyOrder
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.DisplayName
@@ -319,11 +320,17 @@ class StockServiceUnitTest {
                 every { stockMapper.releaseReservation(56, RESERVED_AT) } just runs
                 every { stockMapper.updateReservationQty(55, 57) } just runs
                 every { stockMapper.subtractReservedQty(ITEM_ID, 43) } just runs
+                every { stockMapper.findStockBalanceForUpdate(ITEM_ID) } returns null
 
                 // when
                 stockService.matchProductionReservation(LINE_ID, ITEM_ID, targetQty = 57, RESERVED_AT)
 
-                // then: 40 개짜리는 풀고 60 개짜리에서 3 개를 줄인다. 현재고의 예약된 수도 43 줄인다
+                // then: 40 개짜리는 풀고 60 개짜리에서 3 개를 줄인다. 현재고의 예약된 수도 43 줄인다.
+                // 현재고의 줄을 예약의 줄보다 먼저 잠가야 조립(현재고 → 예약)과 서로 기다리다 멈추지 않는다
+                verifyOrder {
+                    stockMapper.findStockBalanceForUpdate(ITEM_ID)
+                    stockMapper.findActiveProductionReservationsForUpdate(LINE_ID, ITEM_ID)
+                }
                 verify(exactly = 1) { stockMapper.releaseReservation(56, RESERVED_AT) }
                 verify(exactly = 1) { stockMapper.updateReservationQty(55, 57) }
                 verify(exactly = 1) { stockMapper.subtractReservedQty(ITEM_ID, 43) }
@@ -368,6 +375,7 @@ class StockServiceUnitTest {
                 every { stockMapper.sumProductionReservedQty(LINE_ID, ITEM_ID) } returns 100
                 every { stockMapper.findActiveProductionReservationsForUpdate(LINE_ID, ITEM_ID) } returns listOf(reservation(55, 30))
                 every { stockMapper.releaseReservation(55, RESERVED_AT) } just runs
+                every { stockMapper.findStockBalanceForUpdate(ITEM_ID) } returns null
 
                 // when & then: 출하된 것을 되돌릴 수는 없다
                 assertThatThrownBy { stockService.matchProductionReservation(LINE_ID, ITEM_ID, targetQty = 50, RESERVED_AT) }
@@ -431,8 +439,8 @@ class StockServiceUnitTest {
                 // then: 두 예약을 모두 소비하고 예약된 수를 100 줄인다
                 assertThat(movement.captured).extracting("movementType", "qty", "workOrderId")
                     .containsExactly(MovementType.CONSUMPTION, BigDecimal(-100), WORK_ORDER_ID)
-                verify(exactly = 1) { stockMapper.consumeReservation(1, RESERVED_AT) }
-                verify(exactly = 1) { stockMapper.consumeReservation(2, RESERVED_AT) }
+                verify(exactly = 1) { stockMapper.updateReservationConsumed(1, RESERVED_AT) }
+                verify(exactly = 1) { stockMapper.updateReservationConsumed(2, RESERVED_AT) }
                 verify(exactly = 1) { stockMapper.subtractReservedQty(ITEM_ID, 100) }
             }
 
@@ -455,7 +463,7 @@ class StockServiceUnitTest {
                 verify(exactly = 1) { stockMapper.updateReservationQty(2, 40) }
                 assertThat(consumed.captured).extracting("reservationId", "source", "qty", "status", "closedAt")
                     .containsExactly(55L, ReservationSource.FROM_PRODUCTION, 60L, ReservationStatus.CONSUMED, RESERVED_AT)
-                verify(exactly = 0) { stockMapper.consumeReservation(any(), any()) }
+                verify(exactly = 0) { stockMapper.updateReservationConsumed(any(), any()) }
             }
 
             @Test
@@ -538,7 +546,7 @@ class StockServiceUnitTest {
 
                 // then
                 assertThat(movement.captured).extracting("movementType", "qty").containsExactly(MovementType.ADJUSTMENT, BigDecimal(-1))
-                verify(exactly = 1) { stockMapper.consumeReservation(2, RESERVED_AT) }
+                verify(exactly = 1) { stockMapper.updateReservationConsumed(2, RESERVED_AT) }
             }
         }
 
@@ -587,7 +595,7 @@ class StockServiceUnitTest {
 
     // 예약을 소비하고 예약된 수를 줄이는 매퍼 호출이 늘 성공한다고 둔다
     private fun givenReservationWrites() {
-        every { stockMapper.consumeReservation(any(), any()) } just runs
+        every { stockMapper.updateReservationConsumed(any(), any()) } just runs
         every { stockMapper.subtractReservedQty(any(), any()) } just runs
     }
 

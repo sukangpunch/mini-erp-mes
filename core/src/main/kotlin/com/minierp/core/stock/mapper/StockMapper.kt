@@ -1,5 +1,6 @@
 package com.minierp.core.stock.mapper
 
+import com.minierp.core.stock.domain.StockBalance
 import com.minierp.core.stock.domain.StockMovement
 import com.minierp.core.stock.dto.internal.OverReservationDto
 import com.minierp.core.stock.domain.StockReservation
@@ -15,6 +16,9 @@ interface StockMapper {
 
     /** 창고에 있는 수. 예약과 상관없다. 재고가 등록되지 않은 품목이면 null 이다. */
     fun findOnHandQty(itemId: Long): BigDecimal?
+
+    /** 품목의 재고 줄을 잠그고 읽는다. 재고가 등록되지 않은 품목이면 null 이다. */
+    fun findStockBalanceForUpdate(itemId: Long): StockBalance?
 
     /** 쓸 수 있는 재고가 qty 이상일 때만 예약된 수를 늘린다. 고친 줄 수(1 또는 0)를 돌려준다. 있는 만큼만 잡지는 않는다. */
     fun updateReservedQtyIfAvailable(
@@ -75,7 +79,7 @@ interface StockMapper {
     ): List<StockReservation>
 
     /** 예약 하나를 소비된 것으로 바꾼다. 소비된 예약은 현재고의 예약된 수에 들지 않는다. */
-    fun consumeReservation(
+    fun updateReservationConsumed(
         reservationId: Long,
         closedAt: LocalDateTime,
     )

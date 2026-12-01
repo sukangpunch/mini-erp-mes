@@ -191,6 +191,9 @@ class StockService(
         qty: Long,
         releasedAt: LocalDateTime,
     ) {
+        // 현재고의 줄을 먼저 잠근다. 조립이 성형품을 쓸 때도 현재고 → 예약의 순서로 잠가야 서로 기다리다 멈추지 않는다
+        stockMapper.findStockBalanceForUpdate(itemId)
+
         var remainingQty = qty
         for (reservation in stockMapper.findActiveProductionReservationsForUpdate(salesOrderLineId, itemId)) {
             if (remainingQty == 0L) break
@@ -236,7 +239,7 @@ class StockService(
             if (remainingQty == 0L) break
             val usedQty = minOf(remainingQty, reservation.qty)
             if (usedQty == reservation.qty) {
-                stockMapper.consumeReservation(reservation.reservationId, consumedAt)
+                stockMapper.updateReservationConsumed(reservation.reservationId, consumedAt)
             } else {
                 stockMapper.updateReservationQty(reservation.reservationId, reservation.qty - usedQty)
                 insertReservation(salesOrderLineId, itemId, reservation.source, usedQty, reservation.reservedAt, ReservationStatus.CONSUMED, consumedAt)

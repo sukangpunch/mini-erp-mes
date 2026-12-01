@@ -50,7 +50,7 @@ class WorkOrderResultFacade(
     /**
      * 실적, 상태, 재고 이동, 현재고, 예약이 함께 커밋되거나 함께 되돌아간다. 없는 작업지시면 업무 예외를 던진다.
      * 양품이 줄어든 정정이 막히면 그 정정만 되돌리고 나머지는 커밋한 뒤 그 이유를 돌려준다. 막힌 것이 없으면 null 이다.
-     * 조립이 쓴 성형품이 아직 장부에 없으면 아무것도 마감하지 않고 열린 실적만 커밋한 뒤 그 이유를 돌려준다(ASM-02).
+     * 조립이 쓴 성형품이 아직 장부에 없으면 아무것도 마감하지 않고 열린 실적과 정정만 커밋한 뒤 그 이유를 돌려준다(ASM-02).
      */
     @Transactional
     fun recalculate(
@@ -105,17 +105,24 @@ class WorkOrderResultFacade(
         // 같은 생산오더의 다른 작업지시가 그 수주 줄의 예약을 동시에 맞추지 못하게 잠근다
         val productionOrder = productionOrderService.lock(workOrder.productionOrderId)
         // 조립이면 그 완제품에 BOM 의 성형품이 있다. 사출의 품목(성형품)에는 없다
-        val semi = bomService.findSemiComponents(productionOrder.itemId).singleOrNull()
-        // 조립이 쓴 성형품이 아직 장부에 없으면(사출의 기록이 마감 전) 통째로 기다린다. 장부에 틀린 숫자를 만들지 않는다(ASM-02)
-        if (semi != null && semiQtyOf(resultsToClose, semi) > stockService.findOnHandQty(semi.itemId)) return SEMI_STOCK_SHORT
+        val semis = bomService.findSemiComponents(productionOrder.itemId)
+        // 계획이 성형품이 하나인 BOM 만 받으므로(NO_SINGLE_SEMI_IN_BOM) 둘 이상이면 기준정보가 계획 뒤에 바뀐 것이다
+        check(semis.size <= 1) { "BOM 의 성형품이 둘 이상이다: 품목 ${productionOrder.itemId}" }
+        val semi = semis.firstOrNull()
+        // 조립이 쓴 성형품이 아직 장부에 없으면(사출의 기록이 마감 전) 마감을 통째로 기다린다. 이미 마감된 실적의 정정은 한다(ASM-02)
+        val isWaitingForSemi = semi != null && semiQtyOf(resultsToClose, semi) > stockService.findOnHandQty(semi.itemId)
 
         // 실패할 수 있는 정정(양품이 줄었거나 성형품을 더 써야 함)은 저장점 안에서 따로 한다
         val (guarded, others) = corrections.partition { (saved, corrected) ->
-            corrected.goodQty < saved.goodQty || semiDiffQtyOf(saved, corrected, semi) != 0L
+            corrected.goodQty < saved.goodQty || semiDiffQtyOf(saved, corrected, semi) > 0
         }
         others.forEach { (_, corrected) -> productionResultService.correct(workOrder.workOrderId, corrected) }
         // 다른 쪽이 먼저 마감했으면 재고에 이미 들어갔다
-        val closedResults = resultsToClose.filter { productionResultService.close(workOrder.workOrderId, it.shiftId, now) }
+        val closedResults = if (isWaitingForSemi) {
+            emptyList()
+        } else {
+            resultsToClose.filter { productionResultService.close(workOrder.workOrderId, it.shiftId, now) }
+        }
         val receivedQtys = closedResults.map { it.goodQty }.filter { it > 0 }
         val increasedQtys = others.map { (saved, corrected) -> corrected.goodQty - saved.goodQty }.filter { it > 0 }
 
@@ -139,7 +146,7 @@ class WorkOrderResultFacade(
             try {
                 val goodDiffQty = corrected.goodQty - saved.goodQty
                 val semiDiffQty = semiDiffQtyOf(saved, corrected, semi)
-                if (semi != null && semiDiffQty != 0L) {
+                if (semi != null && semiDiffQty > 0) {
                     resultCorrectionFacade.correctAssembly(workOrder.workOrderId, productionOrder, corrected, goodDiffQty, semi.itemId, semiDiffQty, now)
                 } else {
                     resultCorrectionFacade.correctDecrease(workOrder.workOrderId, productionOrder, corrected, goodDiffQty, now)
@@ -150,9 +157,9 @@ class WorkOrderResultFacade(
             }
         }
 
-        if (isClosingWorkOrder) workOrderService.close(workOrder.workOrderId)
+        if (isClosingWorkOrder && !isWaitingForSemi) workOrderService.close(workOrder.workOrderId)
         settleProductionOrder(productionOrder, productionResultService.sumClosedGoodQty(productionOrder.productionOrderId))
-        return blocked.firstOrNull()
+        return if (isWaitingForSemi) SEMI_STOCK_SHORT else blocked.firstOrNull()
     }
 
     private fun semiQtyOf(
@@ -160,13 +167,18 @@ class WorkOrderResultFacade(
         semi: SemiComponentDto,
     ): Long = results.sumOf { SemiQtyCalculator.calculate(it.producedQty, semi.qtyPer) }
 
-    // 늦게 온 조립 사이클로 더 쓴 성형품의 수. 사출이면 0 이다
+    // 늦게 온 조립 사이클로 더 쓴 성형품의 수. 사출이면 0 이다.
+    // 사이클 기록이 지워져 만든 수량이 줄어도 성형품은 되돌리지 않는다. 실물은 이미 썼다
     private fun semiDiffQtyOf(
         saved: ProductionResult,
         corrected: ShiftResultDto,
         semi: SemiComponentDto?,
-    ): Long =
-        semi?.let { SemiQtyCalculator.calculate(corrected.producedQty, it.qtyPer) - SemiQtyCalculator.calculate(saved.producedQty, it.qtyPer) } ?: 0
+    ): Long {
+        if (semi == null) return 0
+
+        val diffQty = SemiQtyCalculator.calculate(corrected.producedQty, semi.qtyPer) - SemiQtyCalculator.calculate(saved.producedQty, semi.qtyPer)
+        return diffQty.coerceAtLeast(0)
+    }
 
     // 작업지시가 모두 끝났고 양품이 필요한 만큼이면 생산오더가 끝난다. 정정으로 모자라게 되면 다시 연다(RES-09, RES-10)
     private fun settleProductionOrder(

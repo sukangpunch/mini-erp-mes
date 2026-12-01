@@ -516,6 +516,45 @@ class WorkOrderResultFacadeUnitTest {
             }
 
             @Test
+            fun `성형품을 기다리는 동안에도 이미 마감된 실적의 정정은 한다`() {
+                // given: 주간은 마감됐는데 늦은 불량으로 양품이 하나 줄었다. 야간은 끝났지만 쓸 성형품이 아직 장부에 없다
+                givenAssembly(onHandSemiQty = 0)
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns
+                    listOf(ShiftCycleCountDto(DAY, 50, AT_0722), ShiftCycleCountDto(NIGHT, 50, AT_1830))
+                every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftDefectQtyDto(DAY, 1))
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(
+                    ProductionResult(WORK_ORDER_ID, DAY, 50, 50, 0, 50, ResultStatus.CLOSED, closedAt = null),
+                    ProductionResult(WORK_ORDER_ID, NIGHT, 50, 50, 0, 50, ResultStatus.OPEN, closedAt = null),
+                )
+
+                // when: 작업일이 끝났다
+                val blocked = workOrderResultFacade.recalculate(WORK_ORDER_ID, WEDNESDAY_0600)
+
+                // then: 기다리는 것은 야간의 마감뿐이다
+                assertThat(blocked).isEqualTo(SEMI_STOCK_SHORT)
+                verify(exactly = 1) { resultCorrectionFacade.correctDecrease(WORK_ORDER_ID, ASSEMBLY_ORDER, ShiftResultDto(DAY, 50, 50, 1, 49), -1, WEDNESDAY_0600) }
+                verify(exactly = 0) { productionResultService.close(any(), any(), any()) }
+                verify(exactly = 0) { workOrderService.close(any()) }
+            }
+
+            @Test
+            fun `사이클 기록이 지워져 만든 수량이 줄어도 성형품은 되돌리지 않는다`() {
+                // given: 104개로 마감됐는데 다시 세니 103개다. 실물은 이미 썼다
+                givenAssembly(onHandSemiQty = 0)
+                every { workOrderService.lock(WORK_ORDER_ID) } returns workOrder(WorkOrderStatus.CLOSED)
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 103, AT_0722))
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns
+                    listOf(ProductionResult(WORK_ORDER_ID, DAY, 104, 104, 0, 104, ResultStatus.CLOSED, closedAt = null))
+
+                // when
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0740)
+
+                // then: 양품이 준 것만 정정한다
+                verify(exactly = 1) { resultCorrectionFacade.correctDecrease(WORK_ORDER_ID, ASSEMBLY_ORDER, ShiftResultDto(DAY, 103, 103, 0, 103), -1, AT_0740) }
+                verify(exactly = 0) { resultCorrectionFacade.correctAssembly(any(), any(), any(), any(), any(), any(), any()) }
+            }
+
+            @Test
             fun `취소된 작업지시는 세지도 재고에 넣지도 않는다`() {
                 // given: 취소된 작업지시에 기록이 남아 있다
                 every { workOrderService.lock(WORK_ORDER_ID) } returns workOrder(WorkOrderStatus.CANCELLED)
@@ -546,6 +585,20 @@ class WorkOrderResultFacadeUnitTest {
                     .extracting("errorCode")
                     .isEqualTo(WORK_ORDER_NOT_FOUND)
                 verify(exactly = 0) { cycleLogService.countByShift(any(), any()) }
+            }
+
+            @Test
+            fun `BOM 에 성형품이 둘 이상이면 성형품을 빼지 않고 넘어가지 않고 멈춘다`() {
+                // given: 계획이 막는 모양인데 계획 뒤에 기준정보가 바뀌었다
+                givenAssembly(onHandSemiQty = 104)
+                every { bomService.findSemiComponents(FINISHED_ID) } returns
+                    listOf(SemiComponentDto(SEMI_ID, BigDecimal.ONE), SemiComponentDto(SEMI_ID + 1, BigDecimal.ONE))
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 104, AT_0722))
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 104, goodQty = 104))
+
+                // when & then: 조용히 사출처럼 다루면 성형품이 빠지지 않은 채 완제품만 들어간다
+                assertThatThrownBy { workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0740) }.isInstanceOf(IllegalStateException::class.java)
+                verify(exactly = 0) { stockService.receiveProduction(any(), any(), any(), any()) }
             }
         }
     }
