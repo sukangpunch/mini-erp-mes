@@ -1,5 +1,6 @@
 # 문서 사이트로 내보낼 폴더를 모아 공개 저장소(sukangpunch/mini-erp-mes-docs)의 gh-pages 가지로 내보낸다.
-# 이 저장소는 비공개라 여기서는 Pages 를 켤 수 없다. 원본은 이 저장소에 두고 결과만 내보낸다.
+# 이 저장소가 비공개였을 때 Pages 를 켤 수 없어 만든 길이다. 2026-12-01에 이 저장소를 공개했지만 사이트의 주소를 지키려고 그대로 둔다.
+# 이 저장소의 Pages 로 옮기는 것은 따로 정한다. 원본은 이 저장소에 두고 결과만 내보낸다.
 #
 # 준비 (한 번):
 #   1. 공개 저장소 sukangpunch/mini-erp-mes-docs 를 만든다.
@@ -43,7 +44,9 @@ jobs:
       - name: 문서가 바뀌었는지 보기
         id: changes
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] \
+          # main 에 들어간 것과 손으로 돌린 것은 늘 끝까지 한다. 건너뛰는 것은 PR 뿐이다.
+          # main 의 push 는 여러 커밋을 실을 수 있어 바로 앞 커밋과만 견주면 앞의 커밋이 바꾼 것을 놓친다
+          if [ "${{ github.event_name }}" != "pull_request" ] \
             || git diff --name-only HEAD^1 HEAD | grep -qE '^(docs-site/|docs/|ontology/|core/src/main/resources/db/migration/|core/api-paths\.txt$|\.github/workflows/docs\.yml$)'; then
             echo "docs=true" >> "$GITHUB_OUTPUT"
           else
