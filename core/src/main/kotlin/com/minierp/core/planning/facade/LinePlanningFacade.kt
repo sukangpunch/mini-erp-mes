@@ -1,6 +1,7 @@
 package com.minierp.core.planning.facade
 
 import com.minierp.core.global.exception.BusinessException
+import com.minierp.core.global.stereotype.Facade
 import com.minierp.core.master.domain.WorkDay
 import com.minierp.core.master.domain.WorkingDays
 import com.minierp.core.master.dto.internal.MoldEquipmentOptionDto
@@ -25,7 +26,6 @@ import com.minierp.core.stock.service.StockService
 import com.minierp.core.workorder.dto.internal.NewWorkOrderDto
 import com.minierp.core.workorder.service.WorkOrderService
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -37,7 +37,7 @@ import java.time.LocalDateTime
  * 수주 줄 하나를 계획한다. 줄 하나가 한 트랜잭션이다.
  * PlanningFacade 안의 메서드로 두면 @Transactional 이 걸리지 않아 클래스를 나눴다.
  */
-@Component
+@Facade
 class LinePlanningFacade(
     private val salesOrderService: SalesOrderService,
     private val stockService: StockService,

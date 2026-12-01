@@ -1,11 +1,11 @@
 package com.minierp.core.shipment.facade
 
+import com.minierp.core.global.stereotype.Facade
 import com.minierp.core.salesorder.domain.OrderLineStatus
 import com.minierp.core.salesorder.service.SalesOrderService
 import com.minierp.core.shipment.dto.internal.LineShipmentDto
 import com.minierp.core.shipment.service.ShipmentService
 import com.minierp.core.stock.service.StockService
-import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
 
@@ -13,7 +13,7 @@ import java.time.LocalDateTime
  * 수주 줄 하나를 보낸다. 출하, 재고 이동, 현재고, 예약, 수주 줄의 상태가 함께 커밋되거나 함께 되돌아간다.
  * ShipmentFacade 안의 메서드로 두면 줄마다 따로 커밋할 수 없어 클래스를 나눴다.
  */
-@Component
+@Facade
 class LineShipmentFacade(
     private val shipmentService: ShipmentService,
     private val salesOrderService: SalesOrderService,

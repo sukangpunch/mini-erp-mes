@@ -1,5 +1,6 @@
 package com.minierp.core.foundation.convention
 
+import com.minierp.core.global.stereotype.Facade
 import com.tngtech.archunit.core.domain.JavaClass
 import com.tngtech.archunit.core.domain.JavaClasses
 import com.tngtech.archunit.core.importer.ClassFileImporter
@@ -15,6 +16,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.springframework.stereotype.Component
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -88,11 +90,29 @@ class LayerDependencyUnitTest {
             // given: 테스트의 유무를 보는 검사(LayerTestPresenceUnitTest)는 패키지로 층을 가린다. 자리가 틀리면 그 검사를 비켜 간다
             val rules = listOf("Controller" to "controller", "Facade" to "facade", "Service" to "service", "Mapper" to "mapper")
                 .map { (suffix, packageName) ->
-                    classes().that().haveSimpleNameEndingWith(suffix)
+                    // 역할의 표시(@Facade)는 계층의 클래스가 아니라서 global 에 둔다
+                    classes().that().haveSimpleNameEndingWith(suffix).and().areNotAnnotations()
                         .should().resideInAPackage("$BASE_PACKAGE.*.$packageName")
                         // 아직 그 계층의 클래스가 없어도 실패하지 않는다
                         .allowEmptyShould(true)
                 }
+
+            // when & then
+            rules.forEach { it.check(MAIN_CLASSES) }
+        }
+
+        @Test
+        fun `파사드는 facade 패키지에 있는 것과 @Facade 를 단 것이 같다`() {
+            // given: 역할의 표시가 패키지와 어긋나면 표시를 믿을 수 없고, 표시로 거는 것(AOP 등)이 일부를 놓친다
+            val rules = listOf(
+                classes().that().resideInAPackage(FACADE).and().areTopLevelClasses()
+                    .should().beAnnotatedWith(Facade::class.java),
+                classes().that().areAnnotatedWith(Facade::class.java)
+                    .should().resideInAPackage(FACADE),
+                // @Facade 가 이미 @Component 다. 둘을 함께 달면 어느 쪽이 역할의 표시인지 흐려진다
+                noClasses().that().resideInAPackage(FACADE)
+                    .should().beAnnotatedWith(Component::class.java),
+            )
 
             // when & then
             rules.forEach { it.check(MAIN_CLASSES) }

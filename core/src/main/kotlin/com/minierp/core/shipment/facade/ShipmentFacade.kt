@@ -1,13 +1,13 @@
 package com.minierp.core.shipment.facade
 
 import com.minierp.core.global.exception.BusinessException
+import com.minierp.core.global.stereotype.Facade
 import com.minierp.core.master.domain.WorkDay
 import com.minierp.core.salesorder.service.SalesOrderService
 import com.minierp.core.shipment.dto.internal.FailedLineDto
 import com.minierp.core.shipment.dto.internal.ShipmentResultDto
 import com.minierp.core.shipment.dto.internal.ShippedLineDto
 import com.minierp.core.shipment.dto.internal.ShortLineDto
-import org.springframework.stereotype.Component
 import java.time.Clock
 import java.time.LocalDateTime
 
@@ -15,7 +15,7 @@ import java.time.LocalDateTime
  * 출하의 입구. 납기일이 된 계획된 수주 줄을 순서대로 하나씩 보낸다(SHIP-01). API 로 열지 않고 코드 안에서 부른다.
  * 2단계에서 매일 도는 출하 배치가 부른다. 결과는 돌려주기만 하고 저장하지 않는다.
  */
-@Component
+@Facade
 class ShipmentFacade(
     private val lineShipmentFacade: LineShipmentFacade,
     private val salesOrderService: SalesOrderService,
