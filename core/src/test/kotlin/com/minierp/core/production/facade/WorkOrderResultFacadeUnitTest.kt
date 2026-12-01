@@ -2,6 +2,8 @@ package com.minierp.core.production.facade
 
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.master.domain.Shift
+import com.minierp.core.master.dto.internal.SemiComponentDto
+import com.minierp.core.master.service.BomService
 import com.minierp.core.master.service.MoldService
 import com.minierp.core.master.service.ShiftService
 import com.minierp.core.planning.domain.ProductionOrder
@@ -16,6 +18,7 @@ import com.minierp.core.production.service.ProductionResultService
 import com.minierp.core.quality.dto.internal.ShiftDefectQtyDto
 import com.minierp.core.quality.service.DefectRecordService
 import com.minierp.core.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
+import com.minierp.core.stock.exception.StockErrorCode.SEMI_STOCK_SHORT
 import com.minierp.core.stock.service.StockService
 import com.minierp.core.workorder.domain.WorkOrder
 import com.minierp.core.workorder.domain.WorkOrderStatus
@@ -33,13 +36,14 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
  * 작업지시 하나의 실적을 다시 계산하는 흐름을 서비스 없이 확인한다. 스프링도 DB도 띄우지 않는다.
  * 작업지시 41 은 11-24 화요일의 사출(금형 1, 2칸, 104개)이고 생산오더 12(성형품 10, 수주 줄 7, 필요 100개)의 것이다. 주간은 1번, 야간은 2번 교대다.
- * 정말로 동작하는지는 입구의 통합 테스트(ProductionResultFacadeTest)가 본다.
+ * 조립의 경우는 givenAssembly 로 생산오더를 완제품의 것으로 바꿔 본다. 정말로 동작하는지는 입구의 통합 테스트(ProductionResultFacadeTest)가 본다.
  */
 class WorkOrderResultFacadeUnitTest {
 
@@ -50,6 +54,7 @@ class WorkOrderResultFacadeUnitTest {
     private val defectRecordService = mockk<DefectRecordService>()
     private val productionOrderService = mockk<ProductionOrderService>()
     private val moldService = mockk<MoldService>()
+    private val bomService = mockk<BomService>()
     private val shiftService = mockk<ShiftService>()
     private val stockService = mockk<StockService>()
     private val workOrderResultFacade = WorkOrderResultFacade(
@@ -60,6 +65,7 @@ class WorkOrderResultFacadeUnitTest {
         defectRecordService,
         productionOrderService,
         moldService,
+        bomService,
         shiftService,
         stockService,
     )
@@ -83,6 +89,8 @@ class WorkOrderResultFacadeUnitTest {
         every { productionResultService.correct(any(), any()) } just runs
         every { productionOrderService.reopen(any()) } just runs
         every { resultCorrectionFacade.correctDecrease(any(), any(), any(), any(), any()) } just runs
+        every { resultCorrectionFacade.correctAssembly(any(), any(), any(), any(), any(), any(), any()) } just runs
+        every { bomService.findSemiComponents(SEMI_ID) } returns emptyList()
         every { workOrderService.close(any()) } just runs
         every { workOrderService.countOpen(PRODUCTION_ORDER_ID) } returns 0
         every { productionResultService.sumClosedGoodQty(PRODUCTION_ORDER_ID) } returns 0
@@ -403,6 +411,111 @@ class WorkOrderResultFacadeUnitTest {
             }
 
             @Test
+            fun `조립 실적을 마감하면 완제품을 넣은 뒤에 만든 수량만큼 성형품을 쓴다`() {
+                // given: 조립 작업지시가 104번 찍었고 불량이 2개다. 장부의 성형품은 104개다(ASM-01-1)
+                givenAssembly(onHandSemiQty = 104)
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 104, AT_0722))
+                every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftDefectQtyDto(DAY, 2))
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 104, goodQty = 102))
+
+                // when
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0740)
+
+                // then: 불량 난 것도 성형품을 썼다(ASM-01-2)
+                verifyOrder {
+                    productionResultService.close(WORK_ORDER_ID, DAY, AT_0740)
+                    stockService.receiveProduction(FINISHED_ID, 102, WORK_ORDER_ID, AT_0740)
+                    stockService.consumeForAssembly(LINE_ID, SEMI_ID, 104, WORK_ORDER_ID, AT_0740)
+                }
+            }
+
+            @Test
+            fun `조립이 쓸 성형품이 장부에 모자라면 아무것도 마감하지 않고 기다린다는 것을 돌려준다`() {
+                // given: 장부의 성형품이 60개뿐이다. 사출의 기록이 아직 마감되지 않았다(ASM-02-1)
+                givenAssembly(onHandSemiQty = 60)
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 104, AT_0722))
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 104, goodQty = 104))
+
+                // when
+                val blocked = workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0740)
+
+                // then: 열린 실적은 저장하고, 마감과 입고와 작업지시의 끝남은 모두 기다린다
+                assertThat(blocked).isEqualTo(SEMI_STOCK_SHORT)
+                verify(exactly = 1) { productionResultService.save(WORK_ORDER_ID, any()) }
+                verify(exactly = 0) { productionResultService.close(any(), any(), any()) }
+                verify(exactly = 0) { stockService.receiveProduction(any(), any(), any(), any()) }
+                verify(exactly = 0) { stockService.consumeForAssembly(any(), any(), any(), any(), any()) }
+                verify(exactly = 0) { workOrderService.close(any()) }
+            }
+
+            @Test
+            fun `사출 실적을 마감할 때는 성형품을 쓰지 않는다`() {
+                // given: 사출의 품목(성형품)에는 BOM 의 성형품이 없다
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 52, AT_0722))
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(result(DAY, producedQty = 104, goodQty = 104))
+
+                // when
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0740)
+
+                // then
+                verify(exactly = 1) { stockService.receiveProduction(SEMI_ID, 104, WORK_ORDER_ID, AT_0740) }
+                verify(exactly = 0) { stockService.findOnHandQty(any()) }
+                verify(exactly = 0) { stockService.consumeForAssembly(any(), any(), any(), any(), any()) }
+            }
+
+            @Test
+            fun `마감한 조립 실적에 늦게 온 사이클은 성형품과 함께 저장점 안에서 정정한다`() {
+                // given: 103개로 마감됐는데 사이클 하나가 늦게 와 104개가 됐다(ASM-04-1)
+                givenAssembly(onHandSemiQty = 1)
+                every { workOrderService.lock(WORK_ORDER_ID) } returns workOrder(WorkOrderStatus.CLOSED)
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 104, AT_0722))
+                every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftDefectQtyDto(DAY, 2))
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns
+                    listOf(ProductionResult(WORK_ORDER_ID, DAY, 103, 103, 2, 101, ResultStatus.CLOSED, closedAt = null))
+
+                // when
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0740)
+
+                // then: 더 쓸 성형품이 없으면 막힐 수 있어 저장점 안에서 한다
+                verify(exactly = 1) {
+                    resultCorrectionFacade.correctAssembly(WORK_ORDER_ID, ASSEMBLY_ORDER, ShiftResultDto(DAY, 104, 104, 2, 102), 1, SEMI_ID, 1, AT_0740)
+                }
+                verify(exactly = 0) { stockService.adjustProduction(any(), any(), any(), any()) }
+            }
+
+            @Test
+            fun `마감한 조립 실적에 늦게 온 불량은 성형품 없이 정정한다`() {
+                // given: 만든 수량은 그대로이고 양품만 하나 줄었다(ASM-04-2)
+                givenAssembly(onHandSemiQty = 0)
+                every { workOrderService.lock(WORK_ORDER_ID) } returns workOrder(WorkOrderStatus.CLOSED)
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 104, AT_0722))
+                every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftDefectQtyDto(DAY, 3))
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns
+                    listOf(ProductionResult(WORK_ORDER_ID, DAY, 104, 104, 2, 102, ResultStatus.CLOSED, closedAt = null))
+
+                // when
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0740)
+
+                // then
+                verify(exactly = 1) { resultCorrectionFacade.correctDecrease(WORK_ORDER_ID, ASSEMBLY_ORDER, ShiftResultDto(DAY, 104, 104, 3, 101), -1, AT_0740) }
+                verify(exactly = 0) { resultCorrectionFacade.correctAssembly(any(), any(), any(), any(), any(), any(), any()) }
+            }
+
+            @Test
+            fun `성형품을 더 쓰는 정정이 막히면 그 이유를 돌려준다`() {
+                // given: 늦게 온 조립 사이클로 성형품을 하나 더 써야 하는데 장부에 없다
+                givenAssembly(onHandSemiQty = 0)
+                every { workOrderService.lock(WORK_ORDER_ID) } returns workOrder(WorkOrderStatus.CLOSED)
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 104, AT_0722))
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns
+                    listOf(ProductionResult(WORK_ORDER_ID, DAY, 103, 103, 0, 103, ResultStatus.CLOSED, closedAt = null))
+                every { resultCorrectionFacade.correctAssembly(any(), any(), any(), any(), any(), any(), any()) } throws BusinessException(SEMI_STOCK_SHORT)
+
+                // when & then: 다음 계산에서 다시 본다
+                assertThat(workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0740)).isEqualTo(SEMI_STOCK_SHORT)
+            }
+
+            @Test
             fun `취소된 작업지시는 세지도 재고에 넣지도 않는다`() {
                 // given: 취소된 작업지시에 기록이 남아 있다
                 every { workOrderService.lock(WORK_ORDER_ID) } returns workOrder(WorkOrderStatus.CANCELLED)
@@ -435,6 +548,15 @@ class WorkOrderResultFacadeUnitTest {
                 verify(exactly = 0) { cycleLogService.countByShift(any(), any()) }
             }
         }
+    }
+
+    // 완제품 F-LH(20)를 조립하는 생산오더 11 의 작업지시로 바꾼다. 받침대는 1칸이고 완제품 하나에 성형품 하나가 든다
+    private fun givenAssembly(onHandSemiQty: Long) {
+        every { productionOrderService.lock(PRODUCTION_ORDER_ID) } returns ASSEMBLY_ORDER
+        every { moldService.findCavityCount(MOLD_ID) } returns 1
+        every { bomService.findSemiComponents(FINISHED_ID) } returns listOf(SemiComponentDto(SEMI_ID, BigDecimal.ONE))
+        every { stockService.findOnHandQty(SEMI_ID) } returns onHandSemiQty
+        every { stockService.consumeForAssembly(any(), any(), any(), any(), any()) } just runs
     }
 
     private fun result(
@@ -475,6 +597,10 @@ class WorkOrderResultFacadeUnitTest {
         private val SHIFTS = listOf(Shift(DAY, "주간", "06:00", "18:00"), Shift(NIGHT, "야간", "18:00", "06:00"))
         private val PRODUCTION_ORDER = ProductionOrder(
             PRODUCTION_ORDER_ID, "PO-20261123-000012", LINE_ID, 20, SEMI_ID, 100, 104, LocalDate.of(2026, 11, 27), ProductionOrderStatus.IN_PROGRESS,
+        )
+        private const val FINISHED_ID = 20L
+        private val ASSEMBLY_ORDER = ProductionOrder(
+            PRODUCTION_ORDER_ID, "PO-20261123-000012", LINE_ID, null, FINISHED_ID, 100, 104, LocalDate.of(2026, 12, 4), ProductionOrderStatus.IN_PROGRESS,
         )
     }
 }
