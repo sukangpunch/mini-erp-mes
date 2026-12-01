@@ -1,5 +1,6 @@
 package com.minierp.core.foundation.e2e
 
+import com.jayway.jsonpath.JsonPath.read
 import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.master.fixture.MasterFixture
@@ -230,7 +231,7 @@ class OrderToShipmentTest {
     }
 
     private fun MvcTestResult.string(path: String): String =
-        com.jayway.jsonpath.JsonPath.read<Any>(response.contentAsString, path).toString()
+        read<Any>(response.contentAsString, path).toString()
 
     companion object {
         private fun at(
