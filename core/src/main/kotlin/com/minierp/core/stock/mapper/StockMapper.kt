@@ -26,6 +26,12 @@ interface StockMapper {
         qty: Long,
     ): Int
 
+    /** 예약된 수를 조건 없이 qty 만큼 늘린다. 생산한 것을 그 수주 줄 몫으로 잡을 때 쓴다. 고친 줄 수(1 또는 0)를 돌려준다. */
+    fun updateReservedQtyAdd(
+        itemId: Long,
+        qty: Long,
+    ): Int
+
     /** 예약의 번호를 시퀀스에서 먼저 받는다. */
     fun findNextStockReservationId(): Long
 

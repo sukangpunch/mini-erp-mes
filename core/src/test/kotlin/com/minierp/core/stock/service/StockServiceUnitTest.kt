@@ -300,7 +300,7 @@ class StockServiceUnitTest {
                 // given: 주간 마감으로 60개를 잡았고 이제 목표가 100개다
                 val reservation = slot<StockReservation>()
                 every { stockMapper.sumProductionReservedQty(LINE_ID, ITEM_ID) } returns 60
-                every { stockMapper.updateReservedQtyIfAvailable(ITEM_ID, 40) } returns 1
+                every { stockMapper.updateReservedQtyAdd(ITEM_ID, 40) } returns 1
                 every { stockMapper.findNextStockReservationId() } returns 55
                 every { stockMapper.insertStockReservation(capture(reservation)) } just runs
 
@@ -353,15 +353,16 @@ class StockServiceUnitTest {
             fun `잡은 예약이 없으면 목표만큼 잡는다`() {
                 // given
                 every { stockMapper.sumProductionReservedQty(LINE_ID, ITEM_ID) } returns null
-                every { stockMapper.updateReservedQtyIfAvailable(ITEM_ID, 100) } returns 1
+                every { stockMapper.updateReservedQtyAdd(ITEM_ID, 100) } returns 1
                 every { stockMapper.findNextStockReservationId() } returns 55
                 every { stockMapper.insertStockReservation(any()) } just runs
 
                 // when
                 stockService.matchProductionReservation(LINE_ID, ITEM_ID, targetQty = 100, RESERVED_AT)
 
-                // then
-                verify(exactly = 1) { stockMapper.updateReservedQtyIfAvailable(ITEM_ID, 100) }
+                // then: 쓸 수 있는 재고를 보지 않는다. 만든 것은 그 수주 줄 몫이다(ASM-02-3)
+                verify(exactly = 1) { stockMapper.updateReservedQtyAdd(ITEM_ID, 100) }
+                verify(exactly = 0) { stockMapper.updateReservedQtyIfAvailable(any(), any()) }
             }
         }
 

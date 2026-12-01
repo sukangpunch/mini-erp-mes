@@ -213,6 +213,37 @@ class StockMapperTest {
     }
 
     @Nested
+    @DisplayName("updateReservedQtyAdd - 예약된 수를 조건 없이 늘린다")
+    inner class UpdateReservedQtyAdd {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `쓸 수 있는 재고가 모자라도 늘리고 1 을 돌려준다`() {
+                // given: 다른 주문 몫이 이미 현재고를 넘었다
+                stockFixture.재고(itemId, onHandQty = 54, reservedQty = 50)
+
+                // when
+                val updated = stockMapper.updateReservedQtyAdd(itemId, 50)
+
+                // then
+                assertThat(updated).isEqualTo(1)
+                assertThat(stockFixture.예약된_수(itemId)).isEqualTo(100L)
+            }
+
+            @Test
+            fun `재고가 등록되지 않은 품목이면 0 을 돌려준다`() {
+                // given: 재고를 넣지 않았다
+
+                // when & then
+                assertThat(stockMapper.updateReservedQtyAdd(itemId, 50)).isZero()
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("findNextStockReservationId - 예약의 번호를 받는다")
     inner class FindNextStockReservationId {
 

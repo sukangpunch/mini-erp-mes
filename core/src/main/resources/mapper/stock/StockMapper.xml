@@ -32,6 +32,13 @@
           AND on_hand_qty - reserved_qty >= #{qty}
     </update>
 
+    <!-- 생산한 것은 그 수주 줄 몫이다(RES-07). 다른 주문 몫이 이미 현재고를 넘었어도 잡고, 넘친 것은 예약 초과로 드러난다(ASM-02-3) -->
+    <update id="updateReservedQtyAdd">
+        UPDATE stock_balance
+        SET reserved_qty = reserved_qty + #{qty}
+        WHERE item_id = #{itemId}
+    </update>
+
     <!-- 예약의 번호를 넣기 전에 먼저 받는다. 한 트랜잭션에서 여러 번 받으므로 캐시를 비운다 -->
     <select id="findNextStockReservationId" resultType="long" flushCache="true">
         SELECT seq_stock_reservation.NEXTVAL

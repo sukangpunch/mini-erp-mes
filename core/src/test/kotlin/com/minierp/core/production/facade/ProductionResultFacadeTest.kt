@@ -11,6 +11,7 @@ import com.minierp.core.production.fixture.WorkOrderRef
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderLineDto
 import com.minierp.core.salesorder.service.SalesOrderService
+import com.minierp.core.stock.dto.internal.OverReservationDto
 import com.minierp.core.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
 import com.minierp.core.stock.exception.StockErrorCode.SEMI_STOCK_SHORT
 import com.minierp.core.stock.fixture.StockFixture
@@ -885,6 +886,28 @@ class ProductionResultFacadeTest {
                     tuple("S-LH", "CONSUMPTION", -100L),
                 )
                 assertThat(stockFixture.현재고(semiId)).isEqualTo(4L)
+            }
+
+            @Test
+            fun `다른 주문 몫까지 쓴 뒤에 들어온 성형품은 그 주문 몫으로 잡고 예약 초과를 드러낸다`() {
+                // given: B사 몫으로 잡힌 성형품 50개가 있다. A사 사출의 주간 50개가 마감됐고, A사 조립이 100개를 써서 B사 몫까지 썼다
+                val planned = planOrderOf(100)
+                stockFixture.재고(semiId, onHandQty = 50, reservedQty = 50)
+                val molding = planned.molding()
+                productionFixture.사이클(molding, count = 25, from = at(24, 16, 0), everySec = 60)
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 18, 1))
+                productionFixture.사이클(molding, count = 27, from = at(24, 18, 10))
+                val assembly = planned.assembly()
+                productionFixture.사이클(assembly, count = 100, from = at(25, 7, 0), everySec = 30)
+                productionResultFacade.recalculate(assembly.workOrderId, now = at(25, 7, 55))
+
+                // when: A사 사출의 야간 54개가 마감된다
+                productionResultFacade.recalculate(molding.workOrderId, now = at(25, 8, 0))
+
+                // then: ASM-02-3. 계산은 멈추지 않고 넘친 예약이 드러난다
+                assertThat(stockFixture.현재고(semiId)).isEqualTo(54L)
+                assertThat(stockFixture.예약된_수(semiId)).isEqualTo(100L)
+                assertThat(stockService.findOverReservations()).containsExactly(OverReservationDto(semiId, 46))
             }
 
             @Test

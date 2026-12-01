@@ -2,6 +2,7 @@ package com.minierp.core.production.facade
 
 import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.foundation.support.TestcontainersConfiguration
+import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.planning.facade.PlanningFacade
 import com.minierp.core.planning.fixture.PlanningFixture
@@ -9,7 +10,9 @@ import com.minierp.core.production.fixture.ProductionFixture
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderLineDto
 import com.minierp.core.salesorder.service.SalesOrderService
+import com.minierp.core.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
 import com.minierp.core.stock.fixture.StockFixture
+import com.minierp.core.stock.service.StockService
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.assertj.core.api.Assertions.tuple
@@ -55,6 +58,11 @@ class WorkOrderResultFacadeTransactionalTest {
     @Autowired
     lateinit var stockFixture: StockFixture
 
+    @Autowired
+    lateinit var stockService: StockService
+
+    private var orderNo: String = ""
+
     @AfterEach
     fun `넣은 것을 지운다`() {
         masterFixture.계획과_기준정보를_지운다()
@@ -70,16 +78,22 @@ class WorkOrderResultFacadeTransactionalTest {
 
             @Test
             fun `예약에서 실패하면 실적과 마감과 상태와 재고가 모두 되돌아간다`() {
-                // given: 사출 작업지시가 다 찍었다. 성형품의 재고 숫자가 어긋나 있다
+                // given: 사출 작업지시가 다 찍었다. 예약의 숫자가 어긋나 있다: 이 수주 줄 몫으로 생산해서 잡은 성형품 예약이
+                // 필요 수량(100)보다 많은 150개이고 이미 다 소비돼, 마감하며 예약을 100개로 맞추려 해도 줄일 것이 없다
                 val semiId = planOrderOf(100)
+                val lineId = stockFixture.수주_줄의_번호(orderNo)
+                stockFixture.재고(semiId, onHandQty = 150)
+                stockService.matchProductionReservation(lineId, semiId, 150, LocalDateTime.of(2026, 11, 23, 9, 0))
+                stockFixture.조립에_썼다(semiId, qty = 150)
                 val molding = productionFixture.작업지시("S-LH", LocalDate.of(2026, 11, 24))
                 productionFixture.사이클(molding, count = 52, from = LocalDateTime.of(2026, 11, 24, 7, 0))
                 productionFixture.불량(molding, qty = 2, detectedAt = LocalDateTime.of(2026, 11, 24, 7, 10))
-                stockFixture.재고(semiId, onHandQty = 0, reservedQty = 100)
 
-                // when & then: 업무 오류가 아니다. 재고의 숫자가 이미 틀린 것이라 감추지 않는다
+                // when & then: 실적을 마감하고 재고에 넣은 뒤, 마지막의 예약 맞추기에서 실패한다
                 assertThatThrownBy { workOrderResultFacade.recalculate(molding.workOrderId, now = LocalDateTime.of(2026, 11, 24, 7, 40)) }
-                    .isInstanceOf(IllegalStateException::class.java)
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode")
+                    .isEqualTo(CORRECTION_EXCEEDS_STOCK)
 
                 // then: 앞에서 쓴 것이 하나도 남지 않는다
                 assertThat(productionFixture.실적들()).isEmpty()
@@ -87,7 +101,8 @@ class WorkOrderResultFacadeTransactionalTest {
                 assertThat(planningFixture.생산오더들()).extracting("itemCode", "status").last().isEqualTo(tuple("S-LH", "PLANNED"))
                 assertThat(stockFixture.이동들()).isEmpty()
                 assertThat(stockFixture.현재고(semiId)).isEqualTo(0L)
-                assertThat(stockFixture.예약들()).filteredOn { it.source == "FROM_PRODUCTION" }.isEmpty()
+                assertThat(stockFixture.예약들()).filteredOn { it.source == "FROM_PRODUCTION" }.extracting("qty", "status")
+                    .containsExactly(tuple(150L, "CONSUMED"))
             }
         }
     }
@@ -103,7 +118,7 @@ class WorkOrderResultFacadeTransactionalTest {
         masterFixture.교대()
         masterFixture.불량_유형("SILVER_STREAK", "은줄")
         val line = NewSalesOrderLineDto(finishedId, "F-LH", qty, LocalDate.of(2026, 12, 4))
-        salesOrderService.register(NewSalesOrderDto(masterFixture.고객("A사"), null, LocalDateTime.of(2026, 11, 20, 9, 0), listOf(line)))
+        orderNo = salesOrderService.register(NewSalesOrderDto(masterFixture.고객("A사"), null, LocalDateTime.of(2026, 11, 20, 9, 0), listOf(line))).orderNo
         planningFacade.plan()
         return semiId
     }

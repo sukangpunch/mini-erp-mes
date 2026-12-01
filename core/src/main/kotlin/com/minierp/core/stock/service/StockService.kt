@@ -173,14 +173,15 @@ class StockService(
     @Transactional(readOnly = true)
     fun findOverReservations(): List<OverReservationDto> = stockMapper.findOverReservations()
 
-    // 방금 넣은 양품에서 잡으므로 모자랄 수 없다. 모자라면 재고의 숫자가 이미 틀린 것이다
+    // 쓸 수 있는 재고를 보지 않는다. 조립이 다른 주문 몫까지 써서 예약이 현재고를 넘었어도 만든 것은 그 수주 줄 몫이다(ASM-02-3)
     private fun reserveProduced(
         salesOrderLineId: Long,
         itemId: Long,
         qty: Long,
         reservedAt: LocalDateTime,
     ) {
-        check(stockMapper.updateReservedQtyIfAvailable(itemId, qty) == 1) { "생산한 양품을 예약하지 못했다: 품목 $itemId, $qty" }
+        // 방금 넣은 양품의 재고 줄이 없으면 재고의 숫자가 이미 틀린 것이다
+        check(stockMapper.updateReservedQtyAdd(itemId, qty) == 1) { "생산한 양품의 재고 줄이 없다: 품목 $itemId, $qty" }
         insertReservation(salesOrderLineId, itemId, ReservationSource.FROM_PRODUCTION, qty, reservedAt)
     }
 
