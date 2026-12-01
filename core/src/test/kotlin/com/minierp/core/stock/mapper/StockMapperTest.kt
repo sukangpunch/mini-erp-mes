@@ -91,6 +91,33 @@ class StockMapperTest {
     }
 
     @Nested
+    @DisplayName("findOnHandQty - 창고에 있는 수를 읽는다")
+    inner class FindOnHandQty {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `예약과 상관없이 창고에 있는 수를 돌려준다`() {
+                // given
+                stockFixture.재고(itemId, onHandQty = 100, reservedQty = 80)
+
+                // when & then
+                assertThat(stockMapper.findOnHandQty(itemId)).isEqualByComparingTo(BigDecimal(100))
+            }
+
+            @Test
+            fun `재고가 등록되지 않은 품목이면 null 을 돌려준다`() {
+                // given: 재고를 넣지 않았다
+
+                // when & then
+                assertThat(stockMapper.findOnHandQty(itemId)).isNull()
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("updateReservedQtyIfAvailable - 쓸 수 있는 재고가 충분할 때만 예약된 수를 늘린다")
     inner class UpdateReservedQtyIfAvailable {
 
@@ -364,8 +391,8 @@ class StockMapperTest {
     }
 
     @Nested
-    @DisplayName("findActiveProductionReservations - 생산해서 잡아 둔 예약 가운데 잡혀 있는 것을 읽는다")
-    inner class FindActiveProductionReservations {
+    @DisplayName("findActiveProductionReservationsForUpdate - 생산해서 잡아 둔 예약 가운데 잡혀 있는 것을 잠그고 읽는다")
+    inner class FindActiveProductionReservationsForUpdate {
 
         @Nested
         @DisplayName("성공")
@@ -385,7 +412,70 @@ class StockMapperTest {
                 )
 
                 // when & then
-                assertThat(stockMapper.findActiveProductionReservations(lineId, itemId)).containsExactly(second, first)
+                assertThat(stockMapper.findActiveProductionReservationsForUpdate(lineId, itemId)).containsExactly(second, first)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findActiveReservationsForUpdate - 수주 줄의 품목을 잡아 둔 예약을 쓸 순서대로 잠그고 읽는다")
+    inner class FindActiveReservationsForUpdate {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `재고에서 잡은 것을 먼저, 그다음 생산해서 잡은 것을 오래된 것부터 돌려준다`() {
+                // given: 생산 예약 60, 40, 재고에서 잡은 예약 30, 소비된 예약 5, 풀린 예약 7
+                val lineId = stockFixture.수주_줄의_번호(registerOrder())
+                val first = reservation(lineId).copy(source = ReservationSource.FROM_PRODUCTION, qty = 60)
+                stockMapper.insertStockReservation(first)
+                val second = reservation(lineId).copy(source = ReservationSource.FROM_PRODUCTION, qty = 40)
+                stockMapper.insertStockReservation(second)
+                val fromStock = reservation(lineId).copy(qty = 30)
+                stockMapper.insertStockReservation(fromStock)
+                stockMapper.insertStockReservation(reservation(lineId).copy(qty = 5, status = ReservationStatus.CONSUMED, closedAt = RESERVED_AT))
+                stockMapper.insertStockReservation(reservation(lineId).copy(qty = 7, status = ReservationStatus.RELEASED, closedAt = RESERVED_AT))
+
+                // when & then
+                assertThat(stockMapper.findActiveReservationsForUpdate(lineId, itemId)).containsExactly(fromStock, first, second)
+            }
+
+            @Test
+            fun `다른 품목의 예약은 돌려주지 않는다`() {
+                // given: 같은 수주 줄이 다른 품목을 잡았다
+                val lineId = stockFixture.수주_줄의_번호(registerOrder())
+                stockMapper.insertStockReservation(reservation(lineId).copy(itemId = masterFixture.반제품("S-RH")))
+
+                // when & then
+                assertThat(stockMapper.findActiveReservationsForUpdate(lineId, itemId)).isEmpty()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("consumeReservation - 예약 하나를 소비된 것으로 바꾼다")
+    inner class ConsumeReservation {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `소비된 상태로 바꾸고 쓴 시각을 남긴다`() {
+                // given
+                val lineId = stockFixture.수주_줄의_번호(registerOrder())
+                val reservation = reservation(lineId).copy(source = ReservationSource.FROM_PRODUCTION, qty = 40)
+                stockMapper.insertStockReservation(reservation)
+
+                // when
+                stockMapper.consumeReservation(reservation.reservationId, RESERVED_AT)
+
+                // then: 소비된 생산 예약은 그 수주 줄의 몫이었으므로 더할 때 센다
+                assertThat(stockMapper.findActiveReservationsForUpdate(lineId, itemId)).isEmpty()
+                assertThat(stockFixture.예약들()).extracting("status").containsExactly("CONSUMED")
+                assertThat(stockMapper.sumProductionReservedQty(lineId, itemId)).isEqualTo(40L)
             }
         }
     }

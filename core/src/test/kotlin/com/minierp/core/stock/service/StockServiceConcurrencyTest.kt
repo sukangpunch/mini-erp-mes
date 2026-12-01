@@ -1,13 +1,16 @@
 package com.minierp.core.stock.service
 
 import com.minierp.core.foundation.support.TestcontainersConfiguration
+import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.production.fixture.WorkOrderSeed
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderLineDto
 import com.minierp.core.salesorder.service.SalesOrderService
+import com.minierp.core.stock.exception.StockErrorCode.SEMI_STOCK_SHORT
 import com.minierp.core.stock.fixture.StockFixture
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.tuple
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -23,7 +26,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * 여러 수주 줄이 같은 재고를 동시에 잡으려는 경우와, 같은 새 품목이 동시에 처음 입고되는 경우를 실제 Oracle 에서 본다.
+ * 여러 수주 줄이 같은 재고를 동시에 잡으려는 경우, 같은 새 품목이 동시에 처음 입고되는 경우,
+ * 조립이 같은 성형품이나 같은 예약을 다른 쪽과 동시에 쓰는 경우를 실제 Oracle 에서 본다.
  * 예약마다 따로 커밋해야 서로를 볼 수 있으므로 롤백으로 감싸지 않고, 끝난 뒤에 넣은 것을 지운다.
  *
  * 여덟 곳이 어떤 순서로 맞물릴지는 정할 수 없다. 이 테스트가 보는 것은 "어떻게 맞물려도 재고를 넘지 않는다"이고,
@@ -147,6 +151,100 @@ class StockServiceConcurrencyTest {
                 assertThat(stockFixture.현재고(itemId)).isEqualTo(112L)
             }
         }
+    }
+
+    @Nested
+    @DisplayName("consumeForAssembly - 조립이 쓴 성형품을 빼고 그 수주 줄의 예약을 소비한다")
+    inner class ConsumeForAssembly {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `두 조립이 같은 성형품을 동시에 쓰면 하나만 빠지고 다른 하나는 기다린다는 것을 알린다`() {
+                // given: 성형품 100개에 60개씩 쓰려는 조립 마감 둘
+                val workOrderId = workOrderSeed.사출_작업지시_둘().first.workOrderId
+                val semiId = masterFixture.반제품("S-RH")
+                stockFixture.재고(semiId, onHandQty = 100)
+                val lineId = registerLine()
+                val start = CountDownLatch(1)
+                val pool = Executors.newFixedThreadPool(2)
+
+                // when: 같은 순간에 뺀다
+                val outcomes = try {
+                    (1..2)
+                        .map {
+                            pool.submit<String> {
+                                start.await()
+                                try {
+                                    stockService.consumeForAssembly(lineId, semiId, 60, workOrderId, NOW)
+                                    "USED"
+                                } catch (e: BusinessException) {
+                                    e.errorCode.code
+                                }
+                            }
+                        }
+                        .also { start.countDown() }
+                        .map { it.get(30, TimeUnit.SECONDS) }
+                } finally {
+                    pool.shutdownNow()
+                    pool.awaitTermination(30, TimeUnit.SECONDS)
+                }
+
+                // then: 0 아래로 내려가지 않는다. 늦은 쪽은 DB 제약에 걸려 터지지 않고 업무 오류로 알린다
+                assertThat(outcomes).containsExactlyInAnyOrder("USED", SEMI_STOCK_SHORT.code)
+                assertThat(stockFixture.현재고(semiId)).isEqualTo(40L)
+                assertThat(stockFixture.이동들()).extracting("movementType", "qty").containsExactly(tuple("CONSUMPTION", -60L))
+            }
+
+            @Test
+            fun `조립이 예약을 쓰는 중에 사출의 정정이 같은 예약을 줄이면 기다렸다가 남은 수량에서 줄인다`() {
+                // given: 수주 줄의 성형품 생산 예약 100개. 조립이 60개를 써서 그 예약을 40개로 나누고 아직 커밋하지 않았다
+                val workOrderId = workOrderSeed.사출_작업지시_둘().first.workOrderId
+                val semiId = masterFixture.반제품("S-RH")
+                stockFixture.재고(semiId, onHandQty = 102)
+                val lineId = registerLine()
+                stockService.matchProductionReservation(lineId, semiId, 100, NOW)
+                val used = CountDownLatch(1)
+                val release = CountDownLatch(1)
+                val pool = Executors.newFixedThreadPool(2)
+
+                try {
+                    val assembly = pool.submit {
+                        transactionTemplate.executeWithoutResult {
+                            stockService.consumeForAssembly(lineId, semiId, 60, workOrderId, NOW)
+                            used.countDown()
+                            release.await()
+                        }
+                    }
+                    used.await(10, TimeUnit.SECONDS)
+
+                    // when: 사출의 늦은 불량으로 그 수주 줄 몫을 97개로 줄인다
+                    val correction = pool.submit { stockService.matchProductionReservation(lineId, semiId, 97, NOW) }
+                    // 정정이 그 예약을 기다리기 시작할 틈을 둔다. 그 전에 커밋하면 엇갈리지 않고 지나가 이 경우를 보지 못한다
+                    Thread.sleep(500)
+                    release.countDown()
+                    assembly.get(30, TimeUnit.SECONDS)
+                    correction.get(30, TimeUnit.SECONDS)
+                } finally {
+                    release.countDown()
+                    pool.shutdownNow()
+                    pool.awaitTermination(30, TimeUnit.SECONDS)
+                }
+
+                // then: 쓰고 남은 40개에서 3개를 줄인다. 옛 수량 100개를 읽어 97개로 덮어쓰면 쓴 60개가 되살아난다
+                assertThat(stockFixture.예약들()).extracting("qty", "status").containsExactly(tuple(37L, "ACTIVE"), tuple(60L, "CONSUMED"))
+                assertThat(stockFixture.예약된_수(semiId)).isEqualTo(37L)
+            }
+        }
+    }
+
+    // 다른 고객의 F-RH 주문 하나를 받아 그 줄의 번호를 돌려준다. 성형품의 예약을 이 줄 몫으로 잡는다
+    private fun registerLine(): Long {
+        val line = NewSalesOrderLineDto(masterFixture.완제품("F-RH"), "F-RH", 100, LocalDate.of(2026, 12, 4))
+        val orderNo = salesOrderService.register(NewSalesOrderDto(masterFixture.고객("B사"), null, NOW, listOf(line))).orderNo
+        return stockFixture.수주_줄의_번호(orderNo)
     }
 
     companion object {

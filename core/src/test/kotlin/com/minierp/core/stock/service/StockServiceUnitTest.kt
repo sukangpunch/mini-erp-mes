@@ -9,6 +9,7 @@ import com.minierp.core.stock.domain.StockReservation
 import com.minierp.core.stock.dto.internal.OverReservationDto
 import com.minierp.core.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
 import com.minierp.core.stock.exception.StockErrorCode.RESERVATION_CONTENDED
+import com.minierp.core.stock.exception.StockErrorCode.SEMI_STOCK_SHORT
 import com.minierp.core.stock.mapper.StockMapper
 import io.mockk.CapturingSlot
 import io.mockk.andThenJust
@@ -267,7 +268,7 @@ class StockServiceUnitTest {
                 givenMovementWrites()
                 every { stockMapper.subtractOnHandQtyIfEnough(ITEM_ID, 3) } returns 0
 
-                // when & then: 이미 쓰인 재고를 어떻게 할지는 다음 조각에서 정한다
+                // when & then: 부르는 쪽이 그 정정만 되돌린다(ASM-05)
                 assertThatThrownBy { stockService.adjustProduction(ITEM_ID, diffQty = -3, WORK_ORDER_ID, RESERVED_AT) }
                     .isInstanceOf(BusinessException::class.java)
                     .extracting("errorCode")
@@ -314,7 +315,7 @@ class StockServiceUnitTest {
             fun `넘치면 최근에 잡은 것부터 줄이고 다 줄인 줄은 푼다`() {
                 // given: 60 + 40 을 잡았는데 정정으로 목표가 57개가 됐다
                 every { stockMapper.sumProductionReservedQty(LINE_ID, ITEM_ID) } returns 100
-                every { stockMapper.findActiveProductionReservations(LINE_ID, ITEM_ID) } returns listOf(reservation(56, 40), reservation(55, 60))
+                every { stockMapper.findActiveProductionReservationsForUpdate(LINE_ID, ITEM_ID) } returns listOf(reservation(56, 40), reservation(55, 60))
                 every { stockMapper.releaseReservation(56, RESERVED_AT) } just runs
                 every { stockMapper.updateReservationQty(55, 57) } just runs
                 every { stockMapper.subtractReservedQty(ITEM_ID, 43) } just runs
@@ -338,7 +339,7 @@ class StockServiceUnitTest {
 
                 // then
                 verify(exactly = 0) { stockMapper.insertStockReservation(any()) }
-                verify(exactly = 0) { stockMapper.findActiveProductionReservations(any(), any()) }
+                verify(exactly = 0) { stockMapper.findActiveProductionReservationsForUpdate(any(), any()) }
             }
 
             @Test
@@ -365,7 +366,7 @@ class StockServiceUnitTest {
             fun `잡혀 있는 예약만으로 줄이지 못하면 알린다`() {
                 // given: 100 개 가운데 70 개는 이미 출하로 소비됐고 잡혀 있는 것은 30 개다. 목표는 50 개다
                 every { stockMapper.sumProductionReservedQty(LINE_ID, ITEM_ID) } returns 100
-                every { stockMapper.findActiveProductionReservations(LINE_ID, ITEM_ID) } returns listOf(reservation(55, 30))
+                every { stockMapper.findActiveProductionReservationsForUpdate(LINE_ID, ITEM_ID) } returns listOf(reservation(55, 30))
                 every { stockMapper.releaseReservation(55, RESERVED_AT) } just runs
 
                 // when & then: 출하된 것을 되돌릴 수는 없다
@@ -374,6 +375,187 @@ class StockServiceUnitTest {
                     .extracting("errorCode")
                     .isEqualTo(CORRECTION_EXCEEDS_STOCK)
                 verify(exactly = 0) { stockMapper.subtractReservedQty(any(), any()) }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findOnHandQty - 창고에 있는 수를 읽는다")
+    inner class FindOnHandQty {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `창고에 있는 수를 돌려준다`() {
+                // given
+                every { stockMapper.findOnHandQty(ITEM_ID) } returns BigDecimal(60)
+
+                // when & then
+                assertThat(stockService.findOnHandQty(ITEM_ID)).isEqualTo(60L)
+            }
+
+            @Test
+            fun `재고가 등록되지 않은 품목이면 0 이다`() {
+                // given
+                every { stockMapper.findOnHandQty(ITEM_ID) } returns null
+
+                // when & then
+                assertThat(stockService.findOnHandQty(ITEM_ID)).isZero()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("consumeForAssembly - 조립이 쓴 성형품을 빼고 그 수주 줄의 예약을 소비한다")
+    inner class ConsumeForAssembly {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `창고에서 빼고 조립 사용을 남기고 잡아 둔 예약을 쓴 만큼 소비한다`() {
+                // given: 재고에서 잡은 예약 30, 생산해서 잡은 예약 70. 100개를 썼다
+                val movement = slot<StockMovement>()
+                givenMovementWrites(movement)
+                givenReservationWrites()
+                every { stockMapper.subtractOnHandQtyIfEnough(ITEM_ID, 100) } returns 1
+                every { stockMapper.findActiveReservationsForUpdate(LINE_ID, ITEM_ID) } returns
+                    listOf(reservation(1, 30, ReservationSource.FROM_STOCK), reservation(2, 70))
+
+                // when
+                stockService.consumeForAssembly(LINE_ID, ITEM_ID, 100, WORK_ORDER_ID, RESERVED_AT)
+
+                // then: 두 예약을 모두 소비하고 예약된 수를 100 줄인다
+                assertThat(movement.captured).extracting("movementType", "qty", "workOrderId")
+                    .containsExactly(MovementType.CONSUMPTION, BigDecimal(-100), WORK_ORDER_ID)
+                verify(exactly = 1) { stockMapper.consumeReservation(1, RESERVED_AT) }
+                verify(exactly = 1) { stockMapper.consumeReservation(2, RESERVED_AT) }
+                verify(exactly = 1) { stockMapper.subtractReservedQty(ITEM_ID, 100) }
+            }
+
+            @Test
+            fun `예약의 일부만 쓰면 쓴 만큼의 소비 줄과 남은 만큼의 잡아 둠 줄로 나눈다`() {
+                // given: 생산해서 잡은 예약 100 가운데 60개를 썼다
+                val consumed = slot<StockReservation>()
+                givenMovementWrites()
+                every { stockMapper.subtractOnHandQtyIfEnough(ITEM_ID, 60) } returns 1
+                every { stockMapper.findActiveReservationsForUpdate(LINE_ID, ITEM_ID) } returns listOf(reservation(2, 100))
+                every { stockMapper.updateReservationQty(2, 40) } just runs
+                every { stockMapper.findNextStockReservationId() } returns 55
+                every { stockMapper.insertStockReservation(capture(consumed)) } just runs
+                every { stockMapper.subtractReservedQty(ITEM_ID, 60) } just runs
+
+                // when
+                stockService.consumeForAssembly(LINE_ID, ITEM_ID, 60, WORK_ORDER_ID, RESERVED_AT)
+
+                // then: 합이 그대로라 사출의 예약 맞추기가 흔들리지 않는다
+                verify(exactly = 1) { stockMapper.updateReservationQty(2, 40) }
+                assertThat(consumed.captured).extracting("reservationId", "source", "qty", "status", "closedAt")
+                    .containsExactly(55L, ReservationSource.FROM_PRODUCTION, 60L, ReservationStatus.CONSUMED, RESERVED_AT)
+                verify(exactly = 0) { stockMapper.consumeReservation(any(), any()) }
+            }
+
+            @Test
+            fun `예약보다 많이 쓰면 예약을 다 소비하고 나머지는 남는 재고에서 쓴다`() {
+                // given: 잡아 둔 예약은 98개인데 100개를 썼다
+                givenMovementWrites()
+                givenReservationWrites()
+                every { stockMapper.subtractOnHandQtyIfEnough(ITEM_ID, 100) } returns 1
+                every { stockMapper.findActiveReservationsForUpdate(LINE_ID, ITEM_ID) } returns listOf(reservation(2, 98))
+
+                // when
+                stockService.consumeForAssembly(LINE_ID, ITEM_ID, 100, WORK_ORDER_ID, RESERVED_AT)
+
+                // then: 예약된 수는 소비한 예약만큼만 준다
+                verify(exactly = 1) { stockMapper.subtractReservedQty(ITEM_ID, 98) }
+            }
+
+            @Test
+            fun `잡아 둔 예약이 없으면 예약된 수는 그대로다`() {
+                // given
+                givenMovementWrites()
+                every { stockMapper.subtractOnHandQtyIfEnough(ITEM_ID, 10) } returns 1
+                every { stockMapper.findActiveReservationsForUpdate(LINE_ID, ITEM_ID) } returns emptyList()
+
+                // when
+                stockService.consumeForAssembly(LINE_ID, ITEM_ID, 10, WORK_ORDER_ID, RESERVED_AT)
+
+                // then
+                verify(exactly = 0) { stockMapper.subtractReservedQty(any(), any()) }
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `창고에 모자라면 알리고 아무것도 남기지 않는다`() {
+                // given: 사출의 기록이 아직 마감되지 않아 장부에 모자란다
+                every { stockMapper.subtractOnHandQtyIfEnough(ITEM_ID, 100) } returns 0
+
+                // when & then
+                assertThatThrownBy { stockService.consumeForAssembly(LINE_ID, ITEM_ID, 100, WORK_ORDER_ID, RESERVED_AT) }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode")
+                    .isEqualTo(SEMI_STOCK_SHORT)
+                verify(exactly = 0) { stockMapper.insertStockMovement(any()) }
+                verify(exactly = 0) { stockMapper.findActiveReservationsForUpdate(any(), any()) }
+            }
+
+            @Test
+            fun `0 이하는 받지 않는다`() {
+                // given: 따로 준비할 것이 없다
+                // when & then
+                assertThatThrownBy { stockService.consumeForAssembly(LINE_ID, ITEM_ID, 0, WORK_ORDER_ID, RESERVED_AT) }
+                    .isInstanceOf(IllegalArgumentException::class.java)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("adjustAssemblyConsumption - 마감한 조립 실적의 정정으로 더 쓴 성형품을 뺀다")
+    inner class AdjustAssemblyConsumption {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `조립 사용이 아니라 정정으로 남긴다`() {
+                // given: 늦게 온 조립 사이클 하나로 성형품을 하나 더 썼다
+                val movement = slot<StockMovement>()
+                givenMovementWrites(movement)
+                givenReservationWrites()
+                every { stockMapper.subtractOnHandQtyIfEnough(ITEM_ID, 1) } returns 1
+                every { stockMapper.findActiveReservationsForUpdate(LINE_ID, ITEM_ID) } returns listOf(reservation(2, 1))
+
+                // when
+                stockService.adjustAssemblyConsumption(LINE_ID, ITEM_ID, 1, WORK_ORDER_ID, RESERVED_AT)
+
+                // then
+                assertThat(movement.captured).extracting("movementType", "qty").containsExactly(MovementType.ADJUSTMENT, BigDecimal(-1))
+                verify(exactly = 1) { stockMapper.consumeReservation(2, RESERVED_AT) }
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `창고에 모자라면 알린다`() {
+                // given
+                every { stockMapper.subtractOnHandQtyIfEnough(ITEM_ID, 1) } returns 0
+
+                // when & then
+                assertThatThrownBy { stockService.adjustAssemblyConsumption(LINE_ID, ITEM_ID, 1, WORK_ORDER_ID, RESERVED_AT) }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode")
+                    .isEqualTo(SEMI_STOCK_SHORT)
             }
         }
     }
@@ -403,10 +585,17 @@ class StockServiceUnitTest {
         every { stockMapper.insertStockMovement(capture(movement)) } just runs
     }
 
+    // 예약을 소비하고 예약된 수를 줄이는 매퍼 호출이 늘 성공한다고 둔다
+    private fun givenReservationWrites() {
+        every { stockMapper.consumeReservation(any(), any()) } just runs
+        every { stockMapper.subtractReservedQty(any(), any()) } just runs
+    }
+
     private fun reservation(
         reservationId: Long,
         qty: Long,
-    ) = StockReservation(reservationId, LINE_ID, ITEM_ID, ReservationSource.FROM_PRODUCTION, qty, ReservationStatus.ACTIVE, RESERVED_AT, closedAt = null)
+        source: ReservationSource = ReservationSource.FROM_PRODUCTION,
+    ) = StockReservation(reservationId, LINE_ID, ITEM_ID, source, qty, ReservationStatus.ACTIVE, RESERVED_AT, closedAt = null)
 
     companion object {
         private const val LINE_ID = 7L

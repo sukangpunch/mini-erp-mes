@@ -13,6 +13,9 @@ interface StockMapper {
     /** 쓸 수 있는 재고 = 현재고 - 예약. 재고가 등록되지 않은 품목이면 null 이다. */
     fun findAvailableQty(itemId: Long): BigDecimal?
 
+    /** 창고에 있는 수. 예약과 상관없다. 재고가 등록되지 않은 품목이면 null 이다. */
+    fun findOnHandQty(itemId: Long): BigDecimal?
+
     /** 쓸 수 있는 재고가 qty 이상일 때만 예약된 수를 늘린다. 고친 줄 수(1 또는 0)를 돌려준다. 있는 만큼만 잡지는 않는다. */
     fun updateReservedQtyIfAvailable(
         itemId: Long,
@@ -53,11 +56,29 @@ interface StockMapper {
         qty: Long,
     )
 
-    /** 그 수주 줄의 그 품목을 생산해서 잡아 둔 예약 가운데 잡혀 있는 것. 최근에 잡은 것부터다. */
-    fun findActiveProductionReservations(
+    /**
+     * 그 수주 줄의 그 품목을 생산해서 잡아 둔 예약 가운데 잡혀 있는 것. 최근에 잡은 것부터다.
+     * 줄이려고 읽으므로 잠근다. 조립이 같은 예약을 쓰는 중이면 기다렸다가 쓰고 남은 수량을 읽는다.
+     */
+    fun findActiveProductionReservationsForUpdate(
         salesOrderLineId: Long,
         itemId: Long,
     ): List<StockReservation>
+
+    /**
+     * 그 수주 줄의 그 품목을 잡아 둔 예약 전부. 쓸 순서대로다: 재고에서 잡은 것을 먼저, 그다음 생산해서 잡은 것을 오래된 것부터.
+     * 쓰려고 읽으므로 잠근다. 사출의 정정이 같은 예약을 줄이는 중이면 기다렸다가 줄어든 수량을 읽는다.
+     */
+    fun findActiveReservationsForUpdate(
+        salesOrderLineId: Long,
+        itemId: Long,
+    ): List<StockReservation>
+
+    /** 예약 하나를 소비된 것으로 바꾼다. 소비된 예약은 현재고의 예약된 수에 들지 않는다. */
+    fun consumeReservation(
+        reservationId: Long,
+        closedAt: LocalDateTime,
+    )
 
     fun updateReservationQty(
         reservationId: Long,
