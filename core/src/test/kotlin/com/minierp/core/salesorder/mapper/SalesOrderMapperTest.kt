@@ -623,6 +623,66 @@ class SalesOrderMapperTest {
     }
 
     @Nested
+    @DisplayName("findPlannedLinesDueBy - 보낼 수주 줄을 보내는 순서로 읽는다")
+    inner class FindPlannedLinesDueBy {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `납기가 기준일까지인 계획된 줄만 납기가 이른 것부터 돌려준다`() {
+                // given: 기준일은 12-04 다. 그날이 납기인 줄, 하루 뒤인 줄, 아직 계획하지 않은 줄, 이미 보낸 줄, 납기가 지난 줄
+                val salesOrderId = insertHead("SO-20261123-000001")
+                salesOrderMapper.insertSalesOrderLines(
+                    listOf(
+                        line(salesOrderId, 1, dueDate = "2026-12-04").copy(status = OrderLineStatus.PLANNED),
+                        line(salesOrderId, 2, dueDate = "2026-12-05").copy(status = OrderLineStatus.PLANNED),
+                        line(salesOrderId, 3, dueDate = "2026-12-04"),
+                        line(salesOrderId, 4, dueDate = "2026-12-04").copy(status = OrderLineStatus.SHIPPED),
+                        line(salesOrderId, 5, dueDate = "2026-12-01").copy(status = OrderLineStatus.PLANNED),
+                    ),
+                )
+
+                // when
+                val lines = salesOrderMapper.findPlannedLinesDueBy(LocalDate.of(2026, 12, 4))
+
+                // then: 납기가 지난 줄도 들어간다(SHIP-02-2)
+                assertThat(lines).extracting("orderNo", "lineNo").containsExactly(tuple("SO-20261123-000001", 5L), tuple("SO-20261123-000001", 1L))
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findLineByIdForUpdate - 수주 줄 하나를 잠그고 읽는다")
+    inner class FindLineByIdForUpdate {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `그 줄을 돌려준다`() {
+                // given
+                val salesOrderId = insertHead("SO-20261123-000001")
+                val line = line(salesOrderId, 1).copy(status = OrderLineStatus.PLANNED)
+                salesOrderMapper.insertSalesOrderLines(listOf(line))
+
+                // when & then
+                assertThat(salesOrderMapper.findLineByIdForUpdate(line.salesOrderLineId)).isEqualTo(line)
+            }
+
+            @Test
+            fun `없는 줄이면 null 이다`() {
+                // given: 따로 준비할 것이 없다
+
+                // when & then
+                assertThat(salesOrderMapper.findLineByIdForUpdate(999_999_999)).isNull()
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("updateLineStatus - 수주 줄의 상태를 바꾼다")
     inner class UpdateLineStatus {
 

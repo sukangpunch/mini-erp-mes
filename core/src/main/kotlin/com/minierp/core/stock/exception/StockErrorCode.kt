@@ -16,4 +16,7 @@ enum class StockErrorCode(
 
     // 조립이 쓴 성형품이 아직 장부에 들어오지 않았다(사출 실적이 마감 전). 조립 마감을 기다리고 다음 계산에서 다시 본다(ASM-02)
     SEMI_STOCK_SHORT(HttpStatus.CONFLICT, "STOCK_SEMI_STOCK_SHORT", "조립이 쓴 성형품이 아직 장부에 없습니다"),
+
+    // 수주 줄 몫으로 예약은 되어 있는데 창고에 그만큼이 없다(정정으로 실물이 줄어 예약이 현재고를 넘음). 그 줄은 보내지 않는다
+    SHIPMENT_EXCEEDS_STOCK(HttpStatus.UNPROCESSABLE_ENTITY, "STOCK_SHIPMENT_EXCEEDS_STOCK", "보낼 완제품이 창고에 없습니다"),
 }

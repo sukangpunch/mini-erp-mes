@@ -109,6 +109,24 @@
 
     <!-- 줄의 상태를 바꾼다. 지금의 상태가 기대한 것일 때만 바뀐다.
          읽은 뒤에 다른 곳에서 상태를 바꿨으면 고친 줄이 0 이 되어 부른 쪽이 알 수 있다 -->
+    <!-- 출하는 납기가 이른 줄부터 한다. 납기가 지났어도 아직 못 보낸 줄은 들어간다 -->
+    <select id="findPlannedLinesDueBy" resultType="com.minierp.core.salesorder.dto.internal.PlannedSalesOrderLineDto"><![CDATA[
+        SELECT sol.sales_order_line_id, so.order_no, sol.line_no
+        FROM sales_order_line sol
+        JOIN sales_order so ON so.sales_order_id = sol.sales_order_id
+        WHERE sol.status = 'PLANNED'
+          AND sol.due_date <= #{dueLimit}
+        ORDER BY sol.due_date, so.ordered_at, so.order_no, sol.line_no
+    ]]></select>
+
+    <!-- 두 곳이 같은 줄을 동시에 보내지 못하게 잠근다 -->
+    <select id="findLineByIdForUpdate" resultType="com.minierp.core.salesorder.domain.SalesOrderLine" flushCache="true">
+        SELECT sol.sales_order_line_id, sol.sales_order_id, sol.line_no, sol.item_id, sol.order_qty, sol.due_date, sol.status
+        FROM sales_order_line sol
+        WHERE sol.sales_order_line_id = #{salesOrderLineId}
+        FOR UPDATE
+    </select>
+
     <update id="updateLineStatus">
         UPDATE sales_order_line
         SET status = #{to}

@@ -7,12 +7,15 @@ import com.minierp.core.salesorder.domain.SalesOrderLine
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderLineDto
 import com.minierp.core.salesorder.dto.internal.OpenSalesOrderLineDto
+import com.minierp.core.salesorder.dto.internal.PlannedSalesOrderLineDto
 import com.minierp.core.salesorder.dto.internal.RegisteredSalesOrderDto
 import com.minierp.core.salesorder.dto.internal.SalesOrderHeadDto
 import com.minierp.core.salesorder.dto.internal.SalesOrderLineDto
 import com.minierp.core.salesorder.dto.internal.SalesOrderSummaryDto
 import com.minierp.core.salesorder.exception.SalesOrderErrorCode.DUPLICATE_CUSTOMER_PO_NO
+import com.minierp.core.salesorder.exception.SalesOrderErrorCode.LINE_NOT_FOUND
 import com.minierp.core.salesorder.exception.SalesOrderErrorCode.LINE_NOT_OPEN
+import com.minierp.core.salesorder.exception.SalesOrderErrorCode.LINE_NOT_PLANNED
 import com.minierp.core.salesorder.exception.SalesOrderErrorCode.SALES_ORDER_NOT_FOUND
 import com.minierp.core.salesorder.mapper.SalesOrderMapper
 import io.mockk.every
@@ -380,6 +383,102 @@ class SalesOrderServiceUnitTest {
                     .isInstanceOf(BusinessException::class.java)
                     .extracting("errorCode")
                     .isEqualTo(LINE_NOT_OPEN)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findPlannedLinesDueBy - 보낼 수주 줄을 읽는다")
+    inner class FindPlannedLinesDueBy {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `매퍼가 돌려준 줄을 그 순서 그대로 돌려준다`() {
+                // given
+                val lines = listOf(PlannedSalesOrderLineDto(8, "SO-20261123-000001", 2), PlannedSalesOrderLineDto(7, "SO-20261123-000001", 1))
+                every { salesOrderMapper.findPlannedLinesDueBy(DUE_DATE) } returns lines
+
+                // when & then
+                assertThat(salesOrderService.findPlannedLinesDueBy(DUE_DATE)).isEqualTo(lines)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("lockLine - 수주 줄 하나를 잠그고 읽는다")
+    inner class LockLine {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `잠근 줄을 돌려준다`() {
+                // given
+                val line = SalesOrderLine(7, 1, 1, 10, 100, DUE_DATE, OrderLineStatus.PLANNED)
+                every { salesOrderMapper.findLineByIdForUpdate(7) } returns line
+
+                // when & then
+                assertThat(salesOrderService.lockLine(7)).isEqualTo(line)
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `없는 줄이면 알린다`() {
+                // given
+                every { salesOrderMapper.findLineByIdForUpdate(7) } returns null
+
+                // when & then
+                assertThatThrownBy { salesOrderService.lockLine(7) }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode")
+                    .isEqualTo(LINE_NOT_FOUND)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("markShipped - 수주 줄을 납품 완료로 바꾼다")
+    inner class MarkShipped {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `PLANNED 인 줄을 SHIPPED 로 바꾼다`() {
+                // given
+                every { salesOrderMapper.updateLineStatus(7, OrderLineStatus.PLANNED, OrderLineStatus.SHIPPED) } returns 1
+
+                // when
+                salesOrderService.markShipped(7)
+
+                // then
+                verify(exactly = 1) { salesOrderMapper.updateLineStatus(7, OrderLineStatus.PLANNED, OrderLineStatus.SHIPPED) }
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `PLANNED 가 아닌 줄이면 받지 않는다`() {
+                // given: 이미 보냈거나 취소된 줄
+                every { salesOrderMapper.updateLineStatus(7, OrderLineStatus.PLANNED, OrderLineStatus.SHIPPED) } returns 0
+
+                // when & then
+                assertThatThrownBy { salesOrderService.markShipped(7) }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode")
+                    .isEqualTo(LINE_NOT_PLANNED)
             }
         }
     }

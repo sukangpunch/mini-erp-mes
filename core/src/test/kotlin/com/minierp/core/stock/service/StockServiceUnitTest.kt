@@ -10,6 +10,7 @@ import com.minierp.core.stock.dto.internal.OverReservationDto
 import com.minierp.core.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
 import com.minierp.core.stock.exception.StockErrorCode.RESERVATION_CONTENDED
 import com.minierp.core.stock.exception.StockErrorCode.SEMI_STOCK_SHORT
+import com.minierp.core.stock.exception.StockErrorCode.SHIPMENT_EXCEEDS_STOCK
 import com.minierp.core.stock.mapper.StockMapper
 import io.mockk.CapturingSlot
 import io.mockk.andThenJust
@@ -570,6 +571,89 @@ class StockServiceUnitTest {
     }
 
     @Nested
+    @DisplayName("lockReservedQtyOf - 수주 줄의 품목을 잡아 둔 예약을 잠그고 더한다")
+    inner class LockReservedQtyOf {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `현재고의 줄을 먼저 잠근 뒤에 잡아 둔 예약을 더한다`() {
+                // given: 재고에서 잡은 98개와 생산해서 잡은 2개
+                every { stockMapper.findStockBalanceForUpdate(ITEM_ID) } returns null
+                every { stockMapper.findActiveReservationsForUpdate(LINE_ID, ITEM_ID) } returns
+                    listOf(reservation(1, 98, ReservationSource.FROM_STOCK), reservation(2, 2))
+
+                // when
+                val reservedQty = stockService.lockReservedQtyOf(LINE_ID, ITEM_ID)
+
+                // then: 실적의 마감과 정정도 현재고 → 예약의 순서로 잠근다
+                assertThat(reservedQty).isEqualTo(100)
+                verifyOrder {
+                    stockMapper.findStockBalanceForUpdate(ITEM_ID)
+                    stockMapper.findActiveReservationsForUpdate(LINE_ID, ITEM_ID)
+                }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("ship - 수주 줄 몫의 완제품을 내보내고 그 예약을 소비한다")
+    inner class Ship {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `창고에서 빼고 출하 이동을 남기고 잡아 둔 예약을 소비한다`() {
+                // given
+                val movement = slot<StockMovement>()
+                givenMovementWrites(movement)
+                givenReservationWrites()
+                every { stockMapper.subtractOnHandQtyIfEnough(ITEM_ID, 100) } returns 1
+                every { stockMapper.findActiveReservationsForUpdate(LINE_ID, ITEM_ID) } returns listOf(reservation(1, 100, ReservationSource.FROM_STOCK))
+
+                // when
+                stockService.ship(LINE_ID, ITEM_ID, 100, SHIPMENT_ID, RESERVED_AT)
+
+                // then: 원인은 출하다
+                assertThat(movement.captured).extracting("movementType", "qty", "shipmentId", "workOrderId")
+                    .containsExactly(MovementType.SHIPMENT, BigDecimal(-100), SHIPMENT_ID, null)
+                verify(exactly = 1) { stockMapper.updateReservationConsumed(1, RESERVED_AT) }
+                verify(exactly = 1) { stockMapper.subtractReservedQty(ITEM_ID, 100) }
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `창고에 모자라면 알리고 아무것도 남기지 않는다`() {
+                // given: 예약은 있는데 창고에서 사라졌다
+                every { stockMapper.subtractOnHandQtyIfEnough(ITEM_ID, 100) } returns 0
+
+                // when & then
+                assertThatThrownBy { stockService.ship(LINE_ID, ITEM_ID, 100, SHIPMENT_ID, RESERVED_AT) }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode")
+                    .isEqualTo(SHIPMENT_EXCEEDS_STOCK)
+                verify(exactly = 0) { stockMapper.insertStockMovement(any()) }
+            }
+
+            @Test
+            fun `0 이하는 받지 않는다`() {
+                // given: 따로 준비할 것이 없다
+                // when & then
+                assertThatThrownBy { stockService.ship(LINE_ID, ITEM_ID, 0, SHIPMENT_ID, RESERVED_AT) }
+                    .isInstanceOf(IllegalArgumentException::class.java)
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("findOverReservations - 예약된 수가 현재고보다 많은 품목을 읽는다")
     inner class FindOverReservations {
 
@@ -610,6 +694,7 @@ class StockServiceUnitTest {
         private const val LINE_ID = 7L
         private const val WORK_ORDER_ID = 41L
         private const val ITEM_ID = 10L
+        private const val SHIPMENT_ID = 31L
         private val RESERVED_AT: LocalDateTime = LocalDateTime.of(2026, 11, 23, 9, 0)
     }
 }

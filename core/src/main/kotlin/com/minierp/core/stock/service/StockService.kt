@@ -10,9 +10,11 @@ import com.minierp.core.stock.dto.internal.OverReservationDto
 import com.minierp.core.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
 import com.minierp.core.stock.exception.StockErrorCode.RESERVATION_CONTENDED
 import com.minierp.core.stock.exception.StockErrorCode.SEMI_STOCK_SHORT
+import com.minierp.core.stock.exception.StockErrorCode.SHIPMENT_EXCEEDS_STOCK
 import com.minierp.core.stock.mapper.StockMapper
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -167,6 +169,53 @@ class StockService(
         adjustedAt: LocalDateTime,
     ) {
         useSemi(salesOrderLineId, itemId, qty, workOrderId, adjustedAt, MovementType.ADJUSTMENT)
+    }
+
+    /**
+     * 그 수주 줄의 그 품목을 잡아 둔 예약의 합. 보내기 전에 잠가 두어, 실적의 마감과 정정이 그사이에 예약을 바꾸지 못하게 한다.
+     * 실적의 마감과 정정처럼 현재고 → 예약의 순서로 잠근다. 잠금은 부르는 쪽의 트랜잭션이 끝날 때 풀리므로 트랜잭션 안에서만 부른다.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    fun lockReservedQtyOf(
+        salesOrderLineId: Long,
+        itemId: Long,
+    ): Long {
+        stockMapper.findStockBalanceForUpdate(itemId)
+        return stockMapper.findActiveReservationsForUpdate(salesOrderLineId, itemId).sumOf { it.qty }
+    }
+
+    /**
+     * 수주 줄 몫의 완제품을 창고에서 내보내고 출하 이동을 남긴다. 그 수주 줄의 예약을 보낸 만큼 소비한다(SHIP-03).
+     * 예약은 있는데 창고에 그만큼이 없으면 업무 예외를 던진다.
+     */
+    @Transactional
+    fun ship(
+        salesOrderLineId: Long,
+        itemId: Long,
+        qty: Long,
+        shipmentId: Long,
+        shippedAt: LocalDateTime,
+    ) {
+        require(qty > 0) { "보내는 수량은 0보다 커야 한다: $qty" }
+
+        if (stockMapper.subtractOnHandQtyIfEnough(itemId, qty) == 0) {
+            throw BusinessException(SHIPMENT_EXCEEDS_STOCK, listOf("품목 $itemId, $qty"))
+        }
+        stockMapper.insertStockMovement(
+            StockMovement(
+                movementId = stockMapper.findNextStockMovementId(),
+                itemId = itemId,
+                lotId = null,
+                movementType = MovementType.SHIPMENT,
+                qty = BigDecimal(-qty),
+                occurredAt = shippedAt,
+                purchaseOrderId = null,
+                chargeId = null,
+                workOrderId = null,
+                shipmentId = shipmentId,
+            ),
+        )
+        consumeReserved(salesOrderLineId, itemId, qty, shippedAt)
     }
 
     /** 예약된 수가 현재고보다 많은 품목. 누구 몫을 줄일지는 사람이 정한다(RES-08-6). */
