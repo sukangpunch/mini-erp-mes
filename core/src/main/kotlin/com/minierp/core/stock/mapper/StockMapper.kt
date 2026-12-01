@@ -33,8 +33,8 @@ interface StockMapper {
         qty: Long,
     )
 
-    /** 그 수주 줄의 그 품목을 생산해서 잡아 둔 예약 가운데 잡혀 있는 것의 합. 없으면 null 이다. */
-    fun sumActiveProductionReservedQty(
+    /** 그 수주 줄의 그 품목을 생산해서 잡은 예약 가운데 풀리지 않은 것(잡혀 있거나 소비된 것)의 합. 없으면 null 이다. */
+    fun sumProductionReservedQty(
         salesOrderLineId: Long,
         itemId: Long,
     ): Long?

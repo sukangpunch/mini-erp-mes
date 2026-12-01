@@ -8,6 +8,7 @@ import com.minierp.core.stock.domain.StockMovement
 import com.minierp.core.stock.domain.StockReservation
 import com.minierp.core.stock.exception.StockErrorCode.RESERVATION_CONTENDED
 import com.minierp.core.stock.mapper.StockMapper
+import org.springframework.dao.DuplicateKeyException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -75,7 +76,7 @@ class StockService(
 
     /**
      * 생산한 양품을 재고에 넣고 생산 입고를 남긴다. 그 수주 줄 몫으로 필요 수량까지 예약하고 잡은 수량을 돌려준다(RES-06, RES-07).
-     * 필요 수량에서 이미 생산해서 잡은 예약을 뺀 만큼까지만 잡는다. 남는 것은 다른 주문이 쓸 수 있다.
+     * 필요 수량에서 이미 생산해서 잡은 예약(소비된 것 포함)을 뺀 만큼까지만 잡는다. 남는 것은 다른 주문이 쓸 수 있다.
      * 같은 수주 줄의 예약을 동시에 잡지 않도록 부르는 쪽이 그 생산오더를 잠가 둔다.
      */
     @Transactional
@@ -104,14 +105,26 @@ class StockService(
                 shipmentId = null,
             ),
         )
-        stockMapper.addOnHandQty(itemId, goodQty)
+        addOnHandQty(itemId, goodQty)
 
-        val qty = minOf(goodQty, requiredQty - (stockMapper.sumActiveProductionReservedQty(salesOrderLineId, itemId) ?: 0))
+        val qty = minOf(goodQty, requiredQty - (stockMapper.sumProductionReservedQty(salesOrderLineId, itemId) ?: 0))
         if (qty <= 0) return 0
         // 방금 넣은 양품에서 잡으므로 모자랄 수 없다. 모자라면 재고의 숫자가 이미 틀린 것이다
         check(stockMapper.updateReservedQtyIfAvailable(itemId, qty) == 1) { "방금 넣은 양품을 예약하지 못했다: 품목 $itemId, $qty" }
         insertReservation(salesOrderLineId, itemId, ReservationSource.FROM_PRODUCTION, qty, receivedAt)
         return qty
+    }
+
+    // 처음 들어오는 품목이면 재고 줄을 다른 입고가 먼저 만들어 키가 부딪힐 수 있다. 그때는 이미 생긴 줄에 한 번 더 더한다
+    private fun addOnHandQty(
+        itemId: Long,
+        qty: Long,
+    ) {
+        try {
+            stockMapper.addOnHandQty(itemId, qty)
+        } catch (e: DuplicateKeyException) {
+            stockMapper.addOnHandQty(itemId, qty)
+        }
     }
 
     companion object {

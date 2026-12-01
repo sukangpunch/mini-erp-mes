@@ -54,13 +54,14 @@
             VALUES (#{itemId}, #{qty}, 0)
     </update>
 
-    <select id="sumActiveProductionReservedQty" resultType="long">
+    <!-- 출하되거나 조립에 쓰여 소비된 예약도 그 수주 줄의 몫이었으므로 센다. 풀린 것만 뺀다 -->
+    <select id="sumProductionReservedQty" resultType="long">
         SELECT SUM(sr.qty)
         FROM stock_reservation sr
         WHERE sr.sales_order_line_id = #{salesOrderLineId}
           AND sr.item_id = #{itemId}
           AND sr.source = 'FROM_PRODUCTION'
-          AND sr.status = 'ACTIVE'
+          AND sr.status IN ('ACTIVE', 'CONSUMED')
     </select>
 
 </mapper>

@@ -286,17 +286,32 @@ class WorkOrderResultFacadeUnitTest {
             }
 
             @Test
-            fun `이미 끝난 작업지시는 열린 실적만 고치고 마감과 재고는 건드리지 않는다`() {
-                // given: 늦게 온 기록으로 다시 부른다. 맞추는 것은 정정의 일이다(RES-08)
+            fun `이미 끝난 작업지시는 세지도 고치지도 않는다`() {
+                // given: 늦게 온 기록으로 다시 부른다. 맞추는 것은 정정의 일이다(RES-08). 고치면 닫히지 않을 열린 줄이 생긴다
                 every { workOrderService.lock(WORK_ORDER_ID) } returns workOrder(WorkOrderStatus.CLOSED)
-                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 52, AT_0722))
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(NIGHT, 1, AT_1830))
 
                 // when
-                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0740)
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_1830)
 
                 // then
-                verify(exactly = 1) { productionResultService.save(any(), any()) }
+                verify(exactly = 0) { cycleLogService.countByShift(any(), any()) }
+                verify(exactly = 0) { productionResultService.save(any(), any()) }
                 verify(exactly = 0) { productionOrderService.lock(any()) }
+            }
+
+            @Test
+            fun `취소된 작업지시는 세지도 재고에 넣지도 않는다`() {
+                // given: 취소된 작업지시에 기록이 남아 있다
+                every { workOrderService.lock(WORK_ORDER_ID) } returns workOrder(WorkOrderStatus.CANCELLED)
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 52, AT_0722))
+
+                // when: 작업일이 지났다
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, WEDNESDAY_0600)
+
+                // then
+                verify(exactly = 0) { productionResultService.save(any(), any()) }
+                verify(exactly = 0) { stockService.receiveProduction(any(), any(), any(), any(), any(), any()) }
                 verify(exactly = 0) { workOrderService.close(any()) }
             }
         }

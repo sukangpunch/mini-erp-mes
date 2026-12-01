@@ -41,6 +41,11 @@ class WorkOrderResultFacade(
     ) {
         // 같은 작업지시를 두 곳에서 동시에 다시 계산하지 못하게 먼저 잠근다. 뒤에 온 쪽은 기다렸다가 고친 뒤의 상태에서 센다
         val workOrder = workOrderService.lock(workOrderId)
+        // 끝난 작업지시에 늦게 온 기록을 재고와 맞추는 것은 정정의 일이다(RES-08). 취소된 작업지시의 기록은 재고에 넣지 않는다
+        when (workOrder.status) {
+            WorkOrderStatus.RELEASED, WorkOrderStatus.RUNNING -> Unit
+            WorkOrderStatus.CLOSED, WorkOrderStatus.CANCELLED -> return
+        }
 
         // 실적은 받을 때마다 더하지 않고 사이클 기록과 불량 기록에서 다시 계산한다
         val results = ResultCalculator.calculate(
@@ -57,9 +62,6 @@ class WorkOrderResultFacade(
                 productionOrderService.markInProgress(workOrder.productionOrderId)
             }
         }
-
-        // 이미 끝난 작업지시에 늦게 온 기록을 재고와 맞추는 것은 정정의 일이다(RES-08)
-        if (workOrder.status == WorkOrderStatus.CLOSED) return
         closeEnded(workOrder, now)
     }
 

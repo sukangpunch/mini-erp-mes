@@ -288,26 +288,28 @@ class StockMapperTest {
     }
 
     @Nested
-    @DisplayName("sumActiveProductionReservedQty - 수주 줄의 품목을 생산해서 잡아 둔 예약을 더한다")
-    inner class SumActiveProductionReservedQty {
+    @DisplayName("sumProductionReservedQty - 수주 줄의 품목을 생산해서 잡은 예약을 더한다")
+    inner class SumProductionReservedQty {
 
         @Nested
         @DisplayName("성공")
         inner class Success {
 
             @Test
-            fun `잡혀 있는 생산 예약만 더한다`() {
-                // given: 생산 예약 60 + 40, 재고에서 잡은 예약 30, 풀린 생산 예약 5
+            fun `풀린 것을 빼고 잡혀 있거나 소비된 생산 예약을 더한다`() {
+                // given: 잡혀 있는 생산 예약 60, 출하로 소비된 생산 예약 40, 재고에서 잡은 예약 30, 풀린 생산 예약 5
                 val lineId = stockFixture.수주_줄의_번호(registerOrder())
                 stockMapper.insertStockReservation(reservation(lineId).copy(source = ReservationSource.FROM_PRODUCTION, qty = 60))
-                stockMapper.insertStockReservation(reservation(lineId).copy(source = ReservationSource.FROM_PRODUCTION, qty = 40))
+                stockMapper.insertStockReservation(
+                    reservation(lineId).copy(source = ReservationSource.FROM_PRODUCTION, qty = 40, status = ReservationStatus.CONSUMED, closedAt = RESERVED_AT),
+                )
                 stockMapper.insertStockReservation(reservation(lineId).copy(qty = 30))
                 stockMapper.insertStockReservation(
                     reservation(lineId).copy(source = ReservationSource.FROM_PRODUCTION, qty = 5, status = ReservationStatus.RELEASED, closedAt = RESERVED_AT),
                 )
 
                 // when & then
-                assertThat(stockMapper.sumActiveProductionReservedQty(lineId, itemId)).isEqualTo(100L)
+                assertThat(stockMapper.sumProductionReservedQty(lineId, itemId)).isEqualTo(100L)
             }
 
             @Test
@@ -316,7 +318,7 @@ class StockMapperTest {
                 val lineId = stockFixture.수주_줄의_번호(registerOrder())
 
                 // when & then
-                assertThat(stockMapper.sumActiveProductionReservedQty(lineId, itemId)).isNull()
+                assertThat(stockMapper.sumProductionReservedQty(lineId, itemId)).isNull()
             }
         }
     }

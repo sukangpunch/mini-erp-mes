@@ -9,6 +9,7 @@ import com.minierp.core.stock.domain.StockReservation
 import com.minierp.core.stock.exception.StockErrorCode.RESERVATION_CONTENDED
 import com.minierp.core.stock.mapper.StockMapper
 import io.mockk.CapturingSlot
+import io.mockk.andThenJust
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -20,6 +21,7 @@ import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.springframework.dao.DuplicateKeyException
 import java.math.BigDecimal
 import java.time.LocalDateTime
 
@@ -171,7 +173,7 @@ class StockServiceUnitTest {
                 // given: 필요 수량 100개에 아직 생산해서 잡은 예약이 없다
                 val movement = slot<StockMovement>()
                 givenStockWrites(movement)
-                every { stockMapper.sumActiveProductionReservedQty(LINE_ID, ITEM_ID) } returns null
+                every { stockMapper.sumProductionReservedQty(LINE_ID, ITEM_ID) } returns null
                 every { stockMapper.updateReservedQtyIfAvailable(ITEM_ID, 100) } returns 1
 
                 // when
@@ -192,7 +194,7 @@ class StockServiceUnitTest {
                 // given: 양품 102개, 필요 수량 100개
                 val reservation = slot<StockReservation>()
                 givenStockWrites(reservation = reservation)
-                every { stockMapper.sumActiveProductionReservedQty(LINE_ID, ITEM_ID) } returns null
+                every { stockMapper.sumProductionReservedQty(LINE_ID, ITEM_ID) } returns null
                 every { stockMapper.updateReservedQtyIfAvailable(ITEM_ID, 100) } returns 1
 
                 // when
@@ -208,7 +210,7 @@ class StockServiceUnitTest {
             fun `이미 생산해서 잡은 예약이 있으면 필요 수량에서 그만큼 빼고 잡는다`() {
                 // given: 주간 마감으로 60개를 잡았고 야간 마감으로 44개가 들어온다
                 givenStockWrites()
-                every { stockMapper.sumActiveProductionReservedQty(LINE_ID, ITEM_ID) } returns 60
+                every { stockMapper.sumProductionReservedQty(LINE_ID, ITEM_ID) } returns 60
                 every { stockMapper.updateReservedQtyIfAvailable(ITEM_ID, 40) } returns 1
 
                 // when & then
@@ -219,7 +221,7 @@ class StockServiceUnitTest {
             fun `양품이 필요한 만큼에 못 미치면 들어온 만큼 잡는다`() {
                 // given
                 givenStockWrites()
-                every { stockMapper.sumActiveProductionReservedQty(LINE_ID, ITEM_ID) } returns null
+                every { stockMapper.sumProductionReservedQty(LINE_ID, ITEM_ID) } returns null
                 every { stockMapper.updateReservedQtyIfAvailable(ITEM_ID, 98) } returns 1
 
                 // when & then
@@ -230,7 +232,7 @@ class StockServiceUnitTest {
             fun `필요한 만큼을 이미 잡았으면 재고만 늘리고 예약하지 않는다`() {
                 // given
                 givenStockWrites()
-                every { stockMapper.sumActiveProductionReservedQty(LINE_ID, ITEM_ID) } returns 100
+                every { stockMapper.sumProductionReservedQty(LINE_ID, ITEM_ID) } returns 100
 
                 // when & then
                 assertThat(stockService.receiveProduction(ITEM_ID, goodQty = 4, WORK_ORDER_ID, LINE_ID, requiredQty = 100, RESERVED_AT)).isEqualTo(0)
@@ -243,6 +245,22 @@ class StockServiceUnitTest {
         @Nested
         @DisplayName("실패")
         inner class Failure {
+
+            @Test
+            fun `재고 줄을 다른 입고가 먼저 만들어 키가 부딪히면 이미 생긴 줄에 한 번 더 더한다`() {
+                // given: 처음 들어오는 품목을 두 입고가 동시에 만들려 했다
+                givenStockWrites()
+                every { stockMapper.addOnHandQty(ITEM_ID, 102) } throws DuplicateKeyException("ORA-00001") andThenJust runs
+                every { stockMapper.sumProductionReservedQty(LINE_ID, ITEM_ID) } returns null
+                every { stockMapper.updateReservedQtyIfAvailable(ITEM_ID, 100) } returns 1
+
+                // when
+                val reserved = stockService.receiveProduction(ITEM_ID, goodQty = 102, WORK_ORDER_ID, LINE_ID, requiredQty = 100, RESERVED_AT)
+
+                // then
+                assertThat(reserved).isEqualTo(100)
+                verify(exactly = 2) { stockMapper.addOnHandQty(ITEM_ID, 102) }
+            }
 
             @Test
             fun `양품이 0 이하면 받지 않는다`() {
