@@ -7,8 +7,9 @@ language: ko-KR
 tone_instructions: "합니다체로 짧게 씁니다. 칭찬과 인사말은 쓰지 않고, 무엇이 왜 문제인지와 근거가 되는 규칙이나 파일을 적습니다."
 
 reviews:
-  # 가장 조용한 프로필. 1인 개발이라 읽는 사람이 한 명이다.
-  profile: quiet
+  # 기본 프로필. 조용한 모드(quiet)는 지적을 리뷰 본문의 접힌 묶음에 넣어 PR 화면에서 놓쳤다(#103).
+  # 지적을 코드 줄에 바로 달게 한다(2026-12-01에 사용자가 정함).
+  profile: chill
   # 승인해 줄 다른 사람이 없으므로 변경 요청으로 머지를 막지 않는다.
   request_changes_workflow: false
   poem: false
