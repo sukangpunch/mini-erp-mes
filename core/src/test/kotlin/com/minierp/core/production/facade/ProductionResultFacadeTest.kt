@@ -775,6 +775,33 @@ class ProductionResultFacadeTest {
             }
 
             @Test
+            fun `정정이 막혀도 그 작업지시의 나머지 마감은 진행되고 막힌 정정만 되돌아간다`() {
+                // given: 도는 중인 사출 작업지시가 주간에 102개를 만들어 18시에 마감했다(A사 몫 100개 예약, 2개 남음).
+                // 남은 2개를 B사의 계획이 잡았다. 그 뒤에 주간의 불량 3개가 늦게 왔고, 야간에 2개를 더 찍어 104개를 채웠다
+                val molding = planOrderOf(100).molding()
+                productionFixture.사이클(molding, count = 51, from = at(24, 16, 0), everySec = 60)
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 18, 1))
+                salesOrderService.register(
+                    NewSalesOrderDto(masterFixture.고객("B사"), null, LocalDateTime.of(2026, 11, 20, 10, 0), listOf(NewSalesOrderLineDto(finishedId, "F-LH", 100, LocalDate.of(2026, 12, 4)))),
+                )
+                planningFacade.plan()
+                productionFixture.불량(molding, qty = 3, detectedAt = at(24, 17, 30))
+                productionFixture.사이클(molding, count = 1, from = at(24, 18, 10))
+
+                // when & then: 막힌 정정은 알린다
+                assertThatThrownBy { productionResultFacade.recalculate(molding.workOrderId, now = at(24, 18, 15)) }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode")
+                    .isEqualTo(CORRECTION_EXCEEDS_STOCK)
+
+                // then: 주간의 정정은 되돌아가고, 야간은 마감돼 재고에 들어가고, 작업지시는 끝난다
+                assertThat(productionFixture.실적들()).filteredOn { it.itemCode == "S-LH" }.extracting("shiftName", "goodQty", "status")
+                    .containsExactly(tuple("주간", 102L, "CLOSED"), tuple("야간", 2L, "CLOSED"))
+                assertThat(stockFixture.이동들()).extracting("movementType", "qty").containsExactly(tuple("PRODUCTION", 102L), tuple("PRODUCTION", 2L))
+                assertThat(planningFixture.작업지시들()).filteredOn { it.itemCode == "S-LH" }.extracting("status").containsExactly("CLOSED")
+            }
+
+            @Test
             fun `없는 작업지시면 알린다`() {
                 // given: 작업지시가 없다
 
