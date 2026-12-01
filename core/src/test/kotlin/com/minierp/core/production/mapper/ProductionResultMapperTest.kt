@@ -151,6 +151,39 @@ class ProductionResultMapperTest {
     }
 
     @Nested
+    @DisplayName("correctClosedResult - 마감된 실적의 숫자를 고친다")
+    inner class CorrectClosedResult {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `마감된 줄의 숫자만 고치고 상태와 마감한 시각은 그대로 둔다`() {
+                // given
+                productionResultMapper.mergeProductionResult(result(dayShiftId, 52, 104, 2, 102).copy(status = ResultStatus.CLOSED, closedAt = CLOSED_AT))
+
+                // when
+                val correctedCount = productionResultMapper.correctClosedResult(result(dayShiftId, 52, 104, 5, 99))
+
+                // then
+                assertThat(correctedCount).isEqualTo(1)
+                assertThat(productionResultMapper.findByWorkOrderId(workOrder.workOrderId))
+                    .containsExactly(result(dayShiftId, 52, 104, 5, 99).copy(status = ResultStatus.CLOSED, closedAt = CLOSED_AT))
+            }
+
+            @Test
+            fun `열린 줄은 고치지 않고 0 을 돌려준다`() {
+                // given: 열린 줄은 다시 계산할 때 mergeProductionResult 가 고친다
+                productionResultMapper.mergeProductionResult(result(dayShiftId, 30, 60, 2, 58))
+
+                // when & then
+                assertThat(productionResultMapper.correctClosedResult(result(dayShiftId, 31, 62, 2, 60))).isZero()
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("sumClosedGoodQty - 생산오더의 마감된 양품을 더한다")
     inner class SumClosedGoodQty {
 

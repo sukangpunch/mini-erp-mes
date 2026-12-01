@@ -6,6 +6,7 @@ import com.minierp.core.stock.domain.ReservationSource
 import com.minierp.core.stock.domain.ReservationStatus
 import com.minierp.core.stock.domain.StockMovement
 import com.minierp.core.stock.domain.StockReservation
+import com.minierp.core.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
 import com.minierp.core.stock.exception.StockErrorCode.RESERVATION_CONTENDED
 import com.minierp.core.stock.mapper.StockMapper
 import org.springframework.dao.DuplicateKeyException
@@ -74,45 +75,116 @@ class StockService(
         )
     }
 
-    /**
-     * 생산한 양품을 재고에 넣고 생산 입고를 남긴다. 그 수주 줄 몫으로 필요 수량까지 예약하고 잡은 수량을 돌려준다(RES-06, RES-07).
-     * 필요 수량에서 이미 생산해서 잡은 예약(소비된 것 포함)을 뺀 만큼까지만 잡는다. 남는 것은 다른 주문이 쓸 수 있다.
-     * 같은 수주 줄의 예약을 동시에 잡지 않도록 부르는 쪽이 그 생산오더를 잠가 둔다.
-     */
+    /** 생산한 양품을 재고에 넣고 생산 입고를 남긴다(RES-06). 그 수주 줄 몫의 예약은 matchProductionReservation 이 맞춘다. */
     @Transactional
     fun receiveProduction(
         itemId: Long,
         goodQty: Long,
         workOrderId: Long,
-        salesOrderLineId: Long,
-        requiredQty: Long,
         receivedAt: LocalDateTime,
-    ): Long {
+    ) {
         require(goodQty > 0) { "입고하는 양품은 0보다 커야 한다: $goodQty" }
 
         // 재고 이동과 현재고는 같은 트랜잭션에서 고친다
+        insertProductionMovement(itemId, MovementType.PRODUCTION, goodQty, workOrderId, receivedAt)
+        addOnHandQty(itemId, goodQty)
+    }
+
+    /**
+     * 마감한 뒤에 늦게 온 기록으로 달라진 양품만큼 정정을 남기고 재고를 맞춘다(RES-08). 처음의 생산 입고는 그대로 둔다.
+     * 줄일 때 그만큼이 없거나 다른 수주 줄 몫으로 잡혀 있으면 업무 예외를 던진다. 이 수주 줄의 예약을 먼저 줄인 뒤에 부른다.
+     */
+    @Transactional
+    fun adjustProduction(
+        itemId: Long,
+        diffQty: Long,
+        workOrderId: Long,
+        adjustedAt: LocalDateTime,
+    ) {
+        require(diffQty != 0L) { "정정하는 양은 0이 아니어야 한다" }
+
+        if (diffQty > 0) {
+            addOnHandQty(itemId, diffQty)
+        } else if (stockMapper.subtractOnHandQtyIfFree(itemId, -diffQty) == 0) {
+            throw BusinessException(CORRECTION_EXCEEDS_STOCK, listOf("품목 $itemId, ${-diffQty}"))
+        }
+        insertProductionMovement(itemId, MovementType.ADJUSTMENT, diffQty, workOrderId, adjustedAt)
+    }
+
+    /**
+     * 그 수주 줄의 그 품목을 생산해서 잡은 예약을 targetQty 에 맞춘다(RES-07, RES-08-4). 소비된 예약도 세고 풀린 것은 세지 않는다.
+     * 모자라면 쓸 수 있는 재고에서 더 잡고, 넘치면 잡혀 있는 것을 최근 것부터 줄인다. 계획할 때 재고에서 잡은 예약은 건드리지 않는다.
+     * 같은 수주 줄을 동시에 맞추지 않도록 부르는 쪽이 그 생산오더를 잠가 둔다.
+     */
+    @Transactional
+    fun matchProductionReservation(
+        salesOrderLineId: Long,
+        itemId: Long,
+        targetQty: Long,
+        matchedAt: LocalDateTime,
+    ) {
+        val reservedQty = stockMapper.sumProductionReservedQty(salesOrderLineId, itemId) ?: 0
+        if (targetQty > reservedQty) {
+            reserveProduced(salesOrderLineId, itemId, targetQty - reservedQty, matchedAt)
+        } else if (targetQty < reservedQty) {
+            releaseProduced(salesOrderLineId, itemId, reservedQty - targetQty, matchedAt)
+        }
+    }
+
+    // 방금 넣은 양품에서 잡으므로 모자랄 수 없다. 모자라면 재고의 숫자가 이미 틀린 것이다
+    private fun reserveProduced(
+        salesOrderLineId: Long,
+        itemId: Long,
+        qty: Long,
+        reservedAt: LocalDateTime,
+    ) {
+        check(stockMapper.updateReservedQtyIfAvailable(itemId, qty) == 1) { "생산한 양품을 예약하지 못했다: 품목 $itemId, $qty" }
+        insertReservation(salesOrderLineId, itemId, ReservationSource.FROM_PRODUCTION, qty, reservedAt)
+    }
+
+    // 최근에 잡은 것부터 줄이고 다 줄인 줄은 푼다. 소비된 예약은 이미 출하되거나 조립에 쓰여 줄일 수 없다
+    private fun releaseProduced(
+        salesOrderLineId: Long,
+        itemId: Long,
+        qty: Long,
+        releasedAt: LocalDateTime,
+    ) {
+        var remainingQty = qty
+        for (reservation in stockMapper.findActiveProductionReservations(salesOrderLineId, itemId)) {
+            if (remainingQty == 0L) break
+            val cutQty = minOf(remainingQty, reservation.qty)
+            if (cutQty == reservation.qty) {
+                stockMapper.releaseReservation(reservation.reservationId, releasedAt)
+            } else {
+                stockMapper.updateReservationQty(reservation.reservationId, reservation.qty - cutQty)
+            }
+            remainingQty -= cutQty
+        }
+        if (remainingQty > 0) throw BusinessException(CORRECTION_EXCEEDS_STOCK, listOf("수주 줄 $salesOrderLineId, 품목 $itemId, $remainingQty"))
+        stockMapper.subtractReservedQty(itemId, qty)
+    }
+
+    private fun insertProductionMovement(
+        itemId: Long,
+        movementType: MovementType,
+        qty: Long,
+        workOrderId: Long,
+        occurredAt: LocalDateTime,
+    ) {
         stockMapper.insertStockMovement(
             StockMovement(
                 movementId = stockMapper.findNextStockMovementId(),
                 itemId = itemId,
                 lotId = null,
-                movementType = MovementType.PRODUCTION,
-                qty = BigDecimal(goodQty),
-                occurredAt = receivedAt,
+                movementType = movementType,
+                qty = BigDecimal(qty),
+                occurredAt = occurredAt,
                 purchaseOrderId = null,
                 chargeId = null,
                 workOrderId = workOrderId,
                 shipmentId = null,
             ),
         )
-        addOnHandQty(itemId, goodQty)
-
-        val qty = minOf(goodQty, requiredQty - (stockMapper.sumProductionReservedQty(salesOrderLineId, itemId) ?: 0))
-        if (qty <= 0) return 0
-        // 방금 넣은 양품에서 잡으므로 모자랄 수 없다. 모자라면 재고의 숫자가 이미 틀린 것이다
-        check(stockMapper.updateReservedQtyIfAvailable(itemId, qty) == 1) { "방금 넣은 양품을 예약하지 못했다: 품목 $itemId, $qty" }
-        insertReservation(salesOrderLineId, itemId, ReservationSource.FROM_PRODUCTION, qty, receivedAt)
-        return qty
     }
 
     // 처음 들어오는 품목이면 재고 줄을 다른 입고가 먼저 만들어 키가 부딪힐 수 있다. 그때는 이미 생긴 줄에 한 번 더 더한다

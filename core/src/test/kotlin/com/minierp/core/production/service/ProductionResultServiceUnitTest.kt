@@ -79,6 +79,28 @@ class ProductionResultServiceUnitTest {
     }
 
     @Nested
+    @DisplayName("correct - 마감된 실적을 다시 계산한 값으로 고친다")
+    inner class Correct {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `다시 계산한 숫자로 마감된 줄을 고친다`() {
+                // given
+                every { productionResultMapper.correctClosedResult(any()) } returns 1
+
+                // when
+                productionResultService.correct(7, ShiftResultDto(1, 52, 104, 5, 99))
+
+                // then
+                verify(exactly = 1) { productionResultMapper.correctClosedResult(ProductionResult(7, 1, 52, 104, 5, 99, ResultStatus.CLOSED, null)) }
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("close - 열린 실적 하나를 마감한다")
     inner class Close {
 
