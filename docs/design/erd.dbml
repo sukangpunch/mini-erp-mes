@@ -294,7 +294,7 @@ Enum equipment_status {
   idle
   setup
   down          // 고장
-  off           // 비가동 (주말, 휴일)
+  off           // 비가동 (근무 달력의 쉬는 날)
 }
 
 Table equipment_status_log {
