@@ -31,6 +31,7 @@ NAV = [
     ]},
     {"group": "도메인", "pages": [
         {"id": "factory-flow", "title": "공장 흐름", "source": "docs/domain/factory-flow.md"},
+        {"id": "master-data", "title": "가상 공장의 기준정보", "source": "docs/domain/master-data.md"},
         {"id": "erp-mes-sap", "title": "ERP, MES, SAP란", "source": "docs/domain/erp-mes-sap.md"},
         {"id": "glossary", "title": "용어집", "source": "docs/domain/glossary.md"},
     ]},
