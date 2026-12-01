@@ -2,6 +2,7 @@ package com.minierp.core.salesorder.facade
 
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.global.exception.CommonErrorCode.INVALID_REQUEST
+import com.minierp.core.global.stereotype.Facade
 import com.minierp.core.master.domain.Item
 import com.minierp.core.master.domain.ItemType
 import com.minierp.core.master.service.CustomerService
@@ -14,7 +15,6 @@ import com.minierp.core.salesorder.dto.request.RegisterSalesOrderRequest
 import com.minierp.core.salesorder.exception.SalesOrderErrorCode.CUSTOMER_NOT_FOUND
 import com.minierp.core.salesorder.exception.SalesOrderErrorCode.INVALID_LINES
 import com.minierp.core.salesorder.service.SalesOrderService
-import org.springframework.stereotype.Component
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -23,7 +23,7 @@ import java.time.LocalDateTime
  * 수주 등록의 흐름. 기준정보(고객, 품목)를 확인한 뒤 수주를 저장한다.
  * 기준정보와 수주는 다른 업무라서 서비스가 서로를 부르지 않고 여기서 엮는다.
  */
-@Component
+@Facade
 class SalesOrderFacade(
     private val salesOrderService: SalesOrderService,
     private val customerService: CustomerService,

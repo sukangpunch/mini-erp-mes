@@ -2,6 +2,7 @@ package com.minierp.core.production.facade
 
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.global.exception.ErrorCode
+import com.minierp.core.global.stereotype.Facade
 import com.minierp.core.master.dto.internal.SemiComponentDto
 import com.minierp.core.master.service.BomService
 import com.minierp.core.master.service.MoldService
@@ -23,7 +24,6 @@ import com.minierp.core.stock.service.StockService
 import com.minierp.core.workorder.domain.WorkOrder
 import com.minierp.core.workorder.domain.WorkOrderStatus
 import com.minierp.core.workorder.service.WorkOrderService
-import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
 
@@ -32,7 +32,7 @@ import java.time.LocalDateTime
  * 조립이면 마감할 때 쓴 성형품을 함께 뺀다(ASM-01). 조립만을 위한 경로를 따로 두지 않는다.
  * ProductionResultFacade 안의 메서드로 두면 @Transactional 이 걸리지 않아 클래스를 나눴다.
  */
-@Component
+@Facade
 class WorkOrderResultFacade(
     private val resultCorrectionFacade: ResultCorrectionFacade,
 

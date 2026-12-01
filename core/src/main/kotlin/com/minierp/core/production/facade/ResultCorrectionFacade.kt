@@ -1,10 +1,10 @@
 package com.minierp.core.production.facade
 
+import com.minierp.core.global.stereotype.Facade
 import com.minierp.core.planning.domain.ProductionOrder
 import com.minierp.core.production.dto.internal.ShiftResultDto
 import com.minierp.core.production.service.ProductionResultService
 import com.minierp.core.stock.service.StockService
-import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
@@ -14,7 +14,7 @@ import java.time.LocalDateTime
  * 줄일 재고나 더 쓸 성형품이 없어 실패하면 이 정정만 저장점까지 되돌아가고 그 작업지시의 나머지 마감은 커밋된다(RES-08, ASM-04).
  * 같은 클래스 안의 메서드로 두면 저장점이 걸리지 않아 클래스를 나눴다.
  */
-@Component
+@Facade
 class ResultCorrectionFacade(
     private val productionResultService: ProductionResultService,
     private val stockService: StockService,
