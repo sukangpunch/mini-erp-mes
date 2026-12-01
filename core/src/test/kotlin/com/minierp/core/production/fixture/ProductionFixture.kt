@@ -16,7 +16,7 @@ class ProductionFixture(
         workDate: LocalDate,
     ): WorkOrderRef = mapper.findWorkOrderRef(itemCode, workDate)
 
-    /** 그 품목의 생산오더. 테스트마다 품목 하나에 생산오더 하나다. */
+    /** 그 품목의 생산오더. 같은 품목의 생산오더가 여럿이면 먼저 만든 것이다. */
     fun 생산오더(itemCode: String): Long = mapper.findProductionOrderId(itemCode)
 
     /** count 번의 사이클을 from 부터 everySec 초마다 찍힌 것으로 넣는다. 순번은 그 설비의 마지막 것에 이어 붙인다. */

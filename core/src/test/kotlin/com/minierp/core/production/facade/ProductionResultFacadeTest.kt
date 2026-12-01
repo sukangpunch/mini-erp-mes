@@ -13,6 +13,7 @@ import com.minierp.core.salesorder.dto.internal.NewSalesOrderLineDto
 import com.minierp.core.salesorder.service.SalesOrderService
 import com.minierp.core.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
 import com.minierp.core.stock.fixture.StockFixture
+import com.minierp.core.stock.service.StockService
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.WORK_ORDER_NOT_FOUND
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -60,6 +61,9 @@ class ProductionResultFacadeTest {
 
     @Autowired
     lateinit var stockFixture: StockFixture
+
+    @Autowired
+    lateinit var stockService: StockService
 
     private var customerId: Long = 0
     private var finishedId: Long = 0
@@ -572,6 +576,30 @@ class ProductionResultFacadeTest {
             }
 
             @Test
+            fun `줄일 재고를 다른 주문이 잡아 두었어도 정정은 반영하고 예약 초과를 드러낸다`() {
+                // given: A사 몫으로 100개가 예약되고 남은 2개를 B사의 계획이 잡았다. 그 뒤에 늦게 온 불량 3개로 양품이 99개가 된다
+                val molding = planOrderOf(100).molding()
+                productionFixture.사이클(molding, count = 52, from = at(24, 7, 0))
+                productionFixture.불량(molding, qty = 2, detectedAt = at(24, 7, 10))
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 7, 40))
+                salesOrderService.register(
+                    NewSalesOrderDto(masterFixture.고객("B사"), null, LocalDateTime.of(2026, 11, 20, 10, 0), listOf(NewSalesOrderLineDto(finishedId, "F-LH", 100, LocalDate.of(2026, 12, 4)))),
+                )
+                planningFacade.plan()
+                productionFixture.불량(molding, qty = 3, detectedAt = at(24, 7, 42))
+
+                // when
+                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 7, 45))
+
+                // then: 장부는 실물(99)에 맞고, A사 몫은 99개로 줄고, B사의 2개는 그대로라 예약이 2개 넘친다(RES-08-6)
+                assertThat(stockFixture.현재고(semiId)).isEqualTo(99L)
+                assertThat(stockFixture.예약들()).filteredOn { it.itemCode == "S-LH" && it.status == "ACTIVE" }.extracting("source", "qty")
+                    .containsExactlyInAnyOrder(tuple("FROM_PRODUCTION", 99L), tuple("FROM_STOCK", 2L))
+                assertThat(stockService.findOverReservations()).extracting("itemId", "overQty").containsExactly(tuple(semiId, 2L))
+                assertThat(productionResultFacade.findShortageQty(productionFixture.생산오더("S-LH"))).isEqualTo(1L)
+            }
+
+            @Test
             fun `마감된 교대의 실적에 늦게 온 사이클도 정정한다`() {
                 // given: 큰 작업의 주간 실적이 18:00 에 양품 1,740개로 마감됐다. 17:59 에 찍힌 사이클 하나가 18:02 에 들어왔다
                 val molding = planOrderOf(10000).molding()
@@ -753,52 +781,27 @@ class ProductionResultFacadeTest {
         inner class Failure {
 
             @Test
-            fun `정정으로 줄일 재고가 이미 다른 주문에 잡혀 있으면 알리고 아무것도 바꾸지 않는다`() {
-                // given: A사 몫으로 100개가 예약되고 남은 2개를 B사의 계획이 잡았다. 그 뒤에 늦게 온 불량 3개로 양품이 99개가 된다
-                val molding = planOrderOf(100).molding()
-                productionFixture.사이클(molding, count = 52, from = at(24, 7, 0))
-                productionFixture.불량(molding, qty = 2, detectedAt = at(24, 7, 10))
-                productionResultFacade.recalculate(molding.workOrderId, now = at(24, 7, 40))
-                salesOrderService.register(
-                    NewSalesOrderDto(masterFixture.고객("B사"), null, LocalDateTime.of(2026, 11, 20, 10, 0), listOf(NewSalesOrderLineDto(finishedId, "F-LH", 100, LocalDate.of(2026, 12, 4)))),
-                )
-                planningFacade.plan()
-                productionFixture.불량(molding, qty = 3, detectedAt = at(24, 7, 42))
-
-                // when & then: 창고에 102개, 예약 102개라 3개를 뺄 수 없다. 이미 쓰인 재고를 어떻게 할지는 다음 조각에서 정한다
-                assertThatThrownBy { productionResultFacade.recalculate(molding.workOrderId, now = at(24, 7, 45)) }
-                    .isInstanceOf(BusinessException::class.java)
-                    .extracting("errorCode")
-                    .isEqualTo(CORRECTION_EXCEEDS_STOCK)
-                assertThat(productionFixture.실적들()).filteredOn { it.itemCode == "S-LH" }.extracting("goodQty").containsExactly(102L)
-                assertThat(stockFixture.현재고(semiId)).isEqualTo(102L)
-            }
-
-            @Test
-            fun `정정이 막혀도 그 작업지시의 나머지 마감은 진행되고 막힌 정정만 되돌아간다`() {
-                // given: 도는 중인 사출 작업지시가 주간에 102개를 만들어 18시에 마감했다(A사 몫 100개 예약, 2개 남음).
-                // 남은 2개를 B사의 계획이 잡았다. 그 뒤에 주간의 불량 3개가 늦게 왔고, 야간에 2개를 더 찍어 104개를 채웠다
+            fun `줄일 재고가 이미 쓰여 창고에 없으면 그 정정만 되돌리고 나머지 마감은 진행한다`() {
+                // given: 도는 중인 사출 작업지시가 주간에 102개를 만들어 18시에 마감했다(A사 몫 100개 예약).
+                // 그 100개를 조립이 이미 썼다. 주간의 불량 5개가 늦게 왔고, 야간에 2개를 더 찍어 104개를 채웠다
                 val molding = planOrderOf(100).molding()
                 productionFixture.사이클(molding, count = 51, from = at(24, 16, 0), everySec = 60)
                 productionResultFacade.recalculate(molding.workOrderId, now = at(24, 18, 1))
-                salesOrderService.register(
-                    NewSalesOrderDto(masterFixture.고객("B사"), null, LocalDateTime.of(2026, 11, 20, 10, 0), listOf(NewSalesOrderLineDto(finishedId, "F-LH", 100, LocalDate.of(2026, 12, 4)))),
-                )
-                planningFacade.plan()
-                productionFixture.불량(molding, qty = 3, detectedAt = at(24, 17, 30))
+                stockFixture.조립에_썼다(semiId, qty = 100)
+                productionFixture.불량(molding, qty = 5, detectedAt = at(24, 17, 30))
                 productionFixture.사이클(molding, count = 1, from = at(24, 18, 10))
 
-                // when & then: 막힌 정정은 알린다
+                // when & then: 막힌 정정은 알린다. 쓰인 재고를 어떻게 할지는 다음 조각에서 정한다
                 assertThatThrownBy { productionResultFacade.recalculate(molding.workOrderId, now = at(24, 18, 15)) }
                     .isInstanceOf(BusinessException::class.java)
                     .extracting("errorCode")
                     .isEqualTo(CORRECTION_EXCEEDS_STOCK)
 
                 // then: 주간의 정정은 되돌아가고, 야간은 마감돼 재고에 들어가고, 작업지시는 끝난다
-                assertThat(productionFixture.실적들()).filteredOn { it.itemCode == "S-LH" }.extracting("shiftName", "goodQty", "status")
+                assertThat(productionFixture.실적들()).extracting("shiftName", "goodQty", "status")
                     .containsExactly(tuple("주간", 102L, "CLOSED"), tuple("야간", 2L, "CLOSED"))
                 assertThat(stockFixture.이동들()).extracting("movementType", "qty").containsExactly(tuple("PRODUCTION", 102L), tuple("PRODUCTION", 2L))
-                assertThat(planningFixture.작업지시들()).filteredOn { it.itemCode == "S-LH" }.extracting("status").containsExactly("CLOSED")
+                assertThat(planningFixture.작업지시들()).extracting("itemCode", "status").first().isEqualTo(tuple("S-LH", "CLOSED"))
             }
 
             @Test

@@ -11,6 +11,7 @@ import com.minierp.core.stock.domain.ReservationSource
 import com.minierp.core.stock.domain.ReservationStatus
 import com.minierp.core.stock.domain.StockMovement
 import com.minierp.core.stock.domain.StockReservation
+import com.minierp.core.stock.dto.internal.OverReservationDto
 import com.minierp.core.stock.fixture.StockFixture
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -288,31 +289,53 @@ class StockMapperTest {
     }
 
     @Nested
-    @DisplayName("subtractOnHandQtyIfFree - 예약되지 않은 재고가 충분할 때만 창고에 있는 수를 줄인다")
-    inner class SubtractOnHandQtyIfFree {
+    @DisplayName("subtractOnHandQtyIfEnough - 창고에 있는 수가 충분할 때만 줄인다")
+    inner class SubtractOnHandQtyIfEnough {
 
         @Nested
         @DisplayName("성공")
         inner class Success {
 
             @Test
-            fun `예약되지 않은 재고가 충분하면 줄이고 1 을 돌려준다`() {
-                // given: 102개 가운데 100개가 예약됐다
-                stockFixture.재고(itemId, onHandQty = 102, reservedQty = 99)
+            fun `다른 수주 줄 몫으로 잡힌 재고도 줄이고 1 을 돌려준다`() {
+                // given: 102개가 모두 예약돼 있다. 정정은 장부를 실물에 맞춘다(RES-08-6)
+                stockFixture.재고(itemId, onHandQty = 102, reservedQty = 102)
 
-                // when & then
-                assertThat(stockMapper.subtractOnHandQtyIfFree(itemId, 3)).isEqualTo(1)
+                // when & then: 예약이 현재고를 넘게 된다
+                assertThat(stockMapper.subtractOnHandQtyIfEnough(itemId, 3)).isEqualTo(1)
                 assertThat(stockFixture.현재고(itemId)).isEqualTo(99L)
+                assertThat(stockFixture.예약된_수(itemId)).isEqualTo(102L)
             }
 
             @Test
-            fun `예약되지 않은 재고가 모자라면 줄이지 않고 0 을 돌려준다`() {
-                // given: 다른 수주 줄 몫으로 잡힌 재고는 줄이지 못한다
-                stockFixture.재고(itemId, onHandQty = 102, reservedQty = 101)
+            fun `창고에 그만큼이 없으면 줄이지 않고 0 을 돌려준다`() {
+                // given: 이미 쓰여 2개만 남았다
+                stockFixture.재고(itemId, onHandQty = 2)
 
                 // when & then
-                assertThat(stockMapper.subtractOnHandQtyIfFree(itemId, 3)).isZero()
-                assertThat(stockFixture.현재고(itemId)).isEqualTo(102L)
+                assertThat(stockMapper.subtractOnHandQtyIfEnough(itemId, 3)).isZero()
+                assertThat(stockFixture.현재고(itemId)).isEqualTo(2L)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findOverReservations - 예약된 수가 현재고보다 많은 품목을 읽는다")
+    inner class FindOverReservations {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `예약이 현재고를 넘는 품목과 넘친 수량만 돌려준다`() {
+                // given: 넘친 품목 하나와 맞는 품목 하나
+                stockFixture.재고(itemId, onHandQty = 99, reservedQty = 101)
+                val otherId = masterFixture.완제품("F-CV")
+                stockFixture.재고(otherId, onHandQty = 50, reservedQty = 50)
+
+                // when & then
+                assertThat(stockMapper.findOverReservations()).containsExactly(OverReservationDto(itemId, 2))
             }
         }
     }

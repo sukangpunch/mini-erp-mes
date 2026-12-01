@@ -13,7 +13,7 @@ import java.time.LocalDateTime
 
 /**
  * 실적을 다시 계산하는 입구. API 로 열지 않고 코드 안에서 부른다.
- * 끝난 교대와 작업지시의 실적은 마감해 재고에 넣는다. 마감한 뒤에 늦게 온 기록의 정정은 아직 없다 (docs/plan/production-result-slice.md 의 PR 3).
+ * 끝난 교대와 작업지시의 실적은 마감해 재고에 넣고, 마감한 뒤에 늦게 온 기록은 정정 이동으로 맞춘다(RES-08).
  */
 @Component
 class ProductionResultFacade(
@@ -33,8 +33,9 @@ class ProductionResultFacade(
         // 새벽은 전날 작업일이다. 달력의 날짜로 읽으면 아직 시작하지 않은 작업일의 작업지시까지 본다
         for (workOrderId in workOrderService.findActiveIds(until = WorkDay.dateOf(now))) {
             try {
-                workOrderResultFacade.recalculate(workOrderId, now)
-                recalculatedCount++
+                // 막힌 정정이 있으면 나머지는 커밋됐지만 다시 계산하지 못한 것으로 알린다
+                val blocked = workOrderResultFacade.recalculate(workOrderId, now)
+                if (blocked == null) recalculatedCount++ else failed += FailedWorkOrderDto(workOrderId, blocked)
             } catch (e: BusinessException) {
                 // 그 작업지시만 건너뛰고 다음으로 간다. 업무 오류가 아닌 것은 잡지 않는다
                 failed += FailedWorkOrderDto(workOrderId, e.errorCode)
@@ -48,7 +49,8 @@ class ProductionResultFacade(
         workOrderId: Long,
         now: LocalDateTime = LocalDateTime.now(clock),
     ) {
-        workOrderResultFacade.recalculate(workOrderId, now)
+        // 막힌 정정은 그것만 되돌아갔고 나머지는 커밋됐다. 부른 쪽이 알 수 있게 업무 오류로 알린다
+        workOrderResultFacade.recalculate(workOrderId, now)?.let { throw BusinessException(it, listOf("작업지시 $workOrderId")) }
     }
 
     /** 생산오더가 양품을 몇 개 모자라게 끝났는지. 남은 작업지시가 있거나 모자라지 않으면 0 이다. */

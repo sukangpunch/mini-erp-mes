@@ -6,6 +6,7 @@ import com.minierp.core.stock.domain.ReservationSource
 import com.minierp.core.stock.domain.ReservationStatus
 import com.minierp.core.stock.domain.StockMovement
 import com.minierp.core.stock.domain.StockReservation
+import com.minierp.core.stock.dto.internal.OverReservationDto
 import com.minierp.core.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
 import com.minierp.core.stock.exception.StockErrorCode.RESERVATION_CONTENDED
 import com.minierp.core.stock.mapper.StockMapper
@@ -92,7 +93,8 @@ class StockService(
 
     /**
      * 마감한 뒤에 늦게 온 기록으로 달라진 양품만큼 정정을 남기고 재고를 맞춘다(RES-08). 처음의 생산 입고는 그대로 둔다.
-     * 줄일 때 그만큼이 없거나 다른 수주 줄 몫으로 잡혀 있으면 업무 예외를 던진다. 이 수주 줄의 예약을 먼저 줄인 뒤에 부른다.
+     * 장부를 실물에 맞추므로 다른 수주 줄 몫으로 잡힌 재고도 줄이고, 그러면 예약이 현재고를 넘는다(RES-08-6).
+     * 창고에 그만큼이 없으면(이미 쓰였거나 출하됨) 업무 예외를 던진다. 이 수주 줄의 예약을 먼저 줄인 뒤에 부른다.
      */
     @Transactional
     fun adjustProduction(
@@ -105,7 +107,7 @@ class StockService(
 
         if (diffQty > 0) {
             addOnHandQty(itemId, diffQty)
-        } else if (stockMapper.subtractOnHandQtyIfFree(itemId, -diffQty) == 0) {
+        } else if (stockMapper.subtractOnHandQtyIfEnough(itemId, -diffQty) == 0) {
             throw BusinessException(CORRECTION_EXCEEDS_STOCK, listOf("품목 $itemId, ${-diffQty}"))
         }
         insertProductionMovement(itemId, MovementType.ADJUSTMENT, diffQty, workOrderId, adjustedAt)
@@ -130,6 +132,10 @@ class StockService(
             releaseProduced(salesOrderLineId, itemId, reservedQty - targetQty, matchedAt)
         }
     }
+
+    /** 예약된 수가 현재고보다 많은 품목. 누구 몫을 줄일지는 사람이 정한다(RES-08-6). */
+    @Transactional(readOnly = true)
+    fun findOverReservations(): List<OverReservationDto> = stockMapper.findOverReservations()
 
     // 방금 넣은 양품에서 잡으므로 모자랄 수 없다. 모자라면 재고의 숫자가 이미 틀린 것이다
     private fun reserveProduced(

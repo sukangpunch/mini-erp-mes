@@ -7,6 +7,7 @@ import com.minierp.core.planning.domain.ProductionOrderStatus
 import com.minierp.core.planning.exception.PlanningErrorCode.PRODUCTION_ORDER_NOT_FOUND
 import com.minierp.core.planning.service.ProductionOrderService
 import com.minierp.core.production.service.ProductionResultService
+import com.minierp.core.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.WORK_ORDER_NOT_FOUND
 import com.minierp.core.workorder.service.WorkOrderService
 import io.mockk.every
@@ -55,7 +56,7 @@ class ProductionResultFacadeUnitTest {
             fun `작업일이 지금의 작업일까지인 작업지시를 읽은 순서대로 하나씩 다시 계산한다`() {
                 // given: 화요일 07:30 의 작업일은 화요일이다
                 every { workOrderService.findActiveIds(TUESDAY) } returns listOf(41, 42)
-                every { workOrderResultFacade.recalculate(any(), any()) } just runs
+                every { workOrderResultFacade.recalculate(any(), any()) } returns null
 
                 // when
                 val result = productionResultFacade.recalculateActive(TUESDAY_0730)
@@ -98,7 +99,7 @@ class ProductionResultFacadeUnitTest {
                 // given: 첫 작업지시만 실패한다
                 every { workOrderService.findActiveIds(TUESDAY) } returns listOf(41, 42)
                 every { workOrderResultFacade.recalculate(41, TUESDAY_0730) } throws BusinessException(WORK_ORDER_NOT_FOUND)
-                every { workOrderResultFacade.recalculate(42, TUESDAY_0730) } just runs
+                every { workOrderResultFacade.recalculate(42, TUESDAY_0730) } returns null
 
                 // when
                 val result = productionResultFacade.recalculateActive(TUESDAY_0730)
@@ -112,6 +113,21 @@ class ProductionResultFacadeUnitTest {
         @Nested
         @DisplayName("실패")
         inner class Failure {
+
+            @Test
+            fun `정정이 막힌 작업지시는 다시 계산하지 못한 것으로 알리고 다음으로 간다`() {
+                // given: 41 은 나머지는 커밋됐지만 정정이 막혔다
+                every { workOrderService.findActiveIds(TUESDAY) } returns listOf(41, 42)
+                every { workOrderResultFacade.recalculate(41, TUESDAY_0730) } returns CORRECTION_EXCEEDS_STOCK
+                every { workOrderResultFacade.recalculate(42, TUESDAY_0730) } returns null
+
+                // when
+                val result = productionResultFacade.recalculateActive(TUESDAY_0730)
+
+                // then
+                assertThat(result.recalculatedCount).isEqualTo(1)
+                assertThat(result.failed).extracting("workOrderId", "reason").containsExactly(tuple(41L, CORRECTION_EXCEEDS_STOCK))
+            }
 
             @Test
             fun `업무 오류가 아닌 오류는 삼키지 않고 그대로 올린다`() {
@@ -137,13 +153,30 @@ class ProductionResultFacadeUnitTest {
             @Test
             fun `그 작업지시 하나를 다시 계산한다`() {
                 // given: 끝난 작업지시도 받는다. 늦게 온 기록 때문에 부르는 길이다
-                every { workOrderResultFacade.recalculate(41, TUESDAY_0730) } just runs
+                every { workOrderResultFacade.recalculate(41, TUESDAY_0730) } returns null
 
                 // when
                 productionResultFacade.recalculate(41)
 
                 // then
                 verify(exactly = 1) { workOrderResultFacade.recalculate(41, TUESDAY_0730) }
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `정정이 막혔으면 나머지는 커밋된 채로 그 이유를 업무 오류로 알린다`() {
+                // given
+                every { workOrderResultFacade.recalculate(41, TUESDAY_0730) } returns CORRECTION_EXCEEDS_STOCK
+
+                // when & then
+                assertThatThrownBy { productionResultFacade.recalculate(41) }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode")
+                    .isEqualTo(CORRECTION_EXCEEDS_STOCK)
             }
         }
     }

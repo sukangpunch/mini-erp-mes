@@ -15,6 +15,7 @@ import com.minierp.core.production.service.CycleLogService
 import com.minierp.core.production.service.ProductionResultService
 import com.minierp.core.quality.dto.internal.ShiftDefectQtyDto
 import com.minierp.core.quality.service.DefectRecordService
+import com.minierp.core.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
 import com.minierp.core.stock.service.StockService
 import com.minierp.core.workorder.domain.WorkOrder
 import com.minierp.core.workorder.domain.WorkOrderStatus
@@ -26,6 +27,7 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.verify
 import io.mockk.verifyOrder
+import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -41,6 +43,7 @@ import java.time.LocalDateTime
  */
 class WorkOrderResultFacadeUnitTest {
 
+    private val resultCorrectionFacade = mockk<ResultCorrectionFacade>()
     private val workOrderService = mockk<WorkOrderService>()
     private val cycleLogService = mockk<CycleLogService>()
     private val productionResultService = mockk<ProductionResultService>()
@@ -50,6 +53,7 @@ class WorkOrderResultFacadeUnitTest {
     private val shiftService = mockk<ShiftService>()
     private val stockService = mockk<StockService>()
     private val workOrderResultFacade = WorkOrderResultFacade(
+        resultCorrectionFacade,
         workOrderService,
         cycleLogService,
         productionResultService,
@@ -78,6 +82,7 @@ class WorkOrderResultFacadeUnitTest {
         every { stockService.matchProductionReservation(any(), any(), any(), any()) } just runs
         every { productionResultService.correct(any(), any()) } just runs
         every { productionOrderService.reopen(any()) } just runs
+        every { resultCorrectionFacade.correctDecrease(any(), any(), any(), any(), any()) } just runs
         every { workOrderService.close(any()) } just runs
         every { workOrderService.countOpen(PRODUCTION_ORDER_ID) } returns 0
         every { productionResultService.sumClosedGoodQty(PRODUCTION_ORDER_ID) } returns 0
@@ -311,14 +316,36 @@ class WorkOrderResultFacadeUnitTest {
                 // when
                 workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0740)
 
-                // then: 예약을 먼저 99개로 줄여야 재고를 뺄 때 예약이 재고보다 많은 순간이 없다
+                // then: 줄어든 정정은 저장점을 두고 따로 한다. 막혀도 그것만 되돌리려는 것이다
                 verifyOrder {
                     productionOrderService.lock(PRODUCTION_ORDER_ID)
-                    productionResultService.correct(WORK_ORDER_ID, ShiftResultDto(DAY, 52, 104, 5, 99))
-                    stockService.matchProductionReservation(LINE_ID, SEMI_ID, 99, AT_0740)
-                    stockService.adjustProduction(SEMI_ID, -3, WORK_ORDER_ID, AT_0740)
+                    resultCorrectionFacade.correctDecrease(WORK_ORDER_ID, PRODUCTION_ORDER, ShiftResultDto(DAY, 52, 104, 5, 99), -3, AT_0740)
                 }
+                verify(exactly = 0) { productionResultService.correct(any(), any()) }
+                verify(exactly = 0) { stockService.adjustProduction(any(), any(), any(), any()) }
                 verify(exactly = 0) { workOrderService.close(any()) }
+            }
+
+            @Test
+            fun `줄어든 정정이 막혀도 나머지 마감은 진행하고 그 이유를 돌려준다`() {
+                // given: 주간은 102개로 마감됐는데 다시 세니 99개다. 야간까지 104개를 다 찍었다. 줄일 재고가 다른 주문에 잡혀 있다
+                every { workOrderService.lock(WORK_ORDER_ID) } returns workOrder(WorkOrderStatus.RUNNING)
+                every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns
+                    listOf(ShiftCycleCountDto(DAY, 51, AT_0722), ShiftCycleCountDto(NIGHT, 1, AT_1830))
+                every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftDefectQtyDto(DAY, 3))
+                every { productionResultService.findByWorkOrderId(WORK_ORDER_ID) } returns listOf(
+                    ProductionResult(WORK_ORDER_ID, DAY, 51, 102, 0, 102, ResultStatus.CLOSED, closedAt = null),
+                    ProductionResult(WORK_ORDER_ID, NIGHT, 1, 2, 0, 2, ResultStatus.OPEN, closedAt = null),
+                )
+                every { resultCorrectionFacade.correctDecrease(any(), any(), any(), any(), any()) } throws BusinessException(CORRECTION_EXCEEDS_STOCK)
+
+                // when
+                val blocked = workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_1830)
+
+                // then
+                assertThat(blocked).isEqualTo(CORRECTION_EXCEEDS_STOCK)
+                verify(exactly = 1) { stockService.receiveProduction(SEMI_ID, 2, WORK_ORDER_ID, AT_1830) }
+                verify(exactly = 1) { workOrderService.close(WORK_ORDER_ID) }
             }
 
             @Test

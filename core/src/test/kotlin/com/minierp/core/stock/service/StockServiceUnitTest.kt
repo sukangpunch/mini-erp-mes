@@ -6,6 +6,7 @@ import com.minierp.core.stock.domain.ReservationSource
 import com.minierp.core.stock.domain.ReservationStatus
 import com.minierp.core.stock.domain.StockMovement
 import com.minierp.core.stock.domain.StockReservation
+import com.minierp.core.stock.dto.internal.OverReservationDto
 import com.minierp.core.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
 import com.minierp.core.stock.exception.StockErrorCode.RESERVATION_CONTENDED
 import com.minierp.core.stock.mapper.StockMapper
@@ -242,11 +243,11 @@ class StockServiceUnitTest {
             }
 
             @Test
-            fun `줄었으면 예약되지 않은 재고에서 빼고 정정을 남긴다`() {
+            fun `줄었으면 다른 수주 줄 몫으로 잡힌 것이 있어도 창고에 있는 만큼에서 빼고 정정을 남긴다`() {
                 // given: 늦게 온 불량으로 양품이 3개 줄었다
                 val movement = slot<StockMovement>()
                 givenMovementWrites(movement)
-                every { stockMapper.subtractOnHandQtyIfFree(ITEM_ID, 3) } returns 1
+                every { stockMapper.subtractOnHandQtyIfEnough(ITEM_ID, 3) } returns 1
 
                 // when
                 stockService.adjustProduction(ITEM_ID, diffQty = -3, WORK_ORDER_ID, RESERVED_AT)
@@ -261,10 +262,10 @@ class StockServiceUnitTest {
         inner class Failure {
 
             @Test
-            fun `줄일 재고가 없거나 다른 수주 줄 몫으로 잡혀 있으면 알리고 정정을 남기지 않는다`() {
+            fun `줄일 재고가 창고에 없으면 알리고 정정을 남기지 않는다`() {
                 // given
                 givenMovementWrites()
-                every { stockMapper.subtractOnHandQtyIfFree(ITEM_ID, 3) } returns 0
+                every { stockMapper.subtractOnHandQtyIfEnough(ITEM_ID, 3) } returns 0
 
                 // when & then: 이미 쓰인 재고를 어떻게 할지는 다음 조각에서 정한다
                 assertThatThrownBy { stockService.adjustProduction(ITEM_ID, diffQty = -3, WORK_ORDER_ID, RESERVED_AT) }
@@ -373,6 +374,25 @@ class StockServiceUnitTest {
                     .extracting("errorCode")
                     .isEqualTo(CORRECTION_EXCEEDS_STOCK)
                 verify(exactly = 0) { stockMapper.subtractReservedQty(any(), any()) }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findOverReservations - 예약된 수가 현재고보다 많은 품목을 읽는다")
+    inner class FindOverReservations {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `매퍼가 읽은 예약 초과를 그대로 돌려준다`() {
+                // given
+                every { stockMapper.findOverReservations() } returns listOf(OverReservationDto(ITEM_ID, 2))
+
+                // when & then
+                assertThat(stockService.findOverReservations()).containsExactly(OverReservationDto(ITEM_ID, 2))
             }
         }
     }

@@ -1,6 +1,7 @@
 package com.minierp.core.stock.mapper
 
 import com.minierp.core.stock.domain.StockMovement
+import com.minierp.core.stock.dto.internal.OverReservationDto
 import com.minierp.core.stock.domain.StockReservation
 import org.apache.ibatis.annotations.Mapper
 import java.math.BigDecimal
@@ -23,6 +24,9 @@ interface StockMapper {
 
     fun insertStockReservation(reservation: StockReservation)
 
+    /** 예약된 수가 현재고보다 많은 품목과 그 차이. 정정으로 실물이 줄었는데 다른 수주 줄 몫으로 잡힌 것이 있을 때 생긴다. */
+    fun findOverReservations(): List<OverReservationDto>
+
     /** 재고 이동의 번호를 넣기 전에 먼저 받는다. */
     fun findNextStockMovementId(): Long
 
@@ -34,8 +38,11 @@ interface StockMapper {
         qty: Long,
     )
 
-    /** 예약되지 않은 재고가 qty 이상일 때만 창고에 있는 수를 줄인다. 고친 줄 수(1 또는 0)를 돌려준다. */
-    fun subtractOnHandQtyIfFree(
+    /**
+     * 창고에 있는 수가 qty 이상일 때만 줄인다. 고친 줄 수(1 또는 0)를 돌려준다.
+     * 정정에 쓴다. 다른 수주 줄 몫으로 잡힌 재고도 실물이 없으면 줄인다(RES-08-6). 예약이 현재고를 넘을 수 있다.
+     */
+    fun subtractOnHandQtyIfEnough(
         itemId: Long,
         qty: Long,
     ): Int
