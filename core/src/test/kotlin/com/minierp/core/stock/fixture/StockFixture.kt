@@ -28,7 +28,7 @@ class StockFixture(
     /** 재고 이동 전부. 적힌 순서다. */
     fun 이동들(): List<MovementRow> = mapper.findMovements()
 
-    /** 예약 전부. 수주번호, 줄 번호, 품목 코드의 순서다. */
+    /** 예약 전부. 수주번호, 줄 번호, 품목 코드, 잡은 순서다. */
     fun 예약들(): List<ReservationRow> = mapper.findReservations()
 
     fun 수주_줄의_번호(

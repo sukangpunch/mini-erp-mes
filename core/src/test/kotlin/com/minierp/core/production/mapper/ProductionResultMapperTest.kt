@@ -6,6 +6,7 @@ import com.minierp.core.production.fixture.ProductionFixture
 import com.minierp.core.production.fixture.WorkOrderRef
 import com.minierp.core.production.fixture.WorkOrderSeed
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.tuple
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -84,17 +85,99 @@ class ProductionResultMapperTest {
             }
 
             @Test
-            fun `고칠 때 상태와 마감한 시각은 건드리지 않는다`() {
-                // given: 이미 마감된 실적
-                val closedAt = LocalDateTime.of(2026, 11, 24, 18, 0)
-                productionResultMapper.mergeProductionResult(result(dayShiftId, 30, 60, 2, 58).copy(status = ResultStatus.CLOSED, closedAt = closedAt))
+            fun `열린 줄을 고칠 때 상태와 마감한 시각은 건드리지 않는다`() {
+                // given
+                productionResultMapper.mergeProductionResult(result(dayShiftId, 30, 60, 2, 58))
 
-                // when: 다시 계산한 값을 열린 상태로 넘겨도
+                // when: 다시 계산한 값을 넘긴다
                 productionResultMapper.mergeProductionResult(result(dayShiftId, 31, 62, 2, 60))
 
-                // then: 숫자만 바뀌고 마감은 그대로다
-                assertThat(productionResultMapper.findByWorkOrderId(workOrder.workOrderId))
-                    .containsExactly(result(dayShiftId, 31, 62, 2, 60).copy(status = ResultStatus.CLOSED, closedAt = closedAt))
+                // then
+                assertThat(productionResultMapper.findByWorkOrderId(workOrder.workOrderId)).extracting("status", "closedAt")
+                    .containsExactly(tuple(ResultStatus.OPEN, null))
+            }
+
+            @Test
+            fun `마감된 줄은 숫자도 고치지 않는다`() {
+                // given: 이미 마감되어 재고에 들어간 실적. 늦게 온 기록을 맞추는 것은 정정의 일이다(RES-08)
+                val closed = result(dayShiftId, 30, 60, 2, 58).copy(status = ResultStatus.CLOSED, closedAt = CLOSED_AT)
+                productionResultMapper.mergeProductionResult(closed)
+
+                // when
+                productionResultMapper.mergeProductionResult(result(dayShiftId, 31, 62, 2, 60))
+
+                // then
+                assertThat(productionResultMapper.findByWorkOrderId(workOrder.workOrderId)).containsExactly(closed)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("closeProductionResult - 열린 실적 하나를 마감한다")
+    inner class CloseProductionResult {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `열린 실적을 마감하고 1 을 돌려준다`() {
+                // given
+                productionResultMapper.mergeProductionResult(result(dayShiftId, 30, 60, 2, 58))
+
+                // when
+                val closedCount = productionResultMapper.closeProductionResult(workOrder.workOrderId, dayShiftId, CLOSED_AT)
+
+                // then
+                assertThat(closedCount).isEqualTo(1)
+                assertThat(productionResultMapper.findByWorkOrderId(workOrder.workOrderId)).extracting("status", "closedAt")
+                    .containsExactly(tuple(ResultStatus.CLOSED, CLOSED_AT))
+            }
+
+            @Test
+            fun `이미 마감된 실적은 건드리지 않고 0 을 돌려준다`() {
+                // given: 먼저 마감한 시각이 남아야 한다
+                productionResultMapper.mergeProductionResult(result(dayShiftId, 30, 60, 2, 58))
+                productionResultMapper.closeProductionResult(workOrder.workOrderId, dayShiftId, CLOSED_AT)
+
+                // when
+                val closedCount = productionResultMapper.closeProductionResult(workOrder.workOrderId, dayShiftId, CLOSED_AT.plusHours(1))
+
+                // then
+                assertThat(closedCount).isEqualTo(0)
+                assertThat(productionResultMapper.findByWorkOrderId(workOrder.workOrderId)).extracting("closedAt").containsExactly(CLOSED_AT)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("sumClosedGoodQty - 생산오더의 마감된 양품을 더한다")
+    inner class SumClosedGoodQty {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `그 생산오더의 작업지시들에서 마감된 실적의 양품만 더한다`() {
+                // given: 두 작업지시의 마감된 양품 58 + 40, 열린 양품 1904
+                productionResultMapper.mergeProductionResult(result(dayShiftId, 30, 60, 2, 58).copy(status = ResultStatus.CLOSED, closedAt = CLOSED_AT))
+                productionResultMapper.mergeProductionResult(result(nightShiftId, 960, 1920, 16, 1904))
+                productionResultMapper.mergeProductionResult(
+                    result(dayShiftId, 20, 40, 0, 40).copy(workOrderId = other.workOrderId, status = ResultStatus.CLOSED, closedAt = CLOSED_AT),
+                )
+
+                // when & then
+                assertThat(productionResultMapper.sumClosedGoodQty(productionFixture.생산오더("S-LH"))).isEqualTo(98L)
+            }
+
+            @Test
+            fun `마감된 실적이 없으면 null 이다`() {
+                // given: 열린 실적만 있다
+                productionResultMapper.mergeProductionResult(result(dayShiftId, 30, 60, 2, 58))
+
+                // when & then
+                assertThat(productionResultMapper.sumClosedGoodQty(productionFixture.생산오더("S-LH"))).isNull()
             }
         }
     }
@@ -129,6 +212,10 @@ class ProductionResultMapperTest {
                 assertThat(productionResultMapper.findByWorkOrderId(workOrder.workOrderId)).isEmpty()
             }
         }
+    }
+
+    companion object {
+        private val CLOSED_AT: LocalDateTime = LocalDateTime.of(2026, 11, 24, 18, 0)
     }
 
     private fun result(

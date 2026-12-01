@@ -1,5 +1,6 @@
 package com.minierp.core.stock.mapper
 
+import com.minierp.core.stock.domain.StockMovement
 import com.minierp.core.stock.domain.StockReservation
 import org.apache.ibatis.annotations.Mapper
 import java.math.BigDecimal
@@ -20,4 +21,21 @@ interface StockMapper {
     fun findNextStockReservationId(): Long
 
     fun insertStockReservation(reservation: StockReservation)
+
+    /** 재고 이동의 번호를 넣기 전에 먼저 받는다. */
+    fun findNextStockMovementId(): Long
+
+    fun insertStockMovement(movement: StockMovement)
+
+    /** 창고에 있는 수를 qty 만큼 늘린다. 재고가 등록되지 않은 품목이면 예약 없이 새로 만든다. */
+    fun addOnHandQty(
+        itemId: Long,
+        qty: Long,
+    )
+
+    /** 그 수주 줄의 그 품목을 생산해서 잡아 둔 예약 가운데 잡혀 있는 것의 합. 없으면 null 이다. */
+    fun sumActiveProductionReservedQty(
+        salesOrderLineId: Long,
+        itemId: Long,
+    ): Long?
 }

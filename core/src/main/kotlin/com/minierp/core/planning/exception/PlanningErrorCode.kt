@@ -9,6 +9,8 @@ enum class PlanningErrorCode(
     override val code: String,
     override val message: String,
 ) : ErrorCode {
+    PRODUCTION_ORDER_NOT_FOUND(HttpStatus.NOT_FOUND, "PRODUCTION_ORDER_NOT_FOUND", "생산오더를 찾을 수 없습니다"),
+
     // 계획은 한 번에 하나만 돈다. 뒤에 온 것은 기다리지 않고 물러난다
     ALREADY_RUNNING(HttpStatus.CONFLICT, "PLANNING_ALREADY_RUNNING", "계획이 이미 실행 중입니다"),
 

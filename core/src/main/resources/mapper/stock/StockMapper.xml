@@ -29,4 +29,38 @@
         VALUES (#{reservationId}, #{salesOrderLineId}, #{itemId}, #{source}, #{qty}, #{status}, #{reservedAt}, #{closedAt})
     </insert>
 
+    <!-- 재고 이동의 번호를 넣기 전에 먼저 받는다. 한 트랜잭션에서 여러 번 받으므로 캐시를 비운다 -->
+    <select id="findNextStockMovementId" resultType="long" flushCache="true">
+        SELECT seq_stock_movement.NEXTVAL
+        FROM dual
+    </select>
+
+    <insert id="insertStockMovement">
+        INSERT INTO stock_movement (movement_id, item_id, lot_id, movement_type, qty, occurred_at,
+                                    purchase_order_id, charge_id, work_order_id, shipment_id)
+        VALUES (#{movementId}, #{itemId}, #{lotId}, #{movementType}, #{qty}, #{occurredAt},
+                #{purchaseOrderId}, #{chargeId}, #{workOrderId}, #{shipmentId})
+    </insert>
+
+    <!-- 처음 들어오는 품목이면 재고 줄이 없다. 있는 줄은 읽지 않고 한 문장에서 더해 동시에 온 입고가 서로를 덮어쓰지 않는다 -->
+    <update id="addOnHandQty">
+        MERGE INTO stock_balance sb
+        USING (SELECT #{itemId} AS item_id FROM dual) src
+        ON (sb.item_id = src.item_id)
+        WHEN MATCHED THEN
+            UPDATE SET sb.on_hand_qty = sb.on_hand_qty + #{qty}
+        WHEN NOT MATCHED THEN
+            INSERT (item_id, on_hand_qty, reserved_qty)
+            VALUES (#{itemId}, #{qty}, 0)
+    </update>
+
+    <select id="sumActiveProductionReservedQty" resultType="long">
+        SELECT SUM(sr.qty)
+        FROM stock_reservation sr
+        WHERE sr.sales_order_line_id = #{salesOrderLineId}
+          AND sr.item_id = #{itemId}
+          AND sr.source = 'FROM_PRODUCTION'
+          AND sr.status = 'ACTIVE'
+    </select>
+
 </mapper>

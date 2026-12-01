@@ -12,6 +12,12 @@ interface ProductionOrderMapper {
 
     fun insertProductionOrder(productionOrder: ProductionOrder)
 
+    /** 생산오더 하나. 없으면 null 이다. */
+    fun findById(productionOrderId: Long): ProductionOrder?
+
+    /** 생산오더 하나를 잠그고 읽는다. 잠겨 있으면 풀릴 때까지 기다린다. 없으면 null 이다. */
+    fun findByIdForUpdate(productionOrderId: Long): ProductionOrder?
+
     /** 지금 상태가 from 일 때만 to 로 바꾼다. 바꾼 줄 수(1 또는 0)를 돌려준다. */
     fun updateStatus(
         productionOrderId: Long,

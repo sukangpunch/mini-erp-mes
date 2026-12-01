@@ -46,7 +46,7 @@ interface StockFixtureMapper {
         JOIN sales_order_line sol ON sol.sales_order_line_id = sr.sales_order_line_id
         JOIN sales_order so ON so.sales_order_id = sol.sales_order_id
         JOIN item i ON i.item_id = sr.item_id
-        ORDER BY so.order_no, sol.line_no, i.item_code
+        ORDER BY so.order_no, sol.line_no, i.item_code, sr.reservation_id
         """,
     )
     fun findReservations(): List<ReservationRow>

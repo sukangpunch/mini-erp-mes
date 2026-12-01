@@ -1,8 +1,10 @@
 package com.minierp.core.planning.service
 
+import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.planning.domain.ProductionOrder
 import com.minierp.core.planning.domain.ProductionOrderStatus
 import com.minierp.core.planning.dto.internal.NewProductionOrderDto
+import com.minierp.core.planning.exception.PlanningErrorCode.PRODUCTION_ORDER_NOT_FOUND
 import com.minierp.core.planning.mapper.ProductionOrderMapper
 import io.mockk.every
 import io.mockk.just
@@ -11,6 +13,7 @@ import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -40,6 +43,100 @@ class ProductionOrderServiceUnitTest {
 
                 // then
                 verify(exactly = 1) { productionOrderMapper.updateStatus(12, ProductionOrderStatus.PLANNED, ProductionOrderStatus.IN_PROGRESS) }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("find - 생산오더 하나를 읽는다")
+    inner class Find {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `있으면 그 생산오더를 돌려준다`() {
+                // given
+                every { productionOrderMapper.findById(12) } returns PRODUCTION_ORDER
+
+                // when & then
+                assertThat(productionOrderService.find(12)).isEqualTo(PRODUCTION_ORDER)
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `없으면 알린다`() {
+                // given
+                every { productionOrderMapper.findById(12) } returns null
+
+                // when & then
+                assertThatThrownBy { productionOrderService.find(12) }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode")
+                    .isEqualTo(PRODUCTION_ORDER_NOT_FOUND)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("lock - 생산오더 하나를 잠그고 읽는다")
+    inner class Lock {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `있으면 잠그고 그 생산오더를 돌려준다`() {
+                // given
+                every { productionOrderMapper.findByIdForUpdate(12) } returns PRODUCTION_ORDER
+
+                // when & then
+                assertThat(productionOrderService.lock(12)).isEqualTo(PRODUCTION_ORDER)
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `없으면 알린다`() {
+                // given
+                every { productionOrderMapper.findByIdForUpdate(12) } returns null
+
+                // when & then
+                assertThatThrownBy { productionOrderService.lock(12) }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode")
+                    .isEqualTo(PRODUCTION_ORDER_NOT_FOUND)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("complete - 생산오더를 끝낸다")
+    inner class Complete {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `진행 중일 때만 끝낸다`() {
+                // given
+                every { productionOrderMapper.updateStatus(12, ProductionOrderStatus.IN_PROGRESS, ProductionOrderStatus.COMPLETED) } returns 1
+
+                // when
+                productionOrderService.complete(12)
+
+                // then
+                verify(exactly = 1) { productionOrderMapper.updateStatus(12, ProductionOrderStatus.IN_PROGRESS, ProductionOrderStatus.COMPLETED) }
             }
         }
     }
@@ -87,5 +184,11 @@ class ProductionOrderServiceUnitTest {
                 )
             }
         }
+    }
+
+    companion object {
+        private val PRODUCTION_ORDER = ProductionOrder(
+            12, "PO-20261123-000012", 7, null, 10, 100, 104, LocalDate.of(2026, 11, 27), ProductionOrderStatus.IN_PROGRESS,
+        )
     }
 }

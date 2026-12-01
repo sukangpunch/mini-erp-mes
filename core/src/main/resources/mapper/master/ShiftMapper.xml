@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.master.mapper.ShiftMapper">
+
+    <select id="findAll" resultType="com.minierp.core.master.domain.Shift">
+        SELECT s.shift_id, s.shift_name, s.start_time, s.end_time
+        FROM shift s
+        ORDER BY s.start_time
+    </select>
+
+</mapper>

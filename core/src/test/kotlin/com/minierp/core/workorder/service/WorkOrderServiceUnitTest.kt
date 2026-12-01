@@ -155,6 +155,60 @@ class WorkOrderServiceUnitTest {
     }
 
     @Nested
+    @DisplayName("close - 작업지시를 끝낸다")
+    inner class Close {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `도는 중이면 도는 중에서 끝낸다`() {
+                // given
+                every { workOrderMapper.updateStatus(41, WorkOrderStatus.RUNNING, WorkOrderStatus.CLOSED) } returns 1
+
+                // when
+                workOrderService.close(41)
+
+                // then
+                verify(exactly = 0) { workOrderMapper.updateStatus(41, WorkOrderStatus.RELEASED, WorkOrderStatus.CLOSED) }
+            }
+
+            @Test
+            fun `한 번도 돌지 못했으면 설비에 내려간 상태에서 끝낸다`() {
+                // given: 사이클 없이 작업일이 끝났다(RES-05-3)
+                every { workOrderMapper.updateStatus(41, WorkOrderStatus.RUNNING, WorkOrderStatus.CLOSED) } returns 0
+                every { workOrderMapper.updateStatus(41, WorkOrderStatus.RELEASED, WorkOrderStatus.CLOSED) } returns 1
+
+                // when
+                workOrderService.close(41)
+
+                // then
+                verify(exactly = 1) { workOrderMapper.updateStatus(41, WorkOrderStatus.RELEASED, WorkOrderStatus.CLOSED) }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("countOpen - 생산오더의 작업지시 가운데 끝나지 않은 것을 센다")
+    inner class CountOpen {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `매퍼가 센 수를 돌려준다`() {
+                // given
+                every { workOrderMapper.countOpenByProductionOrder(12) } returns 2
+
+                // when & then
+                assertThat(workOrderService.countOpen(12)).isEqualTo(2L)
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("create - 작업지시들을 만든다")
     inner class Create {
 

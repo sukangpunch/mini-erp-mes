@@ -1,10 +1,13 @@
 package com.minierp.core.planning.service
 
+import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.planning.domain.ProductionOrder
 import com.minierp.core.planning.domain.ProductionOrderStatus
 import com.minierp.core.planning.dto.internal.NewProductionOrderDto
+import com.minierp.core.planning.exception.PlanningErrorCode.PRODUCTION_ORDER_NOT_FOUND
 import com.minierp.core.planning.mapper.ProductionOrderMapper
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -42,6 +45,23 @@ class ProductionOrderService(
     @Transactional
     fun markInProgress(productionOrderId: Long) {
         productionOrderMapper.updateStatus(productionOrderId, ProductionOrderStatus.PLANNED, ProductionOrderStatus.IN_PROGRESS)
+    }
+
+    /** 생산오더 하나. 없으면 업무 예외를 던진다. */
+    @Transactional(readOnly = true)
+    fun find(productionOrderId: Long): ProductionOrder =
+        productionOrderMapper.findById(productionOrderId) ?: throw BusinessException(PRODUCTION_ORDER_NOT_FOUND, listOf("생산오더 $productionOrderId"))
+
+    /** 생산오더 하나를 잠그고 읽는다. 잠금은 부른 쪽의 트랜잭션이 끝날 때 풀린다. 없으면 업무 예외를 던진다. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    fun lock(productionOrderId: Long): ProductionOrder =
+        productionOrderMapper.findByIdForUpdate(productionOrderId)
+            ?: throw BusinessException(PRODUCTION_ORDER_NOT_FOUND, listOf("생산오더 $productionOrderId"))
+
+    /** 진행 중인 생산오더를 끝낸다. 진행 중이 아니면 아무것도 하지 않는다. */
+    @Transactional
+    fun complete(productionOrderId: Long) {
+        productionOrderMapper.updateStatus(productionOrderId, ProductionOrderStatus.IN_PROGRESS, ProductionOrderStatus.COMPLETED)
     }
 
     // 생산오더 번호 = PO-계획한 날-순번

@@ -10,9 +10,11 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.verify
 import io.mockk.verifyOrder
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import java.time.LocalDateTime
 
 /** 생산실적 서비스의 로직을 매퍼 없이 확인한다. SQL 은 ProductionResultMapperTest 가 본다. */
 class ProductionResultServiceUnitTest {
@@ -54,5 +56,85 @@ class ProductionResultServiceUnitTest {
                 verify(exactly = 0) { productionResultMapper.mergeProductionResult(any()) }
             }
         }
+    }
+
+    @Nested
+    @DisplayName("findByWorkOrderId - 작업지시 하나의 실적을 읽는다")
+    inner class FindByWorkOrderId {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `매퍼가 읽은 실적을 그대로 돌려준다`() {
+                // given
+                val results = listOf(ProductionResult(7, 1, 880, 1760, 20, 1740, ResultStatus.OPEN, null))
+                every { productionResultMapper.findByWorkOrderId(7) } returns results
+
+                // when & then
+                assertThat(productionResultService.findByWorkOrderId(7)).isEqualTo(results)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("close - 열린 실적 하나를 마감한다")
+    inner class Close {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `마감했으면 참을 돌려준다`() {
+                // given
+                every { productionResultMapper.closeProductionResult(7, 1, AT_1800) } returns 1
+
+                // when & then
+                assertThat(productionResultService.close(7, 1, AT_1800)).isTrue()
+            }
+
+            @Test
+            fun `이미 마감되어 있었으면 거짓을 돌려준다`() {
+                // given: 재고에 두 번 넣지 않게 부르는 쪽이 이 값을 본다
+                every { productionResultMapper.closeProductionResult(7, 1, AT_1800) } returns 0
+
+                // when & then
+                assertThat(productionResultService.close(7, 1, AT_1800)).isFalse()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("sumClosedGoodQty - 생산오더의 마감된 양품을 더한다")
+    inner class SumClosedGoodQty {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `마감된 양품의 합을 돌려준다`() {
+                // given
+                every { productionResultMapper.sumClosedGoodQty(12) } returns 98
+
+                // when & then
+                assertThat(productionResultService.sumClosedGoodQty(12)).isEqualTo(98L)
+            }
+
+            @Test
+            fun `마감된 실적이 없으면 0 이다`() {
+                // given
+                every { productionResultMapper.sumClosedGoodQty(12) } returns null
+
+                // when & then
+                assertThat(productionResultService.sumClosedGoodQty(12)).isEqualTo(0L)
+            }
+        }
+    }
+
+    companion object {
+        private val AT_1800: LocalDateTime = LocalDateTime.of(2026, 11, 24, 18, 0)
     }
 }

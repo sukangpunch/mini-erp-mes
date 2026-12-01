@@ -65,6 +65,13 @@
           AND status = #{from}
     </update>
 
+    <select id="countOpenByProductionOrder" resultType="long">
+        SELECT COUNT(*)
+        FROM work_order wo
+        WHERE wo.production_order_id = #{productionOrderId}
+          AND wo.status IN ('RELEASED', 'RUNNING')
+    </select>
+
     <select id="findMaxSeqNo" resultType="long">
         SELECT MAX(wo.seq_no)
         FROM work_order wo
