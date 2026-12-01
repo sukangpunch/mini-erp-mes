@@ -191,6 +191,9 @@ interface MasterFixtureMapper {
     @Delete("DELETE FROM work_calendar")
     fun deleteWorkCalendars()
 
+    @Delete("DELETE FROM shipment")
+    fun deleteShipments()
+
     @Delete("DELETE FROM sales_order_line")
     fun deleteSalesOrderLines()
 
