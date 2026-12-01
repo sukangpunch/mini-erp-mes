@@ -22,6 +22,7 @@ class ShipmentFacade(
     private val clock: Clock,
 ) {
 
+    /** 트랜잭션 안에서 부르지 않는다. 수주 줄마다 따로 커밋해야 하는데, 부른 쪽의 트랜잭션에 합쳐지면 한 줄의 실패가 앞서 보낸 줄까지 되돌린다. */
     // 여기에 @Transactional 을 붙이지 않는다. 붙이면 모든 수주 줄이 한 트랜잭션이 되어 하나의 실패가 앞의 것까지 되돌린다
     fun shipDue(now: LocalDateTime = LocalDateTime.now(clock)): ShipmentResultDto {
         val shipped = mutableListOf<ShippedLineDto>()
