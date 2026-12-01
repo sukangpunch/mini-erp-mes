@@ -61,7 +61,10 @@ class MasterFixture(
         mapper.insertBom(parentItemId, childItemId, qtyPer)
     }
 
-    /** from 부터 to 까지의 날짜를 근무 달력에 넣는다. 토요일과 일요일은 쉬는 날로 넣는다. */
+    /**
+     * from 부터 to 까지의 날짜를 근무 달력에 넣는다. 토요일과 일요일은 쉬는 날로 넣는다.
+     * 실제 운영은 주 7일이다. 시험은 쉬는 날을 건너뛰는 규칙을 보이려고 주말을 쉬는 날로 둔다.
+     */
     fun 근무_달력(
         from: LocalDate,
         to: LocalDate,

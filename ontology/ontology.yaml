@@ -83,7 +83,7 @@ objects:
 
   WorkCalendar:
     ko: 작업 달력
-    description: 공장이 언제 도는지. 교대(주간 06~18시, 야간 18시~다음 날 06시)와 근무일. 매일 24시간, 주 7일. 쉬는 날은 달력에 넣을 때만.
+    description: 공장이 언제 도는지. 교대(주간 06~18시, 야간 18시~다음 날 06시)와 근무일. 매일 24시간, 주 7일. 모든 날을 달력에 넣고 쉬는 날만 표시한다.
     tables: [shift, work_calendar]
 
   Customer:
