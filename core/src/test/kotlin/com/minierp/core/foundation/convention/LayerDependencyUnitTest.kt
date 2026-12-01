@@ -17,6 +17,10 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.stereotype.Component
+import org.springframework.stereotype.Controller
+import org.springframework.stereotype.Repository
+import org.springframework.stereotype.Service
+import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -104,15 +108,16 @@ class LayerDependencyUnitTest {
         @Test
         fun `파사드는 facade 패키지에 있는 것과 @Facade 를 단 것이 같다`() {
             // given: 역할의 표시가 패키지와 어긋나면 표시를 믿을 수 없고, 표시로 거는 것(AOP 등)이 일부를 놓친다
+            // 파일 수준의 함수가 만드는 ...Kt 클래스나 도우미 클래스는 파사드가 아니라서 이름으로 좁힌다
             val rules = listOf(
-                classes().that().resideInAPackage(FACADE).and().areTopLevelClasses()
+                classes().that().resideInAPackage(FACADE).and().haveSimpleNameEndingWith("Facade")
                     .should().beAnnotatedWith(Facade::class.java),
                 classes().that().areAnnotatedWith(Facade::class.java)
                     .should().resideInAPackage(FACADE),
-                // @Facade 가 이미 @Component 다. 둘을 함께 달면 어느 쪽이 역할의 표시인지 흐려진다
-                noClasses().that().resideInAPackage(FACADE)
-                    .should().beAnnotatedWith(Component::class.java),
-            )
+            ) + OTHER_STEREOTYPES.map {
+                // @Facade 가 이미 @Component 다. 다른 표시를 함께 달면 어느 쪽이 역할인지 흐려진다
+                noClasses().that().resideInAPackage(FACADE).should().beAnnotatedWith(it)
+            }
 
             // when & then
             rules.forEach { it.check(MAIN_CLASSES) }
@@ -188,6 +193,14 @@ class LayerDependencyUnitTest {
         private const val FACADE = "$BASE_PACKAGE.*.facade.."
         private const val SERVICE = "$BASE_PACKAGE.*.service.."
         private const val MAPPER = "$BASE_PACKAGE.*.mapper.."
+
+        private val OTHER_STEREOTYPES = listOf(
+            Component::class.java,
+            Service::class.java,
+            Repository::class.java,
+            Controller::class.java,
+            RestController::class.java,
+        )
 
         // 클래스를 읽는 데 시간이 걸려 한 번만 읽는다
         private val MAIN_CLASSES: JavaClasses = ClassFileImporter()

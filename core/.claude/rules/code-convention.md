@@ -12,7 +12,7 @@ Controller → Facade → Service → Mapper 순서로만 의존한다. 거꾸�
 
 - **Controller**: 요청을 받아 넘기고 응답을 돌려준다. 업무 로직을 넣지 않는다. 경로는 `ontology/contracts.md`의 API 목록을 따른다. 목록에 없는 API를 만들 때는 루트의 `contract-change` 절차를 먼저 따른다.
 - **Service**: 업무 하나의 로직을 맡는다. 다른 업무의 Service를 직접 부르지 않는다. 다른 업무의 Mapper도 주입하지 않는다.
-- **Facade**: 여러 업무의 Service를 엮는다. Service 하나만 부르면 되는 경우에는 만들지 않는다(2026-11-24에 사용자가 정함). `@Component` 대신 `@Facade`(`global/stereotype`)를 붙인다. `@Facade`에 `@Transactional`을 묶지 않는다(2026-12-01에 사용자가 정함). 파사드마다 트랜잭션이 다르고, 줄마다 따로 커밋하려고 트랜잭션을 두지 않는 입구도 있다.
+- **Facade**: 여러 업무의 Service를 엮는다. Service 하나만 부르면 되는 경우에는 만들지 않는다(2026-11-24에 사용자가 정함). `@Component` 대신 `@Facade`(`global/stereotype`)를 붙이고, `@Facade`에 `@Transactional`을 묶지 않는다(2026-12-01에 사용자가 정함). 파사드마다 트랜잭션이 다르고, 줄마다 따로 커밋하려고 트랜잭션을 두지 않는 입구도 있다.
 - **Mapper**: SQL만 맡는다. 규칙은 `mapper-sql.md`.
 
 이 가운데 기계로 볼 수 있는 것은 `LayerDependencyUnitTest`(ArchUnit)가 검사한다. 안쪽 계층이 바깥쪽을 참조하지 않는가, 컨트롤러와 파사드가 매퍼를 직접 쓰지 않는가, 서비스가 다른 업무의 서비스와 매퍼를 쓰지 않는가, 계층의 이름으로 끝나는 클래스가 그 계층의 패키지에 있는가, `facade` 패키지의 클래스와 `@Facade`를 단 클래스가 같은가, `dto`의 타입이 자리에 맞는 이름인가, `policy`에 `data class`가 없는가, 인자 없는 `now()`를 부르지 않는가, 매퍼의 SQL을 애노테이션에 쓰지 않는가. 컨트롤러에 업무 로직이 있는지, 파사드가 필요한 자리인지는 보지 못한다. 규칙을 고치면 그 테스트도 함께 고친다.
