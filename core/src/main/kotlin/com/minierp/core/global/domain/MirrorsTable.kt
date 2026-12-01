@@ -14,4 +14,5 @@ package com.minierp.core.global.domain
  */
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.RUNTIME)
+@MustBeDocumented
 annotation class MirrorsTable(val value: String)
