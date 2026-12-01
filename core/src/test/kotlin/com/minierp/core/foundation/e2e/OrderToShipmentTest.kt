@@ -130,6 +130,8 @@ class OrderToShipmentTest {
 
         // then: 100개를 한 번에 보내고 수주 줄은 납품 완료다. 넉넉히 찍은 성형품 2개만 누구 몫도 아닌 채로 남는다
         assertThat(shipped.shipped).extracting("orderNo", "qty").containsExactly(tuple(orderNo, 100L))
+        assertThat(shipped.short).isEmpty()
+        assertThat(shipped.failed).isEmpty()
         assertThat(shipmentFixture.출하들()).extracting("orderNo", "qty").containsExactly(tuple(orderNo, 100L))
         assertThat(stockFixture.이동들()).extracting("itemCode", "movementType", "qty").containsExactly(
             tuple("S-LH", "PRODUCTION", 102L),
@@ -161,7 +163,7 @@ class OrderToShipmentTest {
         assertThat(productionOrderStatus("S-LH")).isEqualTo("IN_PROGRESS")
         assertThat(productionResultFacade.findShortageQty(productionFixture.생산오더("S-LH"))).isEqualTo(2L)
 
-        // when: 다시 계획해도
+        // when: 다시 계획해도. 계획은 멈춘 시계(11-23)로 돈다. 계획은 아직 계획되지 않은 수주 줄만 보므로 날짜와 관계없이 이 줄을 다시 잡지 않는다
         planningFacade.plan()
 
         // then: 모자란 2개를 채우는 작업지시는 생기지 않는다(RES-09)
@@ -175,6 +177,7 @@ class OrderToShipmentTest {
         assertThat(stockFixture.현재고(finishedId)).isEqualTo(98L)
         assertThat(stockFixture.예약된_수(finishedId)).isEqualTo(98L)
         assertThat(stockFixture.현재고(semiId)).isZero()
+        assertThat(stockFixture.예약된_수(semiId)).isZero()
         assertThat(productionResultFacade.findShortageQty(productionFixture.생산오더("F-LH"))).isEqualTo(2L)
 
         // when: 12-04 금. 납기일이다
@@ -183,7 +186,15 @@ class OrderToShipmentTest {
         // then: 나눠 보내지 않으므로 아무것도 나가지 않고 모자란 2개만 알린다. 수주 줄은 계획된 채로 남는다
         assertThat(result.shipped).isEmpty()
         assertThat(result.short).containsExactly(ShortLineDto(orderNo, 1, 2))
+        assertThat(result.failed).isEmpty()
         assertThat(shipmentFixture.출하들()).isEmpty()
+        assertThat(stockFixture.이동들()).extracting("itemCode", "movementType", "qty").containsExactly(
+            tuple("S-LH", "PRODUCTION", 98L),
+            tuple("F-LH", "PRODUCTION", 98L),
+            tuple("S-LH", "CONSUMPTION", -98L),
+        )
+        assertThat(stockFixture.예약들()).extracting("itemCode", "qty", "status")
+            .containsExactlyInAnyOrder(tuple("S-LH", 98L, "CONSUMED"), tuple("F-LH", 98L, "ACTIVE"))
         assertThat(stockFixture.현재고(finishedId)).isEqualTo(98L)
         assertThat(lineStatus(orderNo)).isEqualTo("PLANNED")
     }
