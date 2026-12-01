@@ -4,6 +4,7 @@ import com.minierp.core.salesorder.domain.OrderLineStatus
 import com.minierp.core.salesorder.domain.SalesOrder
 import com.minierp.core.salesorder.domain.SalesOrderLine
 import com.minierp.core.salesorder.dto.internal.OpenSalesOrderLineDto
+import com.minierp.core.salesorder.dto.internal.PlannedSalesOrderLineDto
 import com.minierp.core.salesorder.dto.internal.SalesOrderHeadDto
 import com.minierp.core.salesorder.dto.internal.SalesOrderLineDto
 import com.minierp.core.salesorder.dto.internal.SalesOrderSummaryDto
@@ -49,6 +50,12 @@ interface SalesOrderMapper {
 
     /** 납기가 dueLimit 보다 뒤라서 이번 계획에서 손대지 않는 OPEN 줄의 수. */
     fun countOpenLinesDueAfter(dueLimit: LocalDate): Long
+
+    /** 보낼 줄을 보내는 순서로 읽는다. 납기가 dueLimit 까지인 PLANNED 줄이고, 납기가 지난 줄도 들어간다(SHIP-02-2). */
+    fun findPlannedLinesDueBy(dueLimit: LocalDate): List<PlannedSalesOrderLineDto>
+
+    /** 줄 하나를 잠그고 읽는다. 없으면 null 이다. */
+    fun findLineByIdForUpdate(salesOrderLineId: Long): SalesOrderLine?
 
     /**
      * 줄의 상태를 from 에서 to 로 바꾼다. 지금의 상태가 from 일 때만 바뀌고, 고친 줄 수(1 또는 0)를 돌려준다.

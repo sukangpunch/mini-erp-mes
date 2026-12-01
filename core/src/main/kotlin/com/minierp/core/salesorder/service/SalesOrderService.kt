@@ -6,16 +6,20 @@ import com.minierp.core.salesorder.domain.SalesOrder
 import com.minierp.core.salesorder.domain.SalesOrderLine
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.salesorder.dto.internal.OpenSalesOrderLineDto
+import com.minierp.core.salesorder.dto.internal.PlannedSalesOrderLineDto
 import com.minierp.core.salesorder.dto.internal.RegisteredSalesOrderDto
 import com.minierp.core.salesorder.dto.response.SalesOrderPageResponse
 import com.minierp.core.salesorder.dto.response.SalesOrderResponse
 import com.minierp.core.salesorder.dto.response.SalesOrderSummaryResponse
 import com.minierp.core.salesorder.exception.SalesOrderErrorCode.DUPLICATE_CUSTOMER_PO_NO
+import com.minierp.core.salesorder.exception.SalesOrderErrorCode.LINE_NOT_FOUND
 import com.minierp.core.salesorder.exception.SalesOrderErrorCode.LINE_NOT_OPEN
+import com.minierp.core.salesorder.exception.SalesOrderErrorCode.LINE_NOT_PLANNED
 import com.minierp.core.salesorder.exception.SalesOrderErrorCode.SALES_ORDER_NOT_FOUND
 import com.minierp.core.salesorder.mapper.SalesOrderMapper
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -147,6 +151,23 @@ class SalesOrderService(
         val updated = salesOrderMapper.updateLineStatus(salesOrderLineId, OrderLineStatus.OPEN, OrderLineStatus.PLANNED)
         if (updated == 0) {
             throw BusinessException(LINE_NOT_OPEN, listOf("수주 줄 $salesOrderLineId"))
+        }
+    }
+
+    @Transactional(readOnly = true)
+    fun findPlannedLinesDueBy(dueLimit: LocalDate): List<PlannedSalesOrderLineDto> = salesOrderMapper.findPlannedLinesDueBy(dueLimit)
+
+    /** 줄 하나를 잠근다. 잠금은 부르는 쪽의 트랜잭션이 끝날 때 풀리므로 트랜잭션 안에서만 부른다. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    fun lockLine(salesOrderLineId: Long): SalesOrderLine =
+        salesOrderMapper.findLineByIdForUpdate(salesOrderLineId) ?: throw BusinessException(LINE_NOT_FOUND, listOf("수주 줄 $salesOrderLineId"))
+
+    /** 줄을 납품 완료로 바꾼다. 출하를 넣고 재고를 뺀 것과 같은 트랜잭션에서 부른다. */
+    @Transactional
+    fun markShipped(salesOrderLineId: Long) {
+        val updated = salesOrderMapper.updateLineStatus(salesOrderLineId, OrderLineStatus.PLANNED, OrderLineStatus.SHIPPED)
+        if (updated == 0) {
+            throw BusinessException(LINE_NOT_PLANNED, listOf("수주 줄 $salesOrderLineId"))
         }
     }
 

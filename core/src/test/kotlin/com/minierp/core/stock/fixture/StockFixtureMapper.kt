@@ -36,6 +36,12 @@ interface StockFixtureMapper {
     @Update("UPDATE stock_reservation SET status = 'CONSUMED', closed_at = SYSTIMESTAMP WHERE item_id = #{itemId} AND status = 'ACTIVE'")
     fun markReservationsConsumed(itemId: Long)
 
+    @Update("UPDATE stock_balance SET on_hand_qty = on_hand_qty - #{qty} WHERE item_id = #{itemId}")
+    fun subtractOnHandQty(
+        itemId: Long,
+        qty: Long,
+    )
+
     @Select("SELECT on_hand_qty FROM stock_balance WHERE item_id = #{itemId}")
     fun findOnHandQty(itemId: Long): Long?
 

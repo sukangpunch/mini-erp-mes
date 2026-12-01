@@ -23,4 +23,9 @@ enum class SalesOrderErrorCode(
 
     // 계획은 OPEN 인 줄에만 한다. 읽은 뒤에 다른 곳에서 상태가 바뀌었을 때 걸린다
     LINE_NOT_OPEN(HttpStatus.CONFLICT, "SALES_ORDER_LINE_NOT_OPEN", "접수 상태가 아닌 수주 줄입니다"),
+
+    // 출하는 PLANNED 인 줄에만 한다. 줄을 잠근 뒤에 바꾸므로 걸리면 흐름이 틀린 것이다
+    LINE_NOT_PLANNED(HttpStatus.CONFLICT, "SALES_ORDER_LINE_NOT_PLANNED", "계획된 상태가 아닌 수주 줄입니다"),
+
+    LINE_NOT_FOUND(HttpStatus.NOT_FOUND, "SALES_ORDER_LINE_NOT_FOUND", "수주 줄을 찾을 수 없습니다"),
 }

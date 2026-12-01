@@ -31,6 +31,14 @@ class StockFixture(
         mapper.markReservationsConsumed(itemId)
     }
 
+    /** 장부에는 있는데 창고에서 qty 만큼 사라진 것처럼 현재고만 줄인다. 예약은 그대로라 예약이 현재고를 넘는다. */
+    fun 창고에서_사라졌다(
+        itemId: Long,
+        qty: Long,
+    ) {
+        mapper.subtractOnHandQty(itemId, qty)
+    }
+
     /** 창고에 있는 수. 재고가 등록되지 않은 품목이면 null 이다. */
     fun 현재고(itemId: Long): Long? = mapper.findOnHandQty(itemId)
 
