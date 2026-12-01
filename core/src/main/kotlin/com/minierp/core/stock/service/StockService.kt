@@ -9,6 +9,7 @@ import com.minierp.core.stock.domain.StockReservation
 import com.minierp.core.stock.dto.internal.OverReservationDto
 import com.minierp.core.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
 import com.minierp.core.stock.exception.StockErrorCode.RESERVATION_CONTENDED
+import com.minierp.core.stock.exception.StockErrorCode.SEMI_STOCK_SHORT
 import com.minierp.core.stock.mapper.StockMapper
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.stereotype.Service
@@ -54,13 +55,15 @@ class StockService(
     private fun findAvailableQty(itemId: Long): Long =
         stockMapper.findAvailableQty(itemId)?.setScale(0, RoundingMode.FLOOR)?.longValueExact()?.coerceAtLeast(0) ?: 0
 
-    // 현재고의 예약된 수는 ACTIVE 인 예약의 합이다. 늘린 만큼의 예약을 같은 트랜잭션에서 남긴다
+    // 현재고의 예약된 수는 잡아 둔(ACTIVE) 예약의 합이다. 잡아 둔 예약을 넣을 때는 부르는 쪽이 같은 트랜잭션에서 예약된 수를 늘린다
     private fun insertReservation(
         salesOrderLineId: Long,
         itemId: Long,
         source: ReservationSource,
         qty: Long,
         reservedAt: LocalDateTime,
+        status: ReservationStatus = ReservationStatus.ACTIVE,
+        closedAt: LocalDateTime? = null,
     ) {
         stockMapper.insertStockReservation(
             StockReservation(
@@ -69,9 +72,9 @@ class StockService(
                 itemId = itemId,
                 source = source,
                 qty = qty,
-                status = ReservationStatus.ACTIVE,
+                status = status,
                 reservedAt = reservedAt,
-                closedAt = null,
+                closedAt = closedAt,
             ),
         )
     }
@@ -94,7 +97,7 @@ class StockService(
     /**
      * 마감한 뒤에 늦게 온 기록으로 달라진 양품만큼 정정을 남기고 재고를 맞춘다(RES-08). 처음의 생산 입고는 그대로 둔다.
      * 장부를 실물에 맞추므로 다른 수주 줄 몫으로 잡힌 재고도 줄이고, 그러면 예약이 현재고를 넘는다(RES-08-6).
-     * 창고에 그만큼이 없으면(이미 쓰였거나 출하됨) 업무 예외를 던진다. 이 수주 줄의 예약을 먼저 줄인 뒤에 부른다.
+     * 창고에 그만큼이 없으면(이미 쓰였거나 출하됨) 업무 예외를 던지고, 부르는 쪽이 그 정정만 되돌린다(ASM-05). 이 수주 줄의 예약을 먼저 줄인 뒤에 부른다.
      */
     @Transactional
     fun adjustProduction(
@@ -133,18 +136,52 @@ class StockService(
         }
     }
 
+    /** 창고에 있는 수. 예약과 상관없다. 재고가 등록되지 않은 품목이면 0 이다. */
+    @Transactional(readOnly = true)
+    fun findOnHandQty(itemId: Long): Long =
+        stockMapper.findOnHandQty(itemId)?.setScale(0, RoundingMode.FLOOR)?.longValueExact() ?: 0
+
+    /**
+     * 조립이 쓴 성형품을 창고에서 빼고 조립 사용을 남긴다(ASM-01). 그 수주 줄 몫으로 잡아 둔 성형품 예약을 쓴 만큼 소비한다(ASM-03).
+     * 모자란지는 현재고로 본다. 다른 수주 줄 몫으로 잡힌 것까지 쓰면 예약이 현재고를 넘어 예약 초과로 드러난다.
+     * 창고에 모자라면 업무 예외를 던진다. 사출의 기록이 아직 마감되지 않은 것이라 기다린다(ASM-02).
+     */
+    @Transactional
+    fun consumeForAssembly(
+        salesOrderLineId: Long,
+        itemId: Long,
+        qty: Long,
+        workOrderId: Long,
+        consumedAt: LocalDateTime,
+    ) {
+        useSemi(salesOrderLineId, itemId, qty, workOrderId, consumedAt, MovementType.CONSUMPTION)
+    }
+
+    /** 마감한 조립 실적에 늦게 온 사이클로 더 쓴 성형품을 정정으로 뺀다(ASM-04). 나머지는 consumeForAssembly 와 같다. */
+    @Transactional
+    fun adjustAssemblyConsumption(
+        salesOrderLineId: Long,
+        itemId: Long,
+        qty: Long,
+        workOrderId: Long,
+        adjustedAt: LocalDateTime,
+    ) {
+        useSemi(salesOrderLineId, itemId, qty, workOrderId, adjustedAt, MovementType.ADJUSTMENT)
+    }
+
     /** 예약된 수가 현재고보다 많은 품목. 누구 몫을 줄일지는 사람이 정한다(RES-08-6). */
     @Transactional(readOnly = true)
     fun findOverReservations(): List<OverReservationDto> = stockMapper.findOverReservations()
 
-    // 방금 넣은 양품에서 잡으므로 모자랄 수 없다. 모자라면 재고의 숫자가 이미 틀린 것이다
+    // 쓸 수 있는 재고를 보지 않는다. 조립이 다른 주문 몫까지 써서 예약이 현재고를 넘었어도 만든 것은 그 수주 줄 몫이다(ASM-02-3)
     private fun reserveProduced(
         salesOrderLineId: Long,
         itemId: Long,
         qty: Long,
         reservedAt: LocalDateTime,
     ) {
-        check(stockMapper.updateReservedQtyIfAvailable(itemId, qty) == 1) { "생산한 양품을 예약하지 못했다: 품목 $itemId, $qty" }
+        // 방금 넣은 양품의 재고 줄이 없으면 재고의 숫자가 이미 틀린 것이다
+        check(stockMapper.updateReservedQtyAdd(itemId, qty) == 1) { "생산한 양품의 재고 줄이 없다: 품목 $itemId, $qty" }
         insertReservation(salesOrderLineId, itemId, ReservationSource.FROM_PRODUCTION, qty, reservedAt)
     }
 
@@ -155,8 +192,11 @@ class StockService(
         qty: Long,
         releasedAt: LocalDateTime,
     ) {
+        // 현재고의 줄을 먼저 잠근다. 조립이 성형품을 쓸 때도 현재고 → 예약의 순서로 잠가야 서로 기다리다 멈추지 않는다
+        stockMapper.findStockBalanceForUpdate(itemId)
+
         var remainingQty = qty
-        for (reservation in stockMapper.findActiveProductionReservations(salesOrderLineId, itemId)) {
+        for (reservation in stockMapper.findActiveProductionReservationsForUpdate(salesOrderLineId, itemId)) {
             if (remainingQty == 0L) break
             val cutQty = minOf(remainingQty, reservation.qty)
             if (cutQty == reservation.qty) {
@@ -168,6 +208,48 @@ class StockService(
         }
         if (remainingQty > 0) throw BusinessException(CORRECTION_EXCEEDS_STOCK, listOf("수주 줄 $salesOrderLineId, 품목 $itemId, $remainingQty"))
         stockMapper.subtractReservedQty(itemId, qty)
+    }
+
+    private fun useSemi(
+        salesOrderLineId: Long,
+        itemId: Long,
+        qty: Long,
+        workOrderId: Long,
+        usedAt: LocalDateTime,
+        movementType: MovementType,
+    ) {
+        require(qty > 0) { "쓰는 성형품은 0보다 커야 한다: $qty" }
+
+        // 충분한지의 확인과 빼기를 한 문장이 한다. 두 조립이 같은 성형품을 동시에 마감해도 0 아래로 내려가지 않는다
+        if (stockMapper.subtractOnHandQtyIfEnough(itemId, qty) == 0) {
+            throw BusinessException(SEMI_STOCK_SHORT, listOf("품목 $itemId, $qty"))
+        }
+        insertProductionMovement(itemId, movementType, -qty, workOrderId, usedAt)
+        consumeReserved(salesOrderLineId, itemId, qty, usedAt)
+    }
+
+    // 잡아 둔 예약을 쓸 순서대로 소비한다. 일부만 쓴 줄은 쓴 만큼의 소비 줄과 남은 만큼의 잡아 둠 줄로 나눠 합을 그대로 둔다
+    private fun consumeReserved(
+        salesOrderLineId: Long,
+        itemId: Long,
+        qty: Long,
+        consumedAt: LocalDateTime,
+    ) {
+        var remainingQty = qty
+        for (reservation in stockMapper.findActiveReservationsForUpdate(salesOrderLineId, itemId)) {
+            if (remainingQty == 0L) break
+            val usedQty = minOf(remainingQty, reservation.qty)
+            if (usedQty == reservation.qty) {
+                stockMapper.updateReservationConsumed(reservation.reservationId, consumedAt)
+            } else {
+                stockMapper.updateReservationQty(reservation.reservationId, reservation.qty - usedQty)
+                insertReservation(salesOrderLineId, itemId, reservation.source, usedQty, reservation.reservedAt, ReservationStatus.CONSUMED, consumedAt)
+            }
+            remainingQty -= usedQty
+        }
+        // 예약보다 많이 쓴 나머지는 누구의 몫도 아닌 재고에서 쓴 것이다(ASM-03-2)
+        val consumedReservedQty = qty - remainingQty
+        if (consumedReservedQty > 0) stockMapper.subtractReservedQty(itemId, consumedReservedQty)
     }
 
     private fun insertProductionMovement(

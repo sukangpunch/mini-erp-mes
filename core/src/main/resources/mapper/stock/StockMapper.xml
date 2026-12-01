@@ -9,6 +9,20 @@
         WHERE sb.item_id = #{itemId}
     </select>
 
+    <select id="findOnHandQty" resultType="java.math.BigDecimal">
+        SELECT sb.on_hand_qty
+        FROM stock_balance sb
+        WHERE sb.item_id = #{itemId}
+    </select>
+
+    <!-- 예약을 줄이기 전에 현재고의 줄부터 잠근다. 조립이 성형품을 쓸 때(현재고 → 예약)와 잠그는 순서를 맞춰 서로 기다리다 멈추지 않게 한다 -->
+    <select id="findStockBalanceForUpdate" resultType="com.minierp.core.stock.domain.StockBalance" flushCache="true">
+        SELECT sb.item_id, sb.on_hand_qty, sb.reserved_qty
+        FROM stock_balance sb
+        WHERE sb.item_id = #{itemId}
+        FOR UPDATE
+    </select>
+
     <!-- 쓸 수 있는 재고가 충분할 때만 예약된 수를 늘린다. 고친 줄 수(1 또는 0)가 돌아간다.
          확인과 고치기를 한 문장에 둬야 동시에 온 예약이 둘 다 통과하지 않는다 -->
     <update id="updateReservedQtyIfAvailable">
@@ -16,6 +30,13 @@
         SET reserved_qty = reserved_qty + #{qty}
         WHERE item_id = #{itemId}
           AND on_hand_qty - reserved_qty >= #{qty}
+    </update>
+
+    <!-- 생산한 것은 그 수주 줄 몫이다(RES-07). 다른 주문 몫이 이미 현재고를 넘었어도 잡고, 넘친 것은 예약 초과로 드러난다(ASM-02-3) -->
+    <update id="updateReservedQtyAdd">
+        UPDATE stock_balance
+        SET reserved_qty = reserved_qty + #{qty}
+        WHERE item_id = #{itemId}
     </update>
 
     <!-- 예약의 번호를 넣기 전에 먼저 받는다. 한 트랜잭션에서 여러 번 받으므로 캐시를 비운다 -->
@@ -76,7 +97,8 @@
         WHERE item_id = #{itemId}
     </update>
 
-    <select id="findActiveProductionReservations" resultType="com.minierp.core.stock.domain.StockReservation">
+    <!-- 읽은 수량에서 빼서 쓰므로 잠근다. 잠그지 않으면 조립이 같은 줄을 쓰는 사이에 옛 수량을 읽어 덮어쓴다 -->
+    <select id="findActiveProductionReservationsForUpdate" resultType="com.minierp.core.stock.domain.StockReservation" flushCache="true">
         SELECT sr.reservation_id, sr.sales_order_line_id, sr.item_id, sr.source, sr.qty, sr.status, sr.reserved_at, sr.closed_at
         FROM stock_reservation sr
         WHERE sr.sales_order_line_id = #{salesOrderLineId}
@@ -84,7 +106,26 @@
           AND sr.source = 'FROM_PRODUCTION'
           AND sr.status = 'ACTIVE'
         ORDER BY sr.reservation_id DESC
+        FOR UPDATE
     </select>
+
+    <!-- 조립이 쓸 순서다. 계획할 때 창고에서 잡은 것이 먼저 있던 것이므로 먼저 쓴다 -->
+    <select id="findActiveReservationsForUpdate" resultType="com.minierp.core.stock.domain.StockReservation" flushCache="true">
+        SELECT sr.reservation_id, sr.sales_order_line_id, sr.item_id, sr.source, sr.qty, sr.status, sr.reserved_at, sr.closed_at
+        FROM stock_reservation sr
+        WHERE sr.sales_order_line_id = #{salesOrderLineId}
+          AND sr.item_id = #{itemId}
+          AND sr.status = 'ACTIVE'
+        ORDER BY CASE sr.source WHEN 'FROM_STOCK' THEN 0 ELSE 1 END, sr.reservation_id
+        FOR UPDATE
+    </select>
+
+    <update id="updateReservationConsumed">
+        UPDATE stock_reservation
+        SET status = 'CONSUMED',
+            closed_at = #{closedAt}
+        WHERE reservation_id = #{reservationId}
+    </update>
 
     <update id="updateReservationQty">
         UPDATE stock_reservation
