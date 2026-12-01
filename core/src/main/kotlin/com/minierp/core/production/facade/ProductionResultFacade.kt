@@ -29,7 +29,7 @@ class ProductionResultFacade(
         // 새벽은 전날 작업일이다. 달력의 날짜로 읽으면 아직 시작하지 않은 작업일의 작업지시까지 본다
         for (workOrderId in workOrderService.findActiveIds(until = WorkDay.dateOf(now))) {
             try {
-                workOrderResultFacade.recalculate(workOrderId)
+                workOrderResultFacade.recalculate(workOrderId, now)
                 recalculatedCount++
             } catch (e: BusinessException) {
                 // 그 작업지시만 건너뛰고 다음으로 간다. 업무 오류가 아닌 것은 잡지 않는다
@@ -40,7 +40,13 @@ class ProductionResultFacade(
     }
 
     /** 작업지시 하나를 다시 계산한다. 이미 끝난 작업지시도 받는다. 그 기록이 늦게 들어왔을 때 부른다. */
-    fun recalculate(workOrderId: Long) {
-        workOrderResultFacade.recalculate(workOrderId)
+    fun recalculate(
+        workOrderId: Long,
+        now: LocalDateTime = LocalDateTime.now(clock),
+    ) {
+        workOrderResultFacade.recalculate(workOrderId, now)
     }
+
+    /** 생산오더가 양품을 몇 개 모자라게 끝났는지. 남은 작업지시가 있거나 모자라지 않으면 0 이다. */
+    fun findShortageQty(productionOrderId: Long): Long = TODO("PR 2에서 만든다")
 }

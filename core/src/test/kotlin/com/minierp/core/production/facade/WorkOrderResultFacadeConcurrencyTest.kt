@@ -91,7 +91,7 @@ class WorkOrderResultFacadeConcurrencyTest {
                         .map {
                             pool.submit {
                                 start.await()
-                                workOrderResultFacade.recalculate(molding.workOrderId)
+                                workOrderResultFacade.recalculate(molding.workOrderId, now = LocalDateTime.of(2026, 11, 24, 7, 30))
                             }
                         }
                         .also { start.countDown() }

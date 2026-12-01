@@ -46,15 +46,15 @@ class ProductionResultFacadeUnitTest {
             fun `작업일이 지금의 작업일까지인 작업지시를 읽은 순서대로 하나씩 다시 계산한다`() {
                 // given: 화요일 07:30 의 작업일은 화요일이다
                 every { workOrderService.findActiveIds(TUESDAY) } returns listOf(41, 42)
-                every { workOrderResultFacade.recalculate(any()) } just runs
+                every { workOrderResultFacade.recalculate(any(), any()) } just runs
 
                 // when
                 val result = productionResultFacade.recalculateActive(TUESDAY_0730)
 
                 // then
                 verifyOrder {
-                    workOrderResultFacade.recalculate(41)
-                    workOrderResultFacade.recalculate(42)
+                    workOrderResultFacade.recalculate(41, TUESDAY_0730)
+                    workOrderResultFacade.recalculate(42, TUESDAY_0730)
                 }
                 assertThat(result.recalculatedCount).isEqualTo(2)
                 assertThat(result.failed).isEmpty()
@@ -88,8 +88,8 @@ class ProductionResultFacadeUnitTest {
             fun `다시 계산하지 못한 작업지시가 있어도 그 뒤의 작업지시를 계속한다`() {
                 // given: 첫 작업지시만 실패한다
                 every { workOrderService.findActiveIds(TUESDAY) } returns listOf(41, 42)
-                every { workOrderResultFacade.recalculate(41) } throws BusinessException(WORK_ORDER_NOT_FOUND)
-                every { workOrderResultFacade.recalculate(42) } just runs
+                every { workOrderResultFacade.recalculate(41, TUESDAY_0730) } throws BusinessException(WORK_ORDER_NOT_FOUND)
+                every { workOrderResultFacade.recalculate(42, TUESDAY_0730) } just runs
 
                 // when
                 val result = productionResultFacade.recalculateActive(TUESDAY_0730)
@@ -108,11 +108,11 @@ class ProductionResultFacadeUnitTest {
             fun `업무 오류가 아닌 오류는 삼키지 않고 그대로 올린다`() {
                 // given: DB 가 죽은 것 같은 오류. 건너뛸 일이 아니라 전체가 멈춰야 한다
                 every { workOrderService.findActiveIds(TUESDAY) } returns listOf(41, 42)
-                every { workOrderResultFacade.recalculate(any()) } throws IllegalStateException("DB 연결이 끊겼다")
+                every { workOrderResultFacade.recalculate(any(), any()) } throws IllegalStateException("DB 연결이 끊겼다")
 
                 // when & then
                 assertThatThrownBy { productionResultFacade.recalculateActive(TUESDAY_0730) }.isInstanceOf(IllegalStateException::class.java)
-                verify(exactly = 1) { workOrderResultFacade.recalculate(any()) }
+                verify(exactly = 1) { workOrderResultFacade.recalculate(any(), any()) }
             }
         }
     }
@@ -128,13 +128,13 @@ class ProductionResultFacadeUnitTest {
             @Test
             fun `그 작업지시 하나를 다시 계산한다`() {
                 // given: 끝난 작업지시도 받는다. 늦게 온 기록 때문에 부르는 길이다
-                every { workOrderResultFacade.recalculate(41) } just runs
+                every { workOrderResultFacade.recalculate(41, TUESDAY_0730) } just runs
 
                 // when
                 productionResultFacade.recalculate(41)
 
                 // then
-                verify(exactly = 1) { workOrderResultFacade.recalculate(41) }
+                verify(exactly = 1) { workOrderResultFacade.recalculate(41, TUESDAY_0730) }
             }
         }
     }

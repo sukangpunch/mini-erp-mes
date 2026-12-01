@@ -75,7 +75,7 @@ class WorkOrderResultFacadeUnitTest {
                 every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftDefectQtyDto(DAY, 2))
 
                 // when
-                workOrderResultFacade.recalculate(WORK_ORDER_ID)
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0722)
 
                 // then: 잠그기 전에 세면 같은 작업지시를 동시에 다시 계산하는 다른 쪽과 엇갈린다
                 verifyOrder {
@@ -91,7 +91,7 @@ class WorkOrderResultFacadeUnitTest {
                 every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 1, AT_0722))
 
                 // when
-                workOrderResultFacade.recalculate(WORK_ORDER_ID)
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0722)
 
                 // then
                 verify { workOrderService.markRunning(WORK_ORDER_ID) }
@@ -105,7 +105,7 @@ class WorkOrderResultFacadeUnitTest {
                 every { cycleLogService.countByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftCycleCountDto(DAY, 40, AT_0722))
 
                 // when
-                workOrderResultFacade.recalculate(WORK_ORDER_ID)
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0722)
 
                 // then: 실적은 고치고 상태는 그대로 둔다
                 verify { productionResultService.save(WORK_ORDER_ID, listOf(ShiftResultDto(DAY, 40, 80, 0, 80))) }
@@ -119,7 +119,7 @@ class WorkOrderResultFacadeUnitTest {
                 every { defectRecordService.findDefectQtyByShift(WORK_ORDER_ID, WORK_DATE) } returns listOf(ShiftDefectQtyDto(DAY, 2))
 
                 // when
-                workOrderResultFacade.recalculate(WORK_ORDER_ID)
+                workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0722)
 
                 // then
                 verify(exactly = 0) { productionResultService.save(any(), any()) }
@@ -138,7 +138,7 @@ class WorkOrderResultFacadeUnitTest {
                 every { workOrderService.lock(WORK_ORDER_ID) } throws BusinessException(WORK_ORDER_NOT_FOUND)
 
                 // when & then
-                assertThatThrownBy { workOrderResultFacade.recalculate(WORK_ORDER_ID) }
+                assertThatThrownBy { workOrderResultFacade.recalculate(WORK_ORDER_ID, AT_0722) }
                     .isInstanceOf(BusinessException::class.java)
                     .extracting("errorCode")
                     .isEqualTo(WORK_ORDER_NOT_FOUND)

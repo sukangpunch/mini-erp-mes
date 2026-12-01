@@ -158,6 +158,9 @@ interface MasterFixtureMapper {
     @Delete("DELETE FROM shift")
     fun deleteShifts()
 
+    @Delete("DELETE FROM stock_movement")
+    fun deleteStockMovements()
+
     @Delete("DELETE FROM work_order")
     fun deleteWorkOrders()
 

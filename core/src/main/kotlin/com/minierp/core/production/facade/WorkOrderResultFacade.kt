@@ -10,6 +10,7 @@ import com.minierp.core.workorder.domain.WorkOrderStatus
 import com.minierp.core.workorder.service.WorkOrderService
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDateTime
 
 /**
  * 작업지시 하나의 실적을 다시 계산한다. 작업지시 하나가 한 트랜잭션이다.
@@ -27,7 +28,10 @@ class WorkOrderResultFacade(
 
     /** 실적과 상태가 함께 커밋되거나 함께 되돌아간다. 없는 작업지시면 업무 예외를 던진다. */
     @Transactional
-    fun recalculate(workOrderId: Long) {
+    fun recalculate(
+        workOrderId: Long,
+        now: LocalDateTime,
+    ) {
         // 같은 작업지시를 두 곳에서 동시에 다시 계산하지 못하게 먼저 잠근다. 뒤에 온 쪽은 기다렸다가 고친 뒤의 상태에서 센다
         val workOrder = workOrderService.lock(workOrderId)
 
