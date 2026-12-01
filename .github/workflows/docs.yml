@@ -9,26 +9,13 @@
 #   5. 공개 저장소의 Settings → Pages 에서 gh-pages 가지를 고른다.
 name: docs
 
+# 이 작업은 main 의 "통과해야 머지" 규칙이 요구하는 검사다. paths 로 거르면 문서를 건드리지 않은 PR 에는 검사가 보고되지 않아
+# 머지할 수 없게 된다. 그래서 늘 돌고, 아래 경로가 바뀌지 않았으면 작업 안에서 건너뛰어 통과로 끝낸다.
+# 작업의 이름(문서 확인과 모으기)을 바꾸면 main 의 규칙에 적힌 검사 이름도 함께 바꾼다.
 on:
   push:
     branches: [main]
-    paths:
-      - "docs-site/**"
-      - "docs/**"
-      - "ontology/**"
-      # 구현 상태 쪽이 스키마 파일과 API 목록 파일을 읽는다.
-      - "core/src/main/resources/db/migration/**"
-      - "core/api-paths.txt"
-      - ".github/workflows/docs.yml"
   pull_request:
-    paths:
-      - "docs-site/**"
-      - "docs/**"
-      - "ontology/**"
-      # 구현 상태 쪽이 스키마 파일과 API 목록 파일을 읽는다.
-      - "core/src/main/resources/db/migration/**"
-      - "core/api-paths.txt"
-      - ".github/workflows/docs.yml"
   workflow_dispatch:
 
 permissions:
@@ -41,30 +28,49 @@ concurrency:
 
 jobs:
   build:
+    name: 문서 확인과 모으기
     runs-on: ubuntu-latest
     env:
       DOCS_DEPLOY_KEY: ${{ secrets.DOCS_DEPLOY_KEY }}
     steps:
       # 버전은 2026-11-25에 각 저장소의 최신 릴리스에서 확인했다.
+      # 바로 앞 커밋과 견주려고 둘을 받는다. PR 에서는 GitHub 이 만든 머지 커밋이라 첫째 부모가 main 이다.
       - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 2
+
+      # 구현 상태 쪽이 스키마 파일과 API 목록 파일을 읽어서 그 둘도 본다.
+      - name: 문서가 바뀌었는지 보기
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] \
+            || git diff --name-only HEAD^1 HEAD | grep -qE '^(docs-site/|docs/|ontology/|core/src/main/resources/db/migration/|core/api-paths\.txt$|\.github/workflows/docs\.yml$)'; then
+            echo "docs=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs=false" >> "$GITHUB_OUTPUT"
+            echo "문서가 바뀌지 않아 확인과 모으기를 건너뛴다."
+          fi
 
       - uses: astral-sh/setup-uv@v10.4.0
+        if: steps.changes.outputs.docs == 'true'
 
       - name: 온톨로지, ERD, 계약 문서가 서로 같은지 확인
+        if: steps.changes.outputs.docs == 'true'
         run: uv run --no-project --with pyyaml python -I ontology/check_consistency.py .
 
       # 마크다운을 HTML 로 바꾸지 않는다. 변환은 방문자의 브라우저가 한다. 여기서는 원본을 모으기만 한다.
       - name: 내보낼 폴더 모으기
+        if: steps.changes.outputs.docs == 'true'
         run: uv run --no-project --with pyyaml python -I docs-site/build.py .
 
       # PR 에서는 모으기까지만 한다. main 에 들어간 것만 내보낸다.
       # 배포 키가 아직 등록되지 않았으면 실패하지 않고 건너뛴다.
       - name: 배포 키가 없으면 알림
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && env.DOCS_DEPLOY_KEY == ''
+        if: steps.changes.outputs.docs == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && env.DOCS_DEPLOY_KEY == ''
         run: echo "::warning::DOCS_DEPLOY_KEY 가 없어 내보내지 않았습니다. 이 파일 맨 위의 준비 절차를 보세요."
 
       - name: 공개 저장소로 내보내기
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && env.DOCS_DEPLOY_KEY != ''
+        if: steps.changes.outputs.docs == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && env.DOCS_DEPLOY_KEY != ''
         uses: peaceiris/actions-gh-pages@v4.1.0
         with:
           deploy_key: ${{ secrets.DOCS_DEPLOY_KEY }}
