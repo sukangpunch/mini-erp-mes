@@ -2,6 +2,8 @@
 
 가상 공장의 설비 20대를 흉내 내는 시뮬레이터. 설계는 `docs/plan/simulator-design.md`, 기준정보의 원본은 `docs/domain/master-data.md`에 있다.
 
+이 파일과 `simulator/.claude/`는 simulator에서 코드를 쓸 때의 규칙만 다룬다. 시스템 전체의 설계 규칙, 계층 사이의 계약, 작업 분담, Git 규격은 루트의 `.claude/CLAUDE.md`에 있고 여기서 반복하지 않는다. 둘이 어긋나면 루트가 우선이다.
+
 ## 명령
 
 ```bash
@@ -21,6 +23,21 @@ uv run simulator run --seed 42 --days 1 --out out/   # MQTT 없이 돌려 JSONL�
 | `src/simulator/engine.py` | 다음 일로 건너뛰는 엔진, `advance_to`, 이어 갈 상태(`snapshot`, `restore`) |
 | `src/simulator/machine.py` | 설비 한 대의 상태 머신 |
 | `src/simulator/rng.py` | 설비마다의 난수 주머니 |
+
+## 규칙의 위치
+
+`simulator/.claude/rules/`의 파일은 해당 경로의 파일을 다룰 때 읽힌다.
+
+| 파일 | 내용 | 대상 경로 |
+| --- | --- | --- |
+| `code-convention.md` | 상태, 시각, 난수, 숫자, 메시지와 정답지, 서식 | `src/**/*.py` |
+| `test-convention.md` | 세 가지 시험(속성, 규칙의 사례, 표본), 시험이 잡는지 보기 | `tests/**/*.py` |
+| `data-files.md` | `factory.yaml`, `behavior.yaml`의 숫자를 바꾸는 순서 | `data/**` |
+
+## 작업 분담에서 simulator에 해당하는 것
+
+- 상태 머신은 함께 하는 영역이다. 상태, 사건, 규칙을 더하거나 바꾸기 전에 계획을 보여 주고 승인받는다. 계획이 길면 루트 규칙대로 조각마다 질문으로 이해를 검토한다.
+- 메시지의 모양과 토픽은 계약이라 루트의 `contract-change` 절차를 따른다. 수집기의 멱등성 설계는 사용자가 직접 하므로, 시뮬레이터가 일부러 메시지를 빠뜨리거나 겹쳐 보내는 장치는 그 설계를 본 뒤에 만든다.
 
 ## 지킬 것
 
