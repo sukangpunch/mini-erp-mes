@@ -30,13 +30,13 @@ class WorkOrder:
 def demo_orders(factory: Factory, start_at: int, days: int, fill: float = 0.8) -> list[WorkOrder]:
     """손으로 돌려 보거나 숫자를 셀 때 쓰는 단순한 작업지시.
 
-    설비마다 그 설비에 올릴 수 있는 금형(받침대)을 돌아가며 하루 두 건(06시, 18시)을 준다. 한 건은 12시간의
+    설비마다 그 설비가 주 설비인 금형(받침대)을 돌아가며 하루 두 건(06시, 18시)을 준다. 한 건은 12시간의
     fill 비율만큼 찍을 양이다. 계획(core의 일)을 흉내 낸 것이 아니라 엔진을 시험하려는 것이다.
     """
+    # 금형마다 주 설비 하나에만 준다. 보조 설비에도 주면 금형 하나가 같은 시간에 두 설비에 잡힌다
     by_machine: dict[str, list[str]] = {m.code: [] for m in factory.machines}
     for tool in factory.tools.values():
-        for machine in tool.cycle_ms:
-            by_machine[machine].append(tool.code)
+        by_machine[tool.primary].append(tool.code)
 
     orders: list[WorkOrder] = []
     for machine in factory.machines:

@@ -37,6 +37,8 @@ class Tool:
     item: str
     cavity: int
     cycle_ms: dict[str, int]
+    # 주 설비. 보조 설비는 cycle_ms에만 있다
+    primary: str
     resin: Material | None = None
     masterbatch: Material | None = None
     process: dict[str, float] | None = None
@@ -97,12 +99,15 @@ def load_factory(data_dir: Path = DATA_DIR) -> Factory:
             item=m["item"],
             cavity=int(m["cavity"]),
             cycle_ms=cycle_table(m),
+            primary=m["primary"][0],
             resin=Material(**m["resin"]),
             masterbatch=Material(**m["masterbatch"]),
             process={k: float(v) for k, v in m["process"].items()},
         )
     for j in raw["jigs"]:
-        tools[j["code"]] = Tool(code=j["code"], kind=ASSEMBLY, item=j["item"], cavity=1, cycle_ms=cycle_table(j))
+        tools[j["code"]] = Tool(
+            code=j["code"], kind=ASSEMBLY, item=j["item"], cavity=1, cycle_ms=cycle_table(j), primary=j["primary"][0]
+        )
 
     defect_types = tuple(
         DefectType(

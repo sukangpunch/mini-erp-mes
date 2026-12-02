@@ -50,7 +50,8 @@ def test_작업일이_끝나면_수량이_모자라도_멈춘다(factory):
 
     cycles = of(messages, "eq01", "cycle")
     assert 0 < len(cycles) < 5_000
-    assert max(c.at for c in cycles) <= START + DAY
+    # 06:00:00.000은 다음 작업일이므로 사이클은 그보다 앞에서 끝난다
+    assert max(c.at for c in cycles) < START + DAY
     last_status = of(messages, "eq01", "status")[-1]
     assert last_status.status == "IDLE"
     assert last_status.at <= START + DAY
@@ -77,7 +78,7 @@ def test_고친_뒤_같은_작업지시를_이어_찍고_06시에_만든_만큼�
     assert not [c for c in cycles if answer.started_at < c.at <= answer.ended_at]
     after = [c for c in cycles if c.at > answer.ended_at]
     assert 25 <= len(after) <= 30
-    assert max(c.at for c in after) <= kst("2026-05-02T06:00")
+    assert max(c.at for c in after) < kst("2026-05-02T06:00")
     assert _statuses(turn.messages, "eq07")[-1] == "IDLE"
 
 
@@ -123,7 +124,11 @@ def test_불량_LOT는_은줄을_늘리고_정답지에_LOT가_남는다(factory
     turn = engine.advance_to(START + DAY)
 
     answer = next(a for a in turn.answers if a.kind == "BAD_LOT")
-    assert answer.detail["lot"] == f"LOT-R-ASA-BAD-{answer.id}"
+    # 이름만으로는 불량인지 알 수 없다. 덜 말랐다는 것은 정답지에만 있다
+    assert answer.detail["lot"].startswith("LOT-R-ASA-")
+    assert "BAD" not in answer.detail["lot"]
+    assert answer.work_order == "WO-1"
+    assert answer.detail["work_orders"] == ["WO-1"]
     charges = [c for c in of(turn.messages, "eq01", "charge") if c.lot == answer.detail["lot"]]
     assert len(charges) == 3
     silver_in = sum(
@@ -147,3 +152,47 @@ def test_설비는_사이클_메시지에_불량을_싣지_않는다(factory):
         "filling_time_sec",
         "cushion",
     }
+
+
+def test_수지를_바꿔_불량_LOT가_끝나도_정답지에는_그_수지로_찍은_작업지시가_남는다(factory):
+    """사출 2라인의 eq08은 ASA(루프랙 커버)만 찍으므로, 수지가 다른 1라인 eq05(PP, 휠아치)에서 본다."""
+    engine = _engine(
+        factory,
+        WorkOrder("WO-PP", "eq05", "M-WA1-LH", qty=120, start_at=START),
+        WorkOrder("WO-ASA", "eq05", "M-SM2-LH", qty=20, start_at=START + 6 * 60 * MINUTE),
+    )
+    engine.inject("BAD_LOT", "eq05", START + 60 * MINUTE)
+    answers = engine.advance_to(START + DAY).answers
+    answer = next(a for a in answers if a.kind == "BAD_LOT")
+    assert answer.work_order == "WO-PP"
+    assert answer.detail["work_orders"] == ["WO-PP"]
+
+
+def test_금형이_다른_설비로_갔다_돌아오면_다시_셋업한다(factory):
+    engine = _engine(
+        factory,
+        WorkOrder("WO-1", "eq01", "M-SM1-LH", qty=10, start_at=START),
+        WorkOrder("WO-2", "eq03", "M-SM1-LH", qty=10, start_at=START + 2 * 60 * MINUTE),
+        WorkOrder("WO-3", "eq01", "M-SM1-LH", qty=10, start_at=START + 6 * 60 * MINUTE),
+    )
+    messages = engine.advance_to(START + DAY).messages
+    assert _statuses(messages, "eq01").count("SETUP") == 2
+    assert _statuses(messages, "eq03").count("SETUP") == 1
+
+
+def test_같은_작업지시를_다시_받아도_한_번만_찍는다(factory):
+    order = WorkOrder("WO-1", "eq01", "M-SM1-LH", qty=10, start_at=START)
+    engine = _engine(factory, order)
+    engine.advance_to(START + 30 * MINUTE)
+    engine.add_work_orders([order])
+    engine.add_work_orders([order])
+    messages = engine.advance_to(START + DAY).messages
+    cycles = of(messages, "eq01", "cycle")
+    assert len(cycles) == 10
+    assert len([c for c in cycles if c.work_order == "WO-1"]) == len(cycles)
+
+
+def test_지시_수량이_0이면_받지_않는다(factory):
+    engine = Engine(factory, 7, START, telemetry=False)
+    with pytest.raises(ValueError, match="1 이상"):
+        engine.add_work_orders([WorkOrder("WO-0", "eq01", "M-SM1-LH", qty=0, start_at=START)])

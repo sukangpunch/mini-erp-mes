@@ -12,7 +12,7 @@ from helpers import kst
 
 from simulator import rng as rngs
 from simulator.engine import Engine
-from simulator.gametime import DAY, MINUTE
+from simulator.gametime import DAY, MINUTE, workday_end
 from simulator.machine import MachineRunner, MachineState
 from simulator.master import load_factory
 from simulator.orders import demo_orders
@@ -145,3 +145,26 @@ def test_설비마다_물량이_다르다():
     # 금형이 없는 예비 설비(eq13, eq14)는 돌지 않는다
     assert by_machine["eq13"] == 0 and by_machine["eq14"] == 0
     assert by_machine["eq01"] > 0
+
+
+def test_사이클은_자기_작업지시의_작업일_안에서_끝난다():
+    messages, _ = _month()
+    starts = {o.no: o.start_at for o in demo_orders(FACTORY, START, DAYS)}
+    assert all(c.at < workday_end(starts[c.work_order]) for c in messages if c.kind == "cycle")
+
+
+def test_조립기는_조립기의_정지_사유를_쓴다():
+    messages, _ = _month()
+    allowed = {r for c in FACTORY.behavior["stops"] for r in c["reasons"]["ASSEMBLY"]}
+    allowed |= set(FACTORY.behavior["incidents"]["kinds"]["LONG_BREAKDOWN"]["reasons"]["ASSEMBLY"])
+    reasons = {m.reason for m in messages if m.kind == "status" and m.status == "DOWN" and m.machine.startswith("as")}
+    assert reasons
+    assert reasons <= allowed
+
+
+def test_시험용_작업지시는_금형_하나를_두_설비에_같은_시간에_주지_않는다():
+    orders = demo_orders(FACTORY, START, DAYS)
+    by_slot: dict[tuple[str, int], set[str]] = defaultdict(set)
+    for order in orders:
+        by_slot[(order.tool, order.start_at)].add(order.machine)
+    assert all(len(machines) == 1 for machines in by_slot.values())

@@ -99,6 +99,10 @@ class MachineRunner:
     # ───────────── 밖에서 들어오는 것 ─────────────
 
     def add_work_order(self, order: dict[str, Any], now: int) -> None:
+        # 같은 작업지시를 다시 받으면(MQTT의 retained를 다시 받는 경우) 한 번만 찍는다
+        current = self.s.work_order["no"] if self.s.work_order else None
+        if order["no"] == current or any(o["no"] == order["no"] for o in self.s.queue):
+            return
         self.s.queue.append(order)
         self.s.queue.sort(key=lambda o: (o["start_at"], o["no"]))
         if self.s.status == IDLE:
@@ -121,6 +125,7 @@ class MachineRunner:
             self._next_or_idle(now)
         elif status == SETUP:
             self.s.tool = self.s.work_order["tool"]
+            self.engine.mount(self.s.tool, self.s.code)
             self.s.startup_left = int(self.behavior["startup_scrap"]["cycles"])
             self._start_running(now)
         elif status == RUNNING:
@@ -149,7 +154,9 @@ class MachineRunner:
         self.s.defect_rate = self._draw_defect_rate()
         self.s.setpoints = self._draw_setpoints(tool)
         self.s.ar_dev = {key: 0.0 for key in self.behavior["process"]["ar1"]}
-        if self.s.tool != tool.code:
+        # 금형이 다른 설비로 옮겨 갔다 돌아오면 다시 올려야 한다
+        mounted_here = self.s.tool == tool.code and self.engine.mounted.get(tool.code) == self.s.code
+        if not mounted_here:
             low, high = self.behavior["setup_minutes"][self.spec.kind]
             self._set_status(now, SETUP)
             self.s.next_at = now + round(rngs.uniform(self.rng, low, high) * MINUTE)
@@ -166,8 +173,9 @@ class MachineRunner:
     def _start_cycle(self, now: int) -> None:
         tool = self._tool(self.s.work_order["tool"])
         cycle_ms = self._draw_cycle_ms(tool)
-        # 작업일을 넘기는 사이클은 시작하지 않는다. 작업지시는 그 작업일에서 끝난다(RES-05)
-        if now + cycle_ms > self.s.work_order_end_at:
+        # 작업일을 넘기는 사이클은 시작하지 않는다. 작업지시는 그 작업일에서 끝난다(RES-05).
+        # 06:00:00.000은 다음 작업일의 첫 순간이므로 거기서 끝나는 사이클도 시작하지 않는다
+        if now + cycle_ms >= self.s.work_order_end_at:
             self._finish_work_order(now)
             return
         if tool.kind == INJECTION:
@@ -208,7 +216,7 @@ class MachineRunner:
             chosen = rngs.choice(self.rng, classes, [c["rate_per_running_hour"] for c in classes])
             low, high = chosen["minutes"]
             duration = round(rngs.uniform(self.rng, low, high) * MINUTE)
-            reason = rngs.choice(self.rng, chosen["reasons"])
+            reason = rngs.choice(self.rng, chosen["reasons"][self.spec.kind])
             answer_id = f"{self.s.code}-STOP-{self.s.seq['status'] + 1:06d}"
             kind, source, detail = "ROUTINE_STOP", "ROUTINE", {"class": chosen["class"], "reason": reason}
         else:
@@ -218,7 +226,7 @@ class MachineRunner:
                 low, high = spec["minutes"]
                 forced["duration_ms"] = round(rngs.uniform(self.rng, low, high) * MINUTE)
             if "reason" not in forced:
-                forced["reason"] = rngs.choice(self.rng, spec["reasons"])
+                forced["reason"] = rngs.choice(self.rng, spec["reasons"][self.spec.kind])
             duration, reason = forced["duration_ms"], forced["reason"]
             answer_id, kind, source = forced["id"], "LONG_BREAKDOWN", forced["source"]
             detail = {"reason": reason, "requested_at": forced["at"]}
@@ -341,8 +349,9 @@ class MachineRunner:
             active = self.s.active_bad_lot
             if active is None and self.s.bad_lots:
                 active = self.s.bad_lots.pop(0)
-                active.update(started_at=now, bags_left=int(active["bags"]), material=material)
-                active["lot"] = f"LOT-{material}-BAD-{active['id']}"
+                active.update(started_at=now, bags_left=int(active["bags"]), material=material, work_orders=[])
+                # 이름은 성한 LOT와 같은 모양이다. 덜 말랐다는 것은 정답지에만 적는다
+                active["lot"] = self.engine.bad_lot_for(material, active["id"])
                 self.s.active_bad_lot = active
             if active is not None:
                 if active["bags_left"] > 0:
@@ -365,8 +374,13 @@ class MachineRunner:
                 machine=self.s.code,
                 started_at=active["started_at"],
                 ended_at=now,
-                work_order=self.s.work_order["no"] if self.s.work_order else None,
-                detail={"lot": active["lot"], "material": active["material"], "bags": active["bags"]},
+                work_order=active["work_orders"][0] if active["work_orders"] else None,
+                detail={
+                    "lot": active["lot"],
+                    "material": active["material"],
+                    "bags": active["bags"],
+                    "work_orders": list(active["work_orders"]),
+                },
             )
         )
 
@@ -416,6 +430,9 @@ class MachineRunner:
         factory = self.engine.factory
         startup = self.s.startup_left > 0 and tool.kind == INJECTION
         bad_lot = self._bad_lot_in_hopper()
+        if bad_lot and self.s.work_order["no"] not in self.s.active_bad_lot["work_orders"]:
+            # 정답지에는 그 수지로 실제로 찍은 작업지시를 적는다
+            self.s.active_bad_lot["work_orders"].append(self.s.work_order["no"])
         bad_rate = float(self.behavior["incidents"]["kinds"]["BAD_LOT"]["silver_streak_rate"])
         startup_p = float(self.behavior["startup_scrap"]["probability"])
         ordinary = [d for d in factory.defect_types if not d.startup]

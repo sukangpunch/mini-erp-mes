@@ -38,20 +38,27 @@ process:
 
 # 저절로 일어나는 정지. 가동 시간 1시간에 몇 번 일어나는지로 적는다. 덜 바쁜 설비는 덜 돌므로 저절로 덜 멈춘다.
 # KAMP B: 주력 설비가 생산한 날 하루 4~5번(1분~4시간 정지 846번 / 187일), 그중 30분 넘는 것은 이틀에 한 번꼴.
-# 비율은 1~5분 615번, 5~30분 123번, 30분~4시간 108번이다. 주력 설비가 하루 약 18시간 돈다고 보고 나눴다
+# 비율은 1~5분 615번, 5~30분 123번, 30분~4시간 108번이다. 주력 설비가 하루 약 18시간 돈다고 보고 나눴다.
+# 사유는 설비의 종류마다 따로 둔다. 조립기에는 노즐이 없다 (사유는 기본값)
 stops:
   - class: SHORT
     rate_per_running_hour: 0.183
     minutes: [1, 5]
-    reasons: [취출 걸림, 센서 오류, 금형 이물 제거]
+    reasons:
+      INJECTION: [취출 걸림, 센서 오류, 금형 이물 제거]
+      ASSEMBLY: [클립 공급 걸림, 받침대 센서 오류, 부품 정렬 불량]
   - class: MID
     rate_per_running_hour: 0.037
     minutes: [5, 30]
-    reasons: [히터 온도 이상, 노즐 막힘, 취출 로봇 오류]
+    reasons:
+      INJECTION: [히터 온도 이상, 노즐 막힘, 취출 로봇 오류]
+      ASSEMBLY: [체결 공구 이상, 컨베이어 정지, 비전 검사기 오류]
   - class: LONG
     rate_per_running_hour: 0.032
     minutes: [30, 240]
-    reasons: [유압 이상, 금형 냉각수 누수, 스크류 이상]
+    reasons:
+      INJECTION: [유압 이상, 금형 냉각수 누수, 스크류 이상]
+      ASSEMBLY: [체결 공구 교체, 받침대 파손, 공압 라인 누설]
 
 # 셋업 시간(분). 금형이나 받침대를 바꿀 때만 한다 (기본값)
 setup_minutes:
@@ -85,7 +92,12 @@ bag_kg:
 incidents:
   per_day: [1, 2]
   kinds:
-    LONG_BREAKDOWN: {weight: 0.5, minutes: [60, 240], reasons: [유압 펌프 고장, 히터 밴드 단선, 형체 실린더 누유]}
+    LONG_BREAKDOWN:
+      weight: 0.5
+      minutes: [60, 240]
+      reasons:
+        INJECTION: [유압 펌프 고장, 히터 밴드 단선, 형체 실린더 누유]
+        ASSEMBLY: [체결 로봇 고장, 공압 실린더 고장, 제어반 이상]
     BAD_LOT: {weight: 0.5, bags: 3, silver_streak_rate: 0.08}
   machine_weight:
     MAIN: 3

@@ -9,6 +9,7 @@ core가 "여기까지"라고 알리면 advance_to(그 시각)로 그때까지 �
 """
 
 import copy
+import hashlib
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
@@ -26,6 +27,12 @@ SNAPSHOT_VERSION = 1
 _PLAN, _MACHINE, _INCIDENT, _TELEMETRY, _INSPECTION = -1, 0, 1, 2, 3
 
 LotFor = Callable[[str, int], str]
+BadLotFor = Callable[[str, str], str]
+
+
+def _lot_name(material: str, key: str) -> str:
+    digest = hashlib.sha256(f"{material}:{key}".encode()).hexdigest()[:6].upper()
+    return f"LOT-{material}-{digest}"
 
 
 def default_lot_for(material: str, at: int) -> str:
@@ -33,7 +40,12 @@ def default_lot_for(material: str, at: int) -> str:
 
     실제 LOT는 core의 입고가 만든다. 어디서 받을지는 MQTT를 붙이는 작업(만드는 순서 3번)에서 정한다.
     """
-    return f"LOT-{material}-{workday_start(at) // (14 * DAY):05d}"
+    return _lot_name(material, f"period-{workday_start(at) // (14 * DAY)}")
+
+
+def default_bad_lot_for(material: str, incident_id: str) -> str:
+    """불량 LOT의 번호. 성한 LOT와 같은 모양이라 이름만으로는 알 수 없다."""
+    return _lot_name(material, f"incident-{incident_id}")
 
 
 @dataclass(frozen=True)
@@ -51,11 +63,13 @@ class Engine:
         *,
         telemetry: bool = True,
         lot_for: LotFor = default_lot_for,
+        bad_lot_for: BadLotFor = default_bad_lot_for,
         _snapshot: dict[str, Any] | None = None,
     ) -> None:
         self.factory = factory
         self.telemetry_enabled = telemetry
         self.lot_for = lot_for
+        self.bad_lot_for = bad_lot_for
         self._out: list[Message] = []
         self._answers: list[Answer] = []
         behavior = factory.behavior
@@ -74,6 +88,8 @@ class Engine:
             self.plan_next = start_at
             self.planned: list[dict[str, Any]] = []
             self.counters = {"random": 0, "button": 0}
+            # 금형(받침대)이 지금 어느 설비에 올라가 있는지
+            self.mounted: dict[str, str] = {}
             self.machines = []
             for index, spec in enumerate(factory.machines):
                 state = MachineState(code=spec.code, next_at=start_at)
@@ -90,6 +106,8 @@ class Engine:
             tool = self.factory.tools.get(order.tool)
             if tool is None:
                 raise ValueError(f"{order.no}: 모르는 금형 {order.tool}")
+            if order.qty <= 0:
+                raise ValueError(f"{order.no}: 지시 수량은 1 이상이어야 한다")
             if order.machine not in tool.cycle_ms:
                 raise ValueError(f"{order.no}: {order.tool}은 {order.machine}에 올릴 수 없다")
             runner = self.machines[self.factory.machine_index(order.machine)]
@@ -161,6 +179,21 @@ class Engine:
             keys.append((self.planned[0]["at"], _INCIDENT, 0))
         return min(keys)
 
+    def mount(self, tool: str, machine: str) -> None:
+        """금형을 그 설비에 올린다. 다른 설비에 있던 것이면 그 설비에서는 내려간다.
+
+        금형 하나를 두 설비에 같은 시간에 잡지 않는 것은 계획(core)이 지킨다. 시뮬레이터는 받은 대로 찍는다.
+        """
+        previous = self.mounted.get(tool)
+        if previous is not None and previous != machine:
+            holder = self.machines[self.factory.machine_index(previous)]
+            if holder.s.tool == tool:
+                holder.s.tool = None
+        for other, where in list(self.mounted.items()):
+            if where == machine and other != tool:
+                del self.mounted[other]
+        self.mounted[tool] = machine
+
     def emit(self, message: Message) -> None:
         self._out.append(message)
 
@@ -201,7 +234,8 @@ class Engine:
             if kind == "LONG_BREAKDOWN":
                 minutes = rngs.uniform(self.incident_rng, *spec["kinds"][kind]["minutes"])
                 incident["duration_ms"] = round(minutes * MINUTE)
-                incident["reason"] = rngs.choice(self.incident_rng, spec["kinds"][kind]["reasons"])
+                machine_kind = next(m.kind for m in candidates if m.code == machine)
+                incident["reason"] = rngs.choice(self.incident_rng, spec["kinds"][kind]["reasons"][machine_kind])
             else:
                 incident["bags"] = int(spec["kinds"][kind]["bags"])
             # 엔진을 작업일 중간에 켜면 이미 지난 시각의 사건은 버린다
@@ -236,6 +270,7 @@ class Engine:
             "plan_next": self.plan_next,
             "planned": copy.deepcopy(self.planned),
             "counters": dict(self.counters),
+            "mounted": dict(self.mounted),
             "incident_rng": rngs.dump(self.incident_rng),
             "machines": [runner.dump() for runner in self.machines],
         }
@@ -248,13 +283,20 @@ class Engine:
         *,
         telemetry: bool = True,
         lot_for: LotFor = default_lot_for,
+        bad_lot_for: BadLotFor = default_bad_lot_for,
     ) -> Engine:
         if snapshot["version"] != SNAPSHOT_VERSION:
             raise ValueError(f"이어 갈 상태의 판이 다르다: {snapshot['version']}")
         if snapshot["fingerprint"] != factory.fingerprint:
             raise ValueError("이어 갈 상태를 만든 기준정보와 지금의 기준정보가 다르다")
         return cls(
-            factory, snapshot["seed"], snapshot["start_at"], telemetry=telemetry, lot_for=lot_for, _snapshot=snapshot
+            factory,
+            snapshot["seed"],
+            snapshot["start_at"],
+            telemetry=telemetry,
+            lot_for=lot_for,
+            bad_lot_for=bad_lot_for,
+            _snapshot=snapshot,
         )
 
     def _load(self, snap: dict[str, Any]) -> None:
@@ -266,6 +308,7 @@ class Engine:
         self.plan_next = snap["plan_next"]
         self.planned = copy.deepcopy(snap["planned"])
         self.counters = dict(snap["counters"])
+        self.mounted = dict(snap["mounted"])
         self.incident_rng = rngs.load(snap["incident_rng"])
         if self.telemetry_next <= self.now:
             self.telemetry_next = ceil_to(self.now + 1, self._telemetry_step)
