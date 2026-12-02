@@ -1,0 +1,76 @@
+"""명령줄. MQTT 없이 엔진을 돌려 JSONL로 남긴다.
+
+    uv run simulator run --seed 42 --start 2026-05-01T06:00 --days 1 --out out/
+
+작업지시를 주지 않으면 엔진을 시험하려고 만든 단순한 작업지시(orders.demo_orders)를 쓴다.
+"""
+
+import argparse
+import json
+import time
+from collections import Counter
+from pathlib import Path
+
+from simulator.engine import Engine
+from simulator.gametime import DAY, HOUR, parse_kst
+from simulator.master import load_factory
+from simulator.orders import WorkOrder, demo_orders
+from simulator.sinks import JsonlSink
+
+
+def _run(args: argparse.Namespace) -> None:
+    factory = load_factory()
+    start = parse_kst(args.start)
+    if args.orders:
+        raw = json.loads(Path(args.orders).read_text(encoding="utf-8"))
+        orders = [
+            WorkOrder(
+                no=o["no"], machine=o["machine"], tool=o["tool"], qty=int(o["qty"]), start_at=parse_kst(o["start_at"])
+            )
+            for o in raw
+        ]
+    else:
+        orders = demo_orders(factory, start, args.days)
+
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    engine = Engine(factory, args.seed, start, telemetry=not args.no_telemetry)
+    engine.add_work_orders(orders)
+    sink = JsonlSink(out / "messages.jsonl", out / "answers.jsonl")
+    kinds: Counter[str] = Counter()
+    answers = 0
+    began = time.perf_counter()
+    end = start + args.days * DAY
+    at = start
+    # 한 시간씩 돌린다. 차례를 어떻게 자르든 결과는 같다
+    while at < end:
+        at = min(at + HOUR, end)
+        turn = engine.advance_to(at)
+        sink.write(turn.messages, turn.answers)
+        kinds.update(m.kind for m in turn.messages)
+        answers += len(turn.answers)
+    sink.close()
+    (out / "snapshot.json").write_text(json.dumps(engine.snapshot(), ensure_ascii=False), encoding="utf-8")
+    elapsed = time.perf_counter() - began
+    print(f"게임 {args.days}일을 {elapsed:.2f}초에 만들었다. 메시지 {sum(kinds.values()):,}개, 정답지 {answers}줄")
+    for kind, count in sorted(kinds.items()):
+        print(f"  {kind}: {count:,}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="simulator", description="가상 공장의 시뮬레이터")
+    commands = parser.add_subparsers(dest="command", required=True)
+    run = commands.add_parser("run", help="엔진을 돌려 JSONL로 남긴다")
+    run.add_argument("--seed", type=int, default=42)
+    run.add_argument("--start", default="2026-05-01T06:00", help="게임 시각의 시작(한국 시간)")
+    run.add_argument("--days", type=int, default=1)
+    run.add_argument("--orders", help="작업지시 JSON 파일. 없으면 시험용 작업지시를 쓴다")
+    run.add_argument("--out", default="out")
+    run.add_argument("--no-telemetry", action="store_true", help="계측값을 만들지 않는다. 사건은 그대로다")
+    run.set_defaults(func=_run)
+    args = parser.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

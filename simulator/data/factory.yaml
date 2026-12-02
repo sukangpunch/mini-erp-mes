@@ -1,0 +1,210 @@
+# 가상 공장의 기준정보 가운데 시뮬레이터가 쓰는 것.
+# 원본은 docs/domain/master-data.md 의 표이고, 코드와 사이클 타임이 표와 같은지는 tests/test_master.py 가 확인한다.
+# 레시피(공정값)는 문서에 없는 값이라 Claude가 정한 기본값이다. 모두 생성 데이터다.
+
+# 물량 부류(MAIN 주력, NORMAL 보통, LOW 저가동)는 무작위 사건이 어느 설비에 떨어질지의 가중치에 쓴다
+machines:
+  - {code: eq01, kind: INJECTION, line: 사출 1라인, tonnage: 850, volume: MAIN}
+  - {code: eq02, kind: INJECTION, line: 사출 1라인, tonnage: 850, volume: MAIN}
+  - {code: eq03, kind: INJECTION, line: 사출 1라인, tonnage: 650, volume: MAIN}
+  - {code: eq04, kind: INJECTION, line: 사출 1라인, tonnage: 650, volume: MAIN}
+  - {code: eq05, kind: INJECTION, line: 사출 1라인, tonnage: 650, volume: NORMAL}
+  - {code: eq06, kind: INJECTION, line: 사출 2라인, tonnage: 650, volume: MAIN}
+  - {code: eq07, kind: INJECTION, line: 사출 2라인, tonnage: 650, volume: MAIN}
+  - {code: eq08, kind: INJECTION, line: 사출 2라인, tonnage: 650, volume: NORMAL}
+  - {code: eq09, kind: INJECTION, line: 사출 2라인, tonnage: 450, volume: NORMAL}
+  - {code: eq10, kind: INJECTION, line: 사출 2라인, tonnage: 450, volume: NORMAL}
+  - {code: eq11, kind: INJECTION, line: 사출 3라인, tonnage: 350, volume: LOW}
+  - {code: eq12, kind: INJECTION, line: 사출 3라인, tonnage: 350, volume: LOW}
+  - {code: eq13, kind: INJECTION, line: 사출 3라인, tonnage: 350, volume: LOW}
+  - {code: eq14, kind: INJECTION, line: 사출 3라인, tonnage: 350, volume: LOW}
+  - {code: as01, kind: ASSEMBLY, line: 조립 1라인, volume: MAIN}
+  - {code: as02, kind: ASSEMBLY, line: 조립 1라인, volume: MAIN}
+  - {code: as03, kind: ASSEMBLY, line: 조립 1라인, volume: MAIN}
+  - {code: as04, kind: ASSEMBLY, line: 조립 2라인, volume: NORMAL}
+  - {code: as05, kind: ASSEMBLY, line: 조립 2라인, volume: NORMAL}
+  - {code: as06, kind: ASSEMBLY, line: 조립 2라인, volume: LOW}
+
+# 수지별 온도(°C). 배럴, 금형, 호퍼(건조)
+resins:
+  R-ASA: {barrel_temp: 250.0, mold_temp: 60.0, hopper_temp: 80.0}
+  R-PP: {barrel_temp: 220.0, mold_temp: 40.0, hopper_temp: 60.0}
+
+# 금형. cycle_s 는 주 설비의 표준 사이클 타임이고, 보조 설비는 behavior.yaml 의 배율만큼 길어진다.
+# resin 과 masterbatch 는 성형품 하나에 드는 양(kg)이다(master-data.md 의 BOM).
+# process 는 사출 압력(bar), 사출 속도(mm/s), 충전 시간(초), 쿠션(mm)의 기준값이다
+molds:
+  - code: M-SM1-LH
+    item: S-SM1-LH
+    cavity: 1
+    primary: [eq01]
+    backup: [eq03]
+    cycle_s: 55
+    resin: {material: R-ASA, kg: 0.450}
+    masterbatch: {material: R-MB-BK, kg: 0.009}
+    process: &sm {injection_pressure: 140.0, injection_speed: 55.0, filling_time_sec: 4.40, cushion: 8.0}
+  - code: M-SM1-RH
+    item: S-SM1-RH
+    cavity: 1
+    primary: [eq02]
+    backup: [eq03]
+    cycle_s: 55
+    resin: {material: R-ASA, kg: 0.450}
+    masterbatch: {material: R-MB-BK, kg: 0.009}
+    process: *sm
+  - code: M-SM2-LH
+    item: S-SM2-LH
+    cavity: 1
+    primary: [eq03]
+    backup: [eq05]
+    cycle_s: 57
+    resin: {material: R-ASA, kg: 0.450}
+    masterbatch: {material: R-MB-BK, kg: 0.009}
+    process: *sm
+  - code: M-SM2-RH
+    item: S-SM2-RH
+    cavity: 1
+    primary: [eq04]
+    backup: [eq05]
+    cycle_s: 57
+    resin: {material: R-ASA, kg: 0.450}
+    masterbatch: {material: R-MB-BK, kg: 0.009}
+    process: *sm
+  - code: M-WA1-LH
+    item: S-WA1-LH
+    cavity: 1
+    primary: [eq05]
+    backup: []
+    cycle_s: 50
+    resin: {material: R-PP, kg: 0.500}
+    masterbatch: {material: R-MB-GY, kg: 0.010}
+    process: &wa {injection_pressure: 130.0, injection_speed: 60.0, filling_time_sec: 3.80, cushion: 7.0}
+  - code: M-WA1-RH
+    item: S-WA1-RH
+    cavity: 1
+    primary: [eq05]
+    backup: []
+    cycle_s: 50
+    resin: {material: R-PP, kg: 0.500}
+    masterbatch: {material: R-MB-GY, kg: 0.010}
+    process: *wa
+  - code: M-RC1-LH
+    item: S-RC1-LH
+    cavity: 1
+    primary: [eq06]
+    backup: [eq08]
+    cycle_s: 60
+    resin: {material: R-ASA, kg: 0.600}
+    masterbatch: {material: R-MB-BK, kg: 0.012}
+    process: &rc {injection_pressure: 150.0, injection_speed: 50.0, filling_time_sec: 5.00, cushion: 9.0}
+  - code: M-RC1-RH
+    item: S-RC1-RH
+    cavity: 1
+    primary: [eq07]
+    backup: [eq08]
+    cycle_s: 60
+    resin: {material: R-ASA, kg: 0.600}
+    masterbatch: {material: R-MB-BK, kg: 0.012}
+    process: *rc
+  - code: M-RC2-LH
+    item: S-RC2-LH
+    cavity: 1
+    primary: [eq08]
+    backup: []
+    cycle_s: 62
+    resin: {material: R-ASA, kg: 0.600}
+    masterbatch: {material: R-MB-BK, kg: 0.012}
+    process: *rc
+  - code: M-RC2-RH
+    item: S-RC2-RH
+    cavity: 1
+    primary: [eq08]
+    backup: []
+    cycle_s: 62
+    resin: {material: R-ASA, kg: 0.600}
+    masterbatch: {material: R-MB-BK, kg: 0.012}
+    process: *rc
+  - code: M-BM1-LH
+    item: S-BM1-LH
+    cavity: 2
+    primary: [eq09]
+    backup: [eq10]
+    cycle_s: 45
+    resin: {material: R-PP, kg: 0.300}
+    masterbatch: {material: R-MB-BK, kg: 0.006}
+    process: &bm {injection_pressure: 120.0, injection_speed: 65.0, filling_time_sec: 3.20, cushion: 6.0}
+  - code: M-BM1-RH
+    item: S-BM1-RH
+    cavity: 2
+    primary: [eq10]
+    backup: [eq09]
+    cycle_s: 45
+    resin: {material: R-PP, kg: 0.300}
+    masterbatch: {material: R-MB-BK, kg: 0.006}
+    process: *bm
+  - code: M-PC2-LH
+    item: S-PC2-LH
+    cavity: 2
+    primary: [eq11]
+    backup: []
+    cycle_s: 35
+    resin: {material: R-PP, kg: 0.250}
+    masterbatch: {material: R-MB-BK, kg: 0.005}
+    process: &pc {injection_pressure: 110.0, injection_speed: 70.0, filling_time_sec: 2.60, cushion: 5.0}
+  - code: M-PC2-RH
+    item: S-PC2-RH
+    cavity: 2
+    primary: [eq11]
+    backup: []
+    cycle_s: 35
+    resin: {material: R-PP, kg: 0.250}
+    masterbatch: {material: R-MB-BK, kg: 0.005}
+    process: *pc
+  - code: M-GM1
+    item: S-GM1
+    cavity: 4
+    primary: [eq12]
+    backup: []
+    cycle_s: 30
+    resin: {material: R-ASA, kg: 0.200}
+    masterbatch: {material: R-MB-GY, kg: 0.004}
+    process: &gm {injection_pressure: 100.0, injection_speed: 75.0, filling_time_sec: 2.00, cushion: 4.0}
+  - code: M-GM2
+    item: S-GM2
+    cavity: 4
+    primary: [eq12]
+    backup: []
+    cycle_s: 30
+    resin: {material: R-ASA, kg: 0.200}
+    masterbatch: {material: R-MB-GY, kg: 0.004}
+    process: *gm
+
+# 조립 받침대. 캐비티는 1이다. 사이클 타임(25~35초)은 문서의 범위 안에서 Claude가 정한 기본값이다.
+# 좌는 앞 설비, 우는 뒤 설비가 맡는다(master-data.md 의 "SM1, RC1은 as01, as02가 좌우를")
+jigs:
+  - {code: J-F-SM1-LH, item: F-SM1-LH, primary: [as01], backup: [as04], cycle_s: 35}
+  - {code: J-F-SM1-RH, item: F-SM1-RH, primary: [as02], backup: [as04], cycle_s: 35}
+  - {code: J-F-RC1-LH, item: F-RC1-LH, primary: [as01], backup: [as05], cycle_s: 32}
+  - {code: J-F-RC1-RH, item: F-RC1-RH, primary: [as02], backup: [as05], cycle_s: 32}
+  - {code: J-F-BM1-LH, item: F-BM1-LH, primary: [as03], backup: [as05], cycle_s: 30}
+  - {code: J-F-BM1-RH, item: F-BM1-RH, primary: [as03], backup: [as05], cycle_s: 30}
+  - {code: J-F-WA1-LH, item: F-WA1-LH, primary: [as03], backup: [], cycle_s: 30}
+  - {code: J-F-WA1-RH, item: F-WA1-RH, primary: [as03], backup: [], cycle_s: 30}
+  - {code: J-F-GM1, item: F-GM1, primary: [as03], backup: [], cycle_s: 25}
+  - {code: J-F-SM2-LH, item: F-SM2-LH, primary: [as04], backup: [as01], cycle_s: 35}
+  - {code: J-F-SM2-RH, item: F-SM2-RH, primary: [as05], backup: [as01], cycle_s: 35}
+  - {code: J-F-RC2-LH, item: F-RC2-LH, primary: [as04], backup: [], cycle_s: 32}
+  - {code: J-F-RC2-RH, item: F-RC2-RH, primary: [as05], backup: [], cycle_s: 32}
+  - {code: J-F-PC2-LH, item: F-PC2-LH, primary: [as06], backup: [], cycle_s: 28}
+  - {code: J-F-PC2-RH, item: F-PC2-RH, primary: [as06], backup: [], cycle_s: 28}
+  - {code: J-F-GM2, item: F-GM2, primary: [as06], backup: [], cycle_s: 25}
+
+# 불량 유형. 코드는 core 의 defect_type 과 같게 쓴다.
+# startup 은 셋업 직후 버리는 것(초기허용불량), trace 는 그 불량이 난 사이클의 공정값에 흔적이 남는지다(KAMP B)
+defect_types:
+  - {code: SHORT_SHOT, name: 미성형, weight: 0.30, trace: true}
+  - {code: SILVER_STREAK, name: 은줄, weight: 0.25, trace: true}
+  - {code: BURR, name: 버, weight: 0.20, trace: false}
+  - {code: SINK_MARK, name: 싱크마크, weight: 0.15, trace: false}
+  - {code: WELD_LINE, name: 웰드라인, weight: 0.10, trace: false}
+  - {code: STARTUP_SCRAP, name: 초기허용불량, weight: 0.0, trace: false, startup: true}
