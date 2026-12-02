@@ -1,0 +1,64 @@
+# 시뮬레이터의 검사와 시험을 돌린다. 모든 PR 과 main 에 들어간 것에서 실행한다.
+#
+# 이 작업은 main 의 "통과해야 머지" 규칙이 요구하는 검사다. core 와 같은 까닭으로 워크플로를 paths 로 거르지 않고 늘 돌며,
+# PR 에서 시뮬레이터가 바뀌지 않았으면 작업 안에서 건너뛰어 통과로 끝낸다.
+# 작업의 이름(시뮬레이터 시험)을 바꾸면 main 의 규칙에 적힌 검사 이름도 함께 바꾼다.
+name: simulator
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: simulator-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: 시뮬레이터 시험
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: simulator
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: 시뮬레이터가 바뀌었는지 보기
+        id: changes
+        working-directory: .
+        run: |
+          # main 에 들어간 것과 손으로 돌린 것은 늘 끝까지 한다. 건너뛰는 것은 PR 뿐이다.
+          # 시뮬레이터의 시험은 기준정보 문서(master-data.md)와 대조하므로 그 문서가 바뀌어도 돈다
+          if [ "${{ github.event_name }}" != "pull_request" ] \
+            || git diff --name-only HEAD^1 HEAD \
+              | grep -qE '^(simulator/|docs/domain/master-data\.md$|\.github/workflows/ci-simulator\.yml$)'; then
+            echo "simulator=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "simulator=false" >> "$GITHUB_OUTPUT"
+            echo "시뮬레이터가 바뀌지 않아 시험을 건너뛴다."
+          fi
+
+      # 버전은 2026-12-02에 저장소의 릴리스에서 확인했다. 하루 전에 나온 v10.4.1 대신 그 앞의 것을 쓴다
+      - uses: astral-sh/setup-uv@v10.4.0
+        if: steps.changes.outputs.simulator == 'true'
+        with:
+          version: "0.11.32"
+          enable-cache: true
+
+      - name: 형식과 검사
+        if: steps.changes.outputs.simulator == 'true'
+        run: |
+          uv run --locked ruff check .
+          uv run --locked ruff format --check .
+
+      - name: 전체 시험
+        if: steps.changes.outputs.simulator == 'true'
+        run: uv run --locked pytest
