@@ -1,0 +1,93 @@
+package com.minierp.core.gameclock.facade
+
+import com.minierp.core.gameclock.domain.JobType
+import com.minierp.core.gameclock.dto.internal.DueJobDto
+import com.minierp.core.gameclock.dto.internal.WakeResultDto
+import com.minierp.core.gameclock.policy.JobBoundaryCalculator
+import com.minierp.core.gameclock.service.GameClockChangeService
+import com.minierp.core.gameclock.service.ScheduledJobRunService
+import com.minierp.core.gameclock.support.GameClock
+import com.minierp.core.global.exception.BusinessException
+import com.minierp.core.global.stereotype.Facade
+import com.minierp.core.master.service.ShiftService
+import com.minierp.core.planning.facade.PlanningFacade
+import com.minierp.core.production.facade.ProductionResultFacade
+import com.minierp.core.shipment.facade.ShipmentFacade
+import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.temporal.ChronoUnit
+
+/**
+ * 경비원. 게임 시계를 보고 지나간 경계의 일(계획, 교대 마감, 출하)을 시각 순으로 한 번씩 돌리고, 끝으로 매분 실적을 돌린다(CLK-04 ~ CLK-08).
+ * 평소의 일과 core 가 꺼져 있었거나 배속이 커서 밀린 일이 같은 길로 돈다.
+ */
+// 여기에 @Transactional 을 붙이지 않는다. 일마다 자기 트랜잭션으로 커밋하고, 실패한 일만 실패로 남아야 한다
+@Facade
+class ScheduledJobFacade(
+    private val planningFacade: PlanningFacade,
+    private val productionResultFacade: ProductionResultFacade,
+    private val shipmentFacade: ShipmentFacade,
+
+    private val scheduledJobRunService: ScheduledJobRunService,
+    private val gameClockChangeService: GameClockChangeService,
+    private val shiftService: ShiftService,
+
+    private val gameClock: GameClock,
+
+    @Value("\${minierp.clock.plan-at}") planAt: String,
+) {
+
+    private val planAt: LocalTime = LocalTime.parse(planAt)
+
+    /** lastRecalculatedMinute 는 앞의 깨움이 돌려준 recalculatedMinute 다. 처음이면 null 이다. */
+    fun wake(lastRecalculatedMinute: LocalDateTime?): WakeResultDto {
+        gameClock.settleCatchUp()
+        val now = gameClock.now()
+        val startedAt = checkNotNull(gameClockChangeService.findStartedAt()) { "지금을 읽었는데 시계를 시작한 줄이 없다" }
+        // 교대가 끝나는 시각이 교대 마감과 출하의 경계다(CLK-05)
+        val shiftEnds = shiftService.findAll().map { LocalTime.parse(it.endTime) }
+        val dueJobs = JobBoundaryCalculator.dueJobs(scheduledJobRunService.findLastDoneDueAts(), startedAt, now, planAt, shiftEnds)
+
+        val ran = mutableListOf<DueJobDto>()
+        for (job in dueJobs) {
+            // 실패한 경계 뒤는 돌지 않는다. 매분 실적도 끝난 교대를 마감하므로 함께 멈춘다(CLK-08)
+            if (!run(job)) return WakeResultDto(ran, failed = job, recalculatedMinute = lastRecalculatedMinute)
+            ran += job
+        }
+
+        // 매분 실적은 처음부터 다시 세므로 분이 바뀌었을 때 지금으로 한 번만 돈다(CLK-07)
+        val minute = now.truncatedTo(ChronoUnit.MINUTES)
+        if (minute != lastRecalculatedMinute) productionResultFacade.recalculateActive(now)
+        return WakeResultDto(ran, failed = null, recalculatedMinute = minute)
+    }
+
+    // 일에게 지금 대신 경계의 시각을 준다. 늦게 돌아도 그 시각에 한 것처럼 기록이 남는다(CLK-06)
+    private fun run(job: DueJobDto): Boolean {
+        val runId = scheduledJobRunService.start(job.jobType, job.dueAt, gameClock.realNow())
+        val message = try {
+            when (job.jobType) {
+                JobType.PLAN -> planningFacade.plan(job.dueAt).let { "계획 ${it.planned.size}줄, 건너뜀 ${it.skipped.size}줄" }
+                JobType.SHIFT_CLOSE -> productionResultFacade.recalculateActive(job.dueAt)
+                    .let { "다시 계산 ${it.recalculatedCount}건, 실패 ${it.failed.size}건" }
+                JobType.SHIPMENT -> shipmentFacade.shipDue(job.dueAt)
+                    .let { "보냄 ${it.shipped.size}줄, 모자람 ${it.short.size}줄, 실패 ${it.failed.size}줄" }
+            }
+        } catch (e: Exception) {
+            // 삼키지 않는다. 실패로 남기고 이 깨움을 멈추며, 다음에 깨어나면 이 경계부터 다시 돈다
+            log.error("경계의 일이 돌지 못했다: {} {}", job.jobType, job.dueAt, e)
+            scheduledJobRunService.fail(runId, gameClock.realNow(), reasonOf(e))
+            return false
+        }
+        scheduledJobRunService.finish(runId, gameClock.realNow(), message)
+        return true
+    }
+
+    private fun reasonOf(e: Exception): String =
+        if (e is BusinessException) "${e.errorCode.code} ${e.errorCode.message}" else e.message ?: e.javaClass.simpleName
+
+    companion object {
+        private val log = LoggerFactory.getLogger(ScheduledJobFacade::class.java)
+    }
+}

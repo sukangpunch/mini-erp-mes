@@ -1,0 +1,35 @@
+package com.minierp.core.gameclock.service
+
+import com.minierp.core.gameclock.domain.ClockChangeType
+import com.minierp.core.gameclock.domain.GameClockChange
+import com.minierp.core.gameclock.mapper.GameClockChangeMapper
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDateTime
+
+@Service
+class GameClockChangeService(
+    private val gameClockChangeMapper: GameClockChangeMapper,
+) {
+
+    /** 시계를 바꾼 기록을 한 줄 넣는다. 기준 게임 시각은 부른 쪽이 그 순간의 게임 시각으로 계산해 넘긴다. */
+    @Transactional
+    fun record(
+        changeType: ClockChangeType,
+        baseReal: LocalDateTime,
+        baseGame: LocalDateTime,
+        speed: Long,
+    ): GameClockChange {
+        val change = GameClockChange(gameClockChangeMapper.findNextGameClockChangeId(), changeType, baseReal, baseGame, speed)
+        gameClockChangeMapper.insertGameClockChange(change)
+        return change
+    }
+
+    /** 지금의 시계. 아직 시작하지 않았으면 null 이다. */
+    @Transactional(readOnly = true)
+    fun findLatest(): GameClockChange? = gameClockChangeMapper.findLatest()
+
+    /** 시계가 시작한 게임 시각. 한 번도 돌지 않은 경계의 일은 이 시각부터 돈다. 아직 시작하지 않았으면 null 이다. */
+    @Transactional(readOnly = true)
+    fun findStartedAt(): LocalDateTime? = gameClockChangeMapper.findFirst()?.baseGame
+}

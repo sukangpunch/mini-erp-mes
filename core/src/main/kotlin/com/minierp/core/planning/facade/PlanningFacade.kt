@@ -30,14 +30,21 @@ class PlanningFacade(
     @Value("\${minierp.planning.horizon-days}") private val horizonDays: Long,
 ) {
 
-    /** 트랜잭션 안에서 부르지 않는다. 수주 줄은 다른 연결에서 계획하므로 부른 쪽이 아직 커밋하지 않은 수주를 보지 못한다. */
+    /** 시계의 지금으로 계획한다. 트랜잭션 안에서 부르지 않는다. */
+    // 기본값 인자로 두지 않는다. 기본값은 프록시의 빈 칸(clock)을 읽어 실패한다. 열쇠를 쥘 트랜잭션은 여기서 연다
+    @Transactional
+    fun plan(): PlanningResultDto = plan(LocalDateTime.now(clock))
+
+    /**
+     * 트랜잭션 안에서 부르지 않는다. 수주 줄은 다른 연결에서 계획하므로 부른 쪽이 아직 커밋하지 않은 수주를 보지 못한다.
+     * 밀린 경계의 계획을 돌릴 때는 지금 대신 그 경계의 시각을 넘긴다(CLK-06).
+     */
     // 이 트랜잭션은 열쇠를 쥐고 있기만 한다. 수주 줄은 LinePlanningFacade 가 줄마다 새 트랜잭션으로 따로 커밋한다
     @Transactional
-    fun plan(): PlanningResultDto {
+    fun plan(now: LocalDateTime): PlanningResultDto {
         // 계획은 한 번에 하나만 돈다. 다른 계획이 돌고 있으면 여기서 물러난다
         planningLockService.acquire()
 
-        val now = LocalDateTime.now(clock)
         val today = now.toLocalDate()
         // 납기가 먼 주문이 가까운 자리와 재고를 먼저 차지하지 않게, 계획 기간 안의 줄만 계획한다
         val dueLimit = today.plusDays(horizonDays)

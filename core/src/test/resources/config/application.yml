@@ -1,0 +1,6 @@
+# 테스트에서만 덮어쓰는 설정. 스프링은 classpath:/config/ 의 파일을 classpath:/ 의 것보다 나중에 읽어 같은 값을 덮는다.
+minierp:
+  clock:
+    # 테스트가 같은 Oracle 을 함께 쓰므로 게임 시계를 스스로 시작하지 않고 경비원도 깨우지 않는다.
+    # 지금이 필요한 테스트는 멈춘 시계(FixedClockConfiguration)를 끼운다
+    enabled: false
