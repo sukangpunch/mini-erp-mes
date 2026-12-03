@@ -49,6 +49,11 @@ ban-relative-imports = "all"
 [tool.mypy]
 files = ["src", "tests"]
 
+# mypy는 타입이 없는 함수의 몸통을 건너뛰므로, 제품 코드는 타입이 없으면 실패하게 한다. 시험 함수는 그대로 둔다
+[[tool.mypy.overrides]]
+module = ["simulator.*"]
+disallow_untyped_defs = true
+
 # core는 같은 시드면 같은 결과를 내야 하므로 바깥과 만나는 shell과 MQTT 라이브러리를 모른다
 [tool.importlinter]
 root_packages = ["simulator"]
