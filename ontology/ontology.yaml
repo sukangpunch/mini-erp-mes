@@ -138,7 +138,7 @@ objects:
 
   WorkOrder:
     ko: 작업지시
-    description: 어느 설비에서 어느 금형으로 어느 작업일에 몇 개. 작업일(06시 ~ 다음 날 06시) 단위이고 작업일을 넘기지 않는다. core 가 설비에 내려보낸다.
+    description: 어느 설비에서 어느 금형으로 어느 작업일에 몇 개. 작업일(06시 ~ 다음 날 06시) 단위이고 작업일을 넘기지 않는다. core 가 설비마다 다가올 작업지시의 목록으로 내려보낸다.
     isa95: Job Order (Part 4)
     tables: [work_order]
     api: [GET /api/work-orders]
@@ -176,7 +176,7 @@ objects:
 
   Telemetry:
     ko: 계측값
-    description: 설비가 2초마다 보내는 지금 이 순간의 값. 화면으로 흘려보내고 1분 단위의 평균, 최솟값, 최댓값만 저장한다. 놓쳐도 되는 데이터다.
+    description: 설비가 게임 시각 10초마다 보내는 지금 이 순간의 값. 화면으로 흘려보내고 1분 단위의 평균, 최솟값, 최댓값만 저장한다. 놓쳐도 되는 데이터다.
     tables: [equipment_telemetry_1m]
     api: ["GET /api/equipment/{code}"]
     mcp_tools: [get_telemetry_trend]
@@ -293,6 +293,14 @@ objects:
     tables: []
     api: [POST /api/demo/incidents]
 
+  GameClock:
+    ko: 게임 시계
+    status: planned
+    planned_stage: 2
+    description: core 가 쥐고 실제 시간에 배속을 곱해 혼자 돌리는 공장의 시계. 기준 시각과 배속을 설비에 알리고, 계획과 실적 계산과 출하가 이 시각에 맞춰 깨어난다. 평소 배속은 1이다.
+    tables: []
+    mqtt: ["factory/clock"]
+
 actions:
 
   RegisterSalesOrder:
@@ -333,3 +341,4 @@ messages:
   telemetry:  { topic: "factory/{equipment}/telemetry",  from: equipment, qos: 0, retained: false, kind: 계측값, object: Telemetry }
   connection: { topic: "factory/{equipment}/connection", from: equipment, qos: 1, retained: true,  kind: 사건,   object: Equipment }
   order:      { topic: "factory/{equipment}/order",      from: core,      qos: 1, retained: true,  kind: 지시,   object: WorkOrder }
+  clock:      { topic: "factory/clock",                  from: core,      qos: 1, retained: true,  kind: 지시,   object: GameClock }

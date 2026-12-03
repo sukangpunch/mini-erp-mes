@@ -29,7 +29,7 @@ if tools_c != tools_o: errs.append(f"tools only in contracts: {sorted(tools_c - 
 sse_c = set(re.findall(r"^\| `([a-z-]+\.[a-z]+)` \|", c, re.M))
 sse_o = {e for ob in objs.values() for e in ob.get("sse", [])}
 if sse_c != sse_o: errs.append(f"sse only in contracts: {sorted(sse_c - sse_o)}; only in ontology: {sorted(sse_o - sse_c)}")
-top_c = set(re.findall(r"`factory/\{설비\}/(\w+)`", c))
+top_c = set(re.findall(r"`factory/(?:\{설비\}/)?(\w+)`", c))  # 설비에 매이지 않는 토픽(factory/clock)도 읽는다
 top_o = {m["topic"].rsplit("/", 1)[1] for m in o["messages"].values()}
 top_obj = {t.rsplit("/", 1)[1] for ob in objs.values() for t in ob.get("mqtt", [])}
 if not (top_c == top_o == top_obj): errs.append(f"mqtt topics differ: contracts {sorted(top_c)} ontology.messages {sorted(top_o)} ontology.objects {sorted(top_obj)}")
