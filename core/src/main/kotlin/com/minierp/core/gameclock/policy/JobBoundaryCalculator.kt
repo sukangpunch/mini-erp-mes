@@ -13,7 +13,7 @@ object JobBoundaryCalculator {
      * 시각 순이고, 같은 시각이면 JobType 의 순서(교대 마감이 출하보다 먼저)다.
      */
     fun dueJobs(
-        lastDoneAt: Map<JobType, LocalDateTime>,
+        jobTypeToLastDoneAt: Map<JobType, LocalDateTime>,
         startedAt: LocalDateTime,
         until: LocalDateTime,
         planAt: LocalTime,
@@ -24,7 +24,7 @@ object JobBoundaryCalculator {
                 JobType.PLAN -> listOf(planAt)
                 JobType.SHIFT_CLOSE, JobType.SHIPMENT -> shiftEnds
             }
-            boundaries(lastDoneAt[jobType], startedAt, until, times).map { DueJobDto(jobType, it) }
+            boundaries(jobTypeToLastDoneAt[jobType], startedAt, until, times).map { DueJobDto(jobType, it) }
         }
         .sortedWith(compareBy<DueJobDto> { it.dueAt }.thenBy { it.jobType.ordinal })
 

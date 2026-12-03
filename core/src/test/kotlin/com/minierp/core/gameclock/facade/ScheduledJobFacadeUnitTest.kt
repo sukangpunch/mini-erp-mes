@@ -22,6 +22,7 @@ import io.mockk.runs
 import io.mockk.verify
 import io.mockk.verifyOrder
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -181,17 +182,16 @@ class ScheduledJobFacadeUnitTest {
             }
 
             @Test
-            fun `업무 오류가 아닌 오류도 실패로 적고 멈춘다`() {
+            fun `업무 오류가 아닌 오류는 실패로 적은 뒤 삼키지 않고 그대로 올린다`() {
                 // given: 교대 마감이 DB 오류로 돌지 못했다
                 lastDone(plan = at(7, 3, 5, 0), shift = at(7, 2, 18, 0))
                 every { gameClock.now() } returns at(7, 3, 6, 10)
                 every { productionResultFacade.recalculateActive(at(7, 3, 6, 0)) } throws IllegalStateException("연결이 끊겼다")
 
-                // when
-                val result = scheduledJobFacade.wake(lastRecalculatedMinute = null)
-
-                // then
-                assertThat(result.failed).isEqualTo(DueJobDto(JobType.SHIFT_CLOSE, at(7, 3, 6, 0)))
+                // when & then: 스케줄러가 알리고, 다음 깨움이 이 경계부터 다시 돈다
+                assertThatThrownBy { scheduledJobFacade.wake(lastRecalculatedMinute = null) }
+                    .isInstanceOf(IllegalStateException::class.java)
+                    .hasMessage("연결이 끊겼다")
                 verify(exactly = 1) { scheduledJobRunService.fail(RUN_ID, REAL, "연결이 끊겼다") }
                 verify(exactly = 0) { shipmentFacade.shipDue(any()) }
             }
@@ -202,7 +202,7 @@ class ScheduledJobFacadeUnitTest {
         plan: LocalDateTime,
         shift: LocalDateTime,
     ) {
-        every { scheduledJobRunService.findLastDoneDueAts() } returns
+        every { scheduledJobRunService.findJobTypeToLastDoneAt() } returns
             mapOf(JobType.PLAN to plan, JobType.SHIFT_CLOSE to shift, JobType.SHIPMENT to shift)
     }
 

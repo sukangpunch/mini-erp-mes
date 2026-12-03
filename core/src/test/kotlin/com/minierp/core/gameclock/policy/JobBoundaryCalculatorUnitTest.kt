@@ -23,14 +23,14 @@ class JobBoundaryCalculatorUnitTest {
             @Test
             fun `밀린 경계를 시각 순으로 꺼내고 같은 시각이면 교대 마감이 출하보다 먼저다`() {
                 // given: CLK-06-1. 계획은 07-02 05:00, 교대 마감과 출하는 07-02 18:00 까지 끝났다
-                val lastDoneAt = mapOf(
+                val jobTypeToLastDoneAt = mapOf(
                     JobType.PLAN to at(7, 2, 5, 0),
                     JobType.SHIFT_CLOSE to at(7, 2, 18, 0),
                     JobType.SHIPMENT to at(7, 2, 18, 0),
                 )
 
                 // when: 07-03 06:10 에 깨어난다
-                val due = JobBoundaryCalculator.dueJobs(lastDoneAt, startedAt = at(7, 1, 0, 0), until = at(7, 3, 6, 10), PLAN_AT, SHIFT_ENDS)
+                val due = JobBoundaryCalculator.dueJobs(jobTypeToLastDoneAt, startedAt = at(7, 1, 0, 0), until = at(7, 3, 6, 10), PLAN_AT, SHIFT_ENDS)
 
                 // then
                 assertThat(due).containsExactly(
@@ -43,14 +43,14 @@ class JobBoundaryCalculatorUnitTest {
             @Test
             fun `일마다 끝난 곳이 달라도 그 일의 다음 경계부터 꺼낸다`() {
                 // given: 계획은 07-03 05:00 까지, 교대 마감과 출하는 07-02 18:00 까지 끝났다
-                val lastDoneAt = mapOf(
+                val jobTypeToLastDoneAt = mapOf(
                     JobType.PLAN to at(7, 3, 5, 0),
                     JobType.SHIFT_CLOSE to at(7, 2, 18, 0),
                     JobType.SHIPMENT to at(7, 2, 18, 0),
                 )
 
                 // when
-                val due = JobBoundaryCalculator.dueJobs(lastDoneAt, startedAt = at(7, 1, 0, 0), until = at(7, 3, 6, 10), PLAN_AT, SHIFT_ENDS)
+                val due = JobBoundaryCalculator.dueJobs(jobTypeToLastDoneAt, startedAt = at(7, 1, 0, 0), until = at(7, 3, 6, 10), PLAN_AT, SHIFT_ENDS)
 
                 // then
                 assertThat(due).containsExactly(DueJobDto(JobType.SHIFT_CLOSE, at(7, 3, 6, 0)), DueJobDto(JobType.SHIPMENT, at(7, 3, 6, 0)))
@@ -74,10 +74,10 @@ class JobBoundaryCalculatorUnitTest {
             @Test
             fun `아직 닿지 않은 경계는 꺼내지 않는다`() {
                 // given: 07-03 06:00 의 일까지 끝났다
-                val lastDoneAt = JobType.entries.associateWith { at(7, 3, 6, 0) }
+                val jobTypeToLastDoneAt = JobType.entries.associateWith { at(7, 3, 6, 0) }
 
                 // when: 07-03 17:59 에 깨어난다
-                val due = JobBoundaryCalculator.dueJobs(lastDoneAt, startedAt = at(7, 1, 0, 0), until = at(7, 3, 17, 59), PLAN_AT, SHIFT_ENDS)
+                val due = JobBoundaryCalculator.dueJobs(jobTypeToLastDoneAt, startedAt = at(7, 1, 0, 0), until = at(7, 3, 17, 59), PLAN_AT, SHIFT_ENDS)
 
                 // then
                 assertThat(due).isEmpty()

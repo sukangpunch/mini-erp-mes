@@ -115,6 +115,19 @@ class GameTimeCalculatorUnitTest {
             }
 
             @Test
+            fun `기준이 실제보다 앞서 있으면 실제 시각이 기준에 닿는 순간이다`() {
+                // given: 실제 10:00 에 게임 11:00 에서 시작했다. 그동안 시계는 11:00 에 머문다
+                val change = change(ClockChangeType.CATCH_UP, real(10, 0), real(11, 0), speed = 1_000)
+
+                // when
+                val meetsAt = GameTimeCalculator.meetsRealAt(change)
+
+                // then: 그 전에 배속 1 로 적으면 11:00 에서 10:00 대로 뒤로 간다
+                assertThat(meetsAt).isEqualTo(real(11, 0))
+                assertThat(GameTimeCalculator.gameTimeAt(change, real(10, 30))).isEqualTo(real(11, 0))
+            }
+
+            @Test
             fun `따라잡는 시계가 아니면 닿는 순간이 없다`() {
                 // given
                 val change = change(ClockChangeType.SPEED, real(10, 0), game(5, 3, 10, 0), speed = 1_000)

@@ -53,6 +53,7 @@ class GameClock(
     @Synchronized
     fun changeSpeed(speed: Long) {
         require(speed >= 1) { "배속은 1 이상이다: $speed" }
+        checkNotCatchingUp()
         // 다시 가는 것과 배속을 바꾸는 것을 섞지 않는다
         check(!isPaused()) { "멈춘 시계의 배속은 바꾸지 않는다. 먼저 다시 간다" }
         recordAtNow(ClockChangeType.SPEED, speed)
@@ -61,6 +62,7 @@ class GameClock(
     /** 에이전트의 변경안이 승인을 기다리는 동안 멈춘다. 다시 갈 때의 배속은 그대로 둔다. */
     @Synchronized
     fun pause() {
+        checkNotCatchingUp()
         check(!isPaused()) { "이미 멈춰 있다" }
         recordAtNow(ClockChangeType.PAUSE, latest().speed)
     }
@@ -72,6 +74,11 @@ class GameClock(
     }
 
     private fun isPaused(): Boolean = latest().changeType == ClockChangeType.PAUSE
+
+    // 따라잡는 동안 멈추거나 배속을 바꾸면 다음 줄이 실제 시각을 넘지 않는다는 규칙을 잃고 미래로 달려간다(CLK-02, 2026-12-03에 사용자가 정함)
+    private fun checkNotCatchingUp() {
+        check(latest().changeType != ClockChangeType.CATCH_UP) { "따라잡는 동안에는 멈추거나 배속을 바꾸지 않는다" }
+    }
 
     // 바꾼 순간의 게임 시각을 새 기준으로 적어 시각이 튀지 않게 한다
     private fun recordAtNow(

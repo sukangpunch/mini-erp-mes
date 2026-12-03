@@ -48,7 +48,7 @@ class ScheduledJobFacade(
         val startedAt = checkNotNull(gameClockChangeService.findStartedAt()) { "지금을 읽었는데 시계를 시작한 줄이 없다" }
         // 교대가 끝나는 시각이 교대 마감과 출하의 경계다(CLK-05)
         val shiftEnds = shiftService.findAll().map { LocalTime.parse(it.endTime) }
-        val dueJobs = JobBoundaryCalculator.dueJobs(scheduledJobRunService.findLastDoneDueAts(), startedAt, now, planAt, shiftEnds)
+        val dueJobs = JobBoundaryCalculator.dueJobs(scheduledJobRunService.findJobTypeToLastDoneAt(), startedAt, now, planAt, shiftEnds)
 
         val ran = mutableListOf<DueJobDto>()
         for (job in dueJobs) {
@@ -74,18 +74,19 @@ class ScheduledJobFacade(
                 JobType.SHIPMENT -> shipmentFacade.shipDue(job.dueAt)
                     .let { "보냄 ${it.shipped.size}줄, 모자람 ${it.short.size}줄, 실패 ${it.failed.size}줄" }
             }
-        } catch (e: Exception) {
-            // 삼키지 않는다. 실패로 남기고 이 깨움을 멈추며, 다음에 깨어나면 이 경계부터 다시 돈다
-            log.error("경계의 일이 돌지 못했다: {} {}", job.jobType, job.dueAt, e)
-            scheduledJobRunService.fail(runId, gameClock.realNow(), reasonOf(e))
+        } catch (e: BusinessException) {
+            // 일 자체가 업무 규칙으로 물러났다(계획이 이미 실행 중 등). 실패로 남기고 이 깨움을 멈추며, 다음에 깨어나면 이 경계부터 다시 돈다
+            log.warn("경계의 일이 물러났다: {} {} {}", job.jobType, job.dueAt, e.errorCode.code)
+            scheduledJobRunService.fail(runId, gameClock.realNow(), "${e.errorCode.code} ${e.errorCode.message}")
             return false
+        } catch (e: RuntimeException) {
+            // 업무 오류가 아닌 것은 삼키지 않는다. 실패로 남긴 뒤 그대로 올려 스케줄러가 알리게 하고, 다음 깨움이 이 경계부터 다시 돈다
+            scheduledJobRunService.fail(runId, gameClock.realNow(), e.message ?: e.javaClass.simpleName)
+            throw e
         }
         scheduledJobRunService.finish(runId, gameClock.realNow(), message)
         return true
     }
-
-    private fun reasonOf(e: Exception): String =
-        if (e is BusinessException) "${e.errorCode.code} ${e.errorCode.message}" else e.message ?: e.javaClass.simpleName
 
     companion object {
         private val log = LoggerFactory.getLogger(ScheduledJobFacade::class.java)

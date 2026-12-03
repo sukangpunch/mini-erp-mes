@@ -36,10 +36,10 @@ class JobBoundaryCalculatorPropertyTest {
                     val once = JobBoundaryCalculator.dueJobs(emptyMap(), startedAt, wakeTimes.last(), PLAN_AT, SHIFT_ENDS)
 
                     // when: 무작위로 나눈 시각마다 깨우고, 꺼낸 일은 모두 끝났다고 적는다
-                    val lastDoneAt = mutableMapOf<JobType, LocalDateTime>()
+                    val jobTypeToLastDoneAt = mutableMapOf<JobType, LocalDateTime>()
                     val split = wakeTimes.flatMap { until ->
-                        JobBoundaryCalculator.dueJobs(lastDoneAt, startedAt, until, PLAN_AT, SHIFT_ENDS)
-                            .onEach { lastDoneAt[it.jobType] = it.dueAt }
+                        JobBoundaryCalculator.dueJobs(jobTypeToLastDoneAt, startedAt, until, PLAN_AT, SHIFT_ENDS)
+                            .onEach { jobTypeToLastDoneAt[it.jobType] = it.dueAt }
                     }
 
                     // then

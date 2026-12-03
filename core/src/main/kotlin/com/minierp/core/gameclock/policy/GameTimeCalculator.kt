@@ -30,7 +30,8 @@ object GameTimeCalculator {
      */
     fun meetsRealAt(change: GameClockChange): LocalDateTime? {
         if (change.changeType != ClockChangeType.CATCH_UP) return null
-        if (change.baseGame >= change.baseReal) return change.baseReal
+        // 기준이 실제보다 앞서 있으면 실제 시각이 기준에 닿을 때까지 기준에 머문다. 그 전에 배속 1 로 적으면 시각이 뒤로 간다
+        if (change.baseGame >= change.baseReal) return change.baseGame
         if (change.speed <= 1) return null
         // 한 실제 초에 (배속 - 1) 초씩 따라잡는다. 시각은 1000분의 1초까지만 적으므로 그 단위로 계산한다
         val behindMillis = Duration.between(change.baseGame, change.baseReal).toMillis()

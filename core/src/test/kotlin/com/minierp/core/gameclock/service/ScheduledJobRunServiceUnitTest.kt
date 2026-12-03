@@ -106,8 +106,8 @@ class ScheduledJobRunServiceUnitTest {
     }
 
     @Nested
-    @DisplayName("findLastDoneDueAts - 일마다 끝난 마지막 경계를 읽는다")
-    inner class FindLastDoneDueAts {
+    @DisplayName("findJobTypeToLastDoneAt - 일마다 끝난 마지막 경계를 읽는다")
+    inner class FindJobTypeToLastDoneAt {
 
         @Nested
         @DisplayName("성공")
@@ -119,7 +119,7 @@ class ScheduledJobRunServiceUnitTest {
                 every { scheduledJobRunMapper.findLastDoneDueAts() } returns listOf(LastDoneDueAtDto(JobType.PLAN, DUE_AT))
 
                 // when & then
-                assertThat(scheduledJobRunService.findLastDoneDueAts()).isEqualTo(mapOf(JobType.PLAN to DUE_AT))
+                assertThat(scheduledJobRunService.findJobTypeToLastDoneAt()).isEqualTo(mapOf(JobType.PLAN to DUE_AT))
             }
         }
     }

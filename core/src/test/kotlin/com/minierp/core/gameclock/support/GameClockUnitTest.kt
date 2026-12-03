@@ -121,6 +121,17 @@ class GameClockUnitTest {
             }
 
             @Test
+            fun `따라잡는 동안에는 배속을 바꾸지 못한다`() {
+                // given: CLK-02-3. 7개월 전에서 따라잡는 중이다
+                every { gameClockChangeService.findLatest() } returns
+                    GameClockChange(1, ClockChangeType.CATCH_UP, real(10, 0), LocalDateTime.of(2026, 5, 3, 10, 0), 1_000)
+
+                // when & then: 바꾼 줄은 실제 시각을 넘지 않는다는 규칙을 잃는다
+                assertThatThrownBy { clock(autoStart = false).changeSpeed(1_000) }.isInstanceOf(IllegalStateException::class.java)
+                verify(exactly = 0) { gameClockChangeService.record(any(), any(), any(), any()) }
+            }
+
+            @Test
             fun `배속이 1 보다 작으면 바꾸지 못한다`() {
                 // given
                 every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.START, real(10, 0), game(6, 0), 1)
@@ -166,6 +177,17 @@ class GameClockUnitTest {
         @Nested
         @DisplayName("실패")
         inner class Failure {
+
+            @Test
+            fun `따라잡는 동안에는 멈추지 못한다`() {
+                // given: CLK-02-3. 7개월 전에서 따라잡는 중이다
+                every { gameClockChangeService.findLatest() } returns
+                    GameClockChange(1, ClockChangeType.CATCH_UP, real(10, 0), LocalDateTime.of(2026, 5, 3, 10, 0), 1_000)
+
+                // when & then: 다시 갈 때의 줄이 배속 1,000 으로 미래까지 달려간다
+                assertThatThrownBy { clock(autoStart = false).pause() }.isInstanceOf(IllegalStateException::class.java)
+                verify(exactly = 0) { gameClockChangeService.record(any(), any(), any(), any()) }
+            }
 
             @Test
             fun `이미 멈춰 있으면 또 멈추지 못한다`() {

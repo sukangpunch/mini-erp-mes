@@ -14,7 +14,7 @@ class ScheduledJobRunService(
 
     /** 일마다 끝낸 마지막 경계. 한 번도 끝내지 않은 일은 없다. */
     @Transactional(readOnly = true)
-    fun findLastDoneDueAts(): Map<JobType, LocalDateTime> =
+    fun findJobTypeToLastDoneAt(): Map<JobType, LocalDateTime> =
         scheduledJobRunMapper.findLastDoneDueAts().associate { it.jobType to it.dueAt }
 
     /** 경계의 일을 도는 중으로 적고 그 줄의 번호를 돌려준다. 실패했거나 도는 중으로 남은 경계면 같은 줄을 다시 쓴다(CLK-08). */
