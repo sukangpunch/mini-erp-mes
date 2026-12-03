@@ -8,7 +8,9 @@ paths:
 
 ## 세 가지 시험
 
-| 파일 | 종류 | 보는 것 | 보지 못하는 것 |
+시험은 소스를 따라 `tests/core/`와 `tests/shell/`에 둔다(2026-12-02에 사용자가 정함). 지금의 시험은 모두 `tests/core/`에 있다. `shell`의 시험(MQTT, 차례 받기)은 그 작업에서 `tests/shell/`에 더한다.
+
+| 파일 (`tests/core/`) | 종류 | 보는 것 | 보지 못하는 것 |
 | --- | --- | --- | --- |
 | `test_properties.py` | 속성 (Hypothesis) | 같은 시드, 차례 자르기, 이어 가기, 순번, 계측값 끔, 버튼 사건이 결과를 바꾸지 않는가 | 결과가 처음부터 틀린 것. 같은 입력에 같은 틀린 답을 내면 통과한다 |
 | `test_machine_rules.py` | 규칙의 사례 | 한 장면에서 상태 머신이 규칙대로 움직이는가(수량에서 멈춤, 06시에 멈춤, 셋업, 불량 LOT) | 다른 시드와 다른 장면 |
@@ -26,7 +28,9 @@ paths:
 ## 쓰는 법
 
 - 속성 시험은 `PROPERTY`(입력 20개, 시간 제한 없음)를 쓴다. 입력 수를 늘리는 것은 로컬에서 한 번 돌려 볼 때만 하고 커밋하지 않는다. CI가 느려진다.
-- 차례를 잘라 돌리는 것은 `helpers.run_cuts`, 설비와 종류로 거르는 것은 `helpers.of`, 시각은 `helpers.kst("2026-05-01T06:00")`로 쓴다.
+- Hypothesis는 로컬에서는 돌릴 때마다 새 입력 20개를 고르고, 실패한 입력을 `.hypothesis/`(커밋하지 않음)에 남겨 다음에 먼저 넣는다. CI는 `CI` 환경 변수 때문에 Hypothesis의 `ci` 설정으로 바뀌어 매번 같은 입력 20개를 본다. 새 경우를 찾는 것은 로컬, 같은 것을 다시 보는 것은 CI다.
+- 오래 걸리는 시험 파일은 맨 위에 `pytestmark = pytest.mark.slow`를 붙인다(지금은 속성 41초, 30일 표본 8초)(2026-12-02에 사용자가 정함). 이름표는 `pyproject.toml`에 등록된 것만 쓴다. 잘못 쓰면 오류가 난다.
+- 시험 폴더에는 모두 `__init__.py`를 두고, 함께 쓰는 도구는 `from tests.helpers import kst, of, run_cuts`로 가져온다(2026-12-02에 사용자가 정함). 폴더가 다르면 같은 이름의 시험 파일을 둘 수 있다. 차례를 잘라 돌리는 것은 `run_cuts`, 설비와 종류로 거르는 것은 `of`, 시각은 `kst("2026-05-01T06:00")`로 쓴다.
 - 기준정보는 `conftest.py`의 `factory` 픽스처로 받는다. 픽스처를 쓸 수 없는 모듈 수준의 값(Hypothesis의 입력 범위, 30일 표본)만 `load_factory()`를 모듈에서 한 번 부른다. 시험마다 YAML을 다시 읽지 않는다.
 - 시험 이름은 한국어로, 무엇이 참인지를 문장으로 쓴다(`test_같은_시드로_두_번_돌리면_같다`).
 - 30일 표본은 `functools.cache`로 한 번만 돌리고 여러 시험이 나눠 쓴다. 계측값은 끄고 돌린다.
@@ -35,9 +39,10 @@ paths:
 ## 돌리기
 
 ```bash
-uv run pytest                                  # 전체 (약 45초)
-uv run pytest tests/test_machine_rules.py -q   # 규칙의 사례만 (빠름)
-uv run pytest -k 차례                           # 이름으로 고르기
+uv run pytest                                       # 전체 (약 50초). CI와 같은 명령
+uv run pytest -m "not slow"                         # 빠른 것만 (약 1초). 고치는 동안
+uv run pytest tests/core/test_machine_rules.py      # 규칙의 사례만
+uv run pytest -k 차례                                # 이름으로 고르기
 ```
 
-작업을 마쳤다고 말하기 전에 전체 시험과 `ruff check`, `ruff format --check`를 통과시킨다. 같은 것을 CI의 "시뮬레이터 시험"이 돌린다(`.github/workflows/ci-simulator.yml`).
+기본은 전체다. 빠른 것만 돌리려다 잊으면 기다릴 뿐이지만, 기본이 빠른 것이면 속성 시험 없이 통과했다고 믿게 된다(2026-12-02에 사용자가 정함). 고치는 동안에는 빠른 것을 돌리고, 작업을 마쳤다고 말하기 전에 전체 시험과 `ruff check`, `ruff format --check`, `lint-imports`, `mypy`를 통과시킨다. 같은 것을 CI의 "시뮬레이터 시험"이 돌린다(`.github/workflows/ci-simulator.yml`).

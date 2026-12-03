@@ -60,7 +60,7 @@
 
 | 순서 | 작업 | 분담 | 상태 |
 | --- | --- | --- | --- |
-| 1 | 시뮬레이터의 엔진과 상태 머신: 설비 20대가 게임 시계를 따라 찍고, 멈추고, 고장 난다. 시드 고정, 넣은 사건과 평소 고장은 정답지에. 설계는 `docs/plan/simulator-design.md` | 함께 | 만듦 (#114). 계획은 질문 여섯으로 사용자의 이해를 검토한 뒤 승인받음. 검증 기록 `docs/records/verification/2026-12-02-simulator-engine-properties.md` |
+| 1 | 시뮬레이터의 엔진과 상태 머신: 설비 20대가 게임 시계를 따라 찍고, 멈추고, 고장 난다. 시드 고정, 넣은 사건과 평소 고장은 정답지에. 설계는 `docs/plan/simulator-design.md` | 함께 | 만듦 (#114). 계획은 질문 여섯으로 사용자의 이해를 검토한 뒤 승인받음. 검증 기록 `docs/records/verification/2026-12-02-simulator-engine-properties.md`. 이어 소스와 시험을 `core`와 `shell`로 나누고 경계와 타입의 검사를 더함 (#116). 정한 과정은 `docs/design/python-architecture-decisions.md` |
 | 2 | core의 게임 시계와 차례 방식, MQTT 계약 바꾸기: core가 게임 시각의 구간을 알리고 시뮬레이터의 "끝"과 수집기의 저장을 보고 넘어감. 계획, 매분 실적 계산, 출하가 게임 시각에 깨어남. 이어 갈 상태는 core가 쥠 | 함께 | |
 | 3 | 시뮬레이터의 MQTT 발행(사건은 QoS 1, 계측값은 QoS 0)과 core의 작업지시 retained 발행 | 함께 | |
 | 4 | 수집기: AMQP 대기열에서 꺼내 받기, 설비 ID + 순번으로 중복 거르기, 늦게 오거나 순서가 바뀐 기록 처리 | 직접(멱등성 설계) | |

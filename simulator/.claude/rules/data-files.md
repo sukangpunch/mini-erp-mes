@@ -8,13 +8,13 @@ paths:
 
 | 파일 | 원본 | 고칠 때 |
 | --- | --- | --- |
-| `factory.yaml` | `docs/domain/master-data.md` | 원본 문서를 먼저 고치고 따라 고친다. 같은지는 `tests/test_master.py`가 본다 |
+| `factory.yaml` | `docs/domain/master-data.md` | 원본 문서를 먼저 고치고 따라 고친다. 같은지는 `tests/core/test_master.py`가 본다 |
 | `behavior.yaml` | 이 파일. 근거는 `docs/data/data-reference-kamp.md`와 `docs/plan/simulator-design.md` | 아래 순서를 따른다 |
 
 ## behavior.yaml의 숫자를 바꾸는 순서
 
 1. 숫자마다 바로 위에 근거를 주석으로 적는다. KAMP에서 온 값이면 어느 데이터(A, B)의 무엇인지, 근거가 없으면 줄 끝에 `(기본값)`을 붙인다. 사용자가 정한 숫자(계측값 10초마다, 무작위 사건 하루 1~2건)는 `(날짜에 사용자가 정함)`을 붙이고 바꾸기 전에 묻는다.
-2. `tests/test_statistics.py`에서 그 숫자를 세는 시험의 범위를 새 근거에서 다시 잡는다.
+2. `tests/core/test_statistics.py`에서 그 숫자를 세는 시험의 범위를 새 근거에서 다시 잡는다.
 3. 전체 시험을 돌린다.
 4. 표본의 숫자가 바뀌었으면 그 숫자를 적은 검증 기록(`docs/records/verification/`)을 새로 쓰거나, 같은 작업 안이면 고친다.
 
