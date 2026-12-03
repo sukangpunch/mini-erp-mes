@@ -485,6 +485,57 @@ Table shipment {
 }
 
 
+// ───────────────────────── 게임 시계 ─────────────────────────
+// 2026-12-03 (#120): 사용자가 "추천대로" 골라 Claude 가 초안을 썼다. 고른 것은 erd-decisions.md 의 "게임 시계와 시각에 깨어나는 일".
+
+Enum clock_change_type {
+  start         // 처음 시작. 환경을 다시 만들 때도
+  catch_up      // 과거에서 따라잡으며 시작. 게임 시각이 실제 시각에 닿는 순간부터 배속 1 로 간다
+  speed         // 배속을 바꿈
+  pause         // 멈춤 (에이전트의 변경안이 승인을 기다림)
+  resume        // 멈췄다 다시 감
+}
+
+Table game_clock_change {
+  game_clock_change_id number [pk]
+  change_type clock_change_type [not null]
+  base_real datetime [not null, note: '바꾼 순간의 실제 시각']
+  base_game datetime [not null, note: '바꾼 순간의 게임 시각. 앞 줄의 식으로 계산한 값이라 시각이 튀지 않는다']
+  speed number [not null, note: '실제 1초에 흐르는 게임 초. 1 이상의 정수. 멈춘 줄에도 다시 갈 때의 배속을 적는다']
+
+  Note: '게임 시계를 바꿀 때마다 한 줄씩 쌓는다. 지금의 시계는 마지막 줄이고, 게임 시각 = base_game + (지금 - base_real) x speed. 마지막 줄이 pause 면 base_game 에 멈춰 있고, catch_up 이면 실제 시각을 넘지 않는다. 고치거나 지우지 않는다'
+}
+
+Enum job_type {
+  plan          // 계획. 매일 05:00
+  shift_close   // 교대 마감. 06:00, 18:00. 06:00 에는 작업일이 끝나 작업지시도 마감된다
+  shipment      // 출하. 06:00, 18:00 (같은 시각의 교대 마감 뒤)
+}
+
+Enum job_run_status {
+  running
+  done
+  failed        // 다음에 깨어날 때 같은 경계를 다시 돈다
+}
+
+Table scheduled_job_run {
+  scheduled_job_run_id number [pk]
+  job_type job_type [not null]
+  due_at datetime [not null, note: '이 일이 맡은 경계의 게임 시각']
+  status job_run_status [not null]
+  attempt_count number [not null, note: '실패해 다시 돈 것까지 센 횟수']
+  started_at datetime [not null, note: '마지막으로 시작한 실제 시각']
+  finished_at datetime [note: '끝나거나 실패한 실제 시각']
+  message text [note: '실패의 이유나 처리한 건수']
+
+  indexes {
+    (job_type, due_at) [unique]
+  }
+
+  Note: '경계마다 한 번씩 도는 일의 기록. (일, 경계)가 유일해 같은 경계를 두 번 처리하지 않는다. 경계는 시각 순으로 차례대로 돌고, 하나가 실패하면 거기서 멈춰 다음에 깨어날 때 다시 돈다. 매분 실적은 처음부터 다시 세므로 적지 않는다'
+}
+
+
 // ───────────────────────── 그림에서의 묶음 ─────────────────────────
 
 TableGroup master {
@@ -526,4 +577,9 @@ TableGroup material_and_stock {
   stock_balance
   stock_movement
   shipment
+}
+
+TableGroup game_clock {
+  game_clock_change
+  scheduled_job_run
 }
