@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.gameclock.mapper.ScheduledJobRunMapper">
+
+    <!-- 경계 일의 번호를 넣기 전에 먼저 받는다. 한 트랜잭션에서 여러 번 받을 수 있으므로 캐시를 비운다 -->
+    <select id="findNextScheduledJobRunId" resultType="long" flushCache="true">
+        SELECT seq_scheduled_job_run.NEXTVAL
+        FROM dual
+    </select>
+
+    <insert id="insertScheduledJobRun">
+        INSERT INTO scheduled_job_run (scheduled_job_run_id, job_type, due_at, status, attempt_count, started_at, finished_at, message)
+        VALUES (#{scheduledJobRunId}, #{jobType}, #{dueAt}, #{status}, #{attemptCount}, #{startedAt}, #{finishedAt}, #{message})
+    </insert>
+
+    <!-- 처음 도는 경계면 넣고, 실패했거나 도는 중으로 남은 경계면 다시 도는 중으로 고친다. 끝난 경계는 그대로 둔다 -->
+    <update id="mergeStarted">
+        MERGE INTO scheduled_job_run sjr
+        USING (
+            SELECT #{jobType} AS job_type, #{dueAt} AS due_at
+            FROM dual
+        ) src
+        ON (sjr.job_type = src.job_type AND sjr.due_at = src.due_at)
+        WHEN MATCHED THEN
+            UPDATE SET sjr.status = 'RUNNING',
+                       sjr.attempt_count = sjr.attempt_count + 1,
+                       sjr.started_at = #{startedAt},
+                       sjr.finished_at = NULL,
+                       sjr.message = NULL
+            WHERE sjr.status IN ('RUNNING', 'FAILED')
+        WHEN NOT MATCHED THEN
+            INSERT (scheduled_job_run_id, job_type, due_at, status, attempt_count, started_at, finished_at, message)
+            VALUES (#{scheduledJobRunId}, src.job_type, src.due_at, 'RUNNING', 1, #{startedAt}, NULL, NULL)
+    </update>
+
+    <select id="findByJobTypeAndDueAt" resultType="com.minierp.core.gameclock.domain.ScheduledJobRun">
+        SELECT sjr.scheduled_job_run_id, sjr.job_type, sjr.due_at, sjr.status, sjr.attempt_count, sjr.started_at, sjr.finished_at, sjr.message
+        FROM scheduled_job_run sjr
+        WHERE sjr.job_type = #{jobType}
+          AND sjr.due_at = #{dueAt}
+    </select>
+
+    <update id="updateFinished">
+        UPDATE scheduled_job_run sjr
+        SET sjr.status = #{status},
+            sjr.finished_at = #{finishedAt},
+            sjr.message = #{message}
+        WHERE sjr.scheduled_job_run_id = #{scheduledJobRunId}
+    </update>
+
+    <!-- 일마다 끝난 마지막 경계. 실패했거나 도는 중인 경계는 아직 끝나지 않았으므로 다시 돈다 -->
+    <select id="findLastDoneDueAts" resultType="com.minierp.core.gameclock.dto.internal.LastDoneDueAtDto">
+        SELECT sjr.job_type, MAX(sjr.due_at) AS due_at
+        FROM scheduled_job_run sjr
+        WHERE sjr.status = 'DONE'
+        GROUP BY sjr.job_type
+    </select>
+
+</mapper>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.gameclock.mapper.GameClockChangeMapper">
+
+    <!-- 시계를 바꾼 기록의 번호를 넣기 전에 먼저 받는다. 한 트랜잭션에서 여러 번 받을 수 있으므로 캐시를 비운다 -->
+    <select id="findNextGameClockChangeId" resultType="long" flushCache="true">
+        SELECT seq_game_clock_change.NEXTVAL
+        FROM dual
+    </select>
+
+    <insert id="insertGameClockChange">
+        INSERT INTO game_clock_change (game_clock_change_id, change_type, base_real, base_game, speed)
+        VALUES (#{gameClockChangeId}, #{changeType}, #{baseReal}, #{baseGame}, #{speed})
+    </insert>
+
+    <!-- 번호는 넣은 순서로 커진다. 같은 실제 시각에 두 번 바꿀 수 있어 시각이 아니라 번호로 고른다 -->
+    <select id="findLatest" resultType="com.minierp.core.gameclock.domain.GameClockChange">
+        SELECT gcc.game_clock_change_id, gcc.change_type, gcc.base_real, gcc.base_game, gcc.speed
+        FROM game_clock_change gcc
+        ORDER BY gcc.game_clock_change_id DESC
+        FETCH FIRST 1 ROW ONLY
+    </select>
+
+    <select id="findFirst" resultType="com.minierp.core.gameclock.domain.GameClockChange">
+        SELECT gcc.game_clock_change_id, gcc.change_type, gcc.base_real, gcc.base_game, gcc.speed
+        FROM game_clock_change gcc
+        ORDER BY gcc.game_clock_change_id
+        FETCH FIRST 1 ROW ONLY
+    </select>
+
+</mapper>

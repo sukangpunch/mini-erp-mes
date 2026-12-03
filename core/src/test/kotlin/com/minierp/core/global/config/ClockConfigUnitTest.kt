@@ -1,15 +1,22 @@
 package com.minierp.core.global.config
 
+import com.minierp.core.gameclock.domain.ClockChangeType
+import com.minierp.core.gameclock.domain.GameClockChange
+import com.minierp.core.gameclock.service.GameClockChangeService
+import io.mockk.every
+import io.mockk.mockk
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import java.time.LocalDateTime
 import java.time.ZoneId
 
-/** 시계가 한국 시간으로 도는지 확인한다. 교대, 작업일, 일마감이 모두 현장의 하루를 기준으로 돈다. */
+/** 시계가 한국 시간으로 도는 게임 시계인지 확인한다. 교대, 작업일, 일마감이 모두 현장의 하루를 기준으로 돈다. */
 class ClockConfigUnitTest {
 
     private val clockConfig = ClockConfig()
+    private val gameClockChangeService = mockk<GameClockChangeService>()
 
     @Nested
     @DisplayName("clock - 지금을 알려 주는 시계를 만든다")
@@ -24,10 +31,24 @@ class ClockConfigUnitTest {
                 // given: 따로 준비할 것이 없다
 
                 // when
-                val clock = clockConfig.clock()
+                val clock = clockConfig.clock(gameClockChangeService, enabled = false, speed = 288, catchUpMonths = 7, catchUpSpeed = 1_000)
 
                 // then
                 assertThat(clock.zone).isEqualTo(ZoneId.of("Asia/Seoul"))
+            }
+
+            @Test
+            fun `시계는 저장한 게임 시계의 시각을 알려 준다`() {
+                // given: 멈춘 게임 시계. 실제 시각과 상관없이 07-01 06:00 이다
+                val paused = LocalDateTime.of(2026, 7, 1, 6, 0)
+                every { gameClockChangeService.findLatest() } returns
+                    GameClockChange(1, ClockChangeType.PAUSE, LocalDateTime.of(2026, 12, 3, 10, 0), paused, 1)
+
+                // when
+                val clock = clockConfig.clock(gameClockChangeService, enabled = false, speed = 288, catchUpMonths = 7, catchUpSpeed = 1_000)
+
+                // then
+                assertThat(LocalDateTime.now(clock)).isEqualTo(paused)
             }
         }
     }

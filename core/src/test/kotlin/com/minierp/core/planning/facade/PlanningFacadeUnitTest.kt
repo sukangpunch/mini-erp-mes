@@ -100,6 +100,19 @@ class PlanningFacadeUnitTest {
             }
 
             @Test
+            fun `지금을 넘기면 시계 대신 그 시각으로 계획한다`() {
+                // given: 시계는 11-23 09시지만, 경비원이 밀린 11-25 05:00 의 계획을 돌린다(CLK-06)
+                stubLines()
+
+                // when
+                facadeAt(NOV_23_09).plan(LocalDateTime.of(2026, 11, 25, 5, 0))
+
+                // then: 05:00 은 11-24 작업일이라 그 뒤의 근무일을 읽는다
+                verify { workCalendarService.findWorkingDaysAfter(LocalDate.of(2026, 11, 24)) }
+                verify { salesOrderService.findOpenLinesDueBy(LocalDate.of(2026, 12, 9)) }
+            }
+
+            @Test
             fun `새벽에 계획하면 근무일은 전날 작업일의 뒤부터 읽고 계획 기간은 달력의 날짜로 센다`() {
                 // given: 화요일 03시. 공장에서는 아직 월요일 작업일이다
                 stubLines()
