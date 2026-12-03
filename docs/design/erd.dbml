@@ -353,7 +353,7 @@ Table equipment_telemetry_1m {
     (equipment_id, bucket_at) [pk]
   }
 
-  Note: '설비가 2초마다 보내는 계측값을 1분 단위로 간추린 것. 원래 값은 화면으로 흘려보내고 저장하지 않는다. 설비가 멈춰 있는 동안에도 쌓인다'
+  Note: '설비가 게임 시각 10초마다 보내는 계측값을 1분 단위로 간추린 것. 원래 값은 화면으로 흘려보내고 저장하지 않는다. 설비가 멈춰 있는 동안에도 쌓인다'
 }
 
 Table defect_record {
