@@ -110,7 +110,7 @@ class ScheduledJobFacadeTest {
         masterFixture.교대()
 
         gameClockChangeService.record(ClockChangeType.START, REAL_START, GAME_START, speed = 1)
-        val gameClock = GameClock(gameClockChangeService, realClock, autoStart = false, catchUpMonths = 0, catchUpSpeed = 1)
+        val gameClock = GameClock(gameClockChangeService, realClock, autoStart = false, speed = 1, catchUpMonths = 0, catchUpSpeed = 1)
         scheduledJobFacade = ScheduledJobFacade(
             planningFacade,
             productionResultFacade,

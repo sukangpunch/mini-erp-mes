@@ -14,11 +14,13 @@ import java.time.temporal.ChronoUnit
  * core 의 "지금". 게임 시계의 마지막 줄을 쥐고 실제 시간에 배속을 곱해 게임 시각을 낸다(CLK-01).
  * Clock 을 받는 코드는 고치지 않아도 게임 시각을 받는다. 실제 시각은 일이 실제로 언제 돌았는지 적을 때만 쓴다.
  * 시계를 바꾸는 것은 이 클래스뿐이다. 저장한 줄과 쥐고 있는 줄이 어긋나지 않게 바꾸는 메서드는 한 번에 하나만 돈다.
+ * 바꾸는 동안 물은 지금도 바꾸기가 끝나기를 기다린다. 새 줄의 기준은 저장을 시작한 순간이라, 저장 중에 옛 줄로 답하면 끝난 뒤의 답보다 늦은 시각이 나간다.
  */
 class GameClock(
     private val gameClockChangeService: GameClockChangeService,
     private val realClock: Clock,
     private val autoStart: Boolean,
+    private val speed: Long,
     private val catchUpMonths: Long,
     private val catchUpSpeed: Long,
 ) : Clock() {
@@ -36,6 +38,7 @@ class GameClock(
 
     override fun instant(): Instant = now().atZone(realClock.zone).toInstant()
 
+    @Synchronized
     fun now(): LocalDateTime = GameTimeCalculator.gameTimeAt(latest(), realNow())
 
     /** 실제 시각. 시각은 1000분의 1초까지만 적으므로 그 단위로 자른다. */
@@ -48,15 +51,6 @@ class GameClock(
         if (realNow() < meetsAt) return false
         latest = gameClockChangeService.record(ClockChangeType.SPEED, meetsAt, meetsAt, speed = 1)
         return true
-    }
-
-    @Synchronized
-    fun changeSpeed(speed: Long) {
-        require(speed >= 1) { "배속은 1 이상이다: $speed" }
-        checkNotCatchingUp()
-        // 다시 가는 것과 배속을 바꾸는 것을 섞지 않는다
-        check(!isPaused()) { "멈춘 시계의 배속은 바꾸지 않는다. 먼저 다시 간다" }
-        recordAtNow(ClockChangeType.SPEED, speed)
     }
 
     /** 에이전트의 변경안이 승인을 기다리는 동안 멈춘다. 다시 갈 때의 배속은 그대로 둔다. */
@@ -75,9 +69,9 @@ class GameClock(
 
     private fun isPaused(): Boolean = latest().changeType == ClockChangeType.PAUSE
 
-    // 따라잡는 동안 멈추거나 배속을 바꾸면 다음 줄이 실제 시각을 넘지 않는다는 규칙을 잃고 미래로 달려간다(CLK-02, 2026-12-03에 사용자가 정함)
+    // 따라잡는 동안 멈추면 다시 간 줄이 실제 시각을 넘지 않는다는 규칙을 잃고 미래로 달려간다(CLK-02, 2026-12-03에 사용자가 정함)
     private fun checkNotCatchingUp() {
-        check(latest().changeType != ClockChangeType.CATCH_UP) { "따라잡는 동안에는 멈추거나 배속을 바꾸지 않는다" }
+        check(latest().changeType != ClockChangeType.CATCH_UP) { "따라잡는 동안에는 멈추지 않는다" }
     }
 
     // 바꾼 순간의 게임 시각을 새 기준으로 적어 시각이 튀지 않게 한다
@@ -94,14 +88,15 @@ class GameClock(
         latest ?: (gameClockChangeService.findLatest() ?: start()).also { latest = it }
     }
 
-    // 한 번도 시작하지 않았으면 과거에서 따라잡으며 시작한다(CLK-02). 시계를 끈 환경(테스트)에서는 시작하지 않는다
+    // 한 번도 시작하지 않았으면 켤 때의 시각에서 정한 배속으로 시작한다. 과거에서 따라잡게 했으면 따라잡으며 시작한다(CLK-02).
+    // 시계를 끈 환경(테스트)에서는 시작하지 않는다
     private fun start(): GameClockChange {
         check(autoStart) { "게임 시계가 아직 시작되지 않았다. 시계를 끈 환경에서는 멈춘 시계를 끼운다" }
         val realNow = realNow()
         return if (catchUpMonths > 0) {
             gameClockChangeService.record(ClockChangeType.CATCH_UP, realNow, realNow.minusMonths(catchUpMonths), catchUpSpeed)
         } else {
-            gameClockChangeService.record(ClockChangeType.START, realNow, realNow, speed = 1)
+            gameClockChangeService.record(ClockChangeType.START, realNow, realNow, speed)
         }
     }
 }

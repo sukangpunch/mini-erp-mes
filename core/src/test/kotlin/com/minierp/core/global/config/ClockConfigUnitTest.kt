@@ -31,7 +31,7 @@ class ClockConfigUnitTest {
                 // given: 따로 준비할 것이 없다
 
                 // when
-                val clock = clockConfig.clock(gameClockChangeService, enabled = false, catchUpMonths = 7, catchUpSpeed = 1_000)
+                val clock = clockConfig.clock(gameClockChangeService, enabled = false, speed = 288, catchUpMonths = 7, catchUpSpeed = 1_000)
 
                 // then
                 assertThat(clock.zone).isEqualTo(ZoneId.of("Asia/Seoul"))
@@ -45,7 +45,7 @@ class ClockConfigUnitTest {
                     GameClockChange(1, ClockChangeType.PAUSE, LocalDateTime.of(2026, 12, 3, 10, 0), paused, 1)
 
                 // when
-                val clock = clockConfig.clock(gameClockChangeService, enabled = false, catchUpMonths = 7, catchUpSpeed = 1_000)
+                val clock = clockConfig.clock(gameClockChangeService, enabled = false, speed = 288, catchUpMonths = 7, catchUpSpeed = 1_000)
 
                 // then
                 assertThat(LocalDateTime.now(clock)).isEqualTo(paused)

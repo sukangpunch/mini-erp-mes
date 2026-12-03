@@ -13,6 +13,11 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import java.time.LocalDateTime
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import kotlin.concurrent.thread
 
 /** 게임 시계가 저장한 줄로 시각을 내고, 바꿀 때 그 순간의 시각을 새 기준으로 적는지 확인한다(CLK-01 ~ CLK-03). */
 class GameClockUnitTest {
@@ -64,6 +69,23 @@ class GameClockUnitTest {
                 assertThat(first).isEqualTo(started.baseGame)
                 assertThat(clock.now()).isEqualTo(LocalDateTime.of(2026, 5, 24, 6, 0))
             }
+
+            @Test
+            fun `따라잡지 않게 했으면 켤 때의 시각에서 정한 배속으로 시작해 실제 5분이 게임 하루다`() {
+                // given: CLK-02. 실제 12-03 10:00 에 처음 켠다. 배속 288 로 고정했다
+                every { gameClockChangeService.findLatest() } returns null
+                val started = GameClockChange(1, ClockChangeType.START, real(10, 0), real(10, 0), 288)
+                every { gameClockChangeService.record(ClockChangeType.START, real(10, 0), real(10, 0), 288) } returns started
+
+                // when
+                val clock = GameClock(gameClockChangeService, realClock, autoStart = true, speed = 288, catchUpMonths = 0, catchUpSpeed = 1_000)
+                val first = clock.now()
+                realClock.moveTo(real(10, 5))
+
+                // then
+                assertThat(first).isEqualTo(real(10, 0))
+                assertThat(clock.now()).isEqualTo(real(10, 0).plusDays(1))
+            }
         }
 
         @Nested
@@ -77,67 +99,6 @@ class GameClockUnitTest {
 
                 // when & then
                 assertThatThrownBy { clock(autoStart = false).now() }.isInstanceOf(IllegalStateException::class.java)
-            }
-        }
-    }
-
-    @Nested
-    @DisplayName("changeSpeed - 배속을 바꾼다")
-    inner class ChangeSpeed {
-
-        @Nested
-        @DisplayName("성공")
-        inner class Success {
-
-            @Test
-            fun `바꾼 순간의 게임 시각을 새 기준으로 적어 시각이 튀지 않는다`() {
-                // given: CLK-01-1. 실제 10:00 = 게임 06:00, 배속 1. 실제 10:10 이다
-                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.START, real(10, 0), game(6, 0), 1)
-                val changed = GameClockChange(2, ClockChangeType.SPEED, real(10, 10), game(6, 10), 60)
-                every { gameClockChangeService.record(ClockChangeType.SPEED, real(10, 10), game(6, 10), 60) } returns changed
-                val clock = clock(autoStart = false)
-                realClock.moveTo(real(10, 10))
-
-                // when
-                clock.changeSpeed(60)
-
-                // then: 실제 10:11 에 게임 07:10
-                realClock.moveTo(real(10, 11))
-                assertThat(clock.now()).isEqualTo(game(7, 10))
-            }
-        }
-
-        @Nested
-        @DisplayName("실패")
-        inner class Failure {
-
-            @Test
-            fun `멈춰 있으면 배속을 바꾸지 못한다`() {
-                // given: 다시 가는 것과 배속을 바꾸는 것을 섞지 않는다
-                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.PAUSE, real(10, 0), game(6, 0), 1)
-
-                // when & then
-                assertThatThrownBy { clock(autoStart = false).changeSpeed(60) }.isInstanceOf(IllegalStateException::class.java)
-            }
-
-            @Test
-            fun `따라잡는 동안에는 배속을 바꾸지 못한다`() {
-                // given: CLK-02-3. 7개월 전에서 따라잡는 중이다
-                every { gameClockChangeService.findLatest() } returns
-                    GameClockChange(1, ClockChangeType.CATCH_UP, real(10, 0), LocalDateTime.of(2026, 5, 3, 10, 0), 1_000)
-
-                // when & then: 바꾼 줄은 실제 시각을 넘지 않는다는 규칙을 잃는다
-                assertThatThrownBy { clock(autoStart = false).changeSpeed(1_000) }.isInstanceOf(IllegalStateException::class.java)
-                verify(exactly = 0) { gameClockChangeService.record(any(), any(), any(), any()) }
-            }
-
-            @Test
-            fun `배속이 1 보다 작으면 바꾸지 못한다`() {
-                // given
-                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.START, real(10, 0), game(6, 0), 1)
-
-                // when & then
-                assertThatThrownBy { clock(autoStart = false).changeSpeed(0) }.isInstanceOf(IllegalArgumentException::class.java)
             }
         }
     }
@@ -171,6 +132,33 @@ class GameClockUnitTest {
                 assertThat(whilePaused).isEqualTo(game(6, 10))
                 realClock.moveTo(real(10, 50))
                 assertThat(clock.now()).isEqualTo(game(6, 20))
+            }
+
+            @Test
+            fun `멈춘 줄을 저장하는 동안 물은 지금은 저장이 끝나기를 기다려 뒤로 가지 않는다`() {
+                // given: 실제 10:00 = 게임 06:00, 배속 60. 실제 10:10(게임 16:00)에 멈춘 줄을 저장하는 데 시간이 걸린다
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.START, real(10, 0), game(6, 0), 60)
+                val saving = CountDownLatch(1)
+                val saved = CountDownLatch(1)
+                every { gameClockChangeService.record(ClockChangeType.PAUSE, real(10, 10), game(16, 0), 60) } answers {
+                    saving.countDown()
+                    saved.await(5, TimeUnit.SECONDS)
+                    GameClockChange(2, ClockChangeType.PAUSE, real(10, 10), game(16, 0), 60)
+                }
+                val clock = clock(autoStart = false)
+                realClock.moveTo(real(10, 10))
+                val pausing = thread { clock.pause() }
+                saving.await(5, TimeUnit.SECONDS)
+
+                // when: 저장하는 동안 실제 10:11 에 지금을 묻는다. 옛 줄로 계산하면 게임 17:00 이다
+                realClock.moveTo(real(10, 11))
+                val asking = CompletableFuture.supplyAsync { clock.now() }
+
+                // then: 저장이 끝날 때까지 답하지 않고, 끝나면 멈춘 시각을 답한다
+                assertThatThrownBy { asking.get(200, TimeUnit.MILLISECONDS) }.isInstanceOf(TimeoutException::class.java)
+                saved.countDown()
+                pausing.join()
+                assertThat(asking.get(5, TimeUnit.SECONDS)).isEqualTo(game(16, 0))
             }
         }
 
@@ -255,7 +243,7 @@ class GameClockUnitTest {
     }
 
     private fun clock(autoStart: Boolean) =
-        GameClock(gameClockChangeService, realClock, autoStart, catchUpMonths = 7, catchUpSpeed = 1_000)
+        GameClock(gameClockChangeService, realClock, autoStart, speed = 288, catchUpMonths = 7, catchUpSpeed = 1_000)
 
     companion object {
         private fun real(
