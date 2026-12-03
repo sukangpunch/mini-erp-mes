@@ -3,7 +3,7 @@
 - 날짜: 2026-12-02
 - 이슈: #114
 - 대상: `simulator`의 엔진(`Engine.advance_to`, `snapshot`, `restore`)과 설비의 상태 머신
-- 시험: `simulator/tests/test_properties.py`(속성), `test_statistics.py`(표본), `test_machine_rules.py`(규칙의 사례)
+- 시험: `simulator/tests/test_properties.py`(속성), `test_statistics.py`(표본), `test_machine_rules.py`(규칙의 사례). 2026-12-03에 #116에서 `simulator/tests/core/`로 옮김
 - 도구: Hypothesis 6.170.27, pytest 9.2.0. Python 3.14.7, numpy 2.5.5
 - 환경: 로컬(macOS, Apple M4 Pro, 메모리 48GB). MQTT, core, DB 없이 엔진만 돌린다. 전체 시험 41개가 44초
 
