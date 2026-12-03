@@ -1,6 +1,6 @@
 import pytest
 
-from simulator.master import Factory, load_factory
+from simulator.core.master import Factory, load_factory
 
 
 @pytest.fixture(scope="session")

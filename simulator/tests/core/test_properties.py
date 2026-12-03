@@ -9,15 +9,19 @@
 import json
 from functools import cache
 
-from helpers import kst, run_cuts
+import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from simulator.engine import Engine
-from simulator.gametime import HOUR
-from simulator.master import load_factory
-from simulator.messages import EVENT_KINDS
-from simulator.orders import demo_orders
+from simulator.core.engine import Engine
+from simulator.core.gametime import HOUR
+from simulator.core.master import load_factory
+from simulator.core.messages import EVENT_KINDS
+from simulator.core.orders import demo_orders
+from tests.helpers import kst, run_cuts
+
+# 오래 걸리는 시험이다. 고치는 동안에는 `uv run pytest -m "not slow"`로 뺀다
+pytestmark = pytest.mark.slow
 
 START = kst("2026-05-01T02:00")
 SPAN = 10 * HOUR

@@ -1,11 +1,11 @@
 """상태 머신의 규칙을 사례로 확인한다."""
 
 import pytest
-from helpers import kst, of
 
-from simulator.engine import Engine
-from simulator.gametime import DAY, MINUTE
-from simulator.orders import WorkOrder
+from simulator.core.engine import Engine
+from simulator.core.gametime import DAY, MINUTE
+from simulator.core.orders import WorkOrder
+from tests.helpers import kst, of
 
 START = kst("2026-05-01T06:00")
 

@@ -14,12 +14,12 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from simulator import rng as rngs
-from simulator.gametime import DAY, MINUTE, SECOND, ceil_to, workday_start
-from simulator.machine import MachineRunner, MachineState
-from simulator.master import INJECTION, Factory
-from simulator.messages import Answer, Message
-from simulator.orders import WorkOrder
+from simulator.core import rng as rngs
+from simulator.core.gametime import DAY, MINUTE, SECOND, ceil_to, workday_start
+from simulator.core.machine import MachineRunner, MachineState
+from simulator.core.master import INJECTION, Factory
+from simulator.core.messages import Answer, Message
+from simulator.core.orders import WorkOrder
 
 SNAPSHOT_VERSION = 1
 
@@ -127,7 +127,7 @@ class Engine:
         if kind == "BAD_LOT" and spec.kind != INJECTION:
             raise ValueError("불량 LOT는 사출기에만 넣을 수 있다")
         self.counters["button"] += 1
-        incident = {
+        incident: dict[str, Any] = {
             "id": f"BTN-{self.counters['button']:05d}",
             "source": "BUTTON",
             "kind": kind,
@@ -315,5 +315,7 @@ class Engine:
         self.machines = []
         for spec, data in zip(self.factory.machines, snap["machines"], strict=True):
             state = MachineRunner.load_state(copy.deepcopy(data))
+            if state.rng is None or state.telemetry_rng is None:
+                raise ValueError(f"{spec.code}: 이어 갈 상태에 난수 상태가 없다")
             runner = MachineRunner(self, spec, state, rngs.load(state.rng), rngs.load(state.telemetry_rng))
             self.machines.append(runner)

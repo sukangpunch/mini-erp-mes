@@ -11,11 +11,11 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from simulator.engine import Engine
-from simulator.gametime import DAY, HOUR, parse_kst
-from simulator.master import load_factory
-from simulator.orders import WorkOrder, demo_orders
-from simulator.sinks import JsonlSink
+from simulator.core.engine import Engine
+from simulator.core.gametime import DAY, HOUR, parse_kst
+from simulator.core.master import load_factory
+from simulator.core.orders import WorkOrder, demo_orders
+from simulator.shell.sinks import JsonlSink
 
 
 def _run(args: argparse.Namespace) -> None:

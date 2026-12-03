@@ -8,14 +8,18 @@ from collections import Counter, defaultdict
 from functools import cache
 
 import numpy as np
-from helpers import kst
+import pytest
 
-from simulator import rng as rngs
-from simulator.engine import Engine
-from simulator.gametime import DAY, MINUTE, workday_end
-from simulator.machine import MachineRunner, MachineState
-from simulator.master import load_factory
-from simulator.orders import demo_orders
+from simulator.core import rng as rngs
+from simulator.core.engine import Engine
+from simulator.core.gametime import DAY, MINUTE, workday_end
+from simulator.core.machine import cycle_values, draw_setpoints
+from simulator.core.master import load_factory
+from simulator.core.orders import demo_orders
+from tests.helpers import kst
+
+# 오래 걸리는 시험이다. 고치는 동안에는 `uv run pytest -m "not slow"`로 뺀다
+pytestmark = pytest.mark.slow
 
 FACTORY = load_factory()
 START = kst("2026-05-01T06:00")
@@ -104,16 +108,11 @@ def test_무작위_사건은_하루_1에서_2건이다():
 
 
 def test_불량_사이클에만_충전_시간의_흔적이_남고_배럴_온도는_그대로다():
-    runner = MachineRunner.__new__(MachineRunner)
-    runner.behavior = FACTORY.behavior
-    runner.rng = rngs.spawn(1, 1)[0]
-    runner.engine = type("E", (), {"factory": FACTORY})()
-    tool = FACTORY.tools["M-SM1-LH"]
-    runner.s = MachineState(code="eq01")
-    runner.s.setpoints = runner._draw_setpoints(tool)
-    runner.s.ar_dev = {"injection_pressure": 0.0, "cushion": 0.0}
-    good = [runner._cycle_values(tool, traced=False) for _ in range(2_000)]
-    bad = [runner._cycle_values(tool, traced=True) for _ in range(2_000)]
+    rng = rngs.spawn(1, 1)[0]
+    setpoints = draw_setpoints(FACTORY.behavior, FACTORY.resins, FACTORY.tools["M-SM1-LH"], rng)
+    ar_dev = {key: 0.0 for key in FACTORY.behavior["process"]["ar1"]}
+    good = [cycle_values(FACTORY.behavior, setpoints, ar_dev, False, rng) for _ in range(2_000)]
+    bad = [cycle_values(FACTORY.behavior, setpoints, ar_dev, True, rng) for _ in range(2_000)]
 
     def shift(key):
         sd = np.std([g[key] for g in good])

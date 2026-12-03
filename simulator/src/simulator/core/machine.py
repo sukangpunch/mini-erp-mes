@@ -18,13 +18,13 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from simulator import rng as rngs
-from simulator.gametime import HOUR, MINUTE, workday_end
-from simulator.master import ASSEMBLY, INJECTION, Machine, Tool
-from simulator.messages import Answer, Charge, Cycle, Inspection, Status, Telemetry
+from simulator.core import rng as rngs
+from simulator.core.gametime import HOUR, MINUTE, workday_end
+from simulator.core.master import ASSEMBLY, INJECTION, Machine, Tool
+from simulator.core.messages import Answer, Charge, Cycle, Inspection, Status, Telemetry
 
 if TYPE_CHECKING:
-    from simulator.engine import Engine
+    from simulator.core.engine import Engine
 
 INIT = "INIT"
 IDLE = "IDLE"
@@ -35,6 +35,16 @@ DOWN = "DOWN"
 _AMBIENT = 25.0
 _PROCESS_KEYS = ("injection_pressure", "injection_speed", "filling_time_sec", "cushion")
 _TEMP_KEYS = ("barrel_temp", "mold_temp", "hopper_temp")
+
+
+def _must[T](value: T | None, what: str) -> T:
+    """상태 머신의 그 자리에서는 비어 있을 수 없는 값을 꺼낸다(Kotlin의 `!!`).
+
+    비어 있으면 상태 머신이 틀린 것이므로 조용히 넘기지 않고 멈춘다.
+    """
+    if value is None:
+        raise RuntimeError(f"{what}이(가) 비어 있다")
+    return value
 
 
 @dataclass
@@ -111,6 +121,9 @@ class MachineRunner:
             if self.s.next_at is None or wake < self.s.next_at:
                 self.s.next_at = wake
 
+    def _work_order(self) -> dict[str, Any]:
+        return _must(self.s.work_order, f"{self.s.code}의 작업지시")
+
     def schedule_first_stop(self) -> None:
         self.s.run_to_stop_ms = self._draw_run_to_stop()
 
@@ -124,7 +137,7 @@ class MachineRunner:
         elif status == IDLE:
             self._next_or_idle(now)
         elif status == SETUP:
-            self.s.tool = self.s.work_order["tool"]
+            self.s.tool = self._work_order()["tool"]
             self.engine.mount(self.s.tool, self.s.code)
             self.s.startup_left = int(self.behavior["startup_scrap"]["cycles"])
             self._start_running(now)
@@ -164,18 +177,18 @@ class MachineRunner:
             self._start_running(now)
 
     def _start_running(self, now: int) -> None:
-        if now >= self.s.work_order_end_at:
+        if now >= _must(self.s.work_order_end_at, "작업지시의 끝"):
             self._finish_work_order(now)
             return
         self._set_status(now, RUNNING)
         self._start_cycle(now)
 
     def _start_cycle(self, now: int) -> None:
-        tool = self._tool(self.s.work_order["tool"])
+        tool = self._tool(self._work_order()["tool"])
         cycle_ms = self._draw_cycle_ms(tool)
         # 작업일을 넘기는 사이클은 시작하지 않는다. 작업지시는 그 작업일에서 끝난다(RES-05).
         # 06:00:00.000은 다음 작업일의 첫 순간이므로 거기서 끝나는 사이클도 시작하지 않는다
-        if now + cycle_ms >= self.s.work_order_end_at:
+        if now + cycle_ms >= _must(self.s.work_order_end_at, "작업지시의 끝"):
             self._finish_work_order(now)
             return
         if tool.kind == INJECTION:
@@ -185,23 +198,24 @@ class MachineRunner:
         self.s.next_at = now + cycle_ms
 
     def _cycle_end(self, now: int) -> None:
-        tool = self._tool(self.s.work_order["tool"])
+        tool = self._tool(self._work_order()["tool"])
+        cycle_ms = _must(self.s.cycle_ms, "사이클 시간")
         self.s.made_cycles += 1
         traced = self._draw_defects(tool)
-        values = self._cycle_values(tool, traced) if tool.kind == INJECTION else None
+        values = self._cycle_values(traced) if tool.kind == INJECTION else None
         self.engine.emit(
             Cycle(
                 machine=self.s.code,
                 seq=self._next_seq("cycle"),
                 at=now,
-                work_order=self.s.work_order["no"],
-                cycle_time_ms=self.s.cycle_ms,
+                work_order=self._work_order()["no"],
+                cycle_time_ms=cycle_ms,
                 values=values,
             )
         )
-        self.s.run_to_stop_ms -= self.s.cycle_ms
+        self.s.run_to_stop_ms -= cycle_ms
         self.s.cycle_started_at = None
-        if self.s.made_cycles * tool.cavity >= self.s.work_order["qty"]:
+        if self.s.made_cycles * tool.cavity >= self._work_order()["qty"]:
             self._finish_work_order(now)
         elif self.s.forced_stops:
             self._go_down(now, self.s.forced_stops.pop(0))
@@ -241,14 +255,14 @@ class MachineRunner:
                 machine=self.s.code,
                 started_at=now,
                 ended_at=now + duration,
-                work_order=self.s.work_order["no"],
+                work_order=self._work_order()["no"],
                 detail=detail,
             )
         )
 
     def _repaired(self, now: int) -> None:
         after = int(self.behavior["startup_scrap"]["after_stop_minutes"]) * MINUTE
-        if self.s.down["duration_ms"] >= after and self.spec.kind == INJECTION:
+        if _must(self.s.down, "고장")["duration_ms"] >= after and self.spec.kind == INJECTION:
             self.s.startup_left = int(self.behavior["startup_scrap"]["cycles"])
         self.s.down = None
         self.s.run_to_stop_ms = self._draw_run_to_stop()
@@ -281,7 +295,7 @@ class MachineRunner:
                 machine=self.s.code,
                 seq=self._next_seq("inspection"),
                 at=now,
-                work_order=self.s.work_order["no"],
+                work_order=self._work_order()["no"],
                 counts=dict(sorted(self.s.pending_defects.items())),
             )
         )
@@ -289,8 +303,9 @@ class MachineRunner:
 
     def telemetry(self, now: int) -> Telemetry:
         progress = None
-        if self.s.status == RUNNING and self.s.cycle_started_at is not None:
-            progress = round((now - self.s.cycle_started_at) / self.s.cycle_ms, 3)
+        cycle_ms = self.s.cycle_ms
+        if self.s.status == RUNNING and self.s.cycle_started_at is not None and cycle_ms is not None:
+            progress = round((now - self.s.cycle_started_at) / cycle_ms, 3)
         values = None
         if self.spec.kind == INJECTION:
             values = {}
@@ -298,8 +313,8 @@ class MachineRunner:
                 base = self.s.setpoints[key] if self.s.setpoints else _AMBIENT
                 values[key] = round(base + float(self.trng.normal(0.0, 0.3)), 2)
             pressure = 0.0
-            if progress is not None and self.s.setpoints:
-                fill_share = self.s.setpoints["filling_time_sec"] * 1_000 / self.s.cycle_ms
+            if progress is not None and cycle_ms is not None and self.s.setpoints:
+                fill_share = self.s.setpoints["filling_time_sec"] * 1_000 / cycle_ms
                 peak = self.s.setpoints["injection_pressure"]
                 if progress < fill_share:
                     pressure = peak * (0.5 + 0.5 * progress / fill_share)
@@ -323,10 +338,10 @@ class MachineRunner:
 
     def _feed_material(self, now: int, tool: Tool) -> None:
         bags = self.behavior["bag_kg"]
-        self._feed_one(now, "resin", tool.resin.material, tool.resin.kg * tool.cavity, float(bags["resin"]))
-        self._feed_one(
-            now, "masterbatch", tool.masterbatch.material, tool.masterbatch.kg * tool.cavity, float(bags["masterbatch"])
-        )
+        resin = _must(tool.resin, f"{tool.code}의 수지")
+        batch = _must(tool.masterbatch, f"{tool.code}의 마스터배치")
+        self._feed_one(now, "resin", resin.material, resin.kg * tool.cavity, float(bags["resin"]))
+        self._feed_one(now, "masterbatch", batch.material, batch.kg * tool.cavity, float(bags["masterbatch"]))
 
     def _feed_one(self, now: int, slot: str, material: str, need: float, bag: float) -> None:
         hopper = self.s.hopper.setdefault(slot, {"material": None, "kg": 0.0, "lot": None})
@@ -405,10 +420,7 @@ class MachineRunner:
     def _draw_setpoints(self, tool: Tool) -> dict[str, float] | None:
         if tool.kind != INJECTION:
             return None
-        cv = float(self.behavior["process"]["run_offset_cv"])
-        base = dict(self.engine.factory.resins[tool.resin.material])
-        base.update(tool.process)
-        return {key: round(value * (1.0 + cv * float(self.rng.normal())), 3) for key, value in base.items()}
+        return draw_setpoints(self.behavior, self.engine.factory.resins, tool, self.rng)
 
     def _draw_cycle_ms(self, tool: Tool) -> int:
         spec = self.behavior["cycle_time"]
@@ -430,9 +442,11 @@ class MachineRunner:
         factory = self.engine.factory
         startup = self.s.startup_left > 0 and tool.kind == INJECTION
         bad_lot = self._bad_lot_in_hopper()
-        if bad_lot and self.s.work_order["no"] not in self.s.active_bad_lot["work_orders"]:
+        if bad_lot:
             # 정답지에는 그 수지로 실제로 찍은 작업지시를 적는다
-            self.s.active_bad_lot["work_orders"].append(self.s.work_order["no"])
+            seen = _must(self.s.active_bad_lot, "불량 LOT")["work_orders"]
+            if self._work_order()["no"] not in seen:
+                seen.append(self._work_order()["no"])
         bad_rate = float(self.behavior["incidents"]["kinds"]["BAD_LOT"]["silver_streak_rate"])
         startup_p = float(self.behavior["startup_scrap"]["probability"])
         ordinary = [d for d in factory.defect_types if not d.startup]
@@ -453,23 +467,9 @@ class MachineRunner:
             self.s.startup_left -= 1
         return traced
 
-    def _cycle_values(self, tool: Tool, traced: bool) -> dict[str, float]:
-        process = self.behavior["process"]
-        cv = process["noise_cv"]
-        ar1 = process["ar1"]
-        shift = process["defect_shift_sd"] if traced else {}
-        values: dict[str, float] = {}
-        for key in (*_TEMP_KEYS, *_PROCESS_KEYS):
-            setpoint = self.s.setpoints[key]
-            sd = setpoint * float(cv[key])
-            if key in ar1:
-                a = float(ar1[key])
-                dev = a * self.s.ar_dev[key] + math.sqrt(1.0 - a * a) * sd * float(self.rng.normal())
-                self.s.ar_dev[key] = dev
-            else:
-                dev = sd * float(self.rng.normal())
-            values[key] = round(setpoint + dev + float(shift.get(key, 0.0)) * sd, 2)
-        return values
+    def _cycle_values(self, traced: bool) -> dict[str, float]:
+        setpoints = _must(self.s.setpoints, "공정 설정값")
+        return cycle_values(self.behavior, setpoints, self.s.ar_dev, traced, self.rng)
 
     # ───────────── 그 밖 ─────────────
 
@@ -479,3 +479,47 @@ class MachineRunner:
     def _next_seq(self, kind: str) -> int:
         self.s.seq[kind] += 1
         return self.s.seq[kind]
+
+
+# ───────────── 공정값 ─────────────
+# 설비의 상태 없이 값만 받아 값을 돌려준다. 그래서 시험이 설비를 만들지 않고 바로 부를 수 있다.
+# 난수를 꺼내는 순서와 횟수가 결과이므로, 고치면 같은 시드의 결과가 바뀐다.
+
+
+def draw_setpoints(
+    behavior: dict[str, Any], resins: dict[str, dict[str, float]], tool: Tool, rng: np.random.Generator
+) -> dict[str, float]:
+    """작업지시를 시작할 때 이번 가동의 공정 설정값을 정한다. 수지의 기본값에 금형의 값을 덮고, 가동마다 조금 흔든다."""
+    cv = float(behavior["process"]["run_offset_cv"])
+    base = dict(resins[_must(tool.resin, f"{tool.code}의 수지").material])
+    base.update(_must(tool.process, f"{tool.code}의 공정값"))
+    return {key: round(value * (1.0 + cv * float(rng.normal())), 3) for key, value in base.items()}
+
+
+def cycle_values(
+    behavior: dict[str, Any],
+    setpoints: dict[str, float],
+    ar_dev: dict[str, float],
+    traced: bool,
+    rng: np.random.Generator,
+) -> dict[str, float]:
+    """사이클 하나의 공정값. 흔적이 남는 불량이 난 사이클(traced)은 KAMP B의 이동만큼 옮긴다.
+
+    앞 사이클을 따라가는 값(ar1)은 `ar_dev`에 이어 적는다. 그 칸은 설비의 상태이므로 부른 쪽의 사전이 바뀐다.
+    """
+    process = behavior["process"]
+    cv = process["noise_cv"]
+    ar1 = process["ar1"]
+    shift = process["defect_shift_sd"] if traced else {}
+    values: dict[str, float] = {}
+    for key in (*_TEMP_KEYS, *_PROCESS_KEYS):
+        setpoint = setpoints[key]
+        sd = setpoint * float(cv[key])
+        if key in ar1:
+            a = float(ar1[key])
+            dev = a * ar_dev[key] + math.sqrt(1.0 - a * a) * sd * float(rng.normal())
+            ar_dev[key] = dev
+        else:
+            dev = sd * float(rng.normal())
+        values[key] = round(setpoint + dev + float(shift.get(key, 0.0)) * sd, 2)
+    return values

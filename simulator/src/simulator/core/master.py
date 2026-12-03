@@ -7,7 +7,7 @@ from typing import Any
 
 import yaml
 
-DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+DATA_DIR = Path(__file__).resolve().parents[3] / "data"
 
 INJECTION = "INJECTION"
 ASSEMBLY = "ASSEMBLY"

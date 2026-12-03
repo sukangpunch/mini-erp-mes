@@ -1,8 +1,8 @@
 """시험이 함께 쓰는 도구."""
 
-from simulator.engine import Engine
-from simulator.gametime import parse_kst
-from simulator.messages import Answer, Message
+from simulator.core.engine import Engine
+from simulator.core.gametime import parse_kst
+from simulator.core.messages import Answer, Message
 
 
 def kst(text: str) -> int:
