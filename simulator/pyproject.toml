@@ -10,13 +10,17 @@ dependencies = [
 ]
 
 [project.scripts]
-simulator = "simulator.cli:main"
+simulator = "simulator.shell.cli:main"
 
 [dependency-groups]
 dev = [
     "pytest==9.2.0",
     "hypothesis==6.170.27",
     "ruff==0.17.6",
+    # 2026-12-03에 PyPI에서 확인했다
+    "import-linter==2.17",
+    "mypy==2.4.1",
+    "types-pyyaml==6.0.12.20261122",
 ]
 
 [build-system]
@@ -25,11 +29,44 @@ build-backend = "uv_build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+# 이름표를 잘못 쓰면 오류가 난다
+addopts = "-q --strict-markers"
+markers = [
+    "slow: 오래 걸리는 시험(속성, 30일 표본). 고치는 동안에는 -m \"not slow\"로 뺀다",
+]
 
 [tool.ruff]
 line-length = 120
 target-version = "py314"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP"]
+# TID252: 상대 import를 막는다. INP001: __init__.py가 빠진 폴더를 잡는다
+select = ["E", "F", "I", "B", "UP", "TID252", "INP001"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.mypy]
+files = ["src", "tests"]
+
+# mypy는 타입이 없는 함수의 몸통을 건너뛰므로, 제품 코드는 타입이 없으면 실패하게 한다. 시험 함수는 그대로 둔다
+[[tool.mypy.overrides]]
+module = ["simulator.*"]
+disallow_untyped_defs = true
+
+# core는 같은 시드면 같은 결과를 내야 하므로 바깥과 만나는 shell과 MQTT 라이브러리를 모른다
+[tool.importlinter]
+root_packages = ["simulator"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "core는 shell을 import하지 않는다"
+type = "forbidden"
+source_modules = ["simulator.core"]
+forbidden_modules = ["simulator.shell"]
+
+[[tool.importlinter.contracts]]
+name = "core는 MQTT 라이브러리를 import하지 않는다"
+type = "forbidden"
+source_modules = ["simulator.core"]
+forbidden_modules = ["paho", "aiomqtt"]

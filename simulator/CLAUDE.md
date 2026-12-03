@@ -8,21 +8,28 @@
 
 ```bash
 cd simulator
-uv sync                                  # 의존성 (Python 3.14, numpy, pyyaml / 개발: pytest, hypothesis, ruff)
-uv run pytest                            # 전체 시험
+uv sync                                  # 의존성 (Python 3.14, numpy, pyyaml / 개발: pytest, hypothesis, ruff, import-linter, mypy)
+uv run pytest                            # 전체 시험 (약 50초, CI와 같다)
+uv run pytest -m "not slow"              # 빠른 것만 (약 1초). 고치는 동안
 uv run ruff check . && uv run ruff format --check .
+uv run lint-imports                      # core가 shell과 MQTT 라이브러리를 import하지 않는지
+uv run mypy                              # 타입
 uv run simulator run --seed 42 --days 1 --out out/   # MQTT 없이 돌려 JSONL로 남긴다
 ```
 
 ## 구조
 
-| 파일 | 하는 일 |
+소스는 같은 시드면 같은 결과를 내야 하는 `core`와 바깥과 만나는 `shell`로 나뉜다. `core`는 `shell`과 MQTT 라이브러리를 import하지 않고, `lint-imports`가 이를 막는다(2026-12-02에 사용자가 정함). 시험도 같은 모양으로 `tests/core/`, `tests/shell/`에 둔다(2026-12-02에 사용자가 정함). 정한 과정은 `docs/design/python-architecture-decisions.md`에 있다.
+
+| 경로 | 하는 일 |
 | --- | --- |
-| `data/factory.yaml` | 기준정보 가운데 시뮬레이터가 쓰는 것. 원본 문서와 같은지는 `tests/test_master.py`가 본다 |
+| `data/factory.yaml` | 기준정보 가운데 시뮬레이터가 쓰는 것. 원본 문서와 같은지는 `tests/core/test_master.py`가 본다 |
 | `data/behavior.yaml` | 흔들림, 정지, 셋업, 불량, 사건의 숫자와 그 근거 |
-| `src/simulator/engine.py` | 다음 일로 건너뛰는 엔진, `advance_to`, 이어 갈 상태(`snapshot`, `restore`) |
-| `src/simulator/machine.py` | 설비 한 대의 상태 머신 |
-| `src/simulator/rng.py` | 설비마다의 난수 주머니 |
+| `src/simulator/core/engine.py` | 다음 일로 건너뛰는 엔진, `advance_to`, 이어 갈 상태(`snapshot`, `restore`) |
+| `src/simulator/core/machine.py` | 설비 한 대의 상태 머신, 공정값을 뽑는 함수 |
+| `src/simulator/core/rng.py` | 설비마다의 난수 주머니 |
+| `src/simulator/core/` 그 밖 | 게임 시각(`gametime`), 기준정보 읽기(`master`), 메시지의 모양(`messages`), 작업지시(`orders`) |
+| `src/simulator/shell/` | 파일 출력(`sinks`), 명령줄(`cli`). 다음 작업에서 MQTT 발행과 core의 차례 받기가 들어온다 |
 
 ## 규칙의 위치
 
@@ -45,7 +52,7 @@ uv run simulator run --seed 42 --days 1 --out out/   # MQTT 없이 돌려 JSONL�
 - 난수는 그 설비의 주머니에서만 꺼낸다. 다른 설비나 전역 주머니에서 꺼내면 버튼 사건 하나가 공장 전체를 바꾼다(`test_버튼_사건은_그_설비만_바꾼다`).
 - 계측값은 계측값용 주머니에서만 꺼낸다. 계측값을 꺼도 사건이 그대로여야 한다.
 - 같은 게임 시각에 겹치는 일의 순서는 (시각, 종류의 순서, 설비 순번)으로만 정한다. 넣은 순서나 차례의 경계에 기대지 않는다.
-- 숫자를 바꾸면 `behavior.yaml`의 근거 주석과 `tests/test_statistics.py`의 범위를 함께 본다.
+- 숫자를 바꾸면 `behavior.yaml`의 근거 주석과 `tests/core/test_statistics.py`의 범위를 함께 본다.
 - 메시지의 JSON 모양과 토픽은 루트의 MQTT 계약(`ontology/contracts.md`)을 따른다. 바꿀 때는 core와 한 커밋에서 고친다.
 - 호퍼에 남은 kg은 포대를 언제 부을지 정하려고 엔진 안에서만 센다. 메시지로 내보내지 않는다. 루트 규칙의 "호퍼 잔량은 추적하지 않는다"는 장부(재고)의 이야기다.
 - 덜 말랐다는 것, 일부러 넣은 사건이라는 것처럼 정답이 되는 것은 메시지에 싣지 않고 정답지에만 적는다. LOT 이름도 성한 것과 같은 모양으로 짓는다.

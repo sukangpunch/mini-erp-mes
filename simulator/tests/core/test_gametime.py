@@ -1,6 +1,5 @@
-from helpers import kst
-
-from simulator.gametime import DAY, HOUR, format_kst, workday_end, workday_start
+from simulator.core.gametime import DAY, HOUR, format_kst, workday_end, workday_start
+from tests.helpers import kst
 
 
 def test_새벽_3시는_전날_작업일에_속한다():

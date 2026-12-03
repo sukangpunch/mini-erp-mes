@@ -1,5 +1,5 @@
 # 가상 공장의 기준정보 가운데 시뮬레이터가 쓰는 것.
-# 원본은 docs/domain/master-data.md 의 표이고, 코드와 사이클 타임이 표와 같은지는 tests/test_master.py 가 확인한다.
+# 원본은 docs/domain/master-data.md 의 표이고, 코드와 사이클 타임이 표와 같은지는 tests/core/test_master.py 가 확인한다.
 # 레시피(공정값)는 문서에 없는 값이라 Claude가 정한 기본값이다. 모두 생성 데이터다.
 
 # 물량 부류(MAIN 주력, NORMAL 보통, LOW 저가동)는 무작위 사건이 어느 설비에 떨어질지의 가중치에 쓴다

@@ -58,6 +58,8 @@ jobs:
         run: |
           uv run --locked ruff check .
           uv run --locked ruff format --check .
+          uv run --locked lint-imports
+          uv run --locked mypy
 
       - name: 전체 시험
         if: steps.changes.outputs.simulator == 'true'

@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-MASTER_DOC = Path(__file__).resolve().parents[2] / "docs" / "domain" / "master-data.md"
+MASTER_DOC = Path(__file__).resolve().parents[3] / "docs" / "domain" / "master-data.md"
 
 
 def _doc() -> str:

@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 from typing import Any, Protocol, TextIO
 
-from simulator.gametime import format_kst
-from simulator.messages import Answer, Message, to_dict
+from simulator.core.gametime import format_kst
+from simulator.core.messages import Answer, Message, to_dict
 
 _TIME_KEYS = ("at", "started_at", "ended_at", "requested_at")
 

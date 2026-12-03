@@ -7,8 +7,8 @@ MQTT로 받는 길은 만드는 순서의 3번에서 붙인다.
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from simulator.gametime import DAY, HOUR
-from simulator.master import Factory
+from simulator.core.gametime import DAY, HOUR
+from simulator.core.master import Factory
 
 
 @dataclass(frozen=True)
