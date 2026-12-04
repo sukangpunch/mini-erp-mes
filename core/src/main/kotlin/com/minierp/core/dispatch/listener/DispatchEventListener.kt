@@ -1,0 +1,23 @@
+package com.minierp.core.dispatch.listener
+
+import com.minierp.core.dispatch.support.DispatchWorker
+import com.minierp.core.gameclock.event.GameClockChangedEvent
+import com.minierp.core.gameclock.event.PlanFinishedEvent
+import org.springframework.context.event.EventListener
+import org.springframework.stereotype.Component
+import org.springframework.transaction.event.TransactionalEventListener
+
+/** 시계와 경비원의 신호를 받아 걸 것을 표시만 한다. 거는 것은 창구 직원(DispatchWorker)이 다른 스레드에서 한다. */
+@Component
+class DispatchEventListener(
+    private val dispatchWorker: DispatchWorker,
+) {
+
+    // 커밋된 뒤에 받아야 직원이 DB 에서 새 줄을 읽는다. 트랜잭션 밖에서 바뀌었으면 바로 받는다
+    @TransactionalEventListener(fallbackExecution = true)
+    fun onGameClockChanged(event: GameClockChangedEvent) = dispatchWorker.requestClock()
+
+    // 경비원은 계획을 끝낸 것으로 커밋한 뒤에 알린다
+    @EventListener
+    fun onPlanFinished(event: PlanFinishedEvent) = dispatchWorker.requestOrderLists()
+}

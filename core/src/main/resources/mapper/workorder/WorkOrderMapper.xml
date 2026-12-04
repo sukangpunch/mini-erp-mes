@@ -65,6 +65,17 @@
           AND status = #{from}
     </update>
 
+    <!-- 설비에 거는 작업지시 목록. 작업일과 관계없이 끝나지 않은 것은 모두 담는다(PUB-02) -->
+    <select id="findUnfinished" resultType="com.minierp.core.workorder.dto.internal.UnfinishedWorkOrderDto">
+        SELECT wo.equipment_id, wo.work_order_no, m.mold_code, i.item_code, wo.planned_qty, wo.planned_start_at, wo.planned_end_at
+        FROM work_order wo
+        JOIN mold m ON m.mold_id = wo.mold_id
+        JOIN production_order po ON po.production_order_id = wo.production_order_id
+        JOIN item i ON i.item_id = po.item_id
+        WHERE wo.status IN ('RELEASED', 'RUNNING')
+        ORDER BY wo.equipment_id, wo.planned_start_at, wo.work_order_id
+    </select>
+
     <select id="countOpenByProductionOrder" resultType="long">
         SELECT COUNT(*)
         FROM work_order wo

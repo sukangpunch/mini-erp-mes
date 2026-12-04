@@ -2,6 +2,7 @@ package com.minierp.core.gameclock.facade
 
 import com.minierp.core.gameclock.domain.JobType
 import com.minierp.core.gameclock.dto.internal.DueJobDto
+import com.minierp.core.gameclock.event.PlanFinishedEvent
 import com.minierp.core.gameclock.service.GameClockChangeService
 import com.minierp.core.gameclock.service.ScheduledJobRunService
 import com.minierp.core.gameclock.support.GameClock
@@ -27,6 +28,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.springframework.context.ApplicationEventPublisher
 import java.time.LocalDateTime
 
 /** 경비원이 지나간 경계의 일을 차례로 돌리는지 서비스 없이 확인한다. 정말로 동작하는지는 입구의 통합 테스트(ScheduledJobFacadeTest)가 본다. */
@@ -39,6 +41,7 @@ class ScheduledJobFacadeUnitTest {
     private val gameClockChangeService = mockk<GameClockChangeService>()
     private val shiftService = mockk<ShiftService>()
     private val gameClock = mockk<GameClock>()
+    private val applicationEventPublisher = mockk<ApplicationEventPublisher>(relaxed = true)
     private val scheduledJobFacade = ScheduledJobFacade(
         planningFacade,
         productionResultFacade,
@@ -47,6 +50,7 @@ class ScheduledJobFacadeUnitTest {
         gameClockChangeService,
         shiftService,
         gameClock,
+        applicationEventPublisher,
         PLAN_AT,
     )
 
@@ -111,6 +115,20 @@ class ScheduledJobFacadeUnitTest {
                 // then
                 assertThat(result.failed).isNull()
                 verify(exactly = 1) { scheduledJobRunService.finish(RUN_ID, REAL, "계획 0줄, 건너뜀 1줄") }
+            }
+
+            @Test
+            fun `계획을 끝내면 그 경계의 시각으로 계획이 끝났다고 알린다 (PUB-02)`() {
+                // given: 계획 하나와 교대 마감, 출하가 밀려 있다
+                lastDone(plan = at(7, 2, 5, 0), shift = at(7, 2, 18, 0))
+                every { gameClock.now() } returns at(7, 3, 6, 10)
+
+                // when
+                scheduledJobFacade.wake(lastRecalculatedMinute = null)
+
+                // then: 작업지시 목록을 거는 쪽이 듣는다. 계획 말고는 알리지 않는다
+                verify(exactly = 1) { applicationEventPublisher.publishEvent(PlanFinishedEvent(at(7, 3, 5, 0))) }
+                verify(exactly = 1) { applicationEventPublisher.publishEvent(any<Any>()) }
             }
 
             @Test
@@ -179,6 +197,7 @@ class ScheduledJobFacadeUnitTest {
                 verify(exactly = 1) { scheduledJobRunService.fail(RUN_ID, REAL, "PLANNING_ALREADY_RUNNING 계획이 이미 실행 중입니다") }
                 verify(exactly = 0) { productionResultFacade.recalculateActive(any()) }
                 verify(exactly = 0) { shipmentFacade.shipDue(any()) }
+                verify(exactly = 0) { applicationEventPublisher.publishEvent(any<Any>()) }
             }
 
             @Test

@@ -3,6 +3,7 @@ package com.minierp.core.gameclock.facade
 import com.minierp.core.gameclock.domain.JobType
 import com.minierp.core.gameclock.dto.internal.DueJobDto
 import com.minierp.core.gameclock.dto.internal.WakeResultDto
+import com.minierp.core.gameclock.event.PlanFinishedEvent
 import com.minierp.core.gameclock.policy.JobBoundaryCalculator
 import com.minierp.core.gameclock.service.GameClockChangeService
 import com.minierp.core.gameclock.service.ScheduledJobRunService
@@ -15,6 +16,7 @@ import com.minierp.core.production.facade.ProductionResultFacade
 import com.minierp.core.shipment.facade.ShipmentFacade
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.context.ApplicationEventPublisher
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
@@ -36,6 +38,7 @@ class ScheduledJobFacade(
 
     private val gameClock: GameClock,
 
+    private val applicationEventPublisher: ApplicationEventPublisher,
     @Value("\${minierp.clock.plan-at}") planAt: String,
 ) {
 
@@ -85,6 +88,8 @@ class ScheduledJobFacade(
             throw e
         }
         scheduledJobRunService.finish(runId, gameClock.realNow(), message)
+        // 끝난 것으로 적은 뒤에 알려야 거는 쪽이 이 계획을 마지막 계획으로 읽는다(PUB-02). 걸지 못해도 이 경계는 끝난 것이다(PUB-04)
+        if (job.jobType == JobType.PLAN) applicationEventPublisher.publishEvent(PlanFinishedEvent(job.dueAt))
         return true
     }
 
