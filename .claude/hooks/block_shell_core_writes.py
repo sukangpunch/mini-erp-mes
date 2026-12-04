@@ -42,7 +42,6 @@ BARE_SRC = r"(?<![\w/])src/(?:main|test)/"
 CD_CORE = re.compile(r"\bcd\s+['\"]?\S*\bcore\b")
 
 HEREDOC_START = re.compile(r"(?<!<)<<-?\s*(['\"]?)([A-Za-z_]\w*)\1")
-SEGMENT_SPLIT = re.compile(r"\|\|?|;|&&|\n")
 
 IN_PLACE = re.compile(r"\b(?:sed|perl)\b[^|;&\n]*?\s(?:-[nErsuzplaw0]*i\S*|--in-place\S*)(?=\s|$)")
 INTERPRETER = re.compile(r"\b(?:python3?|node|ruby)\b")
@@ -86,10 +85,11 @@ def strip_heredoc_bodies(command: str) -> tuple[str, list[tuple[str, str]]]:
     return "\n".join(kept), heredocs
 
 
-def split_outside_quotes(text: str) -> list[str]:
-    """따옴표 밖의 |, ||, &&, 줄바꿈에서만 나눈다.
+def split_outside_quotes(text: str, *, semicolon: bool = False) -> list[str]:
+    """따옴표 밖의 |, ||, &&, 줄바꿈(semicolon이면 ; 도)에서만 나눈다.
 
-    스크립트 안의 ; 와 줄바꿈으로 나누면 python3 -c '여러 줄' 의 인터프리터와 쓰기가 다른 덩어리로 갈린다.
+    따옴표 안에서 나누면 grep "a\\|b" 의 패턴이나 python3 -c '여러 줄' 의 스크립트가 다른 덩어리로 갈린다.
+    스크립트를 볼 때는 ; 로 나누지 않는다(python3 -c "import x; open(...)").
     """
     segments: list[str] = []
     current: list[str] = []
@@ -107,7 +107,7 @@ def split_outside_quotes(text: str) -> list[str]:
         elif char in ("'", '"'):
             quote = char
             current.append(char)
-        elif char == "\n" or text.startswith("&&", i) or char == "|":
+        elif char == "\n" or text.startswith("&&", i) or char == "|" or (semicolon and char == ";"):
             segments.append("".join(current))
             current = []
             if text.startswith("&&", i) or text.startswith("||", i):
@@ -125,7 +125,8 @@ def copy_destination_is_core(segment: str, core: re.Pattern[str]) -> bool:
         # 명령 끝의 셸 주석(# …)을 경로로 읽지 않는다. 따옴표 안의 # 은 남는다
         tokens = shlex.split(segment, comments=True)
     except ValueError:
-        return bool(core.search(segment))
+        # 따옴표가 맞지 않아 읽지 못하면 복사로 보지 않는다. 막는 쪽으로 넘어가면 읽기 명령까지 막는다
+        return False
 
     verbs = [i for i, token in enumerate(tokens) if token in COPY_VERBS]
     if not verbs:
@@ -182,7 +183,7 @@ def find_write(command: str) -> str | None:
     if re.search(r"\bdd\b[^|;&\n]*\bof=['\"]?(?:" + core.pattern + ")", lines):
         return "dd"
 
-    for segment in SEGMENT_SPLIT.split(lines):
+    for segment in split_outside_quotes(lines, semicolon=True):
         if not core.search(segment):
             continue
         if re.search(r"\btee\b[^|;&<>\n]*?\s['\"]?(?:" + core.pattern + ")", segment):
