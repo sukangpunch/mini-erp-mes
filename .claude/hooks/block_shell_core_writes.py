@@ -4,19 +4,21 @@ Claude Code 의 PreToolUse 훅이다(.claude/settings.json, Bash). 테스트를 
 Write 와 Edit 만 본다. sed -i 나 파이썬 스크립트로 파일을 고치면 그 훅이 보지 못하고 기록에도 남지 않는다.
 #120 과 #122 에서 두 번 그렇게 고쳐 이 훅을 더했다(2026-12-04에 사용자가 정함).
 
-보는 것은 명령의 글자다. 아래 모양이 core/src/ 를 대상으로 하면 막는다.
-- 파일을 그 자리에서 고치는 sed -i, perl -i
-- 리디렉션(>, >>)과 tee 로 쓰기
-- cp, touch, install 로 만들기
-- 파이썬, 노드, 루비 스크립트가 파일을 쓰기로 여는 것(open(..., 'w'), write_text, write_bytes, shutil.copy)
+적대적인 우회를 막는 장치가 아니라, 손에 익은 셸 수정을 Edit 로 돌려보내는 장치다. 명령의 글자를 보고 막는다.
+- core/src/ 를 담은 명령 안의 sed -i, perl -i (xargs, find -exec, cd 로 들어가 고치는 것도)
+- core/src/ 로 향하는 리디렉션(>, >>), tee, dd of=
+- core/src/ 의 touch
+- core/src/ 로 들어오는 cp, install, rsync, 밖에서 들어오는 mv
+- 파이썬, 노드, 루비 스크립트가 core/src/ 를 담고 파일을 쓰기로 여는 것(open(..., 'w'), write_text, write_bytes, shutil.copy)
 
+막지 않는 것: 읽기(grep, cat, sed -n), 빌드(./gradlew 는 core/build/ 에 씀), core 에서 밖으로 꺼내는 cp,
+core 안에서의 이름 바꾸기(mv, git mv)와 지우기(rm). 이름 바꾸기와 지우기는 Edit 와 Write 로 할 수 없기 때문이다.
 heredoc 의 본문(커밋 메시지 같은 글)은 셸 도구의 모양을 찾을 때 보지 않는다. 스크립트가 파일을 여는 것은 본문까지 본다.
 
-막지 못하는 것: 스크래치패드에 둔 스크립트 파일을 실행해 고치는 것, git apply 와 patch, 변수로 경로를 감춘 것.
-읽기(grep, cat, sed -n), 빌드(./gradlew 는 core/build/ 에 씀), 이름 바꾸기와 지우기(mv, rm, git mv)는 막지 않는다.
-이름 바꾸기와 지우기는 Edit 와 Write 로 할 수 없기 때문이다.
+놓치는 것: 스크래치패드에 둔 스크립트 파일을 실행해 고치는 것, git apply 와 patch, ln, 변수로 감춘 경로,
+cd core/src/... 로 들어간 뒤 상대 경로로 리디렉션하는 것. 이것들과 사람이 편집기로 쓰는 파일은 빌드의 LayerTestPresenceUnitTest 가 본다.
 
-core/src/ 가 나오는 명령만 막았는지 통과시켰는지를 한 줄씩 남긴다(harness_log.py). 모든 셸 명령을 남기면 본 횟수가 뜻을 잃는다.
+core/src 가 나오는 명령만 막았는지 통과시켰는지를 한 줄씩 남긴다(harness_log.py). 모든 셸 명령을 남기면 본 횟수가 뜻을 잃는다.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import sys
 
 # -I 로 돌리면 이 폴더가 모듈을 찾는 길에 없다. 옆의 harness_log 를 부르려고 직접 더한다
@@ -33,71 +36,142 @@ import harness_log  # noqa: E402
 
 HOOK_NAME = "block_shell_core_writes"
 
-# core/src/ 를 가리키는 경로. core 폴더로 들어가(cd core) src/main/ 이나 src/test/ 로 부르는 것도 본다
-CORE_PATH = r"(?:\S*core/src/|(?<![\w/])src/(?:main|test)/)"
-MENTIONS_CORE = re.compile(CORE_PATH)
+CORE_PATH = r"\S*core/src(?:/|(?=[\s'\"]|$))"
+# core 폴더로 들어간 명령(cd core)에서만 src/main/, src/test/ 를 core 로 본다. 다른 파트의 src 는 막지 않는다
+BARE_SRC = r"(?<![\w/])src/(?:main|test)/"
+CD_CORE = re.compile(r"\bcd\s+['\"]?\S*\bcore\b")
 
-# 명령을 한 덩어리씩 나눈다. 파이프와 ; && || 와 줄바꿈 사이의 글자를 한 명령으로 본다
+HEREDOC_START = re.compile(r"(?<!<)<<-?\s*(['\"]?)([A-Za-z_]\w*)\1")
 SEGMENT_SPLIT = re.compile(r"\|\|?|;|&&|\n")
+# 스크립트 안의 ; 로 나누지 않는다(python3 -c "import x; open(...)")
+SCRIPT_SPLIT = re.compile(r"\|\|?|&&|\n")
 
-WRITE_PATTERNS = [
-    ("sed -i", re.compile(r"\bsed\b(?:\s+-\S+)*\s+(?:-[a-zA-Z]*i|--in-place)")),
-    ("perl -i", re.compile(r"\bperl\b(?:\s+-\S+)*\s+-[a-zA-Z]*i")),
-    ("tee", re.compile(r"\btee\b")),
-    ("touch", re.compile(r"(?:^|\s)touch\s")),
-    # 복사는 core/src/ 로 들어오는 것만 막는다. core 에서 밖으로 꺼내는 것은 읽기다
-    ("cp, install", re.compile(r"(?:^|\s)(?:cp|install)\s.*\s['\"]?" + CORE_PATH + r"\S*\s*$")),
-]
-REDIRECT = re.compile(r">>?\s*['\"]?" + CORE_PATH)
+IN_PLACE = re.compile(r"\b(?:sed|perl)\b[^|;&\n]*?\s(?:-[nErsuzplaw0]*i\S*|--in-place\S*)(?=\s|$)")
 INTERPRETER = re.compile(r"\b(?:python3?|node|ruby)\b")
 SCRIPT_WRITE = re.compile(
     r"open\([^)]*['\"][wax]b?\+?['\"]|mode\s*=\s*['\"][wax]|write_text\(|write_bytes\(|shutil\.(?:copy|move)"
 )
+REDIRECT_TOKEN = re.compile(r"^\d*>>?(?:&\d*)?$|^\d*>>?\S+$|^&>")
+COPY_VERBS = {"cp", "install", "rsync", "mv"}
 
 
-HEREDOC_START = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?")
+def core_pattern(cd_core: bool) -> re.Pattern[str]:
+    return re.compile(CORE_PATH + (f"|{BARE_SRC}" if cd_core else ""))
 
 
-def strip_heredoc_bodies(command: str) -> str:
-    """heredoc 의 본문을 뺀다. 커밋 메시지처럼 명령이 아닌 글이 sed -i 나 core/src/ 를 담아도 막지 않게 한다."""
+def strip_heredoc_bodies(command: str) -> tuple[str, list[tuple[str, str]]]:
+    """heredoc 의 본문을 뺀 명령의 줄과, (heredoc 이 시작한 줄, 본문)의 목록을 돌려준다.
+
+    닫는 줄이 끝내 나오지 않으면 heredoc 이 아니었던 것(따옴표 안의 << 같은)으로 보고 명령 전체를 그대로 돌려준다.
+    """
     kept: list[str] = []
+    heredocs: list[tuple[str, str]] = []
     delimiter: str | None = None
+    head = ""
+    body: list[str] = []
     for line in command.split("\n"):
         if delimiter is not None:
             if line.strip() == delimiter:
+                heredocs.append((head, "\n".join(body)))
                 delimiter = None
+            else:
+                body.append(line)
             continue
         kept.append(line)
         start = HEREDOC_START.search(line)
         if start:
-            delimiter = start.group(1)
-    return "\n".join(kept)
+            delimiter, head, body = start.group(2), line, []
+    if delimiter is not None:
+        return command, []
+    return "\n".join(kept), heredocs
+
+
+def copy_destination_is_core(segment: str, core: re.Pattern[str]) -> bool:
+    """cp, install, rsync, mv 가 core/src/ 로 들어오는지 본다. mv 는 core 안에서 이름만 바꾸는 것을 막지 않는다."""
+    try:
+        tokens = shlex.split(segment)
+    except ValueError:
+        return bool(core.search(segment))
+
+    verbs = [i for i, token in enumerate(tokens) if token in COPY_VERBS]
+    if not verbs:
+        return False
+    verb = tokens[verbs[0]]
+    args: list[str] = []
+    skip_next = False
+    for token in tokens[verbs[0] + 1:]:
+        if skip_next:
+            skip_next = False
+            continue
+        if token in (">", ">>", "2>", "2>>", "&>"):
+            skip_next = True
+            continue
+        if REDIRECT_TOKEN.match(token):
+            continue
+        args.append(token)
+
+    target: str | None = None
+    paths: list[str] = []
+    take_target = False
+    for arg in args:
+        if take_target:
+            target, take_target = arg, False
+        elif arg in ("-t", "--target-directory"):
+            take_target = True
+        elif arg.startswith("--target-directory="):
+            target = arg.split("=", 1)[1]
+        elif arg.startswith("-t") and len(arg) > 2 and not arg.startswith("--"):
+            target = arg[2:]
+        elif not arg.startswith("-"):
+            paths.append(arg)
+
+    if target is None:
+        if len(paths) < 2:
+            return False
+        target, paths = paths[-1], paths[:-1]
+    if not core.search(target):
+        return False
+    # core 안에서 이름만 바꾸는 mv 는 Edit 로 할 수 없으므로 둔다
+    return not (verb == "mv" and paths and all(core.search(path) for path in paths))
 
 
 def find_write(command: str) -> str | None:
     """core/src/ 를 쓰는 모양이 있으면 그 이름을, 없으면 None 을 돌려준다."""
-    # 명령의 줄만 본다. cat <<EOF > core/src/X 처럼 쓰는 곳은 heredoc 이 시작하는 줄에 있다
-    lines = strip_heredoc_bodies(command)
-    if REDIRECT.search(lines):
+    core = core_pattern(bool(CD_CORE.search(command)))
+    lines, heredocs = strip_heredoc_bodies(command)
+
+    # 제자리 고치기는 xargs, find -exec, cd 로 core 에 닿을 수 있어 같은 덩어리가 아니어도 막는다
+    if IN_PLACE.search(lines):
+        return "sed -i, perl -i"
+    if re.search(r"(?:^|[^<>&\d])\d*>>?\|?\s*['\"]?(?:" + core.pattern + ")", lines):
         return "리디렉션"
+    if re.search(r"\bdd\b[^|;&\n]*\bof=['\"]?(?:" + core.pattern + ")", lines):
+        return "dd"
 
     for segment in SEGMENT_SPLIT.split(lines):
-        if not MENTIONS_CORE.search(segment):
+        if not core.search(segment):
             continue
-        for name, pattern in WRITE_PATTERNS:
-            if pattern.search(segment):
-                return name
+        if re.search(r"\btee\b[^|;&<>\n]*?\s['\"]?(?:" + core.pattern + ")", segment):
+            return "tee"
+        if re.search(r"(?:^|\s)touch\s", segment):
+            return "touch"
+        if copy_destination_is_core(segment, core):
+            return "cp, install, rsync, mv"
 
-    # 스크립트는 heredoc 으로 여러 줄에 걸치므로 명령 전체를 본다
-    if INTERPRETER.search(command) and SCRIPT_WRITE.search(command):
-        return "스크립트로 쓰기"
+    # 스크립트는 같은 덩어리 안에 인터프리터, 쓰기, core 경로가 다 있어야 막는다
+    for segment in SCRIPT_SPLIT.split(lines):
+        if INTERPRETER.search(segment) and SCRIPT_WRITE.search(segment) and core.search(segment):
+            return "스크립트로 쓰기"
+    for head, body in heredocs:
+        if INTERPRETER.search(head) and SCRIPT_WRITE.search(body) and core.search(body):
+            return "스크립트로 쓰기"
     return None
 
 
 def main() -> int:
     payload = json.load(sys.stdin)
     command = (payload.get("tool_input") or {}).get("command")
-    if not command or not MENTIONS_CORE.search(command):
+    if not command or not core_pattern(bool(CD_CORE.search(command))).search(command):
         return 0
 
     project_dir = os.environ.get("CLAUDE_PROJECT_DIR") or payload.get("cwd") or os.getcwd()
