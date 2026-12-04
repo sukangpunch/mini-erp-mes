@@ -78,7 +78,8 @@ def _follow(args: argparse.Namespace) -> None:
         client_id=args.client_id,
         subscriptions=topics([m.code for m in factory.machines]),
     )
-    out = Path(args.out)
+    # 다시 뜨면 처음부터 다시 찍으므로(이어 갈 상태는 3번) 앞 실행의 기록을 덮지 않게 실행마다 폴더를 따로 둔다
+    out = Path(args.out) / time.strftime("run-%Y%m%d-%H%M%S")
     out.mkdir(parents=True, exist_ok=True)
     sink = JsonlSink(out / "messages.jsonl", out / "answers.jsonl")
     loop = FollowLoop(Follower(factory, args.seed, telemetry=args.telemetry), inbox.drain, sink)

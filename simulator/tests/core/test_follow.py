@@ -300,6 +300,22 @@ def test_도는_작업지시가_빠져도_끝까지_찍는다(factory):
     assert _cycles(messages, "WO-2") == 30
 
 
+def test_바퀴가_늦어도_목록은_발행_시각부터_적용한다(factory):
+    # 05:00에서 멈춰 있던 사이 06:30에 발행된 빈 목록이 왔다. 앞 목록의 WO-1은 06:00에 시작했어야 한다
+    clock = _clock()
+    follower = _follower(factory, clock)
+    _give(follower, _lists(factory, kst("2026-12-06T06:00"), kst("2026-12-05T05:00"), eq01=[WO1]))
+    follower.step(_real_for(kst("2026-12-05T05:00"), clock))
+
+    _give(follower, _lists(factory, kst("2026-12-06T06:00"), kst("2026-12-05T06:30")))
+    turn = follower.step(_real_for(kst("2026-12-05T09:00"), clock))
+
+    # 06:00에 시작해 06:30에는 도는 중이었으므로 빠져도 끝까지 찍는다(FOL-05-3)
+    assert turn is not None
+    assert _cycles(turn.messages, "WO-1") == 60
+    assert [m.at for m in turn.messages] == sorted(m.at for m in turn.messages)
+
+
 # ───────────── FOL-06 찍을 수 없는 작업지시 ─────────────
 
 

@@ -83,6 +83,8 @@ class Follower:
         self._first_bound = 0
         self._valid_until: dict[str, int] = {}
         self._published_at: dict[str, int] = {}
+        # 목록을 적용하려고 바퀴 밖에서 먼저 찍은 것. 다음 step이 함께 내보낸다
+        self._earlier: list[Turn] = []
         # 시계보다 먼저 온 목록. 엔진은 시계를 받아야 만들 수 있다
         self._waiting: list[OrderList] = []
 
@@ -112,6 +114,11 @@ class Follower:
         # 앞서 받은 것보다 옛 계획의 목록이면 버린다. 마지막 시각이 줄어들거나 끝난 계획으로 돌아가지 않게 한다
         if order_list.published_at < self._published_at.get(order_list.machine, order_list.published_at):
             return [f"{order_list.machine}: 앞서 받은 것보다 옛 목록을 버렸다"]
+        # 계약대로 published_at부터 적용한다. 엔진이 그보다 앞이면 앞 목록으로 거기까지 먼저 찍는다.
+        # 그래야 바퀴가 늦어도 결과가 같다
+        apply_at = min(order_list.published_at, self.bound())
+        if self.engine.now < apply_at:
+            self._earlier.append(self.engine.advance_to(apply_at))
         self._published_at[order_list.machine] = order_list.published_at
         self._valid_until[order_list.machine] = order_list.valid_until
         return self.engine.replace_work_orders(order_list.machine, order_list.orders)
@@ -131,4 +138,10 @@ class Follower:
         if self.clock is None or self.engine is None:
             return None
         target = min(self.clock.game_at(real_now), self.bound())
-        return self.engine.advance_to(max(target, self.engine.now))
+        turn = self.engine.advance_to(max(target, self.engine.now))
+        # 목록을 적용하려고 먼저 찍은 것을 앞에 붙여 시각 순서대로 내보낸다
+        earlier, self._earlier = self._earlier, []
+        return Turn(
+            [m for t in earlier for m in t.messages] + turn.messages,
+            [a for t in earlier for a in t.answers] + turn.answers,
+        )

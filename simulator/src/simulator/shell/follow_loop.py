@@ -64,7 +64,7 @@ class FollowLoop:
                     log.error("토픽과 다른 설비의 목록을 버렸다: %s에 %s", item.topic, order_list.machine)
                     return
                 problems = self.follower.on_order_list(order_list)
-        except (ValueError, KeyError, TypeError) as error:
+        except (ValueError, KeyError, TypeError, OverflowError) as error:
             log.error("읽을 수 없는 메시지를 버렸다 (%s): %s", item.topic, error)
             return
         for problem in problems:
