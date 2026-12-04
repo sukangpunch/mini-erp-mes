@@ -10,7 +10,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from simulator.core.follow import Follower, parse_clock, parse_order_list
-from simulator.shell.inbox import CLOCK_TOPIC, Received
+from simulator.core.gametime import format_kst
+from simulator.shell.inbox import CLOCK_TOPIC, Received, machine_of
 from simulator.shell.sinks import Sink
 
 log = logging.getLogger(__name__)
@@ -28,12 +29,22 @@ class FollowLoop:
     now: Callable[[], int] = real_now_ms
     interval_seconds: float = 1.0
     stopped: threading.Event = field(default_factory=threading.Event)
+    _missing: list[str] = field(default_factory=list)
 
     def turn(self) -> None:
         """한 바퀴. 받은 것을 건네고, 지금 실제 시각까지 찍어 내보낸다."""
         for item in self.drain():
             self._hand_over(item)
-        result = self.follower.step(self.now())
+        self._warn_missing_lists()
+        try:
+            result = self.follower.step(self.now())
+        except Exception:
+            # 엔진이 멈추면 이어 갈 수 없으므로 어디서 멈췄는지 남기고 프로세스를 끝낸다. 컨테이너가 다시 띄운다
+            engine = self.follower.engine
+            log.exception(
+                "엔진이 멈췄다. 게임 %s, 시계 %s", format_kst(engine.now) if engine else "-", self.follower.clock
+            )
+            raise
         if result is not None:
             self.sink.write(result.messages, result.answers)
 
@@ -48,9 +59,20 @@ class FollowLoop:
             if item.topic == CLOCK_TOPIC:
                 problems = self.follower.on_clock(parse_clock(item.payload))
             else:
-                problems = self.follower.on_order_list(parse_order_list(item.payload))
+                order_list = parse_order_list(item.payload)
+                if order_list.machine != machine_of(item.topic):
+                    log.error("토픽과 다른 설비의 목록을 버렸다: %s에 %s", item.topic, order_list.machine)
+                    return
+                problems = self.follower.on_order_list(order_list)
         except (ValueError, KeyError, TypeError) as error:
             log.error("읽을 수 없는 메시지를 버렸다 (%s): %s", item.topic, error)
             return
         for problem in problems:
-            log.error("찍을 수 없는 작업지시를 뺐다: %s", problem)
+            log.error("받은 목록에서 뺀 것: %s", problem)
+
+    def _warn_missing_lists(self) -> None:
+        # 한 대의 목록이 끝내 오지 않으면 공장 전체가 조용히 멈추므로, 바뀔 때마다 한 번 알린다
+        missing = self.follower.missing_lists()
+        if missing and missing != self._missing:
+            log.warning("목록을 받지 못한 설비가 있어 그 시각에서 기다린다: %s", ", ".join(missing))
+        self._missing = missing

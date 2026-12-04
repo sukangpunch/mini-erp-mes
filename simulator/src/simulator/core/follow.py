@@ -82,6 +82,7 @@ class Follower:
         self._plan_at = parse_time_of_day(str(factory.behavior["core_plan_at"]))
         self._first_bound = 0
         self._valid_until: dict[str, int] = {}
+        self._published_at: dict[str, int] = {}
         # 시계보다 먼저 온 목록. 엔진은 시계를 받아야 만들 수 있다
         self._waiting: list[OrderList] = []
 
@@ -92,7 +93,8 @@ class Follower:
         # 처음 받은 시계의 기준 게임 시각이 공장이 문을 연 시각이다. 늦게 떠도 거기서부터 찍는다(FOL-01)
         self.engine = Engine(self.factory, self.seed, clock.base_game, telemetry=self.telemetry)
         # 첫 목록 전에는 첫 계획이 만들 작업지시가 시작할 수 있는 때(첫 계획 뒤의 06:00)까지만 찍는다(FOL-03)
-        self._first_bound = workday_end(next_time_of_day(clock.base_game, self._plan_at))
+        # core는 시작한 시각과 같은 경계의 계획도 돌리므로(JobBoundaryCalculator) 1밀리초 앞에서 찾는다
+        self._first_bound = workday_end(next_time_of_day(clock.base_game - 1, self._plan_at))
         problems: list[str] = []
         for order_list in self._waiting:
             problems.extend(self.on_order_list(order_list))
@@ -107,8 +109,18 @@ class Follower:
         if self.engine is None:
             self._waiting.append(order_list)
             return []
+        # 앞서 받은 것보다 옛 계획의 목록이면 버린다. 마지막 시각이 줄어들거나 끝난 계획으로 돌아가지 않게 한다
+        if order_list.published_at < self._published_at.get(order_list.machine, order_list.published_at):
+            return [f"{order_list.machine}: 앞서 받은 것보다 옛 목록을 버렸다"]
+        self._published_at[order_list.machine] = order_list.published_at
         self._valid_until[order_list.machine] = order_list.valid_until
         return self.engine.replace_work_orders(order_list.machine, order_list.orders)
+
+    def missing_lists(self) -> list[str]:
+        """목록을 받기 시작했는데 아직 하나도 받지 못한 설비. 그 설비 때문에 공장 전체가 첫 06:00에서 멈춘다(FOL-04)."""
+        if not self._valid_until:
+            return []
+        return [m.code for m in self.factory.machines if m.code not in self._valid_until]
 
     def bound(self) -> int:
         """찍어도 되는 마지막 게임 시각. 엔진은 20대를 한 시각으로 진행하므로 가장 이른 것을 따른다(FOL-04)."""

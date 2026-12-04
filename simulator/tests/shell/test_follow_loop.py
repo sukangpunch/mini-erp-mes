@@ -73,6 +73,21 @@ def test_목록이_시계보다_먼저_와도_받는다(factory):
     assert loop.follower.engine.now == kst("2026-12-05T06:00")
 
 
+def test_토픽과_다른_설비의_목록은_버린다(factory):
+    order_list = {
+        "equipment": "eq02",
+        "published_at": "2026-12-05T05:00:00.000",
+        "valid_until": "2026-12-06T06:00:00.000",
+        "orders": [],
+    }
+    received = [Received(CLOCK_TOPIC, CLOCK), Received(order_topic("eq01"), json.dumps(order_list).encode())]
+    loop, sink = _loop(factory, received, REAL + 1_000)
+
+    loop.turn()
+
+    assert loop.follower.missing_lists() == []
+
+
 def test_읽을_수_없는_메시지는_버리고_계속_돈다(factory):
     loop, sink = _loop(factory, [Received(CLOCK_TOPIC, b"not json"), Received(CLOCK_TOPIC, CLOCK)], REAL + 1_000)
 

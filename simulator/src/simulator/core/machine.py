@@ -288,6 +288,8 @@ class MachineRunner:
     def _finish_work_order(self, now: int) -> None:
         self.flush_inspection(now)
         order = self._work_order()
+        # 작업일이 끝난 것은 다시 와도 찍지 않으므로 기억에서 지운다. 목록을 받지 않는 run 명령에서도 늘어나지 않는다
+        self.s.done = {no: end for no, end in self.s.done.items() if end > now}
         self.s.done[order["no"]] = _must(self.s.work_order_end_at, "작업지시의 끝")
         self.s.work_order = None
         self.s.work_order_end_at = None

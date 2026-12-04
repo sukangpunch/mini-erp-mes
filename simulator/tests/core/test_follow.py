@@ -169,6 +169,16 @@ def test_05시_앞에_문을_열면_그날의_06시까지다(factory):
     assert _now(follower) == kst("2026-12-04T06:00")
 
 
+def test_정확히_05시에_문을_열면_그날의_계획이_돌므로_그날의_06시까지다(factory):
+    # core는 시작한 시각과 같은 경계의 계획도 돌린다(JobBoundaryCalculator)
+    clock = _clock(kst("2026-12-04T05:00"))
+    follower = _follower(factory, clock)
+
+    follower.step(_real_for(kst("2026-12-04T09:00"), clock))
+
+    assert _now(follower) == kst("2026-12-04T06:00")
+
+
 def test_시뮬레이터가_아는_계획_시각은_core의_설정과_같다(factory):
     core_config = Path(__file__).parents[3] / "core/src/main/resources/application.yml"
     plan_at = yaml.safe_load(core_config.read_text(encoding="utf-8"))["minierp"]["clock"]["plan-at"]
@@ -215,6 +225,28 @@ def test_한_대라도_늦으면_공장_전체가_그_시각에서_기다린다(
     follower.step(_real_for(kst("2026-12-06T09:00"), clock))
 
     assert _now(follower) == kst("2026-12-06T06:00")
+    assert follower.missing_lists() == []
+
+
+def test_한_번도_목록을_받지_못한_설비를_알려_준다(factory):
+    clock = _clock()
+    follower = _follower(factory, clock)
+    late = [lst for lst in _lists(factory, kst("2026-12-06T06:00"), kst("2026-12-05T05:00")) if lst.machine != "eq07"]
+
+    _give(follower, late)
+
+    assert follower.missing_lists() == ["eq07"]
+
+
+def test_앞서_받은_것보다_옛_목록은_버린다(factory):
+    follower, clock = _following_with_lists(factory)
+    _give(follower, _lists(factory, kst("2026-12-07T06:00"), kst("2026-12-06T05:00")))
+
+    problems = _give(follower, _lists(factory, kst("2026-12-06T06:00"), kst("2026-12-05T05:00")))
+    follower.step(_real_for(kst("2026-12-06T09:00"), clock))
+
+    assert len(problems) == 20
+    assert _now(follower) == kst("2026-12-06T09:00")
 
 
 # ───────────── FOL-05 같은 작업지시와 빠진 작업지시 ─────────────

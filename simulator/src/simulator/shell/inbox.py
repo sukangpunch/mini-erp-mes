@@ -23,6 +23,11 @@ def order_topic(machine: str) -> str:
     return ORDER_TOPIC.format(machine)
 
 
+def machine_of(topic: str) -> str:
+    """`factory/{설비}/order`의 설비 코드."""
+    return topic.split("/")[1]
+
+
 def topics(machines: list[str]) -> list[str]:
     return [CLOCK_TOPIC, *(order_topic(m) for m in machines)]
 
