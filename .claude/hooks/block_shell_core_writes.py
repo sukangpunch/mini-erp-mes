@@ -43,13 +43,13 @@ CD_CORE = re.compile(r"\bcd\s+['\"]?\S*\bcore\b")
 
 HEREDOC_START = re.compile(r"(?<!<)<<-?\s*(['\"]?)([A-Za-z_]\w*)\1")
 SEGMENT_SPLIT = re.compile(r"\|\|?|;|&&|\n")
-# 스크립트 안의 ; 로 나누지 않는다(python3 -c "import x; open(...)")
-SCRIPT_SPLIT = re.compile(r"\|\|?|&&|\n")
 
 IN_PLACE = re.compile(r"\b(?:sed|perl)\b[^|;&\n]*?\s(?:-[nErsuzplaw0]*i\S*|--in-place\S*)(?=\s|$)")
 INTERPRETER = re.compile(r"\b(?:python3?|node|ruby)\b")
+# 쓰기가 되는 모드: w, a, x 와 r+ 계열. 읽기만 하는 r, rb 는 뺀다
+WRITE_MODE = r"['\"](?:[wax][bt+]*|r[bt]*\+[bt]*)['\"]"
 SCRIPT_WRITE = re.compile(
-    r"open\([^)]*['\"][wax]b?\+?['\"]|mode\s*=\s*['\"][wax]|write_text\(|write_bytes\(|shutil\.(?:copy|move)"
+    r"open\([^)]*" + WRITE_MODE + r"|mode\s*=\s*" + WRITE_MODE + r"|write_text\(|write_bytes\(|shutil\.(?:copy|move)"
 )
 REDIRECT_TOKEN = re.compile(r"^\d*>>?(?:&\d*)?$|^\d*>>?\S+$|^&>")
 COPY_VERBS = {"cp", "install", "rsync", "mv"}
@@ -86,10 +86,44 @@ def strip_heredoc_bodies(command: str) -> tuple[str, list[tuple[str, str]]]:
     return "\n".join(kept), heredocs
 
 
+def split_outside_quotes(text: str) -> list[str]:
+    """따옴표 밖의 |, ||, &&, 줄바꿈에서만 나눈다.
+
+    스크립트 안의 ; 와 줄바꿈으로 나누면 python3 -c '여러 줄' 의 인터프리터와 쓰기가 다른 덩어리로 갈린다.
+    """
+    segments: list[str] = []
+    current: list[str] = []
+    quote: str | None = None
+    i = 0
+    while i < len(text):
+        char = text[i]
+        if quote is not None:
+            current.append(char)
+            if char == "\\" and quote == '"' and i + 1 < len(text):
+                current.append(text[i + 1])
+                i += 1
+            elif char == quote:
+                quote = None
+        elif char in ("'", '"'):
+            quote = char
+            current.append(char)
+        elif char == "\n" or text.startswith("&&", i) or char == "|":
+            segments.append("".join(current))
+            current = []
+            if text.startswith("&&", i) or text.startswith("||", i):
+                i += 1
+        else:
+            current.append(char)
+        i += 1
+    segments.append("".join(current))
+    return segments
+
+
 def copy_destination_is_core(segment: str, core: re.Pattern[str]) -> bool:
     """cp, install, rsync, mv 가 core/src/ 로 들어오는지 본다. mv 는 core 안에서 이름만 바꾸는 것을 막지 않는다."""
     try:
-        tokens = shlex.split(segment)
+        # 명령 끝의 셸 주석(# …)을 경로로 읽지 않는다. 따옴표 안의 # 은 남는다
+        tokens = shlex.split(segment, comments=True)
     except ValueError:
         return bool(core.search(segment))
 
@@ -159,7 +193,7 @@ def find_write(command: str) -> str | None:
             return "cp, install, rsync, mv"
 
     # 스크립트는 같은 덩어리 안에 인터프리터, 쓰기, core 경로가 다 있어야 막는다
-    for segment in SCRIPT_SPLIT.split(lines):
+    for segment in split_outside_quotes(lines):
         if INTERPRETER.search(segment) and SCRIPT_WRITE.search(segment) and core.search(segment):
             return "스크립트로 쓰기"
     for head, body in heredocs:
