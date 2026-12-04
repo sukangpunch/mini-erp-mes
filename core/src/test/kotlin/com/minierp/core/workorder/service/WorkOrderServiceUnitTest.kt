@@ -5,6 +5,7 @@ import com.minierp.core.workorder.domain.WorkOrder
 import com.minierp.core.workorder.domain.WorkOrderStatus
 import com.minierp.core.workorder.dto.internal.LastWorkOnEquipmentDto
 import com.minierp.core.workorder.dto.internal.NewWorkOrderDto
+import com.minierp.core.workorder.dto.internal.UnfinishedWorkOrderDto
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.MOLD_BOOKED_ON_OTHER_EQUIPMENT
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.MOLD_NOT_FOR_ITEM
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.WORK_ORDER_NOT_FOUND
@@ -35,6 +36,28 @@ class WorkOrderServiceUnitTest {
     fun `금형이 그 품목의 것이고 다른 설비에 잡혀 있지 않다고 답하게 한다`() {
         every { workOrderMapper.countMoldsForProductionOrder(any(), any()) } returns 1
         every { workOrderMapper.countMoldOverlapsOnOtherEquipment(any(), any(), any(), any()) } returns 0
+    }
+
+    @Nested
+    @DisplayName("findUnfinished - 설비에 거는 끝나지 않은 작업지시를 읽는다")
+    inner class FindUnfinished {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `매퍼가 읽은 작업지시를 그대로 돌려준다`() {
+                // given
+                val unfinished = listOf(
+                    UnfinishedWorkOrderDto(3, "WO-20261124-000001", "M-01", "S-LH", 104, LocalDateTime.of(2026, 11, 24, 6, 0), LocalDateTime.of(2026, 11, 24, 12, 0)),
+                )
+                every { workOrderMapper.findUnfinished() } returns unfinished
+
+                // when & then
+                assertThat(workOrderService.findUnfinished()).isEqualTo(unfinished)
+            }
+        }
     }
 
     @Nested

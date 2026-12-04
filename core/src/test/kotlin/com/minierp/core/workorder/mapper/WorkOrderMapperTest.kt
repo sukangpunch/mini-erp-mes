@@ -266,6 +266,46 @@ class WorkOrderMapperTest {
     }
 
     @Nested
+    @DisplayName("findUnfinished - 설비에 거는 끝나지 않은 작업지시를 읽는다")
+    inner class FindUnfinished {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `끝났거나 취소된 것은 빼고 금형과 품목의 코드를 붙여 시작하는 시각의 순서로 돌려준다`() {
+                // given: 작업일과 관계없이 끝나지 않았으면 담는다
+                val later = workOrder(eq03, m01, 2, at(24, 12), at(24, 15))
+                val earlier = workOrder(eq03, m02, 1, at(24, 6), at(24, 12), WorkOrderStatus.RUNNING)
+                val closed = workOrder(eq05, m01, 1, at(24, 15), at(24, 18), WorkOrderStatus.CLOSED)
+                val cancelled = workOrder(eq05, m01, 2, at(24, 18), at(24, 20), WorkOrderStatus.CANCELLED)
+                val tomorrow = workOrder(eq05, m01, 1, at(25, 6), at(25, 9), workDate = day(25), plannedQty = 300)
+                listOf(later, earlier, closed, cancelled, tomorrow).forEach { insert(it) }
+
+                // when
+                val unfinished = workOrderMapper.findUnfinished()
+
+                // then
+                assertThat(unfinished).extracting("equipmentId", "workOrderNo", "moldCode", "itemCode", "plannedQty", "plannedStartAt", "plannedEndAt")
+                    .containsExactly(
+                        tuple(eq03, earlier.workOrderNo, "M-02", "S-LH", 100L, at(24, 6), at(24, 12)),
+                        tuple(eq03, later.workOrderNo, "M-01", "S-LH", 100L, at(24, 12), at(24, 15)),
+                        tuple(eq05, tomorrow.workOrderNo, "M-01", "S-LH", 300L, at(25, 6), at(25, 9)),
+                    )
+            }
+
+            @Test
+            fun `끝나지 않은 작업지시가 없으면 빈 목록을 돌려준다`() {
+                // given: 작업지시가 없다
+
+                // when & then
+                assertThat(workOrderMapper.findUnfinished()).isEmpty()
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("updateStatus - 작업지시의 상태를 바꾼다")
     inner class UpdateStatus {
 

@@ -3,6 +3,7 @@ package com.minierp.core.workorder.mapper
 import com.minierp.core.workorder.domain.WorkOrder
 import com.minierp.core.workorder.domain.WorkOrderStatus
 import com.minierp.core.workorder.dto.internal.LastWorkOnEquipmentDto
+import com.minierp.core.workorder.dto.internal.UnfinishedWorkOrderDto
 import org.apache.ibatis.annotations.Mapper
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -35,6 +36,9 @@ interface WorkOrderMapper {
 
     /** 설비에 내려갔거나 도는 중이고 작업일이 그날까지인 작업지시의 번호. 시작하는 시각의 순서다. */
     fun findActiveIdsUntil(workDate: LocalDate): List<Long>
+
+    /** 설비에 내려갔거나 도는 중인 작업지시 전부. 설비, 시작하는 시각의 순서다. */
+    fun findUnfinished(): List<UnfinishedWorkOrderDto>
 
     /** 지금 상태가 from 일 때만 to 로 바꾼다. 바꾼 줄 수(1 또는 0)를 돌려준다. */
     fun updateStatus(

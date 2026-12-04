@@ -2,6 +2,7 @@ package com.minierp.core.gameclock.service
 
 import com.minierp.core.gameclock.domain.ClockChangeType
 import com.minierp.core.gameclock.domain.GameClockChange
+import com.minierp.core.gameclock.event.GameClockChangedEvent
 import com.minierp.core.gameclock.mapper.GameClockChangeMapper
 import io.mockk.every
 import io.mockk.just
@@ -12,13 +13,15 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.springframework.context.ApplicationEventPublisher
 import java.time.LocalDateTime
 
 /** 게임 시계 서비스의 로직을 매퍼 없이 확인한다. SQL 이 맞는지는 GameClockChangeMapperTest 가 본다. */
 class GameClockChangeServiceUnitTest {
 
     private val gameClockChangeMapper = mockk<GameClockChangeMapper>()
-    private val gameClockChangeService = GameClockChangeService(gameClockChangeMapper)
+    private val applicationEventPublisher = mockk<ApplicationEventPublisher>(relaxed = true)
+    private val gameClockChangeService = GameClockChangeService(gameClockChangeMapper, applicationEventPublisher)
 
     @Nested
     @DisplayName("record - 시계를 바꾼 기록을 넣는다")
@@ -41,6 +44,19 @@ class GameClockChangeServiceUnitTest {
                 val expected = GameClockChange(5, ClockChangeType.SPEED, REAL, GAME, 60)
                 assertThat(change).isEqualTo(expected)
                 verify(exactly = 1) { gameClockChangeMapper.insertGameClockChange(expected) }
+            }
+
+            @Test
+            fun `넣은 줄의 번호로 시계가 바뀌었다고 알린다 (PUB-01)`() {
+                // given
+                every { gameClockChangeMapper.findNextGameClockChangeId() } returns 5
+                every { gameClockChangeMapper.insertGameClockChange(any()) } just runs
+
+                // when
+                gameClockChangeService.record(ClockChangeType.PAUSE, REAL, GAME, speed = 288)
+
+                // then: 설비에 시계를 다시 거는 쪽이 커밋 뒤에 듣는다
+                verify(exactly = 1) { applicationEventPublisher.publishEvent(GameClockChangedEvent(5)) }
             }
         }
     }

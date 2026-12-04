@@ -25,14 +25,16 @@ DB에 닿는 것은 core뿐입니다. agent, simulator, web은 DB에 직접 접�
 | ArchUnit | 1.5.1 | 계층과 패키지의 규칙을 테스트로 검사. JUnit의 엔진을 따로 붙이지 않고 일반 테스트 안에서 부름. Kotlin 2.3.21과 JDK 21에서 규칙을 일부러 어겨 실패하는 것을 확인함(2026-11-26) |
 | MockK | 1.14.12 | 단위 테스트의 목. Kotlin 2.2에 맞춰 나온 판이고, Kotlin 2.3.21과 JDK 21에서 인터페이스와 클래스를 목으로 바꾸는 것을 돌려서 확인함(2026-11-26) |
 | kotest-property | 6.2.7 | 속성 기반 테스트. Kotest의 테스트 틀은 쓰지 않고 JUnit 테스트 안에서 `checkAll`만 부름. JUnit의 엔진으로 등록되지 않는 것을 jar에서 확인함. Spring Boot의 버전 관리 밖이라 직접 고정. 끌고 오는 kotlinx-coroutines 1.10.2는 Spring Boot가 관리하는 판과 같음(2026-11-30) |
+| HiveMQ MQTT Client | 1.4.2 | 게임 시계와 작업지시 목록을 retained로 거는 MQTT 클라이언트(2026-12-03에 사용자가 정함, `docs/plan/simulator-design.md`의 8번). 2026-11-03에 나온 판. Spring Boot의 버전 관리 밖이라 직접 고정. 끌고 오는 Netty 4.1은 Spring Boot가 4.2로 올리며, 실제 RabbitMQ에 붙어 거는 테스트로 확인함(2026-12-04) |
 | Gradle | 9.9.2 | 래퍼로 고정. 따로 설치하지 않음 |
 | Oracle | `gvenzl/oracle-free:23.26.4` | `infra/docker-compose.yml`과 테스트가 같은 이미지를 씀 |
+| RabbitMQ | `rabbitmq:4.4.1-management` | `infra/docker-compose.yml`과 시계와 작업지시 목록을 거는 테스트가 같은 이미지와 같은 설정 파일(`infra/rabbitmq/`)을 씀 |
 
 Flyway, Oracle 드라이버, Testcontainers의 버전은 Spring Boot가 정합니다. 2026-11-24에 Spring Initializr와 Maven Central에서 확인했습니다.
 
 ## 빌드와 테스트
 
-Docker가 떠 있어야 합니다. 테스트는 Testcontainers로 Oracle을 따로 띄워서 쓰고 끝나면 지웁니다. 로컬 DB의 데이터를 건드리지 않습니다.
+Docker가 떠 있어야 합니다. 테스트는 Testcontainers로 Oracle을 따로 띄워서 쓰고 끝나면 지웁니다. 시계와 작업지시 목록을 거는 테스트는 RabbitMQ도 따로 띄웁니다. 로컬 DB와 브로커의 데이터를 건드리지 않습니다.
 
 ```bash
 ./gradlew build
@@ -40,7 +42,7 @@ Docker가 떠 있어야 합니다. 테스트는 Testcontainers로 Oracle을 따�
 
 ## 실행
 
-`infra/`의 Oracle이 떠 있어야 합니다. 접속 정보는 환경 변수로 받고, 이름은 `infra/.env`와 같습니다.
+`infra/`의 Oracle과 RabbitMQ가 떠 있어야 합니다. 브로커가 늦게 떠도 core는 뜨고, 붙을 때까지 1초부터 30초 간격으로 다시 붙습니다. 접속 정보는 환경 변수로 받고, 이름은 `infra/.env`와 같습니다.
 
 ```bash
 (cd ../infra && docker compose up -d --wait)
@@ -56,3 +58,7 @@ curl http://localhost:8080/actuator/health
 | `ORACLE_SERVICE` | `FREEPDB1` | |
 | `APP_USER` | `mes` | 애플리케이션 계정 |
 | `APP_USER_PASSWORD` | 없음 | 반드시 설정 |
+| `RABBITMQ_HOST` | `localhost` | |
+| `RABBITMQ_MQTT_PORT` | `1883` | |
+| `RABBITMQ_USER` | 없음 | 반드시 설정. 브로커의 계정 |
+| `RABBITMQ_PASSWORD` | 없음 | 반드시 설정 |

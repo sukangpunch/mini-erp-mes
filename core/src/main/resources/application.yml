@@ -39,6 +39,18 @@ minierp:
     catch-up-speed: 1000
     # 계획이 깨어나는 게임 시각 (CLK-04)
     plan-at: "05:00"
+  mqtt:
+    # 게임 시계와 작업지시 목록을 브로커에 retained 로 거는가. 테스트에서는 끈다 (src/test/resources/config/application.yml)
+    enabled: true
+    # 브로커에서 이 연결을 가리키는 이름. 같은 이름으로 다른 연결이 붙으면 브로커가 먼저 붙은 쪽을 끊는다
+    client-id: core
+    # 접속 정보는 환경 변수로 받는다. 계정 이름은 infra/.env 와 같다. 비밀번호에는 기본값을 두지 않는다.
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_MQTT_PORT:1883}
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASSWORD}
+    # 걸지 못한 것을 다시 해 보는 간격(밀리초). 끊긴 동안에도 이 간격으로 붙었는지 본다 (PUB-04)
+    retry-millis: 5000
 
 management:
   endpoints:
