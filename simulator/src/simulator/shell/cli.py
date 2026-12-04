@@ -7,14 +7,20 @@
 
 import argparse
 import json
+import logging
+import os
+import signal
 import time
 from collections import Counter
 from pathlib import Path
 
 from simulator.core.engine import Engine
+from simulator.core.follow import Follower
 from simulator.core.gametime import DAY, HOUR, parse_kst
 from simulator.core.master import load_factory
 from simulator.core.orders import WorkOrder, demo_orders
+from simulator.shell.follow_loop import FollowLoop
+from simulator.shell.inbox import MqttInbox, topics
 from simulator.shell.sinks import JsonlSink
 
 
@@ -57,6 +63,38 @@ def _run(args: argparse.Namespace) -> None:
         print(f"  {kind}: {count:,}")
 
 
+def _follow(args: argparse.Namespace) -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    factory = load_factory()
+    username = os.environ.get("RABBITMQ_USER")
+    password = os.environ.get("RABBITMQ_PASSWORD")
+    if not username or not password:
+        raise SystemExit("RABBITMQ_USER, RABBITMQ_PASSWORD 환경 변수가 없다. infra/.env와 같은 계정을 넣는다")
+    inbox = MqttInbox(
+        host=os.environ.get("RABBITMQ_HOST", "localhost"),
+        port=int(os.environ.get("RABBITMQ_MQTT_PORT", "1883")),
+        username=username,
+        password=password,
+        client_id=args.client_id,
+        subscriptions=topics([m.code for m in factory.machines]),
+    )
+    # 다시 뜨면 처음부터 다시 찍으므로(이어 갈 상태는 3번) 앞 실행의 기록을 덮지 않게 실행마다 폴더를 따로 둔다
+    out = Path(args.out) / time.strftime("run-%Y%m%d-%H%M%S")
+    out.mkdir(parents=True, exist_ok=True)
+    sink = JsonlSink(out / "messages.jsonl", out / "answers.jsonl")
+    loop = FollowLoop(Follower(factory, args.seed, telemetry=args.telemetry), inbox.drain, sink)
+    # 컨테이너를 멈출 때(SIGTERM)도 Ctrl+C처럼 바퀴를 끝내고 닫는다
+    signal.signal(signal.SIGTERM, lambda *_: loop.stopped.set())
+    inbox.start()
+    try:
+        loop.run()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        inbox.stop()
+        sink.close()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="simulator", description="가상 공장의 시뮬레이터")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -68,6 +106,13 @@ def main() -> None:
     run.add_argument("--out", default="out")
     run.add_argument("--no-telemetry", action="store_true", help="계측값을 만들지 않는다. 사건은 그대로다")
     run.set_defaults(func=_run)
+    follow = commands.add_parser("follow", help="core가 건 시계와 작업지시 목록을 받아 따라 찍는다")
+    follow.add_argument("--seed", type=int, default=42)
+    follow.add_argument("--out", default="out")
+    follow.add_argument("--client-id", default="simulator")
+    # 배속 288에서 계측값은 1초에 약 580줄이라 파일로 남길 때는 기본으로 끈다. 사건은 그대로다
+    follow.add_argument("--telemetry", action="store_true", help="계측값도 만든다")
+    follow.set_defaults(func=_follow)
     args = parser.parse_args()
     args.func(args)
 

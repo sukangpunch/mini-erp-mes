@@ -15,6 +15,7 @@ uv run ruff check . && uv run ruff format --check .
 uv run lint-imports                      # core가 shell과 MQTT 라이브러리를 import하지 않는지
 uv run mypy                              # 타입
 uv run simulator run --seed 42 --days 1 --out out/   # MQTT 없이 돌려 JSONL로 남긴다
+RABBITMQ_USER=… RABBITMQ_PASSWORD=… uv run simulator follow --out out/   # core가 건 시계와 작업지시 목록을 받아 따라 찍는다
 ```
 
 ## 구조
@@ -29,7 +30,8 @@ uv run simulator run --seed 42 --days 1 --out out/   # MQTT 없이 돌려 JSONL�
 | `src/simulator/core/machine.py` | 설비 한 대의 상태 머신, 공정값을 뽑는 함수 |
 | `src/simulator/core/rng.py` | 설비마다의 난수 주머니 |
 | `src/simulator/core/` 그 밖 | 게임 시각(`gametime`), 기준정보 읽기(`master`), 메시지의 모양(`messages`), 작업지시(`orders`) |
-| `src/simulator/shell/` | 파일 출력(`sinks`), 명령줄(`cli`). 다음 작업에서 MQTT 발행과 core의 차례 받기가 들어온다 |
+| `src/simulator/core/follow.py` | 받은 시계와 작업지시 목록으로 어디까지 찍을지 정하는 감독관. 실제 시각은 인자로 받는다(FOL-01 ~ FOL-06) |
+| `src/simulator/shell/` | 브로커에서 시계와 목록 받기(`inbox`, paho-mqtt), 1초 바퀴(`follow_loop`), 파일 출력(`sinks`), 명령줄(`cli`). 다음 작업에서 MQTT 발행이 들어온다 |
 
 ## 규칙의 위치
 

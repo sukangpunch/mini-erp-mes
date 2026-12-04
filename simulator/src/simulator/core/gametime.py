@@ -44,6 +44,21 @@ def workday_end(at: int) -> int:
     return workday_start(at) + DAY
 
 
+def next_time_of_day(at: int, time_of_day: int) -> int:
+    """at 뒤에 처음 오는 그 시각(한국 시간). time_of_day는 자정부터의 밀리초다. at과 같으면 다음 날이다."""
+    local = at + _KST_OFFSET
+    candidate = (local // DAY) * DAY + time_of_day
+    if candidate <= local:
+        candidate += DAY
+    return candidate - _KST_OFFSET
+
+
+def parse_time_of_day(text: str) -> int:
+    """하루 안의 시각(예: 05:00)을 자정부터의 밀리초로 바꾼다."""
+    hours, minutes = text.split(":")
+    return int(hours) * HOUR + int(minutes) * MINUTE
+
+
 def ceil_to(at: int, step: int) -> int:
     """at 이상인 step의 배수 가운데 가장 작은 것. 한국 시간은 UTC와 정시가 같아 정시 맞춤에도 쓴다."""
     return -(-at // step) * step
