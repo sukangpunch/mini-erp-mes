@@ -21,7 +21,7 @@ from simulator.core.master import INJECTION, Factory
 from simulator.core.messages import Answer, Message
 from simulator.core.orders import WorkOrder
 
-SNAPSHOT_VERSION = 1
+SNAPSHOT_VERSION = 2
 
 # 같은 시각에 겹칠 때의 순서. 사건 계획 → 설비 → 사건 → 계측값 → 검사
 _PLAN, _MACHINE, _INCIDENT, _TELEMETRY, _INSPECTION = -1, 0, 1, 2, 3
@@ -103,15 +103,39 @@ class Engine:
 
     def add_work_orders(self, orders: Iterable[WorkOrder]) -> None:
         for order in orders:
-            tool = self.factory.tools.get(order.tool)
-            if tool is None:
-                raise ValueError(f"{order.no}: 모르는 금형 {order.tool}")
-            if order.qty <= 0:
-                raise ValueError(f"{order.no}: 지시 수량은 1 이상이어야 한다")
-            if order.machine not in tool.cycle_ms:
-                raise ValueError(f"{order.no}: {order.tool}은 {order.machine}에 올릴 수 없다")
+            problem = self._problem(order)
+            if problem is not None:
+                raise ValueError(problem)
             runner = self.machines[self.factory.machine_index(order.machine)]
             runner.add_work_order(order.to_dict(), self.now)
+
+    def replace_work_orders(self, machine: str, orders: Iterable[WorkOrder]) -> list[str]:
+        """그 설비의 대기열을 core가 건 새 목록으로 바꾼다(FOL-05).
+
+        찍을 수 없는 작업지시는 빼고 나머지를 받는다. 빠진 것의 까닭을 돌려준다(FOL-06).
+        """
+        accepted: list[dict[str, Any]] = []
+        problems: list[str] = []
+        for order in orders:
+            problem = self._problem(order)
+            if problem is None and order.machine != machine:
+                problem = f"{order.no}: {machine}의 목록에 {order.machine}의 작업지시가 있다"
+            if problem is None:
+                accepted.append(order.to_dict())
+            else:
+                problems.append(problem)
+        self.machines[self.factory.machine_index(machine)].replace_work_orders(accepted, self.now)
+        return problems
+
+    def _problem(self, order: WorkOrder) -> str | None:
+        tool = self.factory.tools.get(order.tool)
+        if tool is None:
+            return f"{order.no}: 모르는 금형 {order.tool}"
+        if order.qty <= 0:
+            return f"{order.no}: 지시 수량은 1 이상이어야 한다"
+        if order.machine not in tool.cycle_ms:
+            return f"{order.no}: {order.tool}은 {order.machine}에 올릴 수 없다"
+        return None
 
     def inject(self, kind: str, machine: str, at: int, *, minutes: float | None = None) -> str:
         """버튼 사건.

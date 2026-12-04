@@ -48,6 +48,9 @@ class JsonlSink:
             self._messages.write(json.dumps(readable(message), ensure_ascii=False) + "\n")
         for answer in answers:
             self._answers.write(json.dumps(readable(answer), ensure_ascii=False) + "\n")
+        # 따라 찍는 동안 바깥에서 파일을 바로 볼 수 있게 바퀴마다 내려 쓴다
+        self._messages.flush()
+        self._answers.flush()
 
     def close(self) -> None:
         self._messages.close()

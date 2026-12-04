@@ -103,3 +103,7 @@ incidents:
     MAIN: 3
     NORMAL: 1
     LOW: 0
+
+# core가 하루 한 번 계획을 돌리는 게임 시각. 첫 목록을 받기 전에는 이 계획 뒤의 06:00까지만 찍는다(FOL-03).
+# core의 minierp.clock.plan-at(CLK-04)과 같아야 하고, tests/core/test_follow.py가 두 값을 대조한다
+core_plan_at: "05:00"

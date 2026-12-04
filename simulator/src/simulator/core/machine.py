@@ -77,6 +77,9 @@ class MachineState:
     down: dict[str, Any] | None = None
     rng: dict[str, Any] | None = None
     telemetry_rng: dict[str, Any] | None = None
+    # 다 찍은 작업지시의 번호와 그 작업일의 끝.
+    # 수집기가 없거나 늦으면 core는 끝난 것을 모르고 목록에 다시 넣는다(FOL-05)
+    done: dict[str, int] = field(default_factory=dict)
 
 
 class MachineRunner:
@@ -111,7 +114,7 @@ class MachineRunner:
     def add_work_order(self, order: dict[str, Any], now: int) -> None:
         # 같은 작업지시를 다시 받으면(MQTT의 retained를 다시 받는 경우) 한 번만 찍는다
         current = self.s.work_order["no"] if self.s.work_order else None
-        if order["no"] == current or any(o["no"] == order["no"] for o in self.s.queue):
+        if order["no"] == current or order["no"] in self.s.done or any(o["no"] == order["no"] for o in self.s.queue):
             return
         self.s.queue.append(order)
         self.s.queue.sort(key=lambda o: (o["start_at"], o["no"]))
@@ -120,6 +123,19 @@ class MachineRunner:
             wake = max(now, first)
             if self.s.next_at is None or wake < self.s.next_at:
                 self.s.next_at = wake
+
+    def replace_work_orders(self, orders: list[dict[str, Any]], now: int) -> None:
+        """새 목록으로 대기열을 바꾼다. 도는 작업지시와 이미 다 찍은 작업지시는 빼고 받는다(FOL-05).
+
+        새 목록에 없는 시작 전의 작업지시는 버린다. 도는 작업지시는 목록에 없어도 끝까지 찍는다.
+        """
+        self.s.done = {no: end for no, end in self.s.done.items() if end > now}
+        current = self.s.work_order["no"] if self.s.work_order else None
+        queue = [o for o in orders if o["no"] != current and o["no"] not in self.s.done]
+        self.s.queue = sorted(queue, key=lambda o: (o["start_at"], o["no"]))
+        # 놀고 있으면 첫 작업지시의 시작에 깨운다. 버린 작업지시의 시작에 깨지 않게 늘 다시 잡는다
+        if self.s.status == IDLE:
+            self.s.next_at = max(now, self.s.queue[0]["start_at"]) if self.s.queue else None
 
     def _work_order(self) -> dict[str, Any]:
         return _must(self.s.work_order, f"{self.s.code}의 작업지시")
@@ -271,6 +287,8 @@ class MachineRunner:
 
     def _finish_work_order(self, now: int) -> None:
         self.flush_inspection(now)
+        order = self._work_order()
+        self.s.done[order["no"]] = _must(self.s.work_order_end_at, "작업지시의 끝")
         self.s.work_order = None
         self.s.work_order_end_at = None
         self.s.cycle_started_at = None
