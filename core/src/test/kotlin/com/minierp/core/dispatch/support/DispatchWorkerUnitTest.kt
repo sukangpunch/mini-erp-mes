@@ -151,11 +151,12 @@ class DispatchWorkerUnitTest {
 
                 // when
                 dispatchWorker.requestAll()
-                Thread.sleep(RETRY_MILLIS * 4)
 
-                // then: 붙을 일이 없으므로 붙었는지 묻는 것도 되풀이하지 않는다
-                verify(exactly = 0) { mqttRetainedPublisher.isConnected() }
-                verify(exactly = 0) { dispatchFacade.dispatchClock() }
+                // then: 붙을 일이 없으므로 다시 해 보는 간격의 네 배 동안 붙었는지 묻지도 걸지도 않는다
+                await().during(Duration.ofMillis(RETRY_MILLIS * 4)).atMost(WAIT).untilAsserted {
+                    verify(exactly = 0) { mqttRetainedPublisher.isConnected() }
+                    verify(exactly = 0) { dispatchFacade.dispatchClock() }
+                }
             }
 
             @Test
@@ -174,7 +175,8 @@ class DispatchWorkerUnitTest {
                 // given
                 every { mqttRetainedPublisher.isConnected() } returns false
                 dispatchWorker.requestClock()
-                Thread.sleep(RETRY_MILLIS * 4)
+                // 직원이 붙었는지 물어 아니라는 답을 받은 것을 본 뒤에 걸지 않았는지 확인한다
+                await().atMost(WAIT).untilAsserted { verify(atLeast = 1) { mqttRetainedPublisher.isConnected() } }
                 verify(exactly = 0) { dispatchFacade.dispatchClock() }
 
                 // when

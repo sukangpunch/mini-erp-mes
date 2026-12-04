@@ -51,8 +51,11 @@ class MqttRetainedPublisherTest {
             fun `이미 붙은 뒤에 듣기 시작해도 붙었다고 알린다`() {
                 // given
                 val publisher = publisher(BrokerContainerConfiguration.mqttPort)
+                // 붙은 상태가 된 뒤 알림을 돌리기 전에 끼어들면 두 번 불릴 수 있어, 첫 알림이 끝난 것을 본 뒤에 듣기 시작한다
+                val firstListenerCount = AtomicInteger()
+                publisher.onConnected { firstListenerCount.incrementAndGet() }
                 publisher.start()
-                await().atMost(WAIT).until { publisher.isConnected() }
+                await().atMost(WAIT).until { firstListenerCount.get() == 1 }
                 val connectedCount = AtomicInteger()
 
                 // when
