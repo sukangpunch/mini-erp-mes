@@ -15,8 +15,10 @@ Write 와 Edit 만 본다. sed -i 나 파이썬 스크립트로 파일을 고치
 core 안에서의 이름 바꾸기(mv, git mv)와 지우기(rm). 이름 바꾸기와 지우기는 Edit 와 Write 로 할 수 없기 때문이다.
 heredoc 의 본문(커밋 메시지 같은 글)은 셸 도구의 모양을 찾을 때 보지 않는다. 스크립트가 파일을 여는 것은 본문까지 본다.
 
+명령은 따옴표 밖의 구분자(|, ||, &&, &, ;, 줄바꿈)에서만 나눈다. 줄 이음(역슬래시 뒤의 줄바꿈)은 한 명령으로 본다.
+
 놓치는 것: 스크래치패드에 둔 스크립트 파일을 실행해 고치는 것, git apply 와 patch, ln, 변수로 감춘 경로,
-cd core/src/... 로 들어간 뒤 상대 경로로 리디렉션하는 것. 이것들과 사람이 편집기로 쓰는 파일은 빌드의 LayerTestPresenceUnitTest 가 본다.
+cd core/src/... 로 들어간 뒤 상대 경로로 리디렉션하는 것, $'…' 같은 셸의 특수한 따옴표가 뒤의 명령을 가리는 것. 이것들과 사람이 편집기로 쓰는 파일은 빌드의 LayerTestPresenceUnitTest 가 본다.
 
 core/src 가 나오는 명령만 막았는지 통과시켰는지를 한 줄씩 남긴다(harness_log.py). 모든 셸 명령을 남기면 본 횟수가 뜻을 잃는다.
 """
@@ -42,7 +44,6 @@ BARE_SRC = r"(?<![\w/])src/(?:main|test)/"
 CD_CORE = re.compile(r"\bcd\s+['\"]?\S*\bcore\b")
 
 HEREDOC_START = re.compile(r"(?<!<)<<-?\s*(['\"]?)([A-Za-z_]\w*)\1")
-SEGMENT_SPLIT = re.compile(r"\|\|?|;|&&|\n")
 
 IN_PLACE = re.compile(r"\b(?:sed|perl)\b[^|;&\n]*?\s(?:-[nErsuzplaw0]*i\S*|--in-place\S*)(?=\s|$)")
 INTERPRETER = re.compile(r"\b(?:python3?|node|ruby)\b")
@@ -53,6 +54,10 @@ SCRIPT_WRITE = re.compile(
 )
 REDIRECT_TOKEN = re.compile(r"^\d*>>?(?:&\d*)?$|^\d*>>?\S+$|^&>")
 COPY_VERBS = {"cp", "install", "rsync", "mv"}
+# 명령의 머리에 오는 말. 서브셸과 묶음의 괄호 뒤도 본다
+COMMAND_START = r"(?:^|[\s(;{`])"
+COPY_WORD = re.compile(COMMAND_START + r"(?:cp|install|rsync|mv)\s")
+TOUCH_WORD = re.compile(COMMAND_START + r"touch\s")
 
 
 def core_pattern(cd_core: bool) -> re.Pattern[str]:
@@ -86,10 +91,11 @@ def strip_heredoc_bodies(command: str) -> tuple[str, list[tuple[str, str]]]:
     return "\n".join(kept), heredocs
 
 
-def split_outside_quotes(text: str) -> list[str]:
-    """따옴표 밖의 |, ||, &&, 줄바꿈에서만 나눈다.
+def split_outside_quotes(text: str, *, semicolon: bool = False) -> list[str]:
+    """따옴표 밖의 |, ||, &&, 줄바꿈(semicolon이면 ; 도)에서만 나눈다.
 
-    스크립트 안의 ; 와 줄바꿈으로 나누면 python3 -c '여러 줄' 의 인터프리터와 쓰기가 다른 덩어리로 갈린다.
+    따옴표 안에서 나누면 grep "a\\|b" 의 패턴이나 python3 -c '여러 줄' 의 스크립트가 다른 덩어리로 갈린다.
+    스크립트를 볼 때는 ; 로 나누지 않는다(python3 -c "import x; open(...)").
     """
     segments: list[str] = []
     current: list[str] = []
@@ -107,7 +113,14 @@ def split_outside_quotes(text: str) -> list[str]:
         elif char in ("'", '"'):
             quote = char
             current.append(char)
-        elif char == "\n" or text.startswith("&&", i) or char == "|":
+        elif (
+            char == "\n"
+            or text.startswith("&&", i)
+            or char == "|"
+            or (semicolon and char == ";")
+            # 뒤에 돌리기(&)도 명령을 끝낸다. &&, &>, >&, 2>&1 의 & 는 아니다
+            or (char == "&" and not text.startswith("&>", i) and (i == 0 or text[i - 1] not in ">&"))
+        ):
             segments.append("".join(current))
             current = []
             if text.startswith("&&", i) or text.startswith("||", i):
@@ -119,14 +132,34 @@ def split_outside_quotes(text: str) -> list[str]:
     return segments
 
 
+def tee_writes_core(segment: str, core: re.Pattern[str]) -> bool:
+    """tee 의 파일 인자가 core/src/ 인지 본다. 따옴표 안의 'tee '(grep 'tee ' core/src/…)는 tee 가 아니다."""
+    try:
+        tokens = [token.lstrip("({`$").rstrip(")}`") for token in shlex.split(segment, comments=True)]
+    except ValueError:
+        return bool(re.search(COMMAND_START + r"tee\s[^<>]*?['\"]?(?:" + core.pattern + ")", segment))
+    if "tee" not in tokens:
+        return False
+    for token in tokens[tokens.index("tee") + 1 :]:
+        # < 뒤는 tee 가 읽는 것이다
+        if token.startswith("<"):
+            return False
+        if not token.startswith("-") and core.search(token):
+            return True
+    return False
+
+
 def copy_destination_is_core(segment: str, core: re.Pattern[str]) -> bool:
     """cp, install, rsync, mv 가 core/src/ 로 들어오는지 본다. mv 는 core 안에서 이름만 바꾸는 것을 막지 않는다."""
     try:
         # 명령 끝의 셸 주석(# …)을 경로로 읽지 않는다. 따옴표 안의 # 은 남는다
         tokens = shlex.split(segment, comments=True)
     except ValueError:
-        return bool(core.search(segment))
+        # 따옴표가 맞지 않아 읽지 못하면, 복사하는 말이 있을 때만 막는다. 읽기 명령(grep "a\|b")은 막지 않는다
+        return bool(COPY_WORD.search(segment)) and bool(core.search(segment))
 
+    # 서브셸과 묶음((cp …), { cp …; }, $(cp …))의 괄호를 떼고 본다
+    tokens = [token.lstrip("({`$").rstrip(")}`") for token in tokens]
     verbs = [i for i, token in enumerate(tokens) if token in COPY_VERBS]
     if not verbs:
         return False
@@ -173,6 +206,8 @@ def find_write(command: str) -> str | None:
     """core/src/ 를 쓰는 모양이 있으면 그 이름을, 없으면 None 을 돌려준다."""
     core = core_pattern(bool(CD_CORE.search(command)))
     lines, heredocs = strip_heredoc_bodies(command)
+    # 줄 이음(\ 뒤의 줄바꿈)은 한 명령이다. 나누면 cp 와 경로가 다른 덩어리로 갈린다
+    lines = lines.replace("\\\n", " ")
 
     # 제자리 고치기는 xargs, find -exec, cd 로 core 에 닿을 수 있어 같은 덩어리가 아니어도 막는다
     if IN_PLACE.search(lines):
@@ -182,12 +217,12 @@ def find_write(command: str) -> str | None:
     if re.search(r"\bdd\b[^|;&\n]*\bof=['\"]?(?:" + core.pattern + ")", lines):
         return "dd"
 
-    for segment in SEGMENT_SPLIT.split(lines):
+    for segment in split_outside_quotes(lines, semicolon=True):
         if not core.search(segment):
             continue
-        if re.search(r"\btee\b[^|;&<>\n]*?\s['\"]?(?:" + core.pattern + ")", segment):
+        if tee_writes_core(segment, core):
             return "tee"
-        if re.search(r"(?:^|\s)touch\s", segment):
+        if TOUCH_WORD.search(segment):
             return "touch"
         if copy_destination_is_core(segment, core):
             return "cp, install, rsync, mv"
