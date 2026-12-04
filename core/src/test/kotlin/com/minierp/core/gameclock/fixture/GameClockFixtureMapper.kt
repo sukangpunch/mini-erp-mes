@@ -1,8 +1,10 @@
 package com.minierp.core.gameclock.fixture
 
 import org.apache.ibatis.annotations.Delete
+import org.apache.ibatis.annotations.Insert
 import org.apache.ibatis.annotations.Mapper
 import org.apache.ibatis.annotations.Select
+import java.time.LocalDateTime
 
 /** 테스트가 게임 시계의 기록을 확인하고 지우려고 쓰는 테스트 전용 매퍼. 실제 매퍼의 SQL 은 XML 에 쓴다. */
 @Mapper
@@ -16,6 +18,19 @@ interface GameClockFixtureMapper {
         """,
     )
     fun findJobRuns(): List<JobRunRow>
+
+    @Insert(
+        """
+        INSERT INTO game_clock_change (game_clock_change_id, change_type, base_real, base_game, speed)
+        VALUES (seq_game_clock_change.NEXTVAL, #{changeType}, #{baseReal}, #{baseGame}, #{speed})
+        """,
+    )
+    fun insertClockChange(
+        changeType: String,
+        baseReal: LocalDateTime,
+        baseGame: LocalDateTime,
+        speed: Long,
+    )
 
     @Delete("DELETE FROM scheduled_job_run")
     fun deleteJobRuns()

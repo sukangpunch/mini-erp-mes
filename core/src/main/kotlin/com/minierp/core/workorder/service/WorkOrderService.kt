@@ -5,6 +5,7 @@ import com.minierp.core.workorder.domain.WorkOrder
 import com.minierp.core.workorder.domain.WorkOrderStatus
 import com.minierp.core.workorder.dto.internal.LastWorkOnEquipmentDto
 import com.minierp.core.workorder.dto.internal.NewWorkOrderDto
+import com.minierp.core.workorder.dto.internal.UnfinishedWorkOrderDto
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.MOLD_BOOKED_ON_OTHER_EQUIPMENT
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.MOLD_NOT_FOR_ITEM
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.WORK_ORDER_NOT_FOUND
@@ -38,6 +39,10 @@ class WorkOrderService(
     /** 설비에 내려갔거나 도는 중이고 작업일이 그날까지인 작업지시의 번호. */
     @Transactional(readOnly = true)
     fun findActiveIds(until: LocalDate): List<Long> = workOrderMapper.findActiveIdsUntil(until)
+
+    /** 설비에 거는 끝나지 않은 작업지시 전부(PUB-02). */
+    @Transactional(readOnly = true)
+    fun findUnfinished(): List<UnfinishedWorkOrderDto> = workOrderMapper.findUnfinished()
 
     /** 설비에 내려간 작업지시를 도는 중으로 바꾼다. 이미 도는 중이면 아무것도 하지 않는다. */
     @Transactional

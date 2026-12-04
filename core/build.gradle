@@ -38,6 +38,9 @@ ext {
 	// jqwik 은 JUnit Platform 6 을 공식 지원하지 않고 AI 에이전트의 사용을 말려 쓰지 않는다(2026-11-30에 사용자가 정함).
 	// Spring Boot 의 버전 관리에 들어 있지 않다. 끌고 오는 kotlinx-coroutines 1.10.2 는 Spring Boot 가 관리하는 판과 같다.
 	kotestVersion = '6.2.7'
+	// core 가 게임 시계와 작업지시 목록을 retained 로 거는 MQTT 클라이언트. Spring Boot 의 버전 관리에 들어 있지 않다.
+	// 1.4.2 는 2026-11-03 에 나온 판이다(Maven Central 에서 확인). 고른 이유는 docs/plan/simulator-design.md 의 8번(2026-12-03에 사용자가 정함)
+	hivemqMqttClientVersion = '1.4.2'
 }
 
 dependencies {
@@ -50,6 +53,7 @@ dependencies {
 	implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springdocVersion}"
 	implementation 'org.jetbrains.kotlin:kotlin-reflect'
 	implementation 'tools.jackson.module:jackson-module-kotlin'
+	implementation "com.hivemq:hivemq-mqtt-client:${hivemqMqttClientVersion}"
 	runtimeOnly 'com.oracle.database.jdbc:ojdbc17'
 	testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-flyway-test'
@@ -60,6 +64,8 @@ dependencies {
 	testImplementation 'org.jetbrains.kotlin:kotlin-test-junit5'
 	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
 	testImplementation 'org.testcontainers:testcontainers-oracle-free'
+	// 시계와 작업지시 목록이 실제 브로커에 retained 로 걸리는지 본다. 버전은 Spring Boot 가 정한다
+	testImplementation 'org.testcontainers:testcontainers-rabbitmq'
 	testImplementation "io.mockk:mockk:${mockkVersion}"
 	testImplementation "com.tngtech.archunit:archunit:${archunitVersion}"
 	testImplementation "io.kotest:kotest-property:${kotestVersion}"

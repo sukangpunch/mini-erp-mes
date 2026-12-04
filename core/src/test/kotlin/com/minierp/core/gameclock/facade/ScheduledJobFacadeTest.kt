@@ -1,5 +1,6 @@
 package com.minierp.core.gameclock.facade
 
+import com.minierp.core.dispatch.support.MqttRetainedPublisher
 import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.foundation.support.MovableClock
 import com.minierp.core.foundation.support.TestcontainersConfiguration
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Duration
 import java.time.LocalDate
@@ -79,6 +81,12 @@ class ScheduledJobFacadeTest {
     lateinit var transactionTemplate: TransactionTemplate
 
     @Autowired
+    lateinit var applicationEventPublisher: ApplicationEventPublisher
+
+    @Autowired
+    lateinit var mqttRetainedPublisher: MqttRetainedPublisher
+
+    @Autowired
     lateinit var masterFixture: MasterFixture
 
     @Autowired
@@ -119,6 +127,7 @@ class ScheduledJobFacadeTest {
             gameClockChangeService,
             shiftService,
             gameClock,
+            applicationEventPublisher,
             "05:00",
         )
     }
@@ -159,6 +168,24 @@ class ScheduledJobFacadeTest {
                     tuple("SHIPMENT", game(11, 23, 6, 0), "DONE", 1L),
                 )
                 assertThat(planningFixture.생산오더들()).hasSize(2)
+            }
+
+            @Test
+            fun `브로커에 붙어 있지 않아도 계획은 끝난 것으로 남고 06시의 교대 마감과 출하가 돈다 (PUB-04-1)`() {
+                // given: 이 테스트의 core 는 브로커에 붙지 않는다(src/test/resources/config/application.yml)
+                order(dueDate = LocalDate.of(2026, 12, 4))
+                assertThat(mqttRetainedPublisher.isConnected()).isFalse()
+
+                // when
+                val result = wakeAt(game(11, 23, 6, 10), lastRecalculatedMinute = null)
+
+                // then: 목록을 걸지 못한 것이 계획을 실패로 만들지 않는다
+                assertThat(result.failed).isNull()
+                assertThat(gameClockFixture.경계의_일들()).extracting("jobType", "status").containsExactly(
+                    tuple("PLAN", "DONE"),
+                    tuple("SHIFT_CLOSE", "DONE"),
+                    tuple("SHIPMENT", "DONE"),
+                )
             }
 
             @Test
