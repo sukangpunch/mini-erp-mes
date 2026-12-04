@@ -6,6 +6,7 @@ import com.minierp.core.gameclock.domain.JobType
 import com.minierp.core.gameclock.service.GameClockChangeService
 import com.minierp.core.gameclock.service.ScheduledJobRunService
 import com.minierp.core.global.stereotype.Facade
+import com.minierp.core.master.domain.WorkDay
 import com.minierp.core.master.service.EquipmentService
 import com.minierp.core.master.service.WorkCalendarService
 import com.minierp.core.workorder.service.WorkOrderService
@@ -38,8 +39,10 @@ class DispatchFacade(
     fun dispatchOrderLists(): Boolean {
         // 늦게 걸어도 발행 시각은 계획의 시각이다. 브로커가 늦게 살아나도 설비가 같은 기록을 찍는다(PUB-03, 2026-12-04에 사용자가 정함)
         val planAt = scheduledJobRunService.findJobTypeToLastDoneAt()[JobType.PLAN] ?: return true
-        val planDate = planAt.toLocalDate()
-        val validUntil = DispatchMessageCalculator.validUntil(planDate, workCalendarService.findWorkingDaysAfter(planDate).nextAfter(planDate))
+        // 다음 계획은 그 작업일의 다음 근무일 06시부터 만든다(LinePlanningFacade). 같은 규칙으로 세야 계획과 서로를 기다리지 않는다
+        val nextPlanWorkDate = WorkDay.dateOf(planAt.plusDays(1))
+        val nextWorkingDay = workCalendarService.findWorkingDaysAfter(nextPlanWorkDate).nextAfter(nextPlanWorkDate)
+        val validUntil = DispatchMessageCalculator.validUntil(nextPlanWorkDate, nextWorkingDay)
         val orderLists = DispatchMessageCalculator.orderLists(equipmentService.findAll(), workOrderService.findUnfinished(), planAt, validUntil)
 
         // 한 설비에 걸지 못해도 나머지는 건다. 하나라도 못 걸었으면 다음에 전부 다시 건다
@@ -48,9 +51,10 @@ class DispatchFacade(
             .all { it }
     }
 
-    private fun orderTopic(equipmentCode: String): String = "factory/$equipmentCode/order"
+    private fun orderTopic(equipmentCode: String): String = ORDER_TOPIC.format(equipmentCode)
 
     companion object {
         private const val CLOCK_TOPIC = "factory/clock"
+        private const val ORDER_TOPIC = "factory/%s/order"
     }
 }

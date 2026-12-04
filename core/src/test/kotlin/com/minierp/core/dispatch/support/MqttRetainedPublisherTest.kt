@@ -70,7 +70,8 @@ class MqttRetainedPublisherTest {
                 // when
                 publisher.start()
 
-                // then
+                // then: 붙을 일이 없다고 알려 걸 것을 쌓지 않게 한다
+                assertThat(publisher.isEnabled()).isFalse()
                 assertThat(publisher.isConnected()).isFalse()
             }
         }

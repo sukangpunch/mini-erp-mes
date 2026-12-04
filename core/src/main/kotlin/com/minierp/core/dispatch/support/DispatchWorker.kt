@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -35,20 +36,22 @@ class DispatchWorker(
         mqttRetainedPublisher.onConnected { requestAll() }
     }
 
-    fun requestClock() {
-        clockPending.set(true)
-        executor.execute(::drain)
-    }
+    fun requestClock() = request(clockPending)
 
-    fun requestOrderLists() {
-        orderListsPending.set(true)
-        executor.execute(::drain)
-    }
+    fun requestOrderLists() = request(orderListsPending)
 
-    fun requestAll() {
-        clockPending.set(true)
-        orderListsPending.set(true)
-        executor.execute(::drain)
+    fun requestAll() = request(clockPending, orderListsPending)
+
+    private fun request(vararg pendings: AtomicBoolean) {
+        // 붙을 일이 없으면 표시해 두어도 영영 걸지 못하고 다시 해 보기만 되풀이한다
+        if (!mqttRetainedPublisher.isEnabled()) return
+        pendings.forEach { it.set(true) }
+        try {
+            executor.execute(::drain)
+        } catch (e: RejectedExecutionException) {
+            // core 를 끄는 중이다. 계획은 이미 끝난 것으로 적혔으므로 부른 쪽(경비원)을 실패시키지 않는다
+            log.info("core 를 끄는 중이라 걸지 않는다")
+        }
     }
 
     @PreDestroy

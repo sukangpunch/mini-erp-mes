@@ -75,6 +75,9 @@ class MqttRetainedPublisher(
         if (isConnected()) listener()
     }
 
+    /** 브로커에 붙게 설정했는가. 꺼 두었으면(테스트) 걸 것을 쌓지 않는다. */
+    fun isEnabled(): Boolean = enabled
+
     fun isConnected(): Boolean = client.state.isConnected
 
     /** retained 로 걸고 브로커가 받았다고 답할 때까지 기다린다. 붙어 있지 않거나 받지 않으면 false 다(PUB-06). */

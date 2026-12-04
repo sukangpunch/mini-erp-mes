@@ -129,6 +129,22 @@ class DispatchFacadeUnitTest {
             }
 
             @Test
+            fun `찍어도 되는 마지막 시각은 다음 계획이 만들 작업지시가 시작할 수 있는 때다 (PUB-03)`() {
+                // given: 계획이 06시 뒤인 07:00 에 돈다면 다음 계획(07-04 07:00)은 07-05 06:00 부터 만든다
+                planFinished()
+                every { scheduledJobRunService.findJobTypeToLastDoneAt() } returns mapOf(JobType.PLAN to at(7, 0))
+                every { workCalendarService.findWorkingDaysAfter(LocalDate.of(2026, 7, 4)) } returns WorkingDays(listOf(LocalDate.of(2026, 7, 5)))
+                val topicToPayload = capturePublished()
+
+                // when
+                dispatchFacade.dispatchOrderLists()
+
+                // then: 계획과 같은 규칙(작업일의 다음 근무일 06시)으로 센다. 하루 일찍 멈추면 계획과 서로를 기다린다
+                assertThat(jsonMapper.readTree(topicToPayload.getValue("factory/eq02/order")).get("valid_until").asString())
+                    .isEqualTo("2026-07-05T06:00:00.000")
+            }
+
+            @Test
             fun `계획이 한 번도 끝나지 않았으면 걸지 않고 할 일을 마친 것으로 돌려준다 (PUB-05-2)`() {
                 // given
                 every { scheduledJobRunService.findJobTypeToLastDoneAt() } returns mapOf(JobType.SHIFT_CLOSE to at(6, 0))

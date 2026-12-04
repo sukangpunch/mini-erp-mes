@@ -16,5 +16,10 @@ class MqttHealthIndicator(
 ) : HealthIndicator {
 
     override fun health(): Health =
-        if (mqttRetainedPublisher.isConnected()) Health.up().build() else Health.down().withDetail("broker", "끊김").build()
+        if (mqttRetainedPublisher.isConnected()) Health.up().build() else Health.down().withDetail(DETAIL_KEY, DISCONNECTED).build()
+
+    companion object {
+        private const val DETAIL_KEY = "broker"
+        private const val DISCONNECTED = "끊김"
+    }
 }

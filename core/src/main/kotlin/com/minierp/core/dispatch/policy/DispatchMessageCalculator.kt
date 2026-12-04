@@ -37,9 +37,9 @@ object DispatchMessageCalculator {
         }
     }
 
-    /** 다음 계획이 만들 작업지시가 시작할 수 있는 때까지 찍는다. 달력에 다음 근무일이 없으면 다음 날이다(PUB-03). */
+    /** 다음 계획이 만들 작업지시가 시작할 수 있는 때(그 작업일의 다음 근무일 06시)까지 찍는다. 달력에 다음 근무일이 없으면 다음 날이다(PUB-03). */
     fun validUntil(
-        planDate: LocalDate,
+        nextPlanWorkDate: LocalDate,
         nextWorkingDay: LocalDate?,
-    ): LocalDateTime = WorkDay.startOf(nextWorkingDay ?: planDate.plusDays(1))
+    ): LocalDateTime = WorkDay.startOf(nextWorkingDay ?: nextPlanWorkDate.plusDays(1))
 }

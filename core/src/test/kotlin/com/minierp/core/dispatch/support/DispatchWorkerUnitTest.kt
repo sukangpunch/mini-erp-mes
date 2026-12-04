@@ -33,6 +33,7 @@ class DispatchWorkerUnitTest {
     @BeforeEach
     fun `브로커에 붙어 있고 거는 일이 모두 성공한다고 답하게 한다`() {
         every { mqttRetainedPublisher.onConnected(capture(onConnected)) } just runs
+        every { mqttRetainedPublisher.isEnabled() } returns true
         every { mqttRetainedPublisher.isConnected() } returns true
         every { dispatchFacade.dispatchClock() } returns true
         every { dispatchFacade.dispatchOrderLists() } returns true
@@ -141,6 +142,31 @@ class DispatchWorkerUnitTest {
 
                 // then
                 await().atMost(WAIT).untilAsserted { assertThat(calls.get()).isEqualTo(2) }
+            }
+
+            @Test
+            fun `브로커를 꺼 두었으면 표시하지 않고 다시 해 보지도 않는다`() {
+                // given: 테스트처럼 브로커에 붙지 않게 설정했다
+                every { mqttRetainedPublisher.isEnabled() } returns false
+
+                // when
+                dispatchWorker.requestAll()
+                Thread.sleep(RETRY_MILLIS * 4)
+
+                // then: 붙을 일이 없으므로 붙었는지 묻는 것도 되풀이하지 않는다
+                verify(exactly = 0) { mqttRetainedPublisher.isConnected() }
+                verify(exactly = 0) { dispatchFacade.dispatchClock() }
+            }
+
+            @Test
+            fun `core 를 끄는 중에 온 신호는 부른 쪽에 오류를 돌려주지 않는다`() {
+                // given: 직원이 이미 멈췄다
+                dispatchWorker.shutdown()
+
+                // when & then: 계획은 이미 끝난 것으로 적혔으므로 경비원이 실패하면 안 된다
+                dispatchWorker.requestOrderLists()
+                dispatchWorker.requestClock()
+                dispatchWorker.requestAll()
             }
 
             @Test
