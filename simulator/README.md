@@ -27,6 +27,8 @@ core가 건 시계와 작업지시 목록을 받아 따라 찍을 수도 있다(
 RABBITMQ_USER=… RABBITMQ_PASSWORD=… uv run simulator follow --out out/
 ```
 
+Compose의 시뮬레이터가 떠 있으면 먼저 멈춘다(`docker compose stop simulator`). 둘이 같은 이름(`simulator`)으로 브로커에 붙으면 브로커가 먼저 붙은 쪽을 끊어, 서로 번갈아 끊기며 시계와 목록을 놓친다. 함께 돌려야 하면 `--client-id`를 다르게 준다.
+
 ## 컨테이너로 실행
 
 `infra/`의 Compose가 이 폴더의 `Dockerfile`로 이미지를 만들어 `simulator follow`를 띄운다. 찍은 파일은 `simulator-out` 볼륨에 남는다.
