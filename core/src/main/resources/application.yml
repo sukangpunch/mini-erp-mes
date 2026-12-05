@@ -7,8 +7,8 @@ spring:
     username: ${APP_USER:mes}
     password: ${APP_USER_PASSWORD}
   flyway:
-    # 스키마는 db/migration 의 SQL 파일로만 바꾼다.
-    locations: classpath:db/migration
+    # 스키마는 db/migration 의 SQL 파일로만 바꾼다. 기준정보와 근무 달력은 db/seed 에서 스키마 다음에 넣는다(2026-12-05에 사용자가 정함)
+    locations: classpath:db/migration,classpath:db/seed
 
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml
