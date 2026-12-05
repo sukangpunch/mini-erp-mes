@@ -53,6 +53,8 @@ class Broker:
         self._port = port
         self._subscriptions = subscriptions
         self._received: queue.Queue[Received] = queue.Queue()
+        # 끌 때 확인을 기다릴, 마지막으로 보낸 사건
+        self._last_event: mqtt.MQTTMessageInfo | None = None
         self._client = mqtt.Client(
             callback_api_version=mqtt.CallbackAPIVersion.VERSION2,
             client_id=client_id,
@@ -70,13 +72,29 @@ class Broker:
         self._client.connect_async(self._host, self._port, keepalive=60, clean_start=True)
         self._client.loop_start()
 
-    def stop(self) -> None:
+    def stop(self, timeout: float = 5.0) -> None:
+        """마지막으로 보낸 사건의 확인을 받은 뒤에 끊는다.
+
+        다시 뜬 시뮬레이터는 앞 실행의 사건을 같은 내용으로 다시 만들지 못하므로, 줄에 남은 것을 버리지 않으려고
+        기다린다. paho는 줄에 들어온 순서대로 보내므로 마지막 것의 확인을 앞의 것들이 갔다는 표시로 쓴다.
+        Compose가 멈출 때 주는 10초 안에 끝나게 5초까지만 기다린다.
+        """
+        if self._last_event is not None and self._client.is_connected():
+            try:
+                self._last_event.wait_for_publish(timeout)
+            except (ValueError, RuntimeError) as error:
+                log.warning("끄기 전에 남은 사건을 다 보내지 못했다: %s", error)
         self._client.disconnect()
         self._client.loop_stop()
 
     def publish(self, topic: str, payload: bytes, qos: int) -> None:
         """끊겨 있어도 QoS 1은 paho가 메모리에 들고 있다가 다시 붙으면 보낸다. QoS 0은 버린다."""
-        self._client.publish(topic, payload, qos=qos, retain=False)
+        info = self._client.publish(topic, payload, qos=qos, retain=False)
+        # 끊긴 동안(NO_CONN)은 QoS 1이면 줄에 들어갔고 QoS 0이면 버려도 되는 계측값이라 남기지 않는다
+        if info.rc not in (mqtt.MQTT_ERR_SUCCESS, mqtt.MQTT_ERR_NO_CONN):
+            log.error("보내지 못했다 (%s): %s", topic, mqtt.error_string(info.rc))
+        elif qos > 0:
+            self._last_event = info
 
     def drain(self) -> list[Received]:
         """지금까지 받은 것을 받은 순서대로 꺼낸다."""
