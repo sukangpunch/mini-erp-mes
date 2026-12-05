@@ -21,4 +21,20 @@ uv run simulator run --seed 42 --days 1 --out out/
 
 `out/`에 메시지(`messages.jsonl`), 정답지(`answers.jsonl`), 이어 갈 상태(`snapshot.json`)가 생긴다. 작업지시를 주지 않으면 엔진을 시험하려고 만든 단순한 작업지시를 쓴다.
 
+core가 건 시계와 작업지시 목록을 받아 따라 찍을 수도 있다(#127). 아직 MQTT로 보내지 않고 JSONL 파일에 남긴다. 다시 뜨면 시계의 기준 게임 시각부터 다시 찍으므로 실행마다 `run-날짜-시각` 폴더를 따로 만든다.
+
+```bash
+RABBITMQ_USER=… RABBITMQ_PASSWORD=… uv run simulator follow --out out/
+```
+
+## 컨테이너로 실행
+
+`infra/`의 Compose가 이 폴더의 `Dockerfile`로 이미지를 만들어 `simulator follow`를 띄운다. 찍은 파일은 `simulator-out` 볼륨에 남는다.
+
+```bash
+cd infra
+docker compose up -d --build --wait
+docker compose exec simulator sh -c 'ls /app/out/*/'
+```
+
 검증한 것은 `docs/records/verification/2026-12-02-simulator-engine-properties.md`에 있다.
