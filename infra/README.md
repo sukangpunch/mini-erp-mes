@@ -25,7 +25,7 @@ docker compose logs -f core simulator              # 둘이 함께 도는지
 docker compose exec simulator python -c 'import os; from paho.mqtt.subscribe import simple; [print(m.topic, m.payload.decode()) for m in simple("factory/+/cycle", hostname="rabbitmq", msg_count=3, client_id="peek", auth={"username": os.environ["RABBITMQ_USER"], "password": os.environ["RABBITMQ_PASSWORD"]})]'
 ```
 
-시뮬레이터는 다시 뜨면 시계의 기준 게임 시각부터 지금까지를 처음부터 다시 찍고, 실행마다 `simulator-out`에 새 폴더를 만듭니다. 이어 갈 상태를 저장하는 것은 아직 없어서(2단계 3번), 오래 돈 뒤에 다시 뜨면 따라잡는 데 시간이 걸리고 그동안의 사건을 같은 순번으로 다시 보냅니다. 볼륨에는 정답지만 쌓입니다.
+시뮬레이터는 다시 뜨면 시계의 기준 게임 시각부터 지금까지를 처음부터 다시 찍고, 실행마다 `simulator-out`에 새 폴더를 만듭니다. 이어 갈 상태를 저장하는 것은 아직 없어서(2단계 3번), 다시 뜨면 지난 작업지시를 다시 찍지 못하고 지금 목록의 작업지시를 순번 1부터 다시 찍습니다. 앞 실행과 순번이 겹치고 내용은 다릅니다. 볼륨에는 정답지만 쌓입니다.
 
 게임 시계의 기준은 DB에 남으므로 컨테이너를 다시 띄워도 같은 시계를 씁니다. 내려 둔 동안의 실제 시간도 배속만큼 게임 시간으로 흘러간 것으로 셉니다. 시계를 처음부터 다시 시작하려면 볼륨까지 지워야 합니다(`docker compose down -v`). 데이터가 모두 사라집니다.
 
@@ -58,10 +58,12 @@ cd ../..                                   # 아래 명령은 저장소의 맨 �
 
 ```bash
 infra/scripts/push-images.sh               # 새 이미지를 올리고 금고의 이미지 이름을 바꿈
-infra/scripts/deploy.sh                    # 서버가 지금 브랜치를 받아 .env를 다시 만들고 다시 띄움
+infra/scripts/deploy.sh                    # 서버가 지금 브랜치를 받아 .env를 다시 만들고, 볼륨까지 지운 뒤 처음부터 띄움
 ```
 
 두 명령은 같은 브랜치에서 돌립니다. 그래야 이미지와 서버의 Compose 설정이 같은 커밋에서 나옵니다. 평소에는 main에서 돌립니다.
+
+배포할 때마다 서버의 DB, 게임 시계, 브로커가 처음부터 다시 시작합니다(2026-12-05에 사용자가 정함). 시뮬레이터가 이어 갈 상태를 저장하기 전에는 다시 뜬 시뮬레이터의 순번이 앞 실행과 겹쳐, 수집기가 새 사건을 중복으로 버리기 때문입니다. 배포가 아닌데 시뮬레이터가 혼자 다시 뜨는 경우(엔진이 멈춰 컨테이너가 다시 띄움, 서버를 다시 켬)는 이것으로 막지 못합니다.
 
 **들어가기와 보기**
 
