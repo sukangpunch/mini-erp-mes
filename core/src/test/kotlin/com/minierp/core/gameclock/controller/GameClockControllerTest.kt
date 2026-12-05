@@ -85,7 +85,8 @@ class GameClockControllerTest {
                 assertThat(result).bodyJson().extractingPath("$.gameTime").isEqualTo("2026-12-05T10:00:00")
                 assertThat(result).bodyJson().extractingPath("$.paused").isEqualTo(true)
                 assertThat(result).bodyJson().extractingPath("$.speed").isEqualTo(288)
-                assertThat(gameClockFixture.시계의_종류들()).containsExactly(ClockChangeType.START, ClockChangeType.PAUSE)
+                // 멈춘 줄 하나로 시작한다. 두 줄로 나눠 적으면 그 사이에 죽었을 때 흐르는 시계로 다시 뜬다
+                assertThat(gameClockFixture.시계의_종류들()).containsExactly(ClockChangeType.PAUSE)
             }
         }
     }
@@ -114,7 +115,7 @@ class GameClockControllerTest {
                 assertThat(started).bodyJson().extractingPath("$.paused").isEqualTo(false)
                 assertThat(result).bodyJson().extractingPath("$.gameTime").isEqualTo("2026-12-06T10:00:00")
                 assertThat(gameClockFixture.시계의_종류들())
-                    .containsExactly(ClockChangeType.START, ClockChangeType.PAUSE, ClockChangeType.RESUME)
+                    .containsExactly(ClockChangeType.PAUSE, ClockChangeType.RESUME)
             }
 
             @Test
@@ -131,7 +132,7 @@ class GameClockControllerTest {
                 assertThat(result).hasStatus(HttpStatus.OK)
                 assertThat(result).bodyJson().extractingPath("$.paused").isEqualTo(false)
                 assertThat(gameClockFixture.시계의_종류들())
-                    .containsExactly(ClockChangeType.START, ClockChangeType.PAUSE, ClockChangeType.RESUME)
+                    .containsExactly(ClockChangeType.PAUSE, ClockChangeType.RESUME)
             }
         }
     }
@@ -174,7 +175,7 @@ class GameClockControllerTest {
                 // then
                 assertThat(result).hasStatus(HttpStatus.OK)
                 assertThat(result).bodyJson().extractingPath("$.paused").isEqualTo(true)
-                assertThat(gameClockFixture.시계의_종류들()).containsExactly(ClockChangeType.START, ClockChangeType.PAUSE)
+                assertThat(gameClockFixture.시계의_종류들()).containsExactly(ClockChangeType.PAUSE)
             }
         }
 

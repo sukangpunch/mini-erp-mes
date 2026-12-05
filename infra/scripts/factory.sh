@@ -39,7 +39,15 @@ for _ in $(seq 1 10); do
   esac
 done
 
+case "$status" in
+  Pending|InProgress|Delayed)
+    # 서버가 아직 받지 않았거나 도는 중이다. 결과를 모르는 채로 멈췄다고 말하지 않는다
+    echo "아직 끝나지 않았다. 나중에 다시 본다: aws ssm get-command-invocation --region $REGION --command-id $command_id --instance-id $INSTANCE" >&2
+    exit 1
+    ;;
+esac
+
 aws ssm get-command-invocation --region "$REGION" --command-id "$command_id" --instance-id "$INSTANCE" \
-  --query '[StandardOutputContent,StandardErrorContent]' --output text
+  --query '[StandardOutputContent,StandardErrorContent]' --output text || true
 echo "결과: $status"
 [ "$status" = "Success" ]

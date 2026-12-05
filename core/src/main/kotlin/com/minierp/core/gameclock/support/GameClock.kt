@@ -86,6 +86,8 @@ class GameClock(
     /** 사람이 공장을 멈춘다. 이미 멈췄으면 시계를 바꾸지 않는다(CLK-09). */
     @Synchronized
     fun stop(): GameClockStatusDto {
+        // 실제 시각에 닿았는데 경비원이 아직 적지 않았으면 먼저 적는다. 닿은 뒤에는 멈출 수 있다
+        settleCatchUp()
         if (latest().changeType == ClockChangeType.CATCH_UP) throw BusinessException(CLOCK_CATCHING_UP)
         if (!isPaused()) pause()
         return status()
@@ -124,8 +126,8 @@ class GameClock(
             return gameClockChangeService.record(ClockChangeType.CATCH_UP, realNow, realNow.minusMonths(catchUpMonths), catchUpSpeed)
         }
 
-        val started = gameClockChangeService.record(ClockChangeType.START, realNow, realNow, speed)
-        if (!startPaused) return started
-        return gameClockChangeService.record(ClockChangeType.PAUSE, realNow, realNow, speed)
+        // 멈춘 채 시작하면 멈춘 줄 하나만 적는다. 두 줄로 나눠 적으면 그 사이에 죽었을 때 흐르는 시계로 다시 뜬다
+        val changeType = if (startPaused) ClockChangeType.PAUSE else ClockChangeType.START
+        return gameClockChangeService.record(changeType, realNow, realNow, speed)
     }
 }

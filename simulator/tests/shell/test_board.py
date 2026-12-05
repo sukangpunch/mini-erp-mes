@@ -115,3 +115,15 @@ def test_읽을_수_없는_메시지는_세기만_하고_버린다(factory):
     board.receive("factory/eq99/status", _event(equipment="eq99", seq=1, at="2027-02-14T06:00:00.000", status="IDLE"))
 
     assert "버림 2" in board.render(REAL)
+
+
+def test_늦게_온_옛_사건은_마지막_시각을_되돌리지_않는다(factory):
+    board = Board(factory)
+    later = _event(equipment="eq01", seq=2, at="2027-02-14T10:00:05.000", status="DOWN", reason="취출 걸림")
+    earlier = _event(
+        equipment="eq01", seq=7, at="2027-02-14T10:00:02.000", work_order="WO-1", cycle_time_ms=55000, values=None
+    )
+    board.receive("factory/eq01/status", later)
+    board.receive("factory/eq01/cycle", earlier)
+
+    assert "10:00:05" in _row(board.render(REAL), "eq01")

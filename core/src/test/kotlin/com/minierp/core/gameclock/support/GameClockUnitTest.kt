@@ -93,19 +93,18 @@ class GameClockUnitTest {
             fun `멈춘 채 시작하게 했으면 켤 때의 시각에서 멈춘 채로 기다린다`() {
                 // given: CLK-09-1. 실제 12-03 10:00 에 처음 켠다
                 every { gameClockChangeService.findLatest() } returns null
-                every { gameClockChangeService.record(ClockChangeType.START, real(10, 0), real(10, 0), 288) } returns
-                    GameClockChange(1, ClockChangeType.START, real(10, 0), real(10, 0), 288)
                 every { gameClockChangeService.record(ClockChangeType.PAUSE, real(10, 0), real(10, 0), 288) } returns
-                    GameClockChange(2, ClockChangeType.PAUSE, real(10, 0), real(10, 0), 288)
+                    GameClockChange(1, ClockChangeType.PAUSE, real(10, 0), real(10, 0), 288)
 
                 // when: 10:05 에 본다
                 val clock = clock(autoStart = true, catchUpMonths = 0, startPaused = true)
                 clock.now()
                 realClock.moveTo(real(10, 5))
 
-                // then
+                // then: 멈춘 줄 하나만 적는다. 두 줄로 나눠 적으면 그 사이에 죽었을 때 흐르는 시계로 다시 뜬다
                 assertThat(clock.status().gameTime).isEqualTo(real(10, 0))
                 assertThat(clock.status().paused).isTrue()
+                verify(exactly = 0) { gameClockChangeService.record(ClockChangeType.START, any(), any(), any()) }
             }
         }
 
@@ -177,6 +176,26 @@ class GameClockUnitTest {
                 assertThat(status.paused).isTrue()
                 assertThat(status.gameTime).isEqualTo(game(6, 0))
                 verify(exactly = 0) { gameClockChangeService.record(any(), any(), any(), any()) }
+            }
+
+            @Test
+            fun `따라잡기가 실제 시각에 닿았으면 배속 1 을 적고 멈춘다`() {
+                // given: 7개월 전에서 배속 1,000 으로 따라잡아 실제 시각에 닿았는데 경비원이 아직 적지 않았다
+                every { gameClockChangeService.findLatest() } returns
+                    GameClockChange(1, ClockChangeType.CATCH_UP, real(10, 0), real(10, 0).minusMinutes(999), 1_000)
+                every { gameClockChangeService.record(ClockChangeType.SPEED, any(), any(), 1) } answers {
+                    GameClockChange(2, ClockChangeType.SPEED, secondArg(), thirdArg(), 1)
+                }
+                every { gameClockChangeService.record(ClockChangeType.PAUSE, real(10, 5), real(10, 5), 1) } returns
+                    GameClockChange(3, ClockChangeType.PAUSE, real(10, 5), real(10, 5), 1)
+                realClock.moveTo(real(10, 5))
+
+                // when
+                val status = clock(autoStart = false).stop()
+
+                // then
+                assertThat(status.paused).isTrue()
+                assertThat(status.gameTime).isEqualTo(real(10, 5))
             }
 
             @Test

@@ -32,7 +32,8 @@ class MachineRow:
     reason: str = ""
     work_order: str = "-"
     cycles: int = 0
-    last_at: str = "-"
+    # 계약의 시각 글자는 자리가 고정이라 글자로 견줘도 시각 순서와 같다
+    last_at: str = ""
 
 
 class Board:
@@ -55,7 +56,8 @@ class Board:
             self._counts["버림"] += 1
             return
         self._counts[KINDS.get(kind, kind)] += 1
-        row.last_at = str(data.get("at", "-"))[11:19]
+        # QoS 1은 다시 보내거나 종류마다 늦게 올 수 있어 더 늦은 시각일 때만 바꾼다
+        row.last_at = max(row.last_at, str(data.get("at", "")))
         if kind == "status":
             row.status = str(data.get("status", "-"))
             row.reason = str(data.get("reason") or "")
@@ -76,7 +78,13 @@ class Board:
             row = self._rows[machine.code]
             lines.append(
                 _columns(
-                    machine.code, machine.line, row.status, row.work_order, str(row.cycles), row.last_at, row.reason
+                    machine.code,
+                    machine.line,
+                    row.status,
+                    row.work_order,
+                    str(row.cycles),
+                    row.last_at[11:19] or "-",
+                    row.reason,
                 )
             )
         lines.append("")
