@@ -425,13 +425,14 @@ EC2 1대에서 Docker Compose로 전체를 띄웁니다.
 
 | 항목           | 구성                                              |
 | ------------ | ----------------------------------------------- |
-| 서버           | EC2 1대, 메모리 8GB급 (t4g.large 또는 t3.large)        |
+| 서버           | EC2 1대, t4g.large(ARM, 8GB). 한 대에 Compose로 전체를 띄우고 커지면 DB부터 나눔. RDS for Oracle은 서울에 19c만 있어 23ai를 쓰는 스키마가 돌지 않음 (2026-12-05에 사용자가 정함) |
 | 컨테이너         | Oracle Free, RabbitMQ, 코어 서비스, 에이전트, Nginx, certbot. 시뮬레이터도 서버에서 늘 돌림(2026-12-03에 평소 내 컴퓨터에서 바꿈) |
 | HTTPS와 정적 파일 | Nginx가 React 빌드 결과를 서빙. 인증서는 certbot(Let's Encrypt)으로 발급·갱신 |
 | SSE 경로       | 설비 이벤트 스트림과 에이전트 응답 스트리밍 경로는 버퍼링을 끄고 타임아웃을 따로 지정 |
 | 외부 서비스       | Langfuse Cloud, LLM API                         |
-| 이미지 배포       | GitHub Actions가 회귀 게이트 통과 후 GHCR에 푸시, SSH로 compose pull |
-| Terraform 범위 | VPC, 보안그룹, EC2, EIP, Route53, 백업용 S3, Bedrock 호출용 IAM 역할 |
+| 이미지 배포       | GitHub Actions가 회귀 게이트 통과 후 GHCR에 푸시, 서버가 compose pull. 처음에는 맥에서 ARM으로 빌드해 손으로 GHCR에 올리고, 태그는 커밋 해시 (2026-12-05에 사용자가 정함) |
+| 접속과 비밀번호   | 들어오는 포트 없이 SSM Session Manager로 접속. 비밀번호는 SSM Parameter Store에 두고 서버가 켜질 때 IAM 역할로 읽어 `.env`를 만듦 (2026-12-05에 사용자가 정함) |
+| Terraform 범위 | VPC, 보안그룹, EC2, IAM 역할, 예산 알림부터 만듦. EIP와 Route53은 도메인과 HTTPS 때, 백업용 S3는 데이터를 지키는 구조를 정할 때 더함. 상태 파일은 내 컴퓨터에 둠 (2026-12-05에 사용자가 정함) |
 | 예상 비용        | 월 70달러 안팎 (추정. 착수 전 요금표 확인)                    |
 
 
@@ -443,6 +444,7 @@ EC2 1대에서 Docker Compose로 전체를 띄웁니다.
 - Bedrock을 계속 쓰면 IAM 역할 대신 접근 키를 씁니다. AWS를 완전히 떠나면 LLM 공급자를 바꿉니다.
 - Terraform의 AWS 리소스를 Oracle Cloud 리소스로 다시 작성하고, DNS와 백업 저장소를 옮깁니다.
 - Oracle 데이터는 덤프로 옮기거나 시뮬레이터로 다시 생성합니다.
+- 서버가 비밀번호를 꺼내는 스크립트(`infra/server/start.sh`)를 OCI Vault를 읽게 바꾸거나, 손으로 `.env`를 씁니다. Compose와 이미지는 `.env`만 보므로 그대로입니다.
 
 **공개 데모 방어**
 
