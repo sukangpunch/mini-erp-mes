@@ -1,0 +1,9 @@
+# 이미지를 만들 때 넘기지 않는 것. 빌드 결과물과 로컬 설정, 일괄 적재와 튜닝 SQL
+build/
+.gradle/
+.kotlin/
+.idea/
+.claude/
+db/
+*.md
+api-paths.txt

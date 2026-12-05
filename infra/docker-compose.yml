@@ -1,6 +1,6 @@
-# 0단계 구성: Oracle Free와 RabbitMQ(MQTT 플러그인).
-# core, agent, simulator, Nginx는 각 단계에서 추가한다.
-# 실행: infra/ 에서 `cp .env.example .env` 후 `docker compose up -d --wait`
+# 구성: Oracle Free, RabbitMQ(MQTT 플러그인), core, simulator.
+# agent와 Nginx는 각 단계에서 추가한다.
+# 실행: infra/ 에서 `cp .env.example .env` 후 `docker compose up -d --build --wait`
 name: mini-erp-mes
 
 services:
@@ -52,6 +52,56 @@ services:
       start_period: 20s
     restart: unless-stopped
 
+  core:
+    # 게임 시계를 돌리고 시계와 작업지시 목록을 MQTT로 건다. 처음 뜰 때 Flyway가 스키마를 만든다
+    build: ../core
+    image: mini-erp-mes/core:local
+    environment:
+      ORACLE_HOST: oracle
+      ORACLE_PORT: "1521"
+      ORACLE_SERVICE: FREEPDB1
+      APP_USER: ${APP_USER:-mes}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD:?infra/.env 에 APP_USER_PASSWORD 를 설정하세요}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_MQTT_PORT: "1883"
+      RABBITMQ_USER: ${RABBITMQ_USER:?infra/.env 에 RABBITMQ_USER 를 설정하세요}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?infra/.env 에 RABBITMQ_PASSWORD 를 설정하세요}
+    ports:
+      # API와 Swagger. 로컬에서만 연다. 서버에서는 Nginx 뒤에 둔다
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      oracle:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      # 상태에는 DB와 MQTT 연결이 들어 있다
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    restart: unless-stopped
+
+  simulator:
+    # core가 건 시계와 작업지시 목록을 받아 따라 찍는다. 시계를 받기 전에는 기다리므로 core보다 먼저 떠도 된다
+    build: ../simulator
+    image: mini-erp-mes/simulator:local
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_MQTT_PORT: "1883"
+      RABBITMQ_USER: ${RABBITMQ_USER:?infra/.env 에 RABBITMQ_USER 를 설정하세요}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?infra/.env 에 RABBITMQ_PASSWORD 를 설정하세요}
+    # 같은 시드면 같은 공장이다. 다시 뜨면 시계의 기준 게임 시각부터 다시 찍고, 실행마다 새 폴더에 남긴다
+    command: ["--seed", "42", "--out", "/app/out"]
+    volumes:
+      - simulator-out:/app/out
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   oradata:
   rabbitmq-data:
+  simulator-out:

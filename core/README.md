@@ -42,10 +42,16 @@ Docker가 떠 있어야 합니다. 테스트는 Testcontainers로 Oracle을 따�
 
 ## 실행
 
-`infra/`의 Oracle과 RabbitMQ가 떠 있어야 합니다. 브로커가 늦게 떠도 core는 뜨고, 붙을 때까지 1초부터 30초 간격으로 다시 붙습니다. 접속 정보는 환경 변수로 받고, 이름은 `infra/.env`와 같습니다.
+가장 쉬운 길은 `infra/`의 Compose로 Oracle, RabbitMQ와 함께 띄우는 것입니다. 이 폴더의 `Dockerfile`이 jar를 만들어 JRE 21 이미지에서 실행합니다. 테스트는 이미지를 만들 때 돌리지 않습니다.
 
 ```bash
-(cd ../infra && docker compose up -d --wait)
+(cd ../infra && docker compose up -d --build --wait)
+```
+
+코드를 고치며 바로 돌려 보려면 `bootRun`으로 띄웁니다. 이때는 Compose의 core를 멈춥니다(`docker compose stop core`). 두 core가 같은 계정과 이름(`core`)으로 브로커에 붙으면 브로커가 먼저 붙은 쪽을 끊습니다. `infra/`의 Oracle과 RabbitMQ가 떠 있어야 합니다. 브로커가 늦게 떠도 core는 뜨고, 붙을 때까지 1초부터 30초 간격으로 다시 붙습니다. 접속 정보는 환경 변수로 받고, 이름은 `infra/.env`와 같습니다.
+
+```bash
+(cd ../infra && docker compose up -d --wait oracle rabbitmq)
 set -a; . ../infra/.env; set +a
 ./gradlew bootRun
 curl http://localhost:8080/actuator/health
