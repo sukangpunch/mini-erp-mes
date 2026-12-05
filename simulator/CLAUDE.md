@@ -16,6 +16,7 @@ uv run lint-imports                      # core가 shell과 MQTT 라이브러리
 uv run mypy                              # 타입
 uv run simulator run --seed 42 --days 1 --out out/   # MQTT 없이 돌려 JSONL로 남긴다
 RABBITMQ_USER=… RABBITMQ_PASSWORD=… uv run simulator follow --out out/   # core가 건 시계와 작업지시 목록을 받아 따라 찍고 MQTT로 보낸다
+RABBITMQ_USER=… RABBITMQ_PASSWORD=… uv run simulator watch   # 설비 20대의 지금을 터미널에 1초마다 (개발 도구)
 ```
 
 ## 구조
@@ -31,7 +32,7 @@ RABBITMQ_USER=… RABBITMQ_PASSWORD=… uv run simulator follow --out out/   # c
 | `src/simulator/core/rng.py` | 설비마다의 난수 주머니 |
 | `src/simulator/core/` 그 밖 | 게임 시각(`gametime`), 기준정보 읽기(`master`), 메시지와 MQTT 계약의 JSON 모양(`messages`의 `to_contract`), 작업지시(`orders`) |
 | `src/simulator/core/follow.py` | 받은 시계와 작업지시 목록으로 어디까지 찍을지 정하는 감독관. 실제 시각은 인자로 받는다(FOL-01 ~ FOL-06) |
-| `src/simulator/shell/` | 브로커와의 연결 하나로 시계와 목록 받기와 사건 보내기(`broker`, paho-mqtt), 1초 바퀴(`follow_loop`), 출구(`sinks`: 따라 찍을 때는 MQTT와 정답지 파일, `run`은 JSONL 파일), 명령줄(`cli`) |
+| `src/simulator/shell/` | 브로커와의 연결 하나로 시계와 목록 받기와 사건 보내기(`broker`, paho-mqtt), 1초 바퀴(`follow_loop`), 출구(`sinks`: 따라 찍을 때는 MQTT와 정답지 파일, `run`은 JSONL 파일), 터미널 현황판(`board`, 브로커를 직접 보는 개발 도구), 명령줄(`cli`) |
 
 ## 규칙의 위치
 

@@ -25,7 +25,10 @@ core가 건 시계와 작업지시 목록을 받아 따라 찍으면서, 찍은 
 
 ```bash
 RABBITMQ_USER=… RABBITMQ_PASSWORD=… uv run simulator follow --out out/
+RABBITMQ_USER=… RABBITMQ_PASSWORD=… uv run simulator watch    # 설비 20대의 지금을 터미널에 (개발 도구)
 ```
+
+`watch`는 브로커의 게임 시계와 사건을 받아 설비마다 상태, 작업지시, 사이클 수, 정지 사유를 1초마다 다시 그린다(#139). 사건은 retained가 아니라서 켠 뒤에 바뀐 것부터 채운다. core를 거치지 않는 개발 도구이고, 웹의 공장 화면은 core의 SSE를 그린다.
 
 Compose의 시뮬레이터가 떠 있으면 먼저 멈춘다(`docker compose stop simulator`). 둘이 같은 이름(`simulator`)으로 브로커에 붙으면 브로커가 먼저 붙은 쪽을 끊어, 서로 번갈아 끊기며 시계와 목록을 놓친다. 함께 돌려야 하면 `--client-id`를 다르게 준다.
 
