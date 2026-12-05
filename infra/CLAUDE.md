@@ -50,13 +50,21 @@ docker compose stop                                          # 멈춤. 데이터
 cd terraform
 terraform fmt -recursive && terraform validate               # 서식과 문법
 tflint --init && tflint                                      # 규칙 (설정은 .tflint.hcl)
-terraform plan -out=tfplan                                   # 바뀔 것을 본다
-terraform apply tfplan                                       # 사용자가 승인한 뒤에만
+```
 
-../scripts/create-secrets.sh                                 # 서버의 비밀번호를 금고에 (처음 한 번)
-../scripts/push-images.sh                                    # 이미지를 GHCR 에 올리고 서버가 받을 이름을 적음
-../scripts/deploy.sh                                         # 서버에서 다시 띄움
-aws ssm start-session --target "$(terraform output -raw instance_id)"   # 서버에 들어감
+서버를 처음 만들 때는 순서가 있다. 서버는 켜지자마자 금고의 칸과 공개된 이미지를 찾으므로 그 둘을 먼저 준비한다.
+
+```bash
+# 저장소의 맨 위에서
+infra/scripts/create-secrets.sh                              # 1. 서버의 비밀번호를 금고에 (처음 한 번)
+infra/scripts/push-images.sh                                 # 2. 이미지를 GHCR 에 올리고 서버가 받을 이름을 적음
+                                                             # 3. 새 GHCR 패키지는 비공개라 GitHub 에서 공개로 바꿈
+terraform -chdir=infra/terraform plan -out=tfplan            # 4. 바뀔 것을 본다
+terraform -chdir=infra/terraform apply tfplan                # 5. 사용자가 승인한 뒤에만
+
+infra/scripts/push-images.sh && infra/scripts/deploy.sh      # 다시 배포. 같은 브랜치에서 돌려 이미지와 설정의 커밋을 맞춘다
+aws ssm start-session --region "$(terraform -chdir=infra/terraform output -raw region)" \
+  --target "$(terraform -chdir=infra/terraform output -raw instance_id)"   # 서버에 들어감
 ```
 
 ## 규칙의 위치

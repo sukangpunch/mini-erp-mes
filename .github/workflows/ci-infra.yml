@@ -32,14 +32,17 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 2
+          # 뒤 단계(terraform init 이 받는 provider, TFLint 의 규칙 묶음)가 저장소의 토큰을 읽지 못하게 남기지 않는다
+          persist-credentials: false
 
       - name: infra 가 바뀌었는지 보기
         id: changes
         working-directory: .
         run: |
           # main 에 들어간 것과 손으로 돌린 것은 늘 끝까지 한다. 건너뛰는 것은 PR 뿐이다.
+          # 파일을 infra 밖으로 옮긴 것도 잡도록 옮긴 것을 지운 것과 더한 것으로 나눠 본다
           if [ "${{ github.event_name }}" != "pull_request" ] \
-            || git diff --name-only HEAD^1 HEAD | grep -qE '^(infra/|\.github/workflows/ci-infra\.yml$)'; then
+            || git diff --name-only --no-renames HEAD^1 HEAD | grep -qE '^(infra/|\.github/workflows/ci-infra\.yml$)'; then
             echo "infra=true" >> "$GITHUB_OUTPUT"
           else
             echo "infra=false" >> "$GITHUB_OUTPUT"

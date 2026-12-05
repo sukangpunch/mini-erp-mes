@@ -48,6 +48,7 @@ cp terraform.tfvars.example terraform.tfvars   # 예산 알림 메일 (선택)
 terraform init
 terraform plan -out=tfplan
 terraform apply tfplan                     # 서버가 켜지며 Docker 설치, 저장소 받기, .env 만들기, 이미지 받기까지 스스로 함 (약 3분)
+cd ../..                                   # 아래 명령은 저장소의 맨 위에서 돌린다
 ```
 
 처음 켤 때 무엇 하나라도 빠지면(금고의 칸, 공개된 이미지) 서버는 떠 있지만 컨테이너가 없습니다. 빠진 것을 채운 뒤 `infra/scripts/deploy.sh`를 돌리면 됩니다.
@@ -56,15 +57,18 @@ terraform apply tfplan                     # 서버가 켜지며 Docker 설치, 
 
 ```bash
 infra/scripts/push-images.sh               # 새 이미지를 올리고 금고의 이미지 이름을 바꿈
-infra/scripts/deploy.sh main               # 서버가 main을 받아 .env를 다시 만들고 다시 띄움
+infra/scripts/deploy.sh                    # 서버가 지금 브랜치를 받아 .env를 다시 만들고 다시 띄움
 ```
+
+두 명령은 같은 브랜치에서 돌립니다. 그래야 이미지와 서버의 Compose 설정이 같은 커밋에서 나옵니다. 평소에는 main에서 돌립니다.
 
 **들어가기와 보기**
 
 ```bash
 INSTANCE=$(terraform -chdir=infra/terraform output -raw instance_id)
-aws ssm start-session --target "$INSTANCE"                     # 서버의 셸
-aws ssm start-session --target "$INSTANCE" \
+REGION=$(terraform -chdir=infra/terraform output -raw region)    # AWS CLI 의 기본 리전과 다를 수 있다
+aws ssm start-session --region "$REGION" --target "$INSTANCE"   # 서버의 셸
+aws ssm start-session --region "$REGION" --target "$INSTANCE" \
   --document-name AWS-StartPortForwardingSession \
   --parameters 'portNumber=["8080"],localPortNumber=["8080"]'  # 내 컴퓨터의 localhost:8080 이 서버의 core
 ```

@@ -444,7 +444,7 @@ EC2 1대에서 Docker Compose로 전체를 띄웁니다.
 - Bedrock을 계속 쓰면 IAM 역할 대신 접근 키를 씁니다. AWS를 완전히 떠나면 LLM 공급자를 바꿉니다.
 - Terraform의 AWS 리소스를 Oracle Cloud 리소스로 다시 작성하고, DNS와 백업 저장소를 옮깁니다.
 - Oracle 데이터는 덤프로 옮기거나 시뮬레이터로 다시 생성합니다.
-- 서버가 비밀번호를 꺼내는 스크립트(`infra/server/start.sh`)를 OCI Vault를 읽게 바꾸거나, 손으로 `.env`를 씁니다. Compose와 이미지는 `.env`만 보므로 그대로입니다.
+- 서버가 비밀번호를 꺼내는 스크립트(`infra/server/start.sh`)를 OCI Vault를 읽게 바꿉니다. 손으로 `.env`를 쓰려면 이 스크립트가 매번 금고에서 `.env`를 덮어쓰므로 금고를 읽는 단계를 건너뛰게 고쳐야 합니다. Compose와 이미지는 `.env`만 보므로 그대로입니다.
 
 **공개 데모 방어**
 
