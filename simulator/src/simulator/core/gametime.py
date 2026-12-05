@@ -33,6 +33,11 @@ def format_kst(at: int) -> str:
     return (_EPOCH + timedelta(milliseconds=at)).astimezone(KST).isoformat(timespec="milliseconds")
 
 
+def format_game(at: int) -> str:
+    """MQTT 계약의 시각 글자. 한국 시간이지만 +09:00을 붙이지 않는다. 예: 2026-12-02T06:00:00.000"""
+    return (_EPOCH + timedelta(milliseconds=at)).astimezone(KST).replace(tzinfo=None).isoformat(timespec="milliseconds")
+
+
 def workday_start(at: int) -> int:
     """그 시각이 속한 작업일의 시작(06:00)."""
     local = at + _KST_OFFSET

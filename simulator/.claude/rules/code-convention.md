@@ -23,7 +23,7 @@ paths:
 
 ## 시각
 
-- 게임 시각은 한국 시간의 epoch 밀리초 정수다. 소수의 초, `datetime` 객체를 상태나 메시지에 넣지 않는다. 바꾸는 것은 `gametime`의 함수(`parse_kst`, `format_kst`)로만 한다.
+- 게임 시각은 한국 시간의 epoch 밀리초 정수다. 소수의 초, `datetime` 객체를 상태나 메시지에 넣지 않는다. 바꾸는 것은 `gametime`의 함수(`parse_kst`, `format_kst`, MQTT 계약의 `+09:00` 없는 글자는 `format_game`)로만 한다.
 - 엔진은 실제 시계(`time.time`, `datetime.now`)를 읽지 않는다. 시각은 `advance_to`가 받은 구간에서만 나온다. 걸린 시간을 재는 것은 `shell`(명령줄)과 시험에서만 한다.
 - 작업일의 경계는 `workday_start`, `workday_end`로 구한다. 06:00:00.000은 다음 작업일이다. 끝나는 시각이 경계와 같은 일은 앞 작업일에 넣지 않는다(`>=`).
 

@@ -1,4 +1,4 @@
-"""브로커에서 core가 건 시계와 작업지시 목록을 받는다.
+"""브로커와의 연결 하나. core가 건 시계와 작업지시 목록을 받고, 찍은 사건을 보낸다.
 
 paho-mqtt는 메시지를 자기 뒷스레드에서 받는다. 그 스레드는 받은 것을 줄에 넣기만 하고 엔진을 만지지 않는다.
 엔진은 1초 바퀴를 도는 주 스레드 하나만 만진다(follow_loop). 그래서 목록은 늘 엔진이 멈춰 있는 바퀴 사이에 들어간다.
@@ -38,7 +38,7 @@ class Received:
     payload: bytes
 
 
-class MqttInbox:
+class Broker:
     def __init__(
         self,
         *,
@@ -73,6 +73,10 @@ class MqttInbox:
     def stop(self) -> None:
         self._client.disconnect()
         self._client.loop_stop()
+
+    def publish(self, topic: str, payload: bytes, qos: int) -> None:
+        """끊겨 있어도 QoS 1은 paho가 메모리에 들고 있다가 다시 붙으면 보낸다. QoS 0은 버린다."""
+        self._client.publish(topic, payload, qos=qos, retain=False)
 
     def drain(self) -> list[Received]:
         """지금까지 받은 것을 받은 순서대로 꺼낸다."""

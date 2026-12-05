@@ -1,7 +1,8 @@
 """시뮬레이터가 내보내는 것.
 
 설비가 보내는 메시지는 사건 네 가지(사이클, 상태, 검사, 투입)와 계측값이다. 사건에는 설비마다 종류별 순번이 붙는다.
-JSON의 모양과 토픽은 MQTT 계약을 바꾸는 작업(설계 문서의 만드는 순서 2번)에서 정한다. 여기서는 Python 객체까지만 만든다.
+JSON의 모양은 MQTT 계약(ontology/contracts.md 1절)이 정하고 to_contract가 그 모양으로 바꾼다.
+토픽과 보내기는 shell이 맡는다.
 
 정답지 항목은 설비가 보내지 않는다. 시뮬레이터만 아는 것(일부러 넣은 사건인지, 어느 LOT가 덜 말랐는지, 어느 작업지시가
 그 영향을 받았는지)을 평가할 때 쓰려고 따로 적는다. 정지 사유는 실제 설비도 알람으로 띄우므로 상태 메시지에 싣는다
@@ -10,6 +11,8 @@ JSON의 모양과 토픽은 MQTT 계약을 바꾸는 작업(설계 문서의 만
 
 from dataclasses import asdict, dataclass, field
 from typing import Any
+
+from simulator.core.gametime import format_game
 
 
 @dataclass(frozen=True)
@@ -86,3 +89,14 @@ class Answer:
 
 def to_dict(item: Message | Answer) -> dict[str, Any]:
     return asdict(item)
+
+
+def to_contract(message: Message) -> dict[str, Any]:
+    """MQTT 계약의 JSON 모양. 설비는 equipment, 시각은 +09:00 없는 글자다. 종류는 토픽이 말하므로 담지 않는다.
+
+    값이 없는 칸도 빼지 않고 None(null)으로 둔다.
+    """
+    data = asdict(message)
+    del data["kind"]
+    data["at"] = format_game(data["at"])
+    return {"equipment": data.pop("machine"), **data}

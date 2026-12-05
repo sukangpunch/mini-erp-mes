@@ -10,7 +10,7 @@
 
 ## 지금 되는 것
 
-엔진과 상태 머신까지 만들었다(#114). 아직 MQTT로 보내지 않고, 만든 메시지를 메모리나 JSONL 파일에 남긴다.
+엔진과 상태 머신(#114), core의 시계를 따라 찍기(#127), 찍은 사건을 MQTT로 보내기(#136)까지 만들었다. MQTT 없이 엔진만 돌려 JSONL 파일로 남길 수도 있다.
 
 ```bash
 cd simulator
@@ -21,7 +21,7 @@ uv run simulator run --seed 42 --days 1 --out out/
 
 `out/`에 메시지(`messages.jsonl`), 정답지(`answers.jsonl`), 이어 갈 상태(`snapshot.json`)가 생긴다. 작업지시를 주지 않으면 엔진을 시험하려고 만든 단순한 작업지시를 쓴다.
 
-core가 건 시계와 작업지시 목록을 받아 따라 찍을 수도 있다(#127). 아직 MQTT로 보내지 않고 JSONL 파일에 남긴다. 다시 뜨면 시계의 기준 게임 시각부터 다시 찍으므로 실행마다 `run-날짜-시각` 폴더를 따로 만든다.
+core가 건 시계와 작업지시 목록을 받아 따라 찍으면서, 찍은 사건을 계약(`ontology/contracts.md` 1절)대로 `factory/{설비}/{종류}`에 QoS 1로 보낸다. 계측값은 `--telemetry`를 줄 때만 QoS 0으로 보낸다. 파일에는 정답지(`answers.jsonl`)만 남는다. 다시 뜨면 시계의 기준 게임 시각부터 다시 찍으므로 실행마다 `run-날짜-시각` 폴더를 따로 만든다.
 
 ```bash
 RABBITMQ_USER=… RABBITMQ_PASSWORD=… uv run simulator follow --out out/
