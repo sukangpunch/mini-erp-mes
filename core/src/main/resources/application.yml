@@ -37,6 +37,9 @@ minierp:
     catch-up-months: 0
     # 따라잡는 배속. 정상 시각 버전에서 사건 대기열이 쌓이지 않는지 재 보고 고친다 (2026-12-03에 사용자가 정함)
     catch-up-speed: 1000
+    # 처음 켤 때 멈춘 채로 시작해 사람이 켜기(POST /api/game-clock/start)를 기다리는가 (CLK-09, 2026-12-05에 사용자가 정함)
+    # 따라잡기(catch-up-months > 0)와 함께 켜면 core 가 뜨지 않는다
+    start-paused: true
     # 계획이 깨어나는 게임 시각 (CLK-04)
     plan-at: "05:00"
   mqtt:

@@ -242,6 +242,8 @@ core가 게임 시계를 쥐고 실제 시간에 배속을 곱해 혼자 돌립�
 | 변경안 | `GET /api/change-requests`, `/api/change-requests/{번호}` | 에이전트가 올린 변경안과 사전 검증 결과 | 생산 관리자 |
 | | `POST /api/change-requests/{번호}/approve`, `/reject` | 사람의 승인과 거절 | 생산 관리자 |
 | 시연 | `POST /api/demo/incidents` | 사건 주입 (설비 고장 등) | 데모 계정 |
+| 게임 시계 | `GET /api/game-clock` | 지금의 게임 시각, 멈췄는지, 배속 | 없이 가능 |
+| | `POST /api/game-clock/start`, `/stop` | 공장을 켜고 멈춘다. 게임 시계만 멈추고 core와 시뮬레이터는 켜 둔다. 같은 것을 두 번 불러도 결과가 같다(CLK-09) | 생산 관리자. 로그인을 만들 때까지는 없이 부르고, core가 서버 밖으로 열려 있지 않아 SSM으로만 부른다 |
 | 실시간 | `GET /api/stream` | SSE 연결 | 없이 가능 |
 | 에이전트 전용 | `/mcp` | MCP 도구 호출. 화면은 쓰지 않음 | JWT 전달 |
 

@@ -19,6 +19,9 @@ interface GameClockFixtureMapper {
     )
     fun findJobRuns(): List<JobRunRow>
 
+    @Select("SELECT gcc.change_type FROM game_clock_change gcc ORDER BY gcc.game_clock_change_id")
+    fun findClockChangeTypes(): List<String>
+
     @Insert(
         """
         INSERT INTO game_clock_change (game_clock_change_id, change_type, base_real, base_game, speed)

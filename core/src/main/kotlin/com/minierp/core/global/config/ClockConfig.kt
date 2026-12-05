@@ -24,7 +24,16 @@ class ClockConfig {
         @Value("\${minierp.clock.speed}") speed: Long,
         @Value("\${minierp.clock.catch-up-months}") catchUpMonths: Long,
         @Value("\${minierp.clock.catch-up-speed}") catchUpSpeed: Long,
-    ): GameClock = GameClock(gameClockChangeService, Clock.system(ZONE), autoStart = enabled, speed, catchUpMonths, catchUpSpeed)
+        @Value("\${minierp.clock.start-paused}") startPaused: Boolean,
+    ): GameClock = GameClock(
+        gameClockChangeService,
+        Clock.system(ZONE),
+        autoStart = enabled,
+        speed,
+        catchUpMonths,
+        catchUpSpeed,
+        startPaused,
+    )
 
     companion object {
         // 공장이 하나이고 교대와 작업일이 현장의 하루를 기준으로 돈다.

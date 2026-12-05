@@ -2,8 +2,11 @@ package com.minierp.core.gameclock.support
 
 import com.minierp.core.gameclock.domain.ClockChangeType
 import com.minierp.core.gameclock.domain.GameClockChange
+import com.minierp.core.gameclock.dto.internal.GameClockStatusDto
+import com.minierp.core.gameclock.exception.GameClockErrorCode.CLOCK_CATCHING_UP
 import com.minierp.core.gameclock.policy.GameTimeCalculator
 import com.minierp.core.gameclock.service.GameClockChangeService
+import com.minierp.core.global.exception.BusinessException
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
@@ -23,10 +26,16 @@ class GameClock(
     private val speed: Long,
     private val catchUpMonths: Long,
     private val catchUpSpeed: Long,
+    private val startPaused: Boolean,
 ) : Clock() {
 
     @Volatile
     private var latest: GameClockChange? = null
+
+    init {
+        // 따라잡는 동안에는 멈출 수 없으므로 멈춘 채 시작하는 것과 함께 쓰지 않는다(CLK-02-3)
+        require(!(startPaused && catchUpMonths > 0)) { "과거에서 따라잡게 하면서 멈춘 채 시작할 수 없다" }
+    }
 
     override fun getZone(): ZoneId = realClock.zone
 
@@ -67,6 +76,24 @@ class GameClock(
         recordAtNow(ClockChangeType.RESUME, latest().speed)
     }
 
+    /** 사람이 공장을 켠다. 이미 흐르고 있으면 시계를 바꾸지 않는다(CLK-09). */
+    @Synchronized
+    fun start(): GameClockStatusDto {
+        if (isPaused()) resume()
+        return status()
+    }
+
+    /** 사람이 공장을 멈춘다. 이미 멈췄으면 시계를 바꾸지 않는다(CLK-09). */
+    @Synchronized
+    fun stop(): GameClockStatusDto {
+        if (latest().changeType == ClockChangeType.CATCH_UP) throw BusinessException(CLOCK_CATCHING_UP)
+        if (!isPaused()) pause()
+        return status()
+    }
+
+    @Synchronized
+    fun status(): GameClockStatusDto = GameClockStatusDto(now(), isPaused(), latest().speed)
+
     private fun isPaused(): Boolean = latest().changeType == ClockChangeType.PAUSE
 
     // 따라잡는 동안 멈추면 다시 간 줄이 실제 시각을 넘지 않는다는 규칙을 잃고 미래로 달려간다(CLK-02, 2026-12-03에 사용자가 정함)
@@ -85,18 +112,20 @@ class GameClock(
 
     // 처음 물을 때 저장한 마지막 줄을 읽는다. 다시 켜면 그 줄로 이어 간다(CLK-03)
     private fun latest(): GameClockChange = latest ?: synchronized(this) {
-        latest ?: (gameClockChangeService.findLatest() ?: start()).also { latest = it }
+        latest ?: (gameClockChangeService.findLatest() ?: startFirstTime()).also { latest = it }
     }
 
     // 한 번도 시작하지 않았으면 켤 때의 시각에서 정한 배속으로 시작한다. 과거에서 따라잡게 했으면 따라잡으며 시작한다(CLK-02).
-    // 시계를 끈 환경(테스트)에서는 시작하지 않는다
-    private fun start(): GameClockChange {
+    // 멈춘 채 시작하게 했으면 같은 순간에 멈춘 줄을 이어 적고 사람이 켜기를 기다린다(CLK-09). 시계를 끈 환경(테스트)에서는 시작하지 않는다
+    private fun startFirstTime(): GameClockChange {
         check(autoStart) { "게임 시계가 아직 시작되지 않았다. 시계를 끈 환경에서는 멈춘 시계를 끼운다" }
         val realNow = realNow()
-        return if (catchUpMonths > 0) {
-            gameClockChangeService.record(ClockChangeType.CATCH_UP, realNow, realNow.minusMonths(catchUpMonths), catchUpSpeed)
-        } else {
-            gameClockChangeService.record(ClockChangeType.START, realNow, realNow, speed)
+        if (catchUpMonths > 0) {
+            return gameClockChangeService.record(ClockChangeType.CATCH_UP, realNow, realNow.minusMonths(catchUpMonths), catchUpSpeed)
         }
+
+        val started = gameClockChangeService.record(ClockChangeType.START, realNow, realNow, speed)
+        if (!startPaused) return started
+        return gameClockChangeService.record(ClockChangeType.PAUSE, realNow, realNow, speed)
     }
 }
