@@ -192,7 +192,8 @@ BEGIN
             (19, 'as05', '조립기 05', '조립 2라인', NULL),
             (20, 'as06', '조립기 06', '조립 2라인', NULL)
         ) v (ord, equipment_code, equipment_name, line_name, tonnage)
-        JOIN line l ON l.line_name = v.line_name
+        -- 라인 이름에는 유일 제약이 없다. 같은 이름이 둘이면 먼저 있던 것에 붙인다
+        JOIN (SELECT line_name, MIN(line_id) AS line_id FROM line GROUP BY line_name) l ON l.line_name = v.line_name
         ORDER BY v.ord
     ) LOOP
         UPDATE equipment SET equipment_name = r.equipment_name, line_id = r.line_id, tonnage = r.tonnage
@@ -401,7 +402,9 @@ BEGIN
             ('R-CLIP-B', '세진부품', 62667, 175467, 3)
         ) v (item_code, supplier_name, reorder_point, reorder_qty, lead_time_days)
         JOIN item i ON i.item_code = v.item_code
-        JOIN supplier sp ON sp.supplier_name = v.supplier_name
+        -- 공급사 이름에는 유일 제약이 없다. 같은 이름이 둘이면 먼저 있던 것으로 정해 원자재마다 한 줄이 되게 한다
+        JOIN (SELECT supplier_name, MIN(supplier_id) AS supplier_id FROM supplier GROUP BY supplier_name) sp
+            ON sp.supplier_name = v.supplier_name
     ) s
     ON (t.item_id = s.item_id)
     WHEN MATCHED THEN UPDATE SET t.supplier_id = s.supplier_id, t.reorder_point = s.reorder_point,

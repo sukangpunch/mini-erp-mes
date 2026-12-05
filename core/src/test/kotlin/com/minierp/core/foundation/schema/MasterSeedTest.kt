@@ -63,6 +63,34 @@ class MasterSeedTest {
         }
 
         @Test
+        fun `다시 넣어도 쉬는 날로 바꾼 날은 그대로다`() {
+            // given: 운영 중에 하루를 쉬는 날로 바꿨다
+            execute("UPDATE work_calendar SET is_working_day = FALSE WHERE work_date = DATE '2027-01-01'")
+
+            // when: 다른 기준정보를 고쳐 파일이 다시 돈다
+            runSeed()
+
+            // then
+            assertThat(ordered("SELECT CASE WHEN is_working_day THEN 'Y' ELSE 'N' END FROM work_calendar WHERE work_date = DATE '2027-01-01'"))
+                .containsExactly("N")
+        }
+
+        @Test
+        fun `이름이 같은 라인과 공급사가 생겨도 다시 넣을 수 있다`() {
+            // given: 이름에는 유일 제약이 없어 같은 이름의 줄이 생길 수 있다. 다시 돌다 실패하면 core 가 뜨지 못한다
+            execute("INSERT INTO line (line_id, line_name, line_type) VALUES (seq_line.NEXTVAL, '사출 1라인', 'INJECTION')")
+            execute("INSERT INTO supplier (supplier_id, supplier_name) VALUES (seq_supplier.NEXTVAL, '한빛수지')")
+            val lineOfEq01 = ordered("SELECT line_id FROM equipment WHERE equipment_code = 'eq01'")
+
+            // when
+            runSeed()
+
+            // then: 설비는 먼저 있던 라인에 그대로 붙어 있고, 재주문 기준은 원자재마다 한 줄이다
+            assertThat(ordered("SELECT line_id FROM equipment WHERE equipment_code = 'eq01'")).isEqualTo(lineOfEq01)
+            assertThat(counts()).containsEntry("item_replenishment", 6L)
+        }
+
+        @Test
         fun `다시 넣어도 이미 있는 줄은 번호를 쓰지 않는다`() {
             // given: 시퀀스는 되돌아가지 않으므로 다시 넣기 앞뒤에 하나씩 받아 그 차이를 본다
             val before = SEQUENCES.map { nextValue(it) }
@@ -270,6 +298,10 @@ class MasterSeedTest {
     private fun runSeed() {
         val block = ClassPathResource(SEED).getContentAsString(Charsets.UTF_8).trimEnd().removeSuffix("/")
         connection.createStatement().use { it.execute(block) }
+    }
+
+    private fun execute(sql: String) {
+        connection.createStatement().use { it.execute(sql) }
     }
 
     private fun nextValue(sequence: String): Long =
