@@ -40,6 +40,8 @@ docker compose exec simulator sh -c 'wc -l /app/out/*/messages.jsonl'
 infra/scripts/create-secrets.sh            # 무작위 비밀번호를 SSM Parameter Store에 (처음 한 번)
 gh auth token | docker login ghcr.io -u <GitHub 사용자> --password-stdin
 infra/scripts/push-images.sh               # 맥에서 ARM 이미지를 빌드해 GHCR에 올림. 태그는 커밋 해시
+# GHCR의 새 패키지는 비공개로 만들어진다. apply 전에 GitHub의 패키지 설정에서 둘 다 공개로 바꾼다
+# (서버는 켜지자마자 로그인 없이 이미지를 받는다)
 
 cd infra/terraform
 cp terraform.tfvars.example terraform.tfvars   # 예산 알림 메일 (선택)
@@ -48,7 +50,7 @@ terraform plan -out=tfplan
 terraform apply tfplan                     # 서버가 켜지며 Docker 설치, 저장소 받기, .env 만들기, 이미지 받기까지 스스로 함 (약 3분)
 ```
 
-GHCR의 새 패키지는 비공개로 만들어집니다. 처음 한 번 GitHub의 패키지 설정에서 공개로 바꿉니다.
+처음 켤 때 무엇 하나라도 빠지면(금고의 칸, 공개된 이미지) 서버는 떠 있지만 컨테이너가 없습니다. 빠진 것을 채운 뒤 `infra/scripts/deploy.sh`를 돌리면 됩니다.
 
 **다시 배포하기**
 

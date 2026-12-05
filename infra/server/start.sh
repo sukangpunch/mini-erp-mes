@@ -24,6 +24,14 @@ aws ssm get-parameters-by-path --region "$REGION" --path "/$PROJECT/" --with-dec
   | while IFS=$'\t' read -r name value; do printf '%s=%s\n' "${name##*/}" "$value"; done > .env.new
 mv .env.new .env
 
+# 이미지 이름이 없으면 로컬용 이름(…:local)으로 받으려다 알 수 없는 오류로 멈춘다. 먼저 알아보기 쉽게 멈춘다
+for variable in CORE_IMAGE SIMULATOR_IMAGE ORACLE_PASSWORD APP_USER_PASSWORD RABBITMQ_USER RABBITMQ_PASSWORD; do
+  if ! grep -q "^$variable=" .env; then
+    echo "SSM 의 /$PROJECT/$variable 이 없다. create-secrets.sh 와 push-images.sh 를 먼저 돌린다" >&2
+    exit 1
+  fi
+done
+
 docker compose pull --quiet
 # 처음에는 Oracle 이 데이터베이스를 만드느라 몇 분 걸린다
 docker compose up -d --no-build --wait --wait-timeout 900

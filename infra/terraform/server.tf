@@ -8,7 +8,9 @@ resource "aws_instance" "server" {
   vpc_security_group_ids = [aws_security_group.server.id]
   iam_instance_profile   = aws_iam_instance_profile.server.name
 
-  # 처음 켤 때만 돈다. Docker 를 설치하고 저장소를 받아 infra/server/start.sh 를 돌린다
+  # 처음 켤 때만 돈다. Docker 를 설치하고 저장소를 받아 infra/server/start.sh 를 돌린다.
+  # 바꾸면 서버를 새로 만든다. 새로 만들지 않으면 서버를 멈췄다 켜기만 하고 이 스크립트는 다시 돌지 않는다
+  user_data_replace_on_change = true
   user_data = templatefile("${path.module}/user_data.sh.tftpl", {
     project  = var.project
     region   = var.region
@@ -25,6 +27,8 @@ resource "aws_instance" "server" {
   # 서버 안의 메타데이터는 토큰을 받아야 읽게 한다(IMDSv2)
   metadata_options {
     http_tokens = "required"
+    # 컨테이너에서 메타데이터에 닿으려면 한 단계를 더 건넌다. 1 이면 에이전트 컨테이너가 IAM 역할로 Bedrock 을 부르지 못한다
+    http_put_response_hop_limit = 2
   }
 
   # Oracle 데이터는 이 디스크의 Docker 볼륨에 있어 서버를 새로 만들면 사라진다. 지금은 사라져도 된다(2026-12-05에 사용자가 정함).

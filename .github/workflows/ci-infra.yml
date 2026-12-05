@@ -89,4 +89,5 @@ jobs:
 
       - name: 셸 스크립트 문법
         if: steps.changes.outputs.infra == 'true'
-        run: bash -n server/*.sh scripts/*.sh
+        # bash -n 은 첫 파일만 읽고 나머지를 인자로 받으므로 하나씩 본다
+        run: for f in server/*.sh scripts/*.sh; do bash -n "$f"; done
