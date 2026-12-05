@@ -231,14 +231,13 @@ core가 게임 시계를 쥐고 실제 시간에 배속을 곱해 혼자 돌립�
 | --- | --- | --- | --- |
 | 인증 | `POST /api/auth/login` | 로그인하고 JWT를 받음 | |
 | | `GET /api/auth/me` | 내 역할 확인 | 필요 |
-| 기준정보 | `GET /api/lines`, `/api/equipment`, `/api/items`, `/api/molds` | 공장 화면과 선택 목록에 쓰는 기준정보. 품목은 `type`(`RAW`, `SEMI`, `FINISHED`)으로 거른다 | 없이 가능 |
+| 기준정보 | `GET /api/lines`, `/api/equipment`, `/api/items`, `/api/molds`, `/api/customers` | 공장 화면과 선택 목록에 쓰는 기준정보. 품목은 `type`(`RAW`, `SEMI`, `FINISHED`)으로 거른다. 고객은 수주를 넣는 화면에서 고른다(#141) | 없이 가능 |
 | 현황 | `GET /api/dashboard/lines` | 라인별 계획 대비 실적, 불량률, 시간가동률 | 없이 가능 |
 | | `GET /api/equipment/{코드}` | 설비 상세: 현재 작업지시, 최근 사이클, 불량 추이, 최근 계측값 | 없이 가능 |
 | | `GET /api/alarms` | 오늘의 알람 | 없이 가능 |
 | 수주와 계획 | `GET /api/sales-orders`, `/api/sales-orders/{수주번호}` | 수주와 줄, 진척 | 필요 |
 | | `POST /api/sales-orders` | 수주 수동 등록. 수요 생성 배치도 같은 로직을 씀. 수주번호는 core가 매긴다. 고객 발주번호와 주문한 시각은 보내는 쪽이 줄 수 있다. 같은 고객의 같은 발주번호가 같은 내용(고객, 줄마다의 품목과 수량과 납기. 줄의 순서는 보지 않는다)으로 다시 오면 저장하지 않고 이미 있는 수주를 돌려주고, 내용이 다르면 거절한다. 동시에 온 두 요청도 같은 결과가 된다. 줄 하나라도 틀리면 수주 전체를 받지 않는다 | 생산 관리자 |
 | | `GET /api/work-orders` | 작업지시 목록. 지금은 계획한 시작 시각이 늦은 것부터 쪽을 나눠 돌려준다. 설비와 날짜로 거르는 것은 화면이 필요할 때 더한다 | 필요 |
-| | `GET /api/customers` | 고객 목록. 수주를 넣는 화면에서 고객을 고른다(#141) | 필요 |
 | 재고 | `GET /api/stock`, `/api/stock/{품목}/movements` | 현재고와 이동 내역 | 필요 |
 | 변경안 | `GET /api/change-requests`, `/api/change-requests/{번호}` | 에이전트가 올린 변경안과 사전 검증 결과 | 생산 관리자 |
 | | `POST /api/change-requests/{번호}/approve`, `/reject` | 사람의 승인과 거절 | 생산 관리자 |
