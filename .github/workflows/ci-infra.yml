@@ -1,0 +1,96 @@
+# infra 의 검사를 돌린다. Terraform 의 서식과 문법, TFLint, Compose 파일, 셸 스크립트의 문법(2026-12-05에 사용자가 정함).
+# plan 은 돌리지 않는다. 상태 파일을 내 컴퓨터에만 두므로(2026-12-05에 사용자가 정함) CI 는 AWS 의 지금 모습을 모른다.
+#
+# 이 작업은 main 의 "통과해야 머지" 규칙에 넣는다(2026-12-05에 사용자가 정함). core, simulator 와 같은 까닭으로 워크플로를
+# paths 로 거르지 않고 늘 돌며, PR 에서 infra 가 바뀌지 않았으면 작업 안에서 건너뛰어 통과로 끝낸다.
+# 작업의 이름(인프라 검사)을 바꾸면 main 의 규칙에 적힌 검사 이름도 함께 바꾼다.
+name: infra
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: 인프라 검사
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      # 버전은 2026-12-05에 각 저장소의 최신 릴리스에서 확인했다. Terraform 과 TFLint 는 infra/terraform 의 고정과 같게 둔다
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 2
+          # 뒤 단계(terraform init 이 받는 provider, TFLint 의 규칙 묶음)가 저장소의 토큰을 읽지 못하게 남기지 않는다
+          persist-credentials: false
+
+      - name: infra 가 바뀌었는지 보기
+        id: changes
+        working-directory: .
+        run: |
+          # main 에 들어간 것과 손으로 돌린 것은 늘 끝까지 한다. 건너뛰는 것은 PR 뿐이다.
+          # 파일을 infra 밖으로 옮긴 것도 잡도록 옮긴 것을 지운 것과 더한 것으로 나눠 본다
+          if [ "${{ github.event_name }}" != "pull_request" ] \
+            || git diff --name-only --no-renames HEAD^1 HEAD | grep -qE '^(infra/|\.github/workflows/ci-infra\.yml$)'; then
+            echo "infra=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "infra=false" >> "$GITHUB_OUTPUT"
+            echo "infra 가 바뀌지 않아 검사를 건너뛴다."
+          fi
+
+      - uses: hashicorp/setup-terraform@v4.0.1
+        if: steps.changes.outputs.infra == 'true'
+        with:
+          terraform_version: "1.15.8"
+          terraform_wrapper: false
+
+      - name: Terraform 서식
+        if: steps.changes.outputs.infra == 'true'
+        run: terraform -chdir=terraform fmt -check -recursive -diff
+
+      - name: Terraform 문법
+        if: steps.changes.outputs.infra == 'true'
+        run: |
+          terraform -chdir=terraform init -backend=false -input=false -no-color
+          terraform -chdir=terraform validate -no-color
+
+      - uses: terraform-linters/setup-tflint@v6.3.2
+        if: steps.changes.outputs.infra == 'true'
+        with:
+          tflint_version: v0.66.0
+
+      - name: TFLint
+        if: steps.changes.outputs.infra == 'true'
+        working-directory: infra/terraform
+        env:
+          # 규칙 묶음을 GitHub 에서 받을 때 요청 한도에 걸리지 않게 한다
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          tflint --init
+          tflint --format compact
+
+      - name: Compose 파일
+        if: steps.changes.outputs.infra == 'true'
+        # 비밀번호 칸은 값이 없으면 멈추게 해 두었으므로 검사용 가짜 값을 넣는다
+        env:
+          ORACLE_PASSWORD: check
+          APP_USER_PASSWORD: check
+          RABBITMQ_USER: check
+          RABBITMQ_PASSWORD: check
+        run: docker compose config --quiet
+
+      - name: 셸 스크립트 문법
+        if: steps.changes.outputs.infra == 'true'
+        # bash -n 은 첫 파일만 읽고 나머지를 인자로 받으므로 하나씩 본다
+        run: for f in server/*.sh scripts/*.sh; do bash -n "$f"; done

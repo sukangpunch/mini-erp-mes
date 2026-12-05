@@ -1,0 +1,20 @@
+#!/bin/bash
+# 서버를 처음 켤 때 한 번 돈다. 기록은 서버의 /var/log/cloud-init-output.log 에 남는다.
+# Docker 와 Compose 를 설치하고, 저장소를 받아 infra/server/start.sh 로 띄운다
+set -euxo pipefail
+
+# 로그의 시각을 core 와 같게 한국 시간으로 맞춘다
+timedatectl set-timezone Asia/Seoul
+
+dnf install -y docker git
+systemctl enable --now docker
+
+# Amazon Linux 2023 의 저장소에는 Compose 플러그인이 없어 릴리스에서 받는다. 버전과 체크섬은 2026-12-05에 GitHub 릴리스에서 확인했다
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL -o /usr/local/lib/docker/cli-plugins/docker-compose \
+  https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-aarch64
+echo "e169103deb35aa6633a78eca0a2a0658275d573dd689a33c839c71badfa00cce  /usr/local/lib/docker/cli-plugins/docker-compose" | sha256sum -c -
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+git clone --depth 1 --branch "${repo_ref}" "${repo_url}" /opt/${project}
+PROJECT="${project}" AWS_REGION="${region}" /opt/${project}/infra/server/start.sh

@@ -5,6 +5,8 @@
 FROM ghcr.io/astral-sh/uv:0.11.33 AS uv
 
 FROM python:3.14.10-slim-trixie
+# GHCR 이 이 이미지를 저장소에 잇는다
+LABEL org.opencontainers.image.source=https://github.com/sukangpunch/mini-erp-mes
 COPY --from=uv /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \

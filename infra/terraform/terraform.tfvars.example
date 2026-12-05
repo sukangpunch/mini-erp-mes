@@ -1,0 +1,3 @@
+# terraform.tfvars 로 복사해 고친다. terraform.tfvars 는 커밋하지 않는다(.gitignore)
+# 월 예산을 넘을 것 같으면 알림을 받을 주소. 주석을 풀고 실제 주소를 적어야 예산 알림이 만들어진다
+# budget_email = "you@example.com"

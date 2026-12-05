@@ -40,6 +40,9 @@ dist/
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+# plan -out 으로 저장한 계획. 변수의 값이 그대로 들어 있다
+tfplan
+*.tfplan
 crash.log
 
 # 생성 데이터, DB 볼륨, 로그

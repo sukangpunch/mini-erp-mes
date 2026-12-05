@@ -13,6 +13,8 @@ COPY src ./src
 RUN ./gradlew bootJar --no-daemon -x test && cp build/libs/core-*.jar app.jar
 
 FROM eclipse-temurin:21.0.13.1_2-jre-noble
+# GHCR 이 이 이미지를 저장소에 잇는다
+LABEL org.opencontainers.image.source=https://github.com/sukangpunch/mini-erp-mes
 # 게임 시계는 코드에서 Asia/Seoul로 센다(ClockConfig). 로그의 시각도 같게 맞춘다
 ENV TZ=Asia/Seoul
 WORKDIR /app
