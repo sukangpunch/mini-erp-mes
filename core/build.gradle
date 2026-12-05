@@ -78,4 +78,6 @@ tasks.named('test') {
 	useJUnitPlatform()
 	// API 의 목록 파일(api-paths.txt)을 다시 만들 때 쓴다: ./gradlew test --tests '*OpenApiSnapshot*' -DupdateApiPaths=true
 	systemProperty 'updateApiPaths', System.getProperty('updateApiPaths', 'false')
+	// MasterSeedTest 가 시뮬레이터의 기준정보와 대조한다. 그 파일만 바뀌어도 테스트를 다시 돌린다
+	inputs.files(fileTree('../simulator/data')).withPropertyName('simulatorData')
 }

@@ -32,7 +32,7 @@
 | `project-structure.md` | 패키지를 어떻게 나누고 무엇을 어디에 두는가 | `src/main/kotlin/**` |
 | `code-convention.md` | 계층, 예외, DTO, 이름, 서식, 주석, Kotlin | `src/main/kotlin/**` |
 | `mapper-sql.md` | 매퍼 인터페이스와 XML, SQL 쓰는 법 | 매퍼 Kotlin 파일, `src/main/resources/mapper/**` |
-| `migration.md` | Flyway 스키마 파일 | `src/main/resources/db/migration/**` |
+| `migration.md` | Flyway 스키마 파일, 기준정보와 근무 달력 파일 | `src/main/resources/db/migration/**`, `src/main/resources/db/seed/**` |
 | `test-convention.md` | 테스트 | `src/test/kotlin/**` |
 
 `core/.claude/skills/add-migration`은 스키마 파일을 추가하는 절차다.

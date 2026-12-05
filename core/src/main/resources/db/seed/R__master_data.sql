@@ -5,11 +5,13 @@
 --
 -- 스키마(db/migration)와 다른 폴더에 두어 실제로 띄울 때만 넣는다. 테스트의 DB 는 비워 두고 픽스처로 채운다(config/application.yml).
 -- 이름이 R__ 로 시작하는 파일은 Flyway 가 스키마 파일을 모두 적용한 뒤에 돌리고, 내용이 바뀔 때마다 다시 돌린다.
--- 그래서 MERGE 로 쓴다. 이미 있으면 고치고 없으면 넣으며, 두 번 돌려도 줄이 늘지 않는다.
+-- 그래서 이미 있으면 고치고 없으면 넣는다. 두 번 돌려도 줄이 늘지 않는다.
 -- 지운 줄은 다시 돌려도 지워지지 않는다. 지울 것은 따로 정한다.
 --
 -- 시퀀스로 번호를 받는 표는 문서의 순서대로 한 줄씩 넣는다. 여러 줄을 한 MERGE 로 넣으면 Oracle 이 줄을 처리하는 순서를
 -- 보장하지 않아 사출 1라인이 5번이 되는 식으로 번호가 섞인다. DB 를 직접 볼 때 헷갈리지 않게 하려는 것이다.
+-- 이 표들은 MERGE 를 쓰지 않고 고쳐 본 뒤 없을 때만 넣는다. MERGE 는 이미 있는 줄에도 시퀀스를 하나씩 써서,
+-- 파일을 고칠 때마다 번호가 건너뛴다. 번호가 없는 표(BOM, 금형-설비, 달력, 불량 유형, 재주문 기준)는 MERGE 로 넣는다.
 -- 파일 전체가 PL/SQL 블록 하나라 끝의 / 로 끝난다.
 BEGIN
     -- ───────────── 품목 (38) ─────────────
@@ -57,11 +59,12 @@ BEGIN
         ) v (ord, item_code, item_name, item_type, unit)
         ORDER BY ord
     ) LOOP
-        MERGE INTO item t
-        USING dual ON (t.item_code = r.item_code)
-        WHEN MATCHED THEN UPDATE SET t.item_name = r.item_name, t.item_type = r.item_type, t.unit = r.unit
-        WHEN NOT MATCHED THEN INSERT (item_id, item_code, item_name, item_type, unit)
+        UPDATE item SET item_name = r.item_name, item_type = r.item_type, unit = r.unit
+        WHERE item_code = r.item_code;
+        IF SQL%ROWCOUNT = 0 THEN
+            INSERT INTO item (item_id, item_code, item_name, item_type, unit)
             VALUES (seq_item.NEXTVAL, r.item_code, r.item_name, r.item_type, r.unit);
+        END IF;
     END LOOP;
 
     -- ───────────── BOM ─────────────
@@ -155,11 +158,12 @@ BEGIN
         ) v (ord, line_name, line_type)
         ORDER BY ord
     ) LOOP
-        MERGE INTO line t
-        USING dual ON (t.line_name = r.line_name)
-        WHEN MATCHED THEN UPDATE SET t.line_type = r.line_type
-        WHEN NOT MATCHED THEN INSERT (line_id, line_name, line_type)
+        UPDATE line SET line_type = r.line_type
+        WHERE line_name = r.line_name;
+        IF SQL%ROWCOUNT = 0 THEN
+            INSERT INTO line (line_id, line_name, line_type)
             VALUES (seq_line.NEXTVAL, r.line_name, r.line_type);
+        END IF;
     END LOOP;
 
     -- ───────────── 설비 (20) ─────────────
@@ -191,11 +195,12 @@ BEGIN
         JOIN line l ON l.line_name = v.line_name
         ORDER BY v.ord
     ) LOOP
-        MERGE INTO equipment t
-        USING dual ON (t.equipment_code = r.equipment_code)
-        WHEN MATCHED THEN UPDATE SET t.equipment_name = r.equipment_name, t.line_id = r.line_id, t.tonnage = r.tonnage
-        WHEN NOT MATCHED THEN INSERT (equipment_id, line_id, equipment_code, equipment_name, tonnage)
+        UPDATE equipment SET equipment_name = r.equipment_name, line_id = r.line_id, tonnage = r.tonnage
+        WHERE equipment_code = r.equipment_code;
+        IF SQL%ROWCOUNT = 0 THEN
+            INSERT INTO equipment (equipment_id, line_id, equipment_code, equipment_name, tonnage)
             VALUES (seq_equipment.NEXTVAL, r.line_id, r.equipment_code, r.equipment_name, r.tonnage);
+        END IF;
     END LOOP;
 
     -- ───────────── 금형과 받침대 (16 + 16) ─────────────
@@ -239,12 +244,13 @@ BEGIN
         JOIN item i ON i.item_code = v.item_code
         ORDER BY v.ord
     ) LOOP
-        MERGE INTO mold t
-        USING dual ON (t.mold_code = r.mold_code)
-        WHEN MATCHED THEN UPDATE SET t.mold_type = r.mold_type, t.item_id = r.item_id,
-            t.cavity_count = r.cavity_count, t.expected_yield = r.expected_yield
-        WHEN NOT MATCHED THEN INSERT (mold_id, mold_code, mold_type, status, item_id, cavity_count, expected_yield)
+        UPDATE mold SET mold_type = r.mold_type, item_id = r.item_id,
+            cavity_count = r.cavity_count, expected_yield = r.expected_yield
+        WHERE mold_code = r.mold_code;
+        IF SQL%ROWCOUNT = 0 THEN
+            INSERT INTO mold (mold_id, mold_code, mold_type, status, item_id, cavity_count, expected_yield)
             VALUES (seq_mold.NEXTVAL, r.mold_code, r.mold_type, 'AVAILABLE', r.item_id, r.cavity_count, r.expected_yield);
+        END IF;
     END LOOP;
 
     -- ───────────── 금형-설비 ─────────────
@@ -319,11 +325,12 @@ BEGIN
         ) v (ord, shift_name, start_time, end_time)
         ORDER BY ord
     ) LOOP
-        MERGE INTO shift t
-        USING dual ON (t.shift_name = r.shift_name)
-        WHEN MATCHED THEN UPDATE SET t.start_time = r.start_time, t.end_time = r.end_time
-        WHEN NOT MATCHED THEN INSERT (shift_id, shift_name, start_time, end_time)
+        UPDATE shift SET start_time = r.start_time, end_time = r.end_time
+        WHERE shift_name = r.shift_name;
+        IF SQL%ROWCOUNT = 0 THEN
+            INSERT INTO shift (shift_id, shift_name, start_time, end_time)
             VALUES (seq_shift.NEXTVAL, r.shift_name, r.start_time, r.end_time);
+        END IF;
     END LOOP;
 
     -- ───────────── 근무 달력 ─────────────
@@ -346,20 +353,18 @@ BEGIN
         SELECT * FROM (VALUES (1, 'A사'), (2, 'B사')) v (ord, customer_name)
         ORDER BY ord
     ) LOOP
-        MERGE INTO customer t
-        USING dual ON (t.customer_name = r.customer_name)
-        WHEN NOT MATCHED THEN INSERT (customer_id, customer_name)
-            VALUES (seq_customer.NEXTVAL, r.customer_name);
+        INSERT INTO customer (customer_id, customer_name)
+        SELECT seq_customer.NEXTVAL, r.customer_name FROM dual
+        WHERE NOT EXISTS (SELECT 1 FROM customer c WHERE c.customer_name = r.customer_name);
     END LOOP;
 
     FOR r IN (
         SELECT * FROM (VALUES (1, '한빛수지'), (2, '대성컬러'), (3, '세진부품')) v (ord, supplier_name)
         ORDER BY ord
     ) LOOP
-        MERGE INTO supplier t
-        USING dual ON (t.supplier_name = r.supplier_name)
-        WHEN NOT MATCHED THEN INSERT (supplier_id, supplier_name)
-            VALUES (seq_supplier.NEXTVAL, r.supplier_name);
+        INSERT INTO supplier (supplier_id, supplier_name)
+        SELECT seq_supplier.NEXTVAL, r.supplier_name FROM dual
+        WHERE NOT EXISTS (SELECT 1 FROM supplier s WHERE s.supplier_name = r.supplier_name);
     END LOOP;
 
     -- ───────────── 불량 유형 (6) ─────────────

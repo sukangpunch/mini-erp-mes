@@ -63,8 +63,23 @@ class MasterSeedTest {
         }
 
         @Test
+        fun `다시 넣어도 이미 있는 줄은 번호를 쓰지 않는다`() {
+            // given: 시퀀스는 되돌아가지 않으므로 다시 넣기 앞뒤에 하나씩 받아 그 차이를 본다
+            val before = SEQUENCES.map { nextValue(it) }
+
+            // when
+            runSeed()
+
+            // then: 다시 넣으며 번호를 쓰지 않았으면 앞뒤의 차이가 1 이다
+            val after = SEQUENCES.map { nextValue(it) }
+            assertThat(after.zip(before) { a, b -> a - b }).containsOnly(1L)
+        }
+
+        @Test
         fun `문서의 기준정보가 모두 들어간다`() {
-            // given: master-data.md 의 품목 38, 라인 5, 설비 20, 금형 16 과 받침대 16, 교대 2, 고객 2, 공급사 3, 원자재 6
+            // given: master-data.md 의 품목 38, 라인 5, 설비 20, 금형 16 과 받침대 16, 교대 2, 고객 2, 공급사 3, 원자재 6.
+            // BOM 은 성형품마다 수지와 마스터배치, 완제품마다 성형품과 클립이라 16 x 4 = 64. 코드를 잘못 쓰면 줄이 조용히 빠지므로 센다
+            // 금형-설비는 시뮬레이터와 같은지를 아래에서 따로 본다
 
             // when
             val counts = counts()
@@ -73,6 +88,7 @@ class MasterSeedTest {
             assertThat(counts).containsAllEntriesOf(
                 mapOf(
                     "item" to 38L,
+                    "bom" to 64L,
                     "line" to 5L,
                     "equipment" to 20L,
                     "mold" to 32L,
@@ -256,6 +272,14 @@ class MasterSeedTest {
         connection.createStatement().use { it.execute(block) }
     }
 
+    private fun nextValue(sequence: String): Long =
+        connection.createStatement().use { statement ->
+            statement.executeQuery("SELECT $sequence.NEXTVAL FROM dual").use { rs ->
+                rs.next()
+                rs.getLong(1)
+            }
+        }
+
     private fun ordered(sql: String): List<String> =
         connection.createStatement().use { statement ->
             statement.executeQuery(sql).use { rs ->
@@ -302,6 +326,8 @@ class MasterSeedTest {
 
         // master-data.md 의 원자재 표의 순서
         private val RAW_ITEMS = listOf("R-PP", "R-ASA", "R-MB-BK", "R-MB-GY", "R-CLIP-A", "R-CLIP-B")
+
+        private val SEQUENCES = listOf("seq_item", "seq_line", "seq_equipment", "seq_mold", "seq_shift", "seq_customer", "seq_supplier")
 
         private val TABLES = listOf(
             "item", "bom", "line", "equipment", "mold", "mold_equipment",
