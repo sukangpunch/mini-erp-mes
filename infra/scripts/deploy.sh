@@ -1,5 +1,6 @@
 #!/bin/bash
 # 서버에서 infra/server/start.sh 를 돌려 저장소, .env, 이미지를 새로 맞추고 다시 띄운다. SSM 으로 보내므로 포트가 필요 없다.
+# 볼륨까지 지우고 띄우므로 서버의 DB 와 게임 시계가 처음부터 다시 시작한다(2026-12-05에 사용자가 정함)
 #   infra/scripts/deploy.sh          # 서버의 저장소를 지금 로컬의 브랜치로 맞춰서
 #   infra/scripts/deploy.sh <브랜치>  # 다른 브랜치로
 # push-images.sh 를 돌린 브랜치에서 그대로 돌린다. 그래야 이미지와 Compose 설정이 같은 커밋에서 나온다.

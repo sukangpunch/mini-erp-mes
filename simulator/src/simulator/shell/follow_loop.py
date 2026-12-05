@@ -1,6 +1,6 @@
 """1초마다 받은 것을 건네고 지금까지 찍는 바퀴.
 
-엔진을 만지는 것은 이 바퀴 하나다. 받은 메시지는 바퀴의 처음에만 건넨다(inbox의 설명).
+엔진을 만지는 것은 이 바퀴 하나다. 받은 메시지는 바퀴의 처음에만 건넨다(broker의 설명).
 """
 
 import logging
@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 from simulator.core.follow import Follower, parse_clock, parse_order_list
 from simulator.core.gametime import format_kst
-from simulator.shell.inbox import CLOCK_TOPIC, Received, machine_of
+from simulator.shell.broker import CLOCK_TOPIC, Received, machine_of
 from simulator.shell.sinks import Sink
 
 log = logging.getLogger(__name__)

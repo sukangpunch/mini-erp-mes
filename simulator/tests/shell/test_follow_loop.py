@@ -6,8 +6,8 @@
 import json
 
 from simulator.core.follow import Follower
+from simulator.shell.broker import CLOCK_TOPIC, Received, order_topic, topics
 from simulator.shell.follow_loop import FollowLoop
-from simulator.shell.inbox import CLOCK_TOPIC, Received, order_topic, topics
 from simulator.shell.sinks import MemorySink
 from tests.helpers import kst
 

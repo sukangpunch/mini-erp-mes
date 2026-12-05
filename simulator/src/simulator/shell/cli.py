@@ -1,4 +1,4 @@
-"""명령줄. MQTT 없이 엔진을 돌려 JSONL로 남긴다.
+"""명령줄. run은 MQTT 없이 엔진을 돌려 JSONL로 남기고, follow는 core의 시계를 따라 찍어 MQTT로 보낸다.
 
     uv run simulator run --seed 42 --start 2026-05-01T06:00 --days 1 --out out/
 
@@ -19,9 +19,9 @@ from simulator.core.follow import Follower
 from simulator.core.gametime import DAY, HOUR, parse_kst
 from simulator.core.master import load_factory
 from simulator.core.orders import WorkOrder, demo_orders
+from simulator.shell.broker import Broker, topics
 from simulator.shell.follow_loop import FollowLoop
-from simulator.shell.inbox import MqttInbox, topics
-from simulator.shell.sinks import JsonlSink
+from simulator.shell.sinks import JsonlSink, MqttSink
 
 
 def _run(args: argparse.Namespace) -> None:
@@ -70,7 +70,7 @@ def _follow(args: argparse.Namespace) -> None:
     password = os.environ.get("RABBITMQ_PASSWORD")
     if not username or not password:
         raise SystemExit("RABBITMQ_USER, RABBITMQ_PASSWORD 환경 변수가 없다. infra/.env와 같은 계정을 넣는다")
-    inbox = MqttInbox(
+    broker = Broker(
         host=os.environ.get("RABBITMQ_HOST", "localhost"),
         port=int(os.environ.get("RABBITMQ_MQTT_PORT", "1883")),
         username=username,
@@ -78,20 +78,21 @@ def _follow(args: argparse.Namespace) -> None:
         client_id=args.client_id,
         subscriptions=topics([m.code for m in factory.machines]),
     )
-    # 다시 뜨면 처음부터 다시 찍으므로(이어 갈 상태는 3번) 앞 실행의 기록을 덮지 않게 실행마다 폴더를 따로 둔다
+    # 다시 뜨면 처음부터 다시 찍으므로(이어 갈 상태는 3번) 앞 실행의 정답지를 덮지 않게 실행마다 폴더를 따로 둔다
     out = Path(args.out) / time.strftime("run-%Y%m%d-%H%M%S")
     out.mkdir(parents=True, exist_ok=True)
-    sink = JsonlSink(out / "messages.jsonl", out / "answers.jsonl")
-    loop = FollowLoop(Follower(factory, args.seed, telemetry=args.telemetry), inbox.drain, sink)
+    # 받기와 보내기는 같은 연결(클라이언트 하나)로 한다
+    sink = MqttSink(broker, out / "answers.jsonl")
+    loop = FollowLoop(Follower(factory, args.seed, telemetry=args.telemetry), broker.drain, sink)
     # 컨테이너를 멈출 때(SIGTERM)도 Ctrl+C처럼 바퀴를 끝내고 닫는다
     signal.signal(signal.SIGTERM, lambda *_: loop.stopped.set())
-    inbox.start()
+    broker.start()
     try:
         loop.run()
     except KeyboardInterrupt:
         pass
     finally:
-        inbox.stop()
+        broker.stop()
         sink.close()
 
 
@@ -106,12 +107,12 @@ def main() -> None:
     run.add_argument("--out", default="out")
     run.add_argument("--no-telemetry", action="store_true", help="계측값을 만들지 않는다. 사건은 그대로다")
     run.set_defaults(func=_run)
-    follow = commands.add_parser("follow", help="core가 건 시계와 작업지시 목록을 받아 따라 찍는다")
+    follow = commands.add_parser("follow", help="core가 건 시계와 작업지시 목록을 받아 따라 찍고 MQTT로 보낸다")
     follow.add_argument("--seed", type=int, default=42)
     follow.add_argument("--out", default="out")
     follow.add_argument("--client-id", default="simulator")
-    # 배속 288에서 계측값은 1초에 약 580줄이라 파일로 남길 때는 기본으로 끈다. 사건은 그대로다
-    follow.add_argument("--telemetry", action="store_true", help="계측값도 만든다")
+    # 배속 288에서 계측값은 1초에 약 580개다. core가 아직 받지 않으므로 기본으로 끈다. 사건은 그대로다
+    follow.add_argument("--telemetry", action="store_true", help="계측값도 만들어 QoS 0으로 보낸다")
     follow.set_defaults(func=_follow)
     args = parser.parse_args()
     args.func(args)
