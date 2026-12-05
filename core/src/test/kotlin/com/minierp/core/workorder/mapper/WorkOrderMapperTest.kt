@@ -460,6 +460,38 @@ class WorkOrderMapperTest {
         }
     }
 
+    @Nested
+    @DisplayName("findSummaries, countWorkOrders - 작업지시 목록의 한 쪽과 전체 수를 읽는다")
+    inner class FindSummaries {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `시작이 늦은 것부터 설비, 금형, 품목의 코드와 함께 쪽을 나눠 읽는다`() {
+                // given: eq03 에 24일, eq05 에 25일, eq03 에 26일. M-02 는 eq03 에만 올릴 수 있다
+                val first = workOrder(eq03, m01, 1, at(24, 6), at(24, 12))
+                val second = workOrder(eq05, m01, 1, at(25, 6), at(25, 12), workDate = day(25))
+                val third = workOrder(eq03, m02, 1, at(26, 6), at(26, 12), workDate = day(26))
+                listOf(first, second, third).forEach(::insert)
+
+                // when
+                val firstPage = workOrderMapper.findSummaries(0, 2)
+                val secondPage = workOrderMapper.findSummaries(2, 2)
+
+                // then
+                assertThat(firstPage).extracting("workOrderNo", "equipmentCode", "moldCode", "itemCode")
+                    .containsExactly(
+                        tuple(third.workOrderNo, "eq03", "M-02", "S-LH"),
+                        tuple(second.workOrderNo, "eq05", "M-01", "S-LH"),
+                    )
+                assertThat(secondPage.map { it.workOrderNo }).containsExactly(first.workOrderNo)
+                assertThat(workOrderMapper.countWorkOrders()).isEqualTo(3)
+            }
+        }
+    }
+
     private fun insert(workOrder: WorkOrder) = workOrderMapper.insertWorkOrders(listOf(workOrder))
 
     private fun workOrder(

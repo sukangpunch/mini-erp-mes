@@ -6,6 +6,8 @@ import com.minierp.core.workorder.domain.WorkOrderStatus
 import com.minierp.core.workorder.dto.internal.LastWorkOnEquipmentDto
 import com.minierp.core.workorder.dto.internal.NewWorkOrderDto
 import com.minierp.core.workorder.dto.internal.UnfinishedWorkOrderDto
+import com.minierp.core.workorder.dto.response.WorkOrderPageResponse
+import com.minierp.core.workorder.dto.response.WorkOrderSummaryResponse
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.MOLD_BOOKED_ON_OTHER_EQUIPMENT
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.MOLD_NOT_FOR_ITEM
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.WORK_ORDER_NOT_FOUND
@@ -21,6 +23,18 @@ import java.time.format.DateTimeFormatter
 class WorkOrderService(
     private val workOrderMapper: WorkOrderMapper,
 ) {
+
+    /** 작업지시 목록의 한 쪽. 시작이 늦은 것부터. */
+    @Transactional(readOnly = true)
+    fun getPage(
+        page: Int,
+        size: Int,
+    ): WorkOrderPageResponse = WorkOrderPageResponse(
+        items = workOrderMapper.findSummaries(page.toLong() * size, size).map(WorkOrderSummaryResponse::from),
+        page = page,
+        size = size,
+        total = workOrderMapper.countWorkOrders(),
+    )
 
     /** 설비에 잡힌 마지막 작업지시. 설비가 언제 비는지와 어떤 금형이 올라가 있는지를 알려 준다. 없으면 null 이다. */
     @Transactional(readOnly = true)

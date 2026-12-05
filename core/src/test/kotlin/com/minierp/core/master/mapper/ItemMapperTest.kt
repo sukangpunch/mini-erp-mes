@@ -80,4 +80,30 @@ class ItemMapperTest {
             }
         }
     }
+
+    @Nested
+    @DisplayName("findAll - 품목을 코드 순으로 읽는다")
+    inner class FindAll {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `종류가 없으면 모든 품목을, 있으면 그 종류만 코드 순으로 읽는다`() {
+                // given
+                masterFixture.완제품("F-RH")
+                masterFixture.반제품("S-LH")
+                masterFixture.완제품("F-LH")
+
+                // when
+                val all = itemMapper.findAll(null)
+                val finished = itemMapper.findAll(ItemType.FINISHED)
+
+                // then
+                assertThat(all.map(Item::itemCode)).containsExactly("F-LH", "F-RH", "S-LH")
+                assertThat(finished.map(Item::itemCode)).containsExactly("F-LH", "F-RH")
+            }
+        }
+    }
 }

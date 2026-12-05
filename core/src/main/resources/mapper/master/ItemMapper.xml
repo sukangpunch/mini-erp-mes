@@ -12,4 +12,16 @@
         </foreach>
     </select>
 
+    <!-- 선택 목록에 쓰는 품목. 수주를 넣는 화면은 완제품만 고른다 -->
+    <select id="findAll" resultType="com.minierp.core.master.domain.Item">
+        SELECT i.item_id, i.item_code, i.item_name, i.item_type, i.unit
+        FROM item i
+        <where>
+            <if test="itemType != null">
+                i.item_type = #{itemType}
+            </if>
+        </where>
+        ORDER BY i.item_code
+    </select>
+
 </mapper>

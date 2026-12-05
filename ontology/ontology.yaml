@@ -90,6 +90,7 @@ objects:
     ko: 고객
     description: 완제품을 주문하는 회사.
     tables: [customer]
+    api: [GET /api/customers]
     links:
       places: { to: SalesOrder }
 

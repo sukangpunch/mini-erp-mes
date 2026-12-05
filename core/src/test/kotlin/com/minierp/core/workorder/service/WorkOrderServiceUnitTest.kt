@@ -6,6 +6,7 @@ import com.minierp.core.workorder.domain.WorkOrderStatus
 import com.minierp.core.workorder.dto.internal.LastWorkOnEquipmentDto
 import com.minierp.core.workorder.dto.internal.NewWorkOrderDto
 import com.minierp.core.workorder.dto.internal.UnfinishedWorkOrderDto
+import com.minierp.core.workorder.dto.internal.WorkOrderSummaryDto
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.MOLD_BOOKED_ON_OTHER_EQUIPMENT
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.MOLD_NOT_FOR_ITEM
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.WORK_ORDER_NOT_FOUND
@@ -335,6 +336,36 @@ class WorkOrderServiceUnitTest {
                     .extracting("errorCode")
                     .isEqualTo(MOLD_BOOKED_ON_OTHER_EQUIPMENT)
                 verify(exactly = 0) { workOrderMapper.insertWorkOrders(any()) }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("getPage - 작업지시 목록의 한 쪽을 응답으로 돌려준다")
+    inner class GetPage {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `쪽 번호와 크기로 건너뛸 수를 계산해 읽고 전체 수를 함께 돌려준다`() {
+                // given: 2 쪽(0부터)을 크기 10 으로 읽으면 20 개를 건너뛴다
+                val summary = WorkOrderSummaryDto(
+                    "WO-20261124-1", "eq03", "M-01", "S-LH", day(24), 100, at(24, 6), at(24, 12), WorkOrderStatus.RELEASED,
+                )
+                every { workOrderMapper.findSummaries(20, 10) } returns listOf(summary)
+                every { workOrderMapper.countWorkOrders() } returns 21
+
+                // when
+                val page = workOrderService.getPage(2, 10)
+
+                // then
+                assertThat(page.items.map { it.workOrderNo }).containsExactly("WO-20261124-1")
+                assertThat(page.items.single().equipmentCode).isEqualTo("eq03")
+                assertThat(page.page).isEqualTo(2)
+                assertThat(page.size).isEqualTo(10)
+                assertThat(page.total).isEqualTo(21)
             }
         }
     }
