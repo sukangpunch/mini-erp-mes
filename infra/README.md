@@ -21,6 +21,8 @@ core는 Oracle과 RabbitMQ가 준비된 뒤에 뜨고, 처음 뜰 때 Flyway로 
 
 ```bash
 docker compose logs -f core simulator              # 둘이 함께 도는지
+docker compose exec simulator simulator watch     # 설비 20대의 지금을 1초마다 (Ctrl+C로 끝)
+curl -s -X POST localhost:8080/api/game-clock/start  # 공장을 켠다. 처음에는 멈춘 채로 뜬다 (stop 으로 멈춤)
 # 시뮬레이터가 보낸 사이클 3개를 잠깐 구독해 본다
 docker compose exec simulator python -c 'import os; from paho.mqtt.subscribe import simple; [print(m.topic, m.payload.decode()) for m in simple("factory/+/cycle", hostname="rabbitmq", msg_count=3, client_id="peek", auth={"username": os.environ["RABBITMQ_USER"], "password": os.environ["RABBITMQ_PASSWORD"]})]'
 ```
@@ -64,6 +66,18 @@ infra/scripts/deploy.sh                    # 서버가 지금 브랜치를 받�
 두 명령은 같은 브랜치에서 돌립니다. 그래야 이미지와 서버의 Compose 설정이 같은 커밋에서 나옵니다. 평소에는 main에서 돌립니다.
 
 배포할 때마다 서버의 DB, 게임 시계, 브로커가 처음부터 다시 시작합니다(2026-12-05에 사용자가 정함). 시뮬레이터가 이어 갈 상태를 저장하기 전에는 다시 뜬 시뮬레이터의 순번이 앞 실행과 겹쳐, 수집기가 새 사건을 중복으로 버리기 때문입니다. 배포가 아닌데 시뮬레이터가 혼자 다시 뜨는 경우(엔진이 멈춰 컨테이너가 다시 띄움, 서버를 다시 켬)는 이것으로 막지 못합니다.
+
+**공장을 켜고 멈추기**
+
+배포한 뒤의 공장은 게임 시계가 멈춘 채로 뜹니다. 켜야 흐릅니다(2026-12-05에 사용자가 정함). 멈춰도 core와 시뮬레이터는 켜져 있고 게임 시각만 머뭅니다. 서버 요금은 같습니다.
+
+```bash
+infra/scripts/factory.sh status            # 지금 게임 시각과 멈췄는지
+infra/scripts/factory.sh start             # 켠다. 이미 흐르면 그대로
+infra/scripts/factory.sh stop              # 멈춘다. 이미 멈췄으면 그대로
+```
+
+공장이 무엇을 하는지는 서버의 셸(아래 "들어가기와 보기")에서 `cd /opt/mini-erp-mes/infra && docker compose exec simulator simulator watch`로 봅니다. 설비 20대의 상태, 작업지시, 사이클 수, 정지 사유가 1초마다 다시 그려집니다.
 
 **들어가기와 보기**
 
