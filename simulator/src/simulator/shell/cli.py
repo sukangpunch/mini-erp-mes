@@ -19,8 +19,9 @@ from simulator.core.follow import Follower
 from simulator.core.gametime import DAY, HOUR, parse_kst
 from simulator.core.master import load_factory
 from simulator.core.orders import WorkOrder, demo_orders
+from simulator.shell import board
 from simulator.shell.broker import Broker, topics
-from simulator.shell.follow_loop import FollowLoop
+from simulator.shell.follow_loop import FollowLoop, real_now_ms
 from simulator.shell.sinks import JsonlSink, MqttSink
 
 
@@ -63,21 +64,25 @@ def _run(args: argparse.Namespace) -> None:
         print(f"  {kind}: {count:,}")
 
 
-def _follow(args: argparse.Namespace) -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    factory = load_factory()
+def _broker(client_id: str, subscriptions: list[str]) -> Broker:
     username = os.environ.get("RABBITMQ_USER")
     password = os.environ.get("RABBITMQ_PASSWORD")
     if not username or not password:
         raise SystemExit("RABBITMQ_USER, RABBITMQ_PASSWORD 환경 변수가 없다. infra/.env와 같은 계정을 넣는다")
-    broker = Broker(
+    return Broker(
         host=os.environ.get("RABBITMQ_HOST", "localhost"),
         port=int(os.environ.get("RABBITMQ_MQTT_PORT", "1883")),
         username=username,
         password=password,
-        client_id=args.client_id,
-        subscriptions=topics([m.code for m in factory.machines]),
+        client_id=client_id,
+        subscriptions=subscriptions,
     )
+
+
+def _follow(args: argparse.Namespace) -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    factory = load_factory()
+    broker = _broker(args.client_id, topics([m.code for m in factory.machines]))
     # 다시 뜨면 처음부터 다시 찍으므로(이어 갈 상태는 3번) 앞 실행의 정답지를 덮지 않게 실행마다 폴더를 따로 둔다
     out = Path(args.out) / time.strftime("run-%Y%m%d-%H%M%S")
     out.mkdir(parents=True, exist_ok=True)
@@ -94,6 +99,24 @@ def _follow(args: argparse.Namespace) -> None:
     finally:
         broker.stop()
         sink.close()
+
+
+def _watch(args: argparse.Namespace) -> None:
+    # 화면을 다시 그리므로 연결 기록은 경고만 남긴다
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
+    view = board.Board(load_factory())
+    broker = _broker(args.client_id, board.topics())
+    broker.start()
+    try:
+        while True:
+            for item in broker.drain():
+                view.receive(item.topic, item.payload)
+            print(board.CLEAR + view.render(real_now_ms()), flush=True)
+            time.sleep(1)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        broker.stop()
 
 
 def main() -> None:
@@ -114,6 +137,10 @@ def main() -> None:
     # 배속 288에서 계측값은 1초에 약 580개다. core가 아직 받지 않으므로 기본으로 끈다. 사건은 그대로다
     follow.add_argument("--telemetry", action="store_true", help="계측값도 만들어 QoS 0으로 보낸다")
     follow.set_defaults(func=_follow)
+    watch = commands.add_parser("watch", help="설비 20대의 지금을 터미널에 보여 준다 (개발 도구)")
+    # 시뮬레이터(simulator)와 같은 이름으로 붙으면 브로커가 앞의 연결을 끊는다
+    watch.add_argument("--client-id", default="watch")
+    watch.set_defaults(func=_watch)
     args = parser.parse_args()
     args.func(args)
 

@@ -13,6 +13,9 @@ class GameClockFixture(
     /** 경계 일의 기록 전부. 경계의 시각, 일의 순서다. */
     fun 경계의_일들(): List<JobRunRow> = mapper.findJobRuns()
 
+    /** 시계를 바꾼 줄의 종류를 적은 순서대로. */
+    fun 시계의_종류들(): List<ClockChangeType> = mapper.findClockChangeTypes().map { ClockChangeType.valueOf(it) }
+
     /**
      * 시계를 바꾼 줄 하나를 테스트의 트랜잭션 안에 넣는다. 서비스로 넣으면 따로 커밋되고 시계가 바뀌었다는 신호가 나가,
      * 브로커에 붙은 테스트에서는 다른 스레드가 늦게 시계를 걸어 다음 테스트와 엉킨다.

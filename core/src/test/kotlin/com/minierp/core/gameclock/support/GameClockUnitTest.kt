@@ -1,9 +1,11 @@
 package com.minierp.core.gameclock.support
 
+import com.minierp.core.foundation.support.MovableClock
 import com.minierp.core.gameclock.domain.ClockChangeType
 import com.minierp.core.gameclock.domain.GameClockChange
+import com.minierp.core.gameclock.exception.GameClockErrorCode.CLOCK_CATCHING_UP
 import com.minierp.core.gameclock.service.GameClockChangeService
-import com.minierp.core.foundation.support.MovableClock
+import com.minierp.core.global.exception.BusinessException
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -78,13 +80,31 @@ class GameClockUnitTest {
                 every { gameClockChangeService.record(ClockChangeType.START, real(10, 0), real(10, 0), 288) } returns started
 
                 // when
-                val clock = GameClock(gameClockChangeService, realClock, autoStart = true, speed = 288, catchUpMonths = 0, catchUpSpeed = 1_000)
+                val clock = clock(autoStart = true, catchUpMonths = 0)
                 val first = clock.now()
                 realClock.moveTo(real(10, 5))
 
                 // then
                 assertThat(first).isEqualTo(real(10, 0))
                 assertThat(clock.now()).isEqualTo(real(10, 0).plusDays(1))
+            }
+
+            @Test
+            fun `멈춘 채 시작하게 했으면 켤 때의 시각에서 멈춘 채로 기다린다`() {
+                // given: CLK-09-1. 실제 12-03 10:00 에 처음 켠다
+                every { gameClockChangeService.findLatest() } returns null
+                every { gameClockChangeService.record(ClockChangeType.PAUSE, real(10, 0), real(10, 0), 288) } returns
+                    GameClockChange(1, ClockChangeType.PAUSE, real(10, 0), real(10, 0), 288)
+
+                // when: 10:05 에 본다
+                val clock = clock(autoStart = true, catchUpMonths = 0, startPaused = true)
+                clock.now()
+                realClock.moveTo(real(10, 5))
+
+                // then: 멈춘 줄 하나만 적는다. 두 줄로 나눠 적으면 그 사이에 죽었을 때 흐르는 시계로 다시 뜬다
+                assertThat(clock.status().gameTime).isEqualTo(real(10, 0))
+                assertThat(clock.status().paused).isTrue()
+                verify(exactly = 0) { gameClockChangeService.record(ClockChangeType.START, any(), any(), any()) }
             }
         }
 
@@ -99,6 +119,117 @@ class GameClockUnitTest {
 
                 // when & then
                 assertThatThrownBy { clock(autoStart = false).now() }.isInstanceOf(IllegalStateException::class.java)
+            }
+
+            @Test
+            fun `과거에서 따라잡게 하면서 멈춘 채 시작하게 하면 만들지 않는다`() {
+                // given: 따라잡는 동안에는 멈출 수 없다(CLK-02-3)
+
+                // when & then
+                assertThatThrownBy { clock(autoStart = true, catchUpMonths = 7, startPaused = true) }
+                    .isInstanceOf(IllegalArgumentException::class.java)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("start, stop - 사람이 공장을 켜고 멈춘다")
+    inner class StartAndStop {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `켜면 켠 순간부터 흐르고 멈추면 그 시각에 머문다`() {
+                // given: CLK-09-2, CLK-09-3. 실제 10:00 에 게임 06:00 에서 멈춰 있다. 배속 1
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.PAUSE, real(10, 0), game(6, 0), 1)
+                every { gameClockChangeService.record(ClockChangeType.RESUME, real(10, 10), game(6, 0), 1) } returns
+                    GameClockChange(2, ClockChangeType.RESUME, real(10, 10), game(6, 0), 1)
+                every { gameClockChangeService.record(ClockChangeType.PAUSE, real(10, 15), game(6, 5), 1) } returns
+                    GameClockChange(3, ClockChangeType.PAUSE, real(10, 15), game(6, 5), 1)
+                val clock = clock(autoStart = false)
+
+                // when: 10:10 에 켜고 10:15 에 멈춘 뒤 10:30 에 본다
+                realClock.moveTo(real(10, 10))
+                val started = clock.start()
+                realClock.moveTo(real(10, 15))
+                clock.stop()
+                realClock.moveTo(real(10, 30))
+
+                // then: 멈춰 있던 10분은 흐르지 않았다
+                assertThat(started.paused).isFalse()
+                assertThat(clock.status().gameTime).isEqualTo(game(6, 5))
+                assertThat(clock.status().paused).isTrue()
+            }
+
+            @Test
+            fun `이미 멈춘 것을 멈추면 시계를 바꾸지 않고 지금 상태를 돌려준다`() {
+                // given: CLK-09-4
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.PAUSE, real(10, 0), game(6, 0), 1)
+                realClock.moveTo(real(10, 20))
+
+                // when
+                val status = clock(autoStart = false).stop()
+
+                // then
+                assertThat(status.paused).isTrue()
+                assertThat(status.gameTime).isEqualTo(game(6, 0))
+                verify(exactly = 0) { gameClockChangeService.record(any(), any(), any(), any()) }
+            }
+
+            @Test
+            fun `따라잡기가 실제 시각에 닿았으면 배속 1 을 적고 멈춘다`() {
+                // given: 7개월 전에서 배속 1,000 으로 따라잡아 실제 시각에 닿았는데 경비원이 아직 적지 않았다
+                every { gameClockChangeService.findLatest() } returns
+                    GameClockChange(1, ClockChangeType.CATCH_UP, real(10, 0), real(10, 0).minusMinutes(999), 1_000)
+                every { gameClockChangeService.record(ClockChangeType.SPEED, any(), any(), 1) } answers {
+                    GameClockChange(2, ClockChangeType.SPEED, secondArg(), thirdArg(), 1)
+                }
+                every { gameClockChangeService.record(ClockChangeType.PAUSE, real(10, 5), real(10, 5), 1) } returns
+                    GameClockChange(3, ClockChangeType.PAUSE, real(10, 5), real(10, 5), 1)
+                realClock.moveTo(real(10, 5))
+
+                // when
+                val status = clock(autoStart = false).stop()
+
+                // then
+                assertThat(status.paused).isTrue()
+                assertThat(status.gameTime).isEqualTo(real(10, 5))
+            }
+
+            @Test
+            fun `흐르는 것을 켜면 시계를 바꾸지 않고 지금 상태를 돌려준다`() {
+                // given: CLK-09-4
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.START, real(10, 0), game(6, 0), 1)
+                realClock.moveTo(real(10, 20))
+
+                // when
+                val status = clock(autoStart = false).start()
+
+                // then
+                assertThat(status.paused).isFalse()
+                assertThat(status.gameTime).isEqualTo(game(6, 20))
+                verify(exactly = 0) { gameClockChangeService.record(any(), any(), any(), any()) }
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `따라잡는 동안 멈추면 따라잡는 중이라는 오류를 낸다`() {
+                // given: CLK-09-5
+                every { gameClockChangeService.findLatest() } returns
+                    GameClockChange(1, ClockChangeType.CATCH_UP, real(10, 0), LocalDateTime.of(2026, 5, 3, 10, 0), 1_000)
+
+                // when & then
+                assertThatThrownBy { clock(autoStart = false).stop() }
+                    .isInstanceOfSatisfying(BusinessException::class.java) {
+                        assertThat(it.errorCode).isEqualTo(CLOCK_CATCHING_UP)
+                    }
+                verify(exactly = 0) { gameClockChangeService.record(any(), any(), any(), any()) }
             }
         }
     }
@@ -242,8 +373,11 @@ class GameClockUnitTest {
         }
     }
 
-    private fun clock(autoStart: Boolean) =
-        GameClock(gameClockChangeService, realClock, autoStart, speed = 288, catchUpMonths = 7, catchUpSpeed = 1_000)
+    private fun clock(
+        autoStart: Boolean,
+        catchUpMonths: Long = 7,
+        startPaused: Boolean = false,
+    ) = GameClock(gameClockChangeService, realClock, autoStart, speed = 288, catchUpMonths, catchUpSpeed = 1_000, startPaused)
 
     companion object {
         private fun real(

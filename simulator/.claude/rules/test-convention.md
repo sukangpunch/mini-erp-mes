@@ -8,7 +8,7 @@ paths:
 
 ## 세 가지 시험
 
-시험은 소스를 따라 `tests/core/`와 `tests/shell/`에 둔다(2026-12-02에 사용자가 정함). `tests/shell/`에는 1초 바퀴의 시험(`test_follow_loop.py`)과 보내기의 시험(`test_publish.py`)이 있고, 브로커 없이 받은 메시지와 실제 시각을 직접 넣거나 가짜 발행자로 토픽과 QoS를 본다. 실제 브로커를 띄우는 시험은 아직 없다. Compose로 core와 함께 띄워 확인한다.
+시험은 소스를 따라 `tests/core/`와 `tests/shell/`에 둔다(2026-12-02에 사용자가 정함). `tests/shell/`에는 1초 바퀴(`test_follow_loop.py`), 보내기(`test_publish.py`, `test_broker.py`), 터미널 현황판(`test_board.py`)의 시험이 있고, 브로커 없이 받은 메시지와 실제 시각을 직접 넣거나 가짜 발행자로 토픽과 QoS를 본다. 실제 브로커를 띄우는 시험은 아직 없다. Compose로 core와 함께 띄워 확인한다.
 
 | 파일 (`tests/core/`) | 종류 | 보는 것 | 보지 못하는 것 |
 | --- | --- | --- | --- |
