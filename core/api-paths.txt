@@ -1,6 +1,9 @@
+GET /api/customers
 GET /api/game-clock
+GET /api/items
 GET /api/sales-orders
 GET /api/sales-orders/{orderNo}
+GET /api/work-orders
 POST /api/game-clock/start
 POST /api/game-clock/stop
 POST /api/sales-orders

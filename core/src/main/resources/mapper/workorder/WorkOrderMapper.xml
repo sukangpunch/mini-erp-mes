@@ -2,6 +2,32 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.minierp.core.workorder.mapper.WorkOrderMapper">
 
+    <!-- 작업지시 목록의 한 쪽. 시작이 늦은 것부터.
+         같은 시각에 시작하는 것이 여럿이면 쪽 사이에서 순서가 흔들리므로 유일한 칸(work_order_id)을 정렬 기준에 더한다 -->
+    <select id="findSummaries" resultType="com.minierp.core.workorder.dto.internal.WorkOrderSummaryDto">
+        SELECT wo.work_order_no,
+               e.equipment_code,
+               m.mold_code,
+               i.item_code,
+               wo.work_date,
+               wo.planned_qty,
+               wo.planned_start_at,
+               wo.planned_end_at,
+               wo.status
+        FROM work_order wo
+        JOIN equipment e ON e.equipment_id = wo.equipment_id
+        JOIN mold m ON m.mold_id = wo.mold_id
+        JOIN production_order po ON po.production_order_id = wo.production_order_id
+        JOIN item i ON i.item_id = po.item_id
+        ORDER BY wo.planned_start_at DESC, wo.work_order_id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countWorkOrders" resultType="long">
+        SELECT COUNT(*)
+        FROM work_order wo
+    </select>
+
     <!-- 설비가 언제 비는지와 어떤 금형이 올라가 있는지. 새 작업은 이 뒤에만 붙인다 -->
     <select id="findLastOnEquipment" resultType="com.minierp.core.workorder.dto.internal.LastWorkOnEquipmentDto">
         SELECT wo.mold_id, wo.planned_end_at

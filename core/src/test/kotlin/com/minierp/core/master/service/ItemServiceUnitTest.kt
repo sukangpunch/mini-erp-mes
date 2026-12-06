@@ -64,4 +64,28 @@ class ItemServiceUnitTest {
             }
         }
     }
+
+    @Nested
+    @DisplayName("getAll - 품목 목록을 응답으로 돌려준다")
+    inner class GetAll {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `매퍼가 읽은 품목을 코드, 이름, 종류로 돌려준다`() {
+                // given
+                every { itemMapper.findAll(ItemType.FINISHED) } returns
+                    listOf(Item(1, "F-LH", "사이드 몰딩 LH", ItemType.FINISHED, ItemUnit.EA))
+
+                // when
+                val items = itemService.getAll(ItemType.FINISHED)
+
+                // then
+                assertThat(items.map { Triple(it.itemCode, it.itemName, it.itemType) })
+                    .containsExactly(Triple("F-LH", "사이드 몰딩 LH", ItemType.FINISHED))
+            }
+        }
+    }
 }

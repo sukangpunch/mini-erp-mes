@@ -49,4 +49,28 @@ class CustomerMapperTest {
             }
         }
     }
+
+    @Nested
+    @DisplayName("findAll - 고객을 번호 순으로 읽는다")
+    inner class FindAll {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `등록한 순서인 번호 순으로 읽는다`() {
+                // given
+                val first = masterFixture.고객("B사")
+                val second = masterFixture.고객("A사")
+
+                // when
+                val customers = customerMapper.findAll()
+
+                // then
+                assertThat(customers.map { it.customerId }).containsExactly(first, second)
+                assertThat(customers.map { it.customerName }).containsExactly("B사", "A사")
+            }
+        }
+    }
 }

@@ -9,4 +9,10 @@
         WHERE c.customer_id = #{customerId}
     </select>
 
+    <select id="findAll" resultType="com.minierp.core.master.domain.Customer">
+        SELECT c.customer_id, c.customer_name
+        FROM customer c
+        ORDER BY c.customer_id
+    </select>
+
 </mapper>

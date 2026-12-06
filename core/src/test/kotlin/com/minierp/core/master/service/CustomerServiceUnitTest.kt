@@ -1,5 +1,6 @@
 package com.minierp.core.master.service
 
+import com.minierp.core.master.domain.Customer
 import com.minierp.core.master.mapper.CustomerMapper
 import io.mockk.every
 import io.mockk.mockk
@@ -43,6 +44,28 @@ class CustomerServiceUnitTest {
 
                 // when & then
                 assertThat(customerService.exists(999)).isFalse()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("getAll - 고객 목록을 응답으로 돌려준다")
+    inner class GetAll {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `매퍼가 읽은 고객을 번호와 이름으로 돌려준다`() {
+                // given
+                every { customerMapper.findAll() } returns listOf(Customer(1, "A사"), Customer(2, "B사"))
+
+                // when
+                val customers = customerService.getAll()
+
+                // then
+                assertThat(customers.map { it.customerId to it.customerName }).containsExactly(1L to "A사", 2L to "B사")
             }
         }
     }

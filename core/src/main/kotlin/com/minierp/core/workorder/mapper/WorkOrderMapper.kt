@@ -4,12 +4,21 @@ import com.minierp.core.workorder.domain.WorkOrder
 import com.minierp.core.workorder.domain.WorkOrderStatus
 import com.minierp.core.workorder.dto.internal.LastWorkOnEquipmentDto
 import com.minierp.core.workorder.dto.internal.UnfinishedWorkOrderDto
+import com.minierp.core.workorder.dto.internal.WorkOrderSummaryDto
 import org.apache.ibatis.annotations.Mapper
 import java.time.LocalDate
 import java.time.LocalDateTime
 
 @Mapper
 interface WorkOrderMapper {
+
+    /** 작업지시 목록의 한 쪽. 시작이 늦은 것부터. */
+    fun findSummaries(
+        offset: Long,
+        size: Int,
+    ): List<WorkOrderSummaryDto>
+
+    fun countWorkOrders(): Long
 
     /** 그 설비에 잡힌 작업지시 가운데 가장 늦게 끝나는 것. 취소된 것은 보지 않는다. 없으면 null 이다. */
     fun findLastOnEquipment(equipmentId: Long): LastWorkOnEquipmentDto?
