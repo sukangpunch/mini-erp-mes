@@ -137,9 +137,13 @@ class WorkOrderControllerTest {
 
                 // when
                 val tooBig = mvc.get().uri("/api/work-orders?size=101").exchange()
+                val tooSmall = mvc.get().uri("/api/work-orders?size=0").exchange()
                 val negativePage = mvc.get().uri("/api/work-orders?page=-1").exchange()
 
                 // then
+                assertThat(tooSmall).hasStatus(HttpStatus.BAD_REQUEST)
+                assertThat(tooSmall).bodyJson().extractingPath("$.code").isEqualTo("INVALID_REQUEST")
+                assertThat(tooSmall).bodyJson().extractingPath("$.details").asArray().containsExactly("size: 1 이상이어야 합니다")
                 assertThat(tooBig).hasStatus(HttpStatus.BAD_REQUEST)
                 assertThat(tooBig).bodyJson().extractingPath("$.code").isEqualTo("INVALID_REQUEST")
                 assertThat(tooBig).bodyJson().extractingPath("$.details").asArray().containsExactly("size: 100 이하여야 합니다")
