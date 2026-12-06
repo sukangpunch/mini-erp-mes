@@ -20,6 +20,12 @@ interface WorkOrderMapper {
 
     fun countWorkOrders(): Long
 
+    /** 그 설비에 잡힌 작업지시 번호(WO-20261124-17)의 줄 번호. 없거나 다른 설비에 잡혀 있으면 null 이다. */
+    fun findIdByWorkOrderNoAndEquipmentId(
+        workOrderNo: String,
+        equipmentId: Long,
+    ): Long?
+
     /** 그 설비에 잡힌 작업지시 가운데 가장 늦게 끝나는 것. 취소된 것은 보지 않는다. 없으면 null 이다. */
     fun findLastOnEquipment(equipmentId: Long): LastWorkOnEquipmentDto?
 

@@ -62,6 +62,27 @@ class WorkOrderServiceUnitTest {
     }
 
     @Nested
+    @DisplayName("findIdOnEquipment - 설비에 잡힌 작업지시의 줄 번호를 번호로 읽는다")
+    inner class FindIdOnEquipment {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `매퍼가 읽은 번호를 그대로 돌려주고 없으면 null 을 돌려준다`() {
+                // given
+                every { workOrderMapper.findIdByWorkOrderNoAndEquipmentId("WO-20261124-17", 3) } returns 17
+                every { workOrderMapper.findIdByWorkOrderNoAndEquipmentId("WO-99", 3) } returns null
+
+                // when & then
+                assertThat(workOrderService.findIdOnEquipment("WO-20261124-17", 3)).isEqualTo(17)
+                assertThat(workOrderService.findIdOnEquipment("WO-99", 3)).isNull()
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("findLastOnEquipment - 설비에 잡힌 마지막 작업지시를 읽는다")
     inner class FindLastOnEquipment {
 

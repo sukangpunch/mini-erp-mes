@@ -9,6 +9,25 @@ spring:
   flyway:
     # 스키마는 db/migration 의 SQL 파일로만 바꾼다. 기준정보와 근무 달력은 db/seed 에서 스키마 다음에 넣는다(2026-12-05에 사용자가 정함)
     locations: classpath:db/migration,classpath:db/seed
+  rabbitmq:
+    # 설비의 사건을 대기열에서 꺼내 받는 AMQP 연결. 계정은 MQTT 와 같다(infra/.env). 비밀번호에는 기본값을 두지 않는다
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_AMQP_PORT:5672}
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASSWORD}
+    listener:
+      simple:
+        # 대기열마다 소비자 하나. 상태는 앞뒤 이웃을 고치므로 같은 설비의 상태를 동시에 처리하면 엉킨다.
+        # 늘리기 전에 docs/domain/scenarios/collector.md 의 "나중에 정할 것"을 먼저 정한다 (2026-12-06에 사용자가 정함)
+        concurrency: 1
+        max-concurrency: 1
+        # 실패한 메시지를 대기열에 되돌리지 않는다. 되돌리면 같은 메시지가 끝없이 돈다. 대기열에 걸어 둔 곳(*.dead)으로 간다
+        default-requeue-rejected: false
+        retry:
+          # DB 가 잠깐 끊긴 것 같은 실패는 몇 번 더 해 본 뒤 따로 뺀다
+          enabled: true
+          max-retries: 2
+          initial-interval: 200ms
 
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml

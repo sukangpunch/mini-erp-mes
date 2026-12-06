@@ -149,6 +149,9 @@ interface MasterFixtureMapper {
     @Delete("DELETE FROM cycle_log")
     fun deleteCycleLogs()
 
+    @Delete("DELETE FROM equipment_status_log")
+    fun deleteEquipmentStatusLogs()
+
     @Delete("DELETE FROM defect_type")
     fun deleteDefectTypes()
 

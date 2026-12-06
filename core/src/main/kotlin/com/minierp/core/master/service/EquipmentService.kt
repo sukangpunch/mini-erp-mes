@@ -13,4 +13,8 @@ class EquipmentService(
     /** 설비 전부. 등록된 모든 설비에 작업지시 목록을 건다(PUB-02). */
     @Transactional(readOnly = true)
     fun findAll(): List<Equipment> = equipmentMapper.findAll()
+
+    /** 설비 코드의 줄 번호. 설비가 보낸 메시지는 코드로 설비를 가리킨다. 없으면 null 이다. */
+    @Transactional(readOnly = true)
+    fun findIdByCode(equipmentCode: String): Long? = equipmentMapper.findIdByEquipmentCode(equipmentCode)
 }

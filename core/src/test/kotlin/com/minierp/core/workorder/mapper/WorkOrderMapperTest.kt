@@ -492,6 +492,45 @@ class WorkOrderMapperTest {
         }
     }
 
+    @Nested
+    @DisplayName("findIdByWorkOrderNoAndEquipmentId - 설비에 잡힌 작업지시의 줄 번호를 번호로 읽는다")
+    inner class FindIdByWorkOrderNoAndEquipmentId {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `그 설비에 잡힌 번호면 그 작업지시의 줄 번호를 돌려준다`() {
+                // given
+                val first = workOrder(eq03, m01, 1, at(24, 6), at(24, 12))
+                val second = workOrder(eq03, m01, 2, at(24, 12), at(24, 18))
+                listOf(first, second).forEach(::insert)
+
+                // when & then
+                assertThat(workOrderMapper.findIdByWorkOrderNoAndEquipmentId(second.workOrderNo, eq03)).isEqualTo(second.workOrderId)
+            }
+
+            @Test
+            fun `번호가 있어도 다른 설비에 잡혀 있으면 null 을 돌려준다`() {
+                // given
+                val onEq03 = workOrder(eq03, m01, 1, at(24, 6), at(24, 12))
+                insert(onEq03)
+
+                // when & then
+                assertThat(workOrderMapper.findIdByWorkOrderNoAndEquipmentId(onEq03.workOrderNo, eq05)).isNull()
+            }
+
+            @Test
+            fun `없으면 null 을 돌려준다`() {
+                // given: 작업지시가 없다
+
+                // when & then
+                assertThat(workOrderMapper.findIdByWorkOrderNoAndEquipmentId("WO-99", eq03)).isNull()
+            }
+        }
+    }
+
     private fun insert(workOrder: WorkOrder) = workOrderMapper.insertWorkOrders(listOf(workOrder))
 
     private fun workOrder(

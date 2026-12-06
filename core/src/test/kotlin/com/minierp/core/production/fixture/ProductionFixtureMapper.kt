@@ -1,5 +1,7 @@
 package com.minierp.core.production.fixture
 
+import com.minierp.core.production.domain.CycleLog
+import com.minierp.core.production.domain.EquipmentStatusLog
 import org.apache.ibatis.annotations.Insert
 import org.apache.ibatis.annotations.Mapper
 import org.apache.ibatis.annotations.Options
@@ -60,6 +62,30 @@ interface ProductionFixtureMapper {
         everySec: Long,
         count: Long,
     )
+
+    @Select(
+        """
+        SELECT cl.equipment_id, cl.cycle_seq, cl.work_order_id, cl.occurred_at, cl.cycle_time_sec,
+               cl.barrel_temp, cl.mold_temp, cl.hopper_temp, cl.injection_pressure, cl.injection_speed, cl.filling_time_sec, cl.cushion
+        FROM cycle_log cl
+        WHERE cl.equipment_id = #{equipmentId}
+        ORDER BY cl.cycle_seq
+        """,
+    )
+    @Options(flushCache = Options.FlushCachePolicy.TRUE)
+    fun findCycleLogs(equipmentId: Long): List<CycleLog>
+
+    @Select(
+        """
+        SELECT esl.equipment_status_log_id, esl.equipment_id, esl.status_seq, esl.status, esl.started_at, esl.ended_at,
+               esl.work_order_id, esl.reason
+        FROM equipment_status_log esl
+        WHERE esl.equipment_id = #{equipmentId}
+        ORDER BY esl.status_seq
+        """,
+    )
+    @Options(flushCache = Options.FlushCachePolicy.TRUE)
+    fun findEquipmentStatusLogs(equipmentId: Long): List<EquipmentStatusLog>
 
     @Select("SELECT NVL(MAX(dr.inspection_seq), 0) FROM defect_record dr WHERE dr.equipment_id = #{equipmentId}")
     @Options(flushCache = Options.FlushCachePolicy.TRUE)

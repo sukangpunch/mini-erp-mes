@@ -36,6 +36,13 @@ class WorkOrderService(
         total = workOrderMapper.countWorkOrders(),
     )
 
+    /** 그 설비에 잡힌 작업지시의 줄 번호. 설비가 보낸 사이클은 번호로 작업지시를 가리킨다. 없거나 다른 설비의 것이면 null 이다. */
+    @Transactional(readOnly = true)
+    fun findIdOnEquipment(
+        workOrderNo: String,
+        equipmentId: Long,
+    ): Long? = workOrderMapper.findIdByWorkOrderNoAndEquipmentId(workOrderNo, equipmentId)
+
     /** 설비에 잡힌 마지막 작업지시. 설비가 언제 비는지와 어떤 금형이 올라가 있는지를 알려 준다. 없으면 null 이다. */
     @Transactional(readOnly = true)
     fun findLastOnEquipment(equipmentId: Long): LastWorkOnEquipmentDto? = workOrderMapper.findLastOnEquipment(equipmentId)

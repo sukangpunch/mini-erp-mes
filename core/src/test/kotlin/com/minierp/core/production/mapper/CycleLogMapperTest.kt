@@ -2,6 +2,7 @@ package com.minierp.core.production.mapper
 
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.master.fixture.MasterFixture
+import com.minierp.core.production.domain.CycleLog
 import com.minierp.core.production.fixture.ProductionFixture
 import com.minierp.core.production.fixture.WorkOrderRef
 import com.minierp.core.production.fixture.WorkOrderSeed
@@ -14,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.transaction.annotation.Transactional
+import java.math.BigDecimal
 import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.tuple
 
@@ -127,6 +129,80 @@ class CycleLogMapperTest {
             }
         }
     }
+
+    @Nested
+    @DisplayName("mergeCycleLog - 같은 설비, 같은 순번이 없을 때만 넣는다")
+    inner class MergeCycleLog {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `없으면 넣고 1 을 돌려준다`() {
+                // given
+                val cycle = cycle(1201, at(24, 14, 5, 10))
+
+                // when
+                val inserted = cycleLogMapper.mergeCycleLog(cycle)
+
+                // then
+                assertThat(inserted).isEqualTo(1)
+                assertThat(productionFixture.사이클_기록(workOrder.equipmentId)).containsExactly(cycle)
+            }
+
+            @Test
+            fun `같은 설비, 같은 순번이 있으면 내용이 달라도 고치지 않고 0 을 돌려준다`() {
+                // given
+                val first = cycle(1201, at(24, 14, 5, 10))
+                cycleLogMapper.mergeCycleLog(first)
+
+                // when
+                val inserted = cycleLogMapper.mergeCycleLog(cycle(1201, at(25, 9, 0)))
+
+                // then
+                assertThat(inserted).isEqualTo(0)
+                assertThat(productionFixture.사이클_기록(workOrder.equipmentId)).containsExactly(first)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findCycleLog - 설비와 순번으로 사이클 하나를 읽는다")
+    inner class FindCycleLog {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `있으면 그 줄을 돌려준다`() {
+                // given
+                val cycle = cycle(1201, at(24, 14, 5, 10))
+                cycleLogMapper.mergeCycleLog(cycle)
+                cycleLogMapper.mergeCycleLog(cycle(1202, at(24, 14, 5, 52)))
+
+                // when & then
+                assertThat(cycleLogMapper.findCycleLog(workOrder.equipmentId, 1201)).isEqualTo(cycle)
+            }
+
+            @Test
+            fun `없으면 null 을 돌려준다`() {
+                // given: 사이클이 없다
+
+                // when & then
+                assertThat(cycleLogMapper.findCycleLog(workOrder.equipmentId, 1201)).isNull()
+            }
+        }
+    }
+
+    private fun cycle(
+        cycleSeq: Long,
+        occurredAt: LocalDateTime,
+    ) = CycleLog(
+        workOrder.equipmentId, cycleSeq, workOrder.workOrderId, occurredAt, BigDecimal("42.3"),
+        BigDecimal("250.4"), BigDecimal("60.2"), BigDecimal("80.1"), BigDecimal("140.3"), BigDecimal("55"), BigDecimal("4.41"), BigDecimal("8"),
+    )
 
     companion object {
         private val DAY_START: LocalDateTime = at(24, 6, 0)

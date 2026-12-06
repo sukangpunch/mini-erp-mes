@@ -54,4 +54,32 @@ class EquipmentMapperTest {
             }
         }
     }
+
+    @Nested
+    @DisplayName("findIdByEquipmentCode - 설비 코드로 줄 번호를 읽는다")
+    inner class FindIdByEquipmentCode {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `있으면 그 설비의 줄 번호를 돌려준다`() {
+                // given
+                masterFixture.사출기("eq01")
+                val eq07 = masterFixture.사출기("eq07")
+
+                // when & then
+                assertThat(equipmentMapper.findIdByEquipmentCode("eq07")).isEqualTo(eq07)
+            }
+
+            @Test
+            fun `없으면 null 을 돌려준다`() {
+                // given: 설비가 없다
+
+                // when & then
+                assertThat(equipmentMapper.findIdByEquipmentCode("eq99")).isNull()
+            }
+        }
+    }
 }
