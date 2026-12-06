@@ -23,6 +23,7 @@ export function SalesOrderList() {
     <section className="flex flex-col gap-3 rounded border bg-white p-4">
       <h2 className="font-semibold">수주 목록</h2>
       <ErrorMessage error={orders.error} />
+      {orders.isPending && <p className="text-sm text-slate-500">불러오는 중</p>}
       {orders.data && orders.data.items.length === 0 && <p className="text-sm text-slate-500">수주가 없습니다</p>}
       {orders.data && orders.data.items.length > 0 && (
         <div className="overflow-x-auto">
@@ -50,7 +51,16 @@ export function SalesOrderList() {
           </table>
         </div>
       )}
-      {orders.data && <Pager page={page} size={PAGE_SIZE} total={orders.data.total} onChange={setPage} />}
+      {orders.data && (
+        // 표시는 지금 보이는 행의 쪽(응답의 page)으로 하고, 다음 쪽을 읽는 동안은 넘기기를 잠근다
+        <Pager
+          page={orders.data.page}
+          size={PAGE_SIZE}
+          total={orders.data.total}
+          loading={orders.isPlaceholderData}
+          onChange={setPage}
+        />
+      )}
     </section>
   )
 }

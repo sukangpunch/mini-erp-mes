@@ -31,6 +31,7 @@ export function WorkOrderList() {
     <section className="flex flex-col gap-3 rounded border bg-white p-4">
       <h2 className="font-semibold">작업지시 목록</h2>
       <ErrorMessage error={workOrders.error} />
+      {workOrders.isPending && <p className="text-sm text-slate-500">불러오는 중</p>}
       {workOrders.data && workOrders.data.items.length === 0 && (
         <p className="text-sm text-slate-500">작업지시가 없습니다. 수주를 넣고 공장을 켜면 다음 계획 때 생깁니다</p>
       )}
@@ -68,7 +69,16 @@ export function WorkOrderList() {
           </table>
         </div>
       )}
-      {workOrders.data && <Pager page={page} size={PAGE_SIZE} total={workOrders.data.total} onChange={setPage} />}
+      {workOrders.data && (
+        // 표시는 지금 보이는 행의 쪽(응답의 page)으로 하고, 다음 쪽을 읽는 동안은 넘기기를 잠근다
+        <Pager
+          page={workOrders.data.page}
+          size={PAGE_SIZE}
+          total={workOrders.data.total}
+          loading={workOrders.isPlaceholderData}
+          onChange={setPage}
+        />
+      )}
     </section>
   )
 }

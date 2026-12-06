@@ -36,8 +36,9 @@ jobs:
         working-directory: .
         run: |
           # main 에 들어간 것과 손으로 돌린 것은 늘 끝까지 한다. 건너뛰는 것은 PR 뿐이다
+          # --no-renames: web/ 밖으로 옮긴 파일도 옛 경로의 지움으로 잡는다
           if [ "${{ github.event_name }}" != "pull_request" ] \
-            || git diff --name-only HEAD^1 HEAD \
+            || git diff --no-renames --name-only HEAD^1 HEAD \
               | grep -qE '^(web/|\.github/workflows/ci-web\.yml$)'; then
             echo "web=true" >> "$GITHUB_OUTPUT"
           else

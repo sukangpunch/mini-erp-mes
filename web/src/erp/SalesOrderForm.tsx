@@ -56,7 +56,8 @@ export function SalesOrderForm() {
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 rounded border bg-white p-4">
       <h2 className="font-semibold">수주 넣기</h2>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
+      {/* 보내는 동안 칸을 잠근다. 응답이 오면 수량과 발주번호를 비우므로, 그 사이에 고친 값이 지워지지 않게 한다 */}
+      <fieldset disabled={register.isPending} className="grid grid-cols-1 gap-3 sm:grid-cols-5">
         <label className="flex flex-col gap-1 text-sm">
           고객
           <select
@@ -112,7 +113,7 @@ export function SalesOrderForm() {
             onChange={(event) => setCustomerPoNo(event.target.value)}
           />
         </label>
-      </div>
+      </fieldset>
       <div className="flex items-center gap-3">
         <button
           type="submit"

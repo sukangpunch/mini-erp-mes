@@ -13,7 +13,11 @@ export function TopBar() {
   const clock = useQuery({ queryKey: queryKeys.gameClock, queryFn: getGameClock, refetchInterval: CLOCK_REFRESH_MS })
   const toggle = useMutation({
     mutationFn: (paused: boolean) => (paused ? startGameClock() : stopGameClock()),
-    onSuccess: (next) => queryClient.setQueryData(queryKeys.gameClock, next),
+    onSuccess: async (next) => {
+      // 누르기 전에 나간 조회가 늦게 와서 옛 상태로 덮지 않게 먼저 거둔다
+      await queryClient.cancelQueries({ queryKey: queryKeys.gameClock })
+      queryClient.setQueryData(queryKeys.gameClock, next)
+    },
   })
 
   return (
