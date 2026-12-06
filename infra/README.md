@@ -77,6 +77,15 @@ infra/scripts/factory.sh start             # 켠다. 이미 흐르면 그대로
 infra/scripts/factory.sh stop              # 멈춘다. 이미 멈췄으면 그대로
 ```
 
+**공장 화면으로 보기**
+
+서버에는 웹을 띄우지 않고 문도 열지 않습니다. SSM 터널로 서버의 core를 내 컴퓨터에 잇고, 로컬의 웹 개발 서버가 그쪽을 보게 합니다(2026-12-06에 사용자가 정함).
+
+```bash
+infra/scripts/tunnel.sh                                # 1. 서버의 core 를 http://localhost:18080 으로 이음. 이어 둔 채로 둔다
+cd web && CORE_URL=http://localhost:18080 npm run dev  # 2. 다른 창에서. http://localhost:5173/mes 의 공장
+```
+
 공장이 무엇을 하는지는 서버의 셸(아래 "들어가기와 보기")에서 `cd /opt/mini-erp-mes/infra && docker compose exec simulator simulator watch`로 봅니다. 설비 20대의 상태, 작업지시, 사이클 수, 정지 사유가 1초마다 다시 그려집니다.
 
 **들어가기와 보기**
