@@ -53,7 +53,8 @@ services:
     restart: unless-stopped
 
   core:
-    # 게임 시계를 돌리고 시계와 작업지시 목록을 MQTT로 건다. 처음 뜰 때 Flyway가 스키마를 만든다
+    # 게임 시계를 돌리고 시계와 작업지시 목록을 MQTT로 건다. 설비의 사건(사이클, 상태)을 대기열에서 꺼내 DB에 적는다.
+    # 처음 뜰 때 Flyway가 스키마를, 브로커에 붙을 때 수집기의 대기열을 만든다
     build: ../core
     # 로컬은 빌드한 이름을 쓰고, 서버는 .env 의 CORE_IMAGE 로 GHCR 의 이미지를 받는다(infra/server/start.sh)
     image: ${CORE_IMAGE:-mini-erp-mes/core:local}
@@ -65,6 +66,8 @@ services:
       APP_USER_PASSWORD: ${APP_USER_PASSWORD:?infra/.env 에 APP_USER_PASSWORD 를 설정하세요}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_MQTT_PORT: "1883"
+      # 수집기가 설비의 사건을 대기열에서 꺼내 받는 AMQP 포트
+      RABBITMQ_AMQP_PORT: "5672"
       RABBITMQ_USER: ${RABBITMQ_USER:?infra/.env 에 RABBITMQ_USER 를 설정하세요}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?infra/.env 에 RABBITMQ_PASSWORD 를 설정하세요}
     ports:

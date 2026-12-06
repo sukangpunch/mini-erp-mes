@@ -8,4 +8,10 @@
         ORDER BY e.equipment_code
     </select>
 
+    <select id="findIdByEquipmentCode" resultType="long">
+        SELECT e.equipment_id
+        FROM equipment e
+        WHERE e.equipment_code = #{equipmentCode}
+    </select>
+
 </mapper>

@@ -45,6 +45,8 @@ ext {
 
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	// 설비의 사건(사이클, 상태)을 AMQP 대기열에서 꺼내 받는다. 버전은 Spring Boot 가 정한다(Spring AMQP 4.1.3)
+	implementation 'org.springframework.boot:spring-boot-starter-amqp'
 	implementation 'org.springframework.boot:spring-boot-starter-flyway'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
@@ -56,6 +58,7 @@ dependencies {
 	implementation "com.hivemq:hivemq-mqtt-client:${hivemqMqttClientVersion}"
 	runtimeOnly 'com.oracle.database.jdbc:ojdbc17'
 	testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-amqp-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-flyway-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'

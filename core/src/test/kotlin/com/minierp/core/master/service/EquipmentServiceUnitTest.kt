@@ -34,4 +34,25 @@ class EquipmentServiceUnitTest {
             }
         }
     }
+
+    @Nested
+    @DisplayName("findIdByCode - 설비 코드로 줄 번호를 읽는다")
+    inner class FindIdByCode {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `매퍼가 읽은 번호를 그대로 돌려주고 없으면 null 을 돌려준다`() {
+                // given
+                every { equipmentMapper.findIdByEquipmentCode("eq03") } returns 3
+                every { equipmentMapper.findIdByEquipmentCode("eq99") } returns null
+
+                // when & then
+                assertThat(equipmentService.findIdByCode("eq03")).isEqualTo(3)
+                assertThat(equipmentService.findIdByCode("eq99")).isNull()
+            }
+        }
+    }
 }

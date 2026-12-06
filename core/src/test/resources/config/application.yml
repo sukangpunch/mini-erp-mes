@@ -3,6 +3,13 @@ spring:
   flyway:
     # 기준정보(db/seed)를 넣지 않는다. 테스트마다 픽스처로 필요한 것만 넣는다. 기준정보 파일은 MasterSeedTest 가 따로 넣어 본다
     locations: classpath:db/migration
+  rabbitmq:
+    username: test
+    password: test
+    listener:
+      simple:
+        # 대기열에서 꺼내 받지 않는다. 수집기를 실제 브로커로 보는 테스트만 AmqpBrokerConfiguration 으로 켠다
+        auto-startup: false
 minierp:
   clock:
     # 테스트가 같은 Oracle 을 함께 쓰므로 게임 시계를 스스로 시작하지 않고 경비원도 깨우지 않는다.

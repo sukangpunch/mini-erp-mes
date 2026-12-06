@@ -1,5 +1,7 @@
 package com.minierp.core.production.fixture
 
+import com.minierp.core.production.domain.CycleLog
+import com.minierp.core.production.domain.EquipmentStatusLog
 import org.springframework.stereotype.Component
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -45,6 +47,12 @@ class ProductionFixture(
             detectedAt,
         )
     }
+
+    /** 그 설비의 사이클 기록 전부. 순번의 순서다. */
+    fun 사이클_기록(equipmentId: Long): List<CycleLog> = mapper.findCycleLogs(equipmentId)
+
+    /** 그 설비의 상태 기록 전부. 순번의 순서다. */
+    fun 상태_기록(equipmentId: Long): List<EquipmentStatusLog> = mapper.findEquipmentStatusLogs(equipmentId)
 
     /** 생산실적 전부. 작업지시가 시작하는 시각, 교대가 시작하는 시각의 순서다. */
     fun 실적들(): List<ResultRow> = mapper.findResults()

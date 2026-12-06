@@ -28,6 +28,13 @@
         FROM work_order wo
     </select>
 
+    <select id="findIdByWorkOrderNoAndEquipmentId" resultType="long">
+        SELECT wo.work_order_id
+        FROM work_order wo
+        WHERE wo.work_order_no = #{workOrderNo}
+          AND wo.equipment_id = #{equipmentId}
+    </select>
+
     <!-- 설비가 언제 비는지와 어떤 금형이 올라가 있는지. 새 작업은 이 뒤에만 붙인다 -->
     <select id="findLastOnEquipment" resultType="com.minierp.core.workorder.dto.internal.LastWorkOnEquipmentDto">
         SELECT wo.mold_id, wo.planned_end_at
