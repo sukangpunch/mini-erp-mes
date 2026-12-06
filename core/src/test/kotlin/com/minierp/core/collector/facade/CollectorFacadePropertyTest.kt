@@ -1,10 +1,12 @@
 package com.minierp.core.collector.facade
 
 import com.minierp.core.collector.dto.internal.CycleMessageDto
+import com.minierp.core.collector.dto.internal.CycleValuesDto
 import com.minierp.core.collector.dto.internal.StatusMessageDto
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.master.fixture.MasterFixtureMapper
+import com.minierp.core.production.domain.CycleLog
 import com.minierp.core.production.domain.EquipmentStatus
 import com.minierp.core.production.fixture.ProductionFixture
 import com.minierp.core.production.fixture.WorkOrderRef
@@ -23,6 +25,8 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDateTime
 import kotlin.random.Random
 
@@ -96,8 +100,8 @@ class CollectorFacadePropertyTest {
                     }
 
                     // then
-                    assertThat(productionFixture.사이클_기록(workOrder.equipmentId).map { it.cycleSeq to it.occurredAt })
-                        .isEqualTo(batch.cycles.map { it.seq to it.at })
+                    assertThat(productionFixture.사이클_기록(workOrder.equipmentId).map(::cycleRow))
+                        .isEqualTo(batch.cycles.map(::expectedCycleRow))
                     assertThat(productionFixture.상태_기록(workOrder.equipmentId).map { StatusRow(it.statusSeq, it.status, it.startedAt, it.endedAt, it.reason) })
                         .isEqualTo(expectedStatuses(batch.statuses))
                 }
@@ -111,7 +115,7 @@ class CollectorFacadePropertyTest {
 
     private fun batch(random: Random): Batch {
         val start = LocalDateTime.of(2026, 11, 24, 6, 0)
-        val cycles = seqs(random).mapIndexed { index, seq -> cycle(seq, start.plusSeconds(index * CYCLE_SEC)) }
+        val cycles = seqs(random).mapIndexed { index, seq -> cycle(seq, start.plusSeconds(index * CYCLE_SEC), random) }
         var startedAt = start
         val statuses = seqs(random).map { seq ->
             startedAt = startedAt.plusMinutes(random.nextLong(1, MAX_STATUS_MINUTES))
@@ -127,10 +131,37 @@ class CollectorFacadePropertyTest {
     // 1 부터 30 사이에서 고른 순번. 군데군데 비어 있다(COL-05)
     private fun seqs(random: Random): List<Long> = (1L..MAX_SEQ).shuffled(random).take(random.nextInt(1, MAX_COUNT + 1)).sorted()
 
+    // 공정값은 칸마다 다른 범위에서 소수 셋째 자리까지 골라, 칸이 뒤바뀌거나 반올림이 틀리면 드러나게 한다
     private fun cycle(
         seq: Long,
         at: LocalDateTime,
-    ) = CycleMessageDto(EQUIPMENT, seq, at, workOrderNo, CYCLE_TIME_MS, null)
+        random: Random,
+    ): CycleMessageDto {
+        val values = CycleValuesDto(
+            value(random, 200), value(random, 40), value(random, 60), value(random, 100),
+            value(random, 30), value(random, 1), value(random, 5),
+        )
+        return CycleMessageDto(EQUIPMENT, seq, at, workOrderNo, random.nextLong(MIN_CYCLE_TIME_MS, MAX_CYCLE_TIME_MS), values)
+    }
+
+    private fun value(
+        random: Random,
+        base: Int,
+    ): BigDecimal = BigDecimal.valueOf(base * 1_000L + random.nextLong(0, 10_000), 3)
+
+    // 저장된 값은 칸의 자릿수(소수 둘째 자리)로 반올림되어 있다. 자릿수 표기의 차이(42.3 과 42.30)는 보지 않는다
+    private fun cycleRow(cycle: CycleLog): List<Any?> = listOf(
+        cycle.cycleSeq, cycle.occurredAt, cycle.cycleTimeSec, cycle.barrelTemp, cycle.moldTemp, cycle.hopperTemp,
+        cycle.injectionPressure, cycle.injectionSpeed, cycle.fillingTimeSec, cycle.cushion,
+    ).map { if (it is BigDecimal) it.stripTrailingZeros() else it }
+
+    private fun expectedCycleRow(message: CycleMessageDto): List<Any?> {
+        val values = checkNotNull(message.values)
+        return listOf(
+            message.seq, message.at, BigDecimal.valueOf(message.cycleTimeMs, 3), values.barrelTemp, values.moldTemp, values.hopperTemp,
+            values.injectionPressure, values.injectionSpeed, values.fillingTimeSec, values.cushion,
+        ).map { if (it is BigDecimal) it.setScale(COLUMN_SCALE, RoundingMode.HALF_UP).stripTrailingZeros() else it }
+    }
 
     // 순번대로 한 번씩 넣었을 때의 기록: 끝은 순번이 바로 뒤인 상태의 시작이고, 마지막 상태는 끝이 비어 있다
     private fun expectedStatuses(statuses: List<StatusMessageDto>): List<StatusRow> = statuses.mapIndexed { index, it ->
@@ -163,7 +194,9 @@ class CollectorFacadePropertyTest {
         private const val MAX_COUNT = 8
         private const val MAX_STATUS_MINUTES = 30L
         private const val CYCLE_SEC = 45L
-        private const val CYCLE_TIME_MS = 45_000L
+        private const val MIN_CYCLE_TIME_MS = 30_000L
+        private const val MAX_CYCLE_TIME_MS = 60_000L
+        private const val COLUMN_SCALE = 2
         private const val DUPLICATE_ONE_IN = 3
     }
 }
