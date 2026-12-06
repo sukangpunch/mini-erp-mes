@@ -56,6 +56,10 @@ dependencies {
 	implementation 'org.jetbrains.kotlin:kotlin-reflect'
 	implementation 'tools.jackson.module:jackson-module-kotlin'
 	implementation "com.hivemq:hivemq-mqtt-client:${hivemqMqttClientVersion}"
+	// 화면에 SSE 로 흘려보내는 것을 Flow 로 쓴다(2026-11-25에 사용자가 정함). reactor 쪽이 있어야 Spring MVC 가 Flow 를 SSE 로 내보낸다.
+	// 버전은 Spring Boot 가 정한다(1.10.2)
+	implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core'
+	implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-reactor'
 	runtimeOnly 'com.oracle.database.jdbc:ojdbc17'
 	testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-amqp-test'
@@ -72,8 +76,6 @@ dependencies {
 	testImplementation "io.mockk:mockk:${mockkVersion}"
 	testImplementation "com.tngtech.archunit:archunit:${archunitVersion}"
 	testImplementation "io.kotest:kotest-property:${kotestVersion}"
-	// checkAll 이 suspend 함수라 runBlocking 으로 감싼다. 버전은 Spring Boot 가 정한다
-	testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 

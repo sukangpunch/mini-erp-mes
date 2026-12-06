@@ -61,6 +61,10 @@ minierp:
     start-paused: true
     # 계획이 깨어나는 게임 시각 (CLK-04)
     plan-at: "05:00"
+  stream:
+    # 공장 화면(GET /api/stream)에 바뀐 것이 없어도 보내는 빈 신호의 간격. 중간의 프록시가 조용한 연결을 끊지 않게 하고,
+    # 화면은 이 두 배(30초) 동안 아무것도 못 받으면 끊긴 것으로 본다 (SCR-03)
+    heartbeat-interval: 15s
   mqtt:
     # 게임 시계와 작업지시 목록을 브로커에 retained 로 거는가. 테스트에서는 끈다 (src/test/resources/config/application.yml)
     enabled: true

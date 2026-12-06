@@ -157,9 +157,10 @@ objects:
     ko: 설비 상태
     description: 설비가 언제부터 언제까지 가동, 대기, 셋업, 고장, 비가동이었는가. 시간가동률의 근거.
     tables: [equipment_status_log]
+    api: [GET /api/stream]
     mcp_tools: [get_equipment_status_history, list_equipment]
     mqtt: ["factory/{equipment}/status"]
-    sse: [equipment.status, alarm.raised]
+    sse: [equipment.snapshot, equipment.status, alarm.raised]
     links:
       of: { to: Equipment }
       during: { to: WorkOrder, ko: 작업 중에 일어난 상태면 그 작업지시 }

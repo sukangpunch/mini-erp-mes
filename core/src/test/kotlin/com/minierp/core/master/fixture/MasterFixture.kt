@@ -28,6 +28,25 @@ class MasterFixture(
 
     fun 조립기(equipmentCode: String): Long = equipment(equipmentCode, "ASSEMBLY")
 
+    /** 설비 없는 라인 하나. 한 라인에 설비 여러 대를 놓을 때 라인의_설비 와 함께 쓴다. */
+    fun 라인(
+        lineName: String,
+        lineType: String,
+    ): Long {
+        val lineId = mapper.nextLineId()
+        mapper.insertLine(lineId, lineName, lineType)
+        return lineId
+    }
+
+    fun 라인의_설비(
+        lineId: Long,
+        equipmentCode: String,
+    ): Long {
+        val equipmentId = mapper.nextEquipmentId()
+        mapper.insertEquipment(equipmentId, lineId, equipmentCode)
+        return equipmentId
+    }
+
     /** 사출 금형. 그 성형품을 한 사이클에 cavityCount 개 찍는다. */
     fun 금형(
         moldCode: String,
