@@ -43,6 +43,7 @@ NAV = [
     ]},
     {"group": "만드는 방식", "pages": [
         {"id": "architecture", "title": "아키텍처", "source": "docs-site/pages/architecture.md"},
+        {"id": "design-system", "title": "화면 디자인 기준", "source": "docs/design/design-system.md"},
         {"id": "harness", "title": "개발 방식", "source": "docs-site/pages/harness.md"},
         {"id": "records", "title": "기록", "source": "docs/records/README.md"},
         {"id": "status", "title": "구현 상태", "generated": "status"},
