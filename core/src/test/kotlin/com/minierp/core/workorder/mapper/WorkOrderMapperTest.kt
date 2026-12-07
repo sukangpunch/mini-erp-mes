@@ -331,6 +331,17 @@ class WorkOrderMapperTest {
                 // when & then
                 assertThat(workOrderMapper.findCurrentProgress(day(25))).extracting("workOrderNo").containsExactly(running.workOrderNo)
             }
+
+            @Test
+            fun `도는 작업지시가 둘이면 늦게 시작한 것을 고른다`() {
+                // given: SCR-07-4. 어제 것은 마감을 기다리며 도는 중으로 남았고 오늘 것이 돈다
+                val yesterday = workOrder(eq03, m01, 1, at(24, 18), at(25, 5), WorkOrderStatus.RUNNING)
+                val today = workOrder(eq03, m01, 1, at(25, 6), at(25, 12), WorkOrderStatus.RUNNING, workDate = day(25))
+                listOf(today, yesterday).forEach { insert(it) }
+
+                // when & then
+                assertThat(workOrderMapper.findCurrentProgress(day(25))).extracting("workOrderNo").containsExactly(today.workOrderNo)
+            }
         }
     }
 

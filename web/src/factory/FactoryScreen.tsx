@@ -103,16 +103,19 @@ function WorkProgressView({ code, work }: { code: string; work: WorkProgress | n
 
   // 지시보다 더 만들 수 있으므로 막대는 가득 찬 데서 멈춘다
   const percent = work.plannedQty > 0 ? Math.min(100, (work.producedQty / work.plannedQty) * 100) : 0
+  const quantities = `${formatQty(work.producedQty)}/${formatQty(work.plannedQty)}`
   return (
     <>
       <span className="font-mono text-xs">{work.itemCode}</span>
-      <span className="font-mono text-xs">{`${formatQty(work.producedQty)}/${formatQty(work.plannedQty)}`}</span>
+      <span className="font-mono text-xs">{quantities}</span>
+      {/* 읽어 주는 값도 최댓값에서 멈추고, 넘게 만든 숫자는 글로 준다 */}
       <div
         role="progressbar"
         aria-label={`${code} 진척`}
         aria-valuemin={0}
         aria-valuemax={work.plannedQty}
-        aria-valuenow={work.producedQty}
+        aria-valuenow={Math.min(work.producedQty, work.plannedQty)}
+        aria-valuetext={quantities}
         className="h-1.5 w-full overflow-hidden rounded bg-slate-200"
       >
         <div className="h-full bg-emerald-600" style={{ width: `${percent}%` }} />

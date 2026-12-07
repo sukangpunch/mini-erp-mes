@@ -110,7 +110,8 @@
     </select>
 
     <!-- 설비마다 지금의 작업지시 하나와 교대별 실적의 합(SCR-07). 도는 것이 있으면 그것, 없으면 그 작업일에 내려간 것 가운데 가장 이른 것.
-         도는 것은 작업일이 넘어간 뒤 마감되기 전에도 고르도록 작업일을 보지 않는다 -->
+         도는 것은 작업일이 넘어간 뒤 마감되기 전에도 고르도록 작업일을 보지 않는다.
+         도는 것이 둘이면 마감을 기다리는 지난 것보다 지금 만드는 늦은 것을 고른다(SCR-07-4) -->
     <select id="findCurrentProgress" resultType="com.minierp.core.workorder.dto.internal.CurrentProgressDto">
         SELECT cur.equipment_id, cur.work_order_no, i.item_code, cur.planned_qty,
                NVL(SUM(pr.produced_qty), 0) AS produced_qty,
@@ -119,7 +120,9 @@
             SELECT wo.work_order_id, wo.equipment_id, wo.work_order_no, wo.production_order_id, wo.planned_qty,
                    ROW_NUMBER() OVER (
                        PARTITION BY wo.equipment_id
-                       ORDER BY CASE wo.status WHEN 'RUNNING' THEN 0 ELSE 1 END, wo.planned_start_at, wo.work_order_id
+                       ORDER BY CASE wo.status WHEN 'RUNNING' THEN 0 ELSE 1 END,
+                                CASE wo.status WHEN 'RUNNING' THEN wo.planned_start_at END DESC NULLS LAST,
+                                wo.planned_start_at, wo.work_order_id
                    ) AS pick_rank
             FROM work_order wo
             WHERE wo.status = 'RUNNING'

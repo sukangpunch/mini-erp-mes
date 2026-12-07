@@ -100,6 +100,27 @@ describe('FactoryScreen', () => {
     expect(screen.getAllByText('작업 없음')).toHaveLength(1)
   })
 
+  it('지시보다 더 만들면 숫자는 그대로 보이고 막대의 값은 지시 수량에서 멈춘다', () => {
+    // given: 캐비티 2인 금형으로 511개를 지시하면 마지막 사이클에서 512개가 된다
+    renderWithProviders(<FactoryScreen />)
+    send('equipment.snapshot', snapshot)
+
+    // when
+    send('equipment.progress', {
+      equipment: [
+        { code: 'as01', work: null },
+        { code: 'eq04', work: { workOrderNo: 'WO-20261124-000001', itemCode: 'S-SM1-LH', producedQty: 512, plannedQty: 511, cycleCount: 256 } },
+        { code: 'eq05', work: null },
+      ],
+    })
+
+    // then: 읽어 주는 값이 최댓값을 넘지 않고, 실제 숫자는 글로 따로 준다
+    expect(screen.getByText('512/511')).toBeInTheDocument()
+    const bar = screen.getByRole('progressbar', { name: 'eq04 진척' })
+    expect(bar).toHaveAttribute('aria-valuenow', '511')
+    expect(bar).toHaveAttribute('aria-valuetext', '512/511')
+  })
+
   it('지금 상태가 바뀌면 그 설비만 다시 그린다', () => {
     // given: SCR-02-1
     renderWithProviders(<FactoryScreen />)
