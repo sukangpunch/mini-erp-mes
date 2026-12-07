@@ -81,6 +81,8 @@ infra/scripts/factory.sh stop              # 멈춘다. 이미 멈췄으면 그�
 
 서버에는 웹을 띄우지 않고 문도 열지 않습니다. SSM 터널로 서버의 core를 내 컴퓨터에 잇고, 로컬의 웹 개발 서버가 그쪽을 보게 합니다(2026-12-06에 사용자가 정함).
 
+처음이면 웹의 의존성부터 받습니다(`web/README.md`의 "띄우기").
+
 ```bash
 infra/scripts/tunnel.sh                                # 1. 서버의 core 를 http://localhost:18080 으로 이음. 이어 둔 채로 둔다
 cd web && CORE_URL=http://localhost:18080 npm run dev  # 2. 다른 창에서. http://localhost:5173/mes 의 공장

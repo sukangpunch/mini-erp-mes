@@ -6,6 +6,8 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.stream.Stream
@@ -24,7 +26,8 @@ class SseTestClient(
     init {
         val request = HttpRequest.newBuilder(URI.create(url)).header("Accept", "text/event-stream").GET().build()
         response = HttpClient.newHttpClient().sendAsync(request, HttpResponse.BodyHandlers.ofLines())
-        response.thenAccept { readEvents(it.body()) }
+        // 응답이 이미 와 있으면 thenAccept 는 이 생성자의 스레드에서 끝없는 스트림을 읽어 돌아오지 않는다. 따로 읽는다
+        response.thenAcceptAsync({ readEvents(it.body()) }, READER)
     }
 
     /** 다음 이벤트. 기다려도 오지 않으면 null 이다. */
@@ -74,5 +77,8 @@ class SseTestClient(
     companion object {
         private val WAIT = Duration.ofSeconds(5)
         private const val HEARTBEAT = "heartbeat"
+
+        // 스트림 하나를 끝날 때까지 붙들고 읽으므로 공용 스레드 풀을 쓰지 않는다
+        private val READER: Executor = Executors.newVirtualThreadPerTaskExecutor()
     }
 }
