@@ -3,6 +3,7 @@ package com.minierp.core.workorder.service
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.workorder.domain.WorkOrder
 import com.minierp.core.workorder.domain.WorkOrderStatus
+import com.minierp.core.workorder.dto.internal.CurrentProgressDto
 import com.minierp.core.workorder.dto.internal.LastWorkOnEquipmentDto
 import com.minierp.core.workorder.dto.internal.NewWorkOrderDto
 import com.minierp.core.workorder.dto.internal.UnfinishedWorkOrderDto
@@ -57,6 +58,26 @@ class WorkOrderServiceUnitTest {
 
                 // when & then
                 assertThat(workOrderService.findUnfinished()).isEqualTo(unfinished)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findCurrentProgress - 설비마다 지금의 작업지시와 그 실적의 합을 읽는다")
+    inner class FindCurrentProgress {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `매퍼가 읽은 것을 그대로 돌려준다`() {
+                // given
+                val progress = listOf(CurrentProgressDto(1, "WO-20261124-000001", "S-SM1-LH", 500, 312, 312))
+                every { workOrderMapper.findCurrentProgress(day(24)) } returns progress
+
+                // when & then
+                assertThat(workOrderService.findCurrentProgress(day(24))).isEqualTo(progress)
             }
         }
     }

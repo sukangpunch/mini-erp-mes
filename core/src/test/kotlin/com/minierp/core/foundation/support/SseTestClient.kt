@@ -6,6 +6,7 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
@@ -21,6 +22,7 @@ class SseTestClient(
 ) : AutoCloseable {
 
     private val events = LinkedBlockingQueue<SseEvent>()
+    private val endedByServer = CountDownLatch(1)
     private val response: CompletableFuture<HttpResponse<Stream<String>>>
 
     init {
@@ -44,6 +46,9 @@ class SseTestClient(
         }
     }
 
+    /** 서버가 응답을 끝냈는가. 기다려도 끝나지 않으면 false 다. 이쪽에서 close 한 것은 세지 않는다. */
+    fun awaitEndedByServer(timeout: Duration = WAIT): Boolean = endedByServer.await(timeout.toMillis(), TimeUnit.MILLISECONDS)
+
     override fun close() {
         response.cancel(true)
         response.thenAccept { it.body().close() }
@@ -66,6 +71,8 @@ class SseTestClient(
                 line.startsWith("data:") -> data.append(line.removePrefix("data:"))
             }
         }
+        // 줄을 다 읽고 돌아왔으면 서버가 응답을 끝낸 것이다. 이쪽에서 닫으면 forEach 가 예외로 끝나 여기에 오지 않는다
+        endedByServer.countDown()
     }
 
     data class SseEvent(

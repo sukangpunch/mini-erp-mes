@@ -206,7 +206,7 @@ objects:
     tables: [production_result]
     api: [GET /api/dashboard/lines]
     mcp_tools: [list_work_orders, get_delivery_risk]
-    sse: [work-order.progress]
+    sse: [work-order.progress, equipment.progress]
     links:
       of: { to: WorkOrder }
       computedFrom: { to: Cycle }

@@ -4,14 +4,16 @@ import { SCALE, SPRITE_SIZE, STATUS_COLOR, drawEquipment } from './sprites'
 // jsdom 은 캔버스를 그리지 못하므로 그리기 호출만 적어 두는 대역으로 본다
 function recordingContext() {
   const fills: string[] = []
+  const cells: { x: number; y: number; color: string }[] = []
   const strokes: number[][] = []
   const clears: number[][] = []
   let dash: number[] = []
   const context = {
     fillStyle: '',
     strokeStyle: '',
-    fillRect() {
+    fillRect(x: number, y: number) {
       fills.push(context.fillStyle)
+      cells.push({ x, y, color: context.fillStyle })
     },
     strokeRect(...rect: number[]) {
       strokes.push(rect)
@@ -26,6 +28,7 @@ function recordingContext() {
   return {
     context: context as unknown as CanvasRenderingContext2D,
     fills,
+    cells,
     strokes,
     clears,
     dash: () => dash,
@@ -86,6 +89,27 @@ describe('drawEquipment', () => {
 
     // then
     expect(off.fills).toEqual(on.fills)
+  })
+
+  // 사출기는 5번째 줄부터, 조립기는 7번째 줄부터가 몸통이다
+  it.each([
+    ['INJECTION', 5],
+    ['ASSEMBLY', 7],
+  ] as const)('%s 가 찍는 순간이면 위쪽 부품만 한 칸 내려 그리고 몸통은 같게 그린다', (type, bodyRow) => {
+    // given: SCR-06-3
+    const rest = recordingContext()
+    const pressed = recordingContext()
+    const bodyTop = bodyRow * SCALE
+
+    // when
+    drawEquipment(rest.context, type, 'RUNNING', true, false)
+    drawEquipment(pressed.context, type, 'RUNNING', true, true)
+
+    // then
+    const body = (cells: typeof rest.cells) => cells.filter((cell) => cell.y >= bodyTop)
+    const topOf = (cells: typeof rest.cells) => Math.min(...cells.filter((cell) => cell.y < bodyTop).map((cell) => cell.y))
+    expect(body(pressed.cells)).toEqual(body(rest.cells))
+    expect(topOf(pressed.cells)).toBe(topOf(rest.cells) + SCALE)
   })
 
   it('상태를 모르면 칠하지 않고 점선 테두리만 그린다', () => {

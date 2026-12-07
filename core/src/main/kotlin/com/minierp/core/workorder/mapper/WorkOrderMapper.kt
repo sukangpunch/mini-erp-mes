@@ -2,6 +2,7 @@ package com.minierp.core.workorder.mapper
 
 import com.minierp.core.workorder.domain.WorkOrder
 import com.minierp.core.workorder.domain.WorkOrderStatus
+import com.minierp.core.workorder.dto.internal.CurrentProgressDto
 import com.minierp.core.workorder.dto.internal.LastWorkOnEquipmentDto
 import com.minierp.core.workorder.dto.internal.UnfinishedWorkOrderDto
 import com.minierp.core.workorder.dto.internal.WorkOrderSummaryDto
@@ -54,6 +55,9 @@ interface WorkOrderMapper {
 
     /** 설비에 내려갔거나 도는 중인 작업지시 전부. 설비, 시작하는 시각의 순서다. */
     fun findUnfinished(): List<UnfinishedWorkOrderDto>
+
+    /** 설비마다 지금의 작업지시 하나와 그 실적의 합. 고를 것이 없는 설비는 오지 않는다. 설비 번호의 순서다. */
+    fun findCurrentProgress(workDate: LocalDate): List<CurrentProgressDto>
 
     /** 지금 상태가 from 일 때만 to 로 바꾼다. 바꾼 줄 수(1 또는 0)를 돌려준다. */
     fun updateStatus(

@@ -260,9 +260,10 @@ core가 게임 시계를 쥐고 실제 시간에 배속을 곱해 혼자 돌립�
 
 | 이벤트 | 언제 | 화면에서 바뀌는 것 |
 | --- | --- | --- |
-| `equipment.telemetry` | 1~2초마다. 전 설비의 최신 값을 묶어서 | 공장 화면의 금형 움직임(사이클 진행률), 설비 상세의 온도와 압력 |
-| `equipment.snapshot` | 화면이 붙자마자 한 번. 다시 붙을 때도 | 공장 화면 전체. 라인과 설비의 배치, 설비마다의 지금 상태 |
+| `equipment.telemetry` | 1~2초마다. 전 설비의 최신 값을 묶어서 | 설비 상세의 온도와 압력 |
+| `equipment.snapshot` | 화면이 붙자마자 한 번. 다시 붙을 때도 | 공장 화면 전체. 라인과 설비의 배치, 설비마다의 지금 상태와 진척 |
 | `equipment.status` | 설비의 지금 상태가 바뀔 때 | 공장 화면의 그 설비의 색 |
+| `equipment.progress` | 게임 1분마다 실적을 다시 센 직후. 전 설비를 묶어서 | 공장 화면의 설비 아래 품목, "만든 수량/지시 수량", 진척 막대, 금형 움직임 |
 | `equipment.connection` | 설비가 붙거나 끊길 때 | 통신 끊김 표시 |
 | `work-order.progress` | 1분 재집계가 끝날 때 | 현황판의 계획 대비 실적, 진척률 |
 | `work-order.updated` | 작업지시가 생기거나 바뀔 때 | 작업지시 목록 |
@@ -275,13 +276,19 @@ core가 게임 시계를 쥐고 실제 시간에 배속을 곱해 혼자 돌립�
 - `equipment.status`는 새로 적은 상태가 그 설비의 지금 상태(끝이 비어 있는 상태)가 될 때만 DB에 커밋한 뒤 보냅니다. 늦게 온 옛 상태, 중복, 충돌은 보내지 않습니다(`SCR-02`).
 - core는 바뀐 것이 없어도 15초마다 `heartbeat` 이벤트(본문 `{}`)를 보냅니다. 브라우저의 EventSource는 SSE 주석(`: ping`)을 화면 코드에 넘기지 않아 이름 있는 이벤트로 보냅니다. 화면은 그리지 않고, 30초 동안 아무것도 받지 못하면 끊긴 것으로 봅니다(`SCR-03`).
 - 시각은 다른 API처럼 `+09:00` 없는 한국 시간입니다. 상태 기록이 없는 설비는 `status`, `since`, `reason`이 `null`입니다.
+- `equipment.progress`는 게임 1분마다 실적을 다시 센 직후 전 설비를 설비 코드의 순서로 보냅니다. 숫자는 DB의 생산실적 그대로이고 `producedQty`는 사이클 수 × 금형의 칸 수입니다(`SCR-06`). 설비에 보일 작업지시는 도는 중인 것(둘이면 늦게 시작한 것), 없으면 지금 작업일에 그 설비에 내려간 것 가운데 가장 이른 것이고, 둘 다 없으면 `work`가 `null`입니다(`SCR-07`). 화면은 같은 작업지시에서 `cycleCount`가 늘면 금형을 한 번 움직입니다. 공장이 멈추면 다시 세지 않아 보내지 않으므로 `equipment.snapshot`의 `progress`에 같은 모양으로 싣습니다.
+- 화면 하나가 256개를 밀려 core가 그 화면 몫의 소식을 버리게 되면 core가 그 응답을 끝냅니다. 브라우저의 EventSource는 다시 붙어 `equipment.snapshot`부터 받습니다(`SCR-08`).
 
 ```text
 event: equipment.snapshot
-data: {"lines":[{"name":"사출 1라인","type":"INJECTION","equipment":[{"code":"eq01","status":"RUNNING","since":"2026-12-09T06:00:00","reason":null}]}]}
+data: {"lines":[{"name":"사출 1라인","type":"INJECTION","equipment":[{"code":"eq01","status":"RUNNING","since":"2026-12-09T06:00:00","reason":null}]}],
+       "progress":[{"code":"eq01","work":{"workOrderNo":"WO-20261209-000001","itemCode":"S-SM1-LH","producedQty":312,"plannedQty":500,"cycleCount":312}}]}
 
 event: equipment.status
 data: {"code":"eq05","status":"DOWN","since":"2026-12-09T14:00:00","reason":"히터 단선"}
+
+event: equipment.progress
+data: {"equipment":[{"code":"eq01","work":{"workOrderNo":"WO-20261209-000001","itemCode":"S-SM1-LH","producedQty":313,"plannedQty":500,"cycleCount":313}},{"code":"eq02","work":null}]}
 
 event: heartbeat
 data: {}

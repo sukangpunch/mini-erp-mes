@@ -67,15 +67,29 @@ const ASSEMBLY = [
 
 const SPRITES: Record<LineType, string[]> = { INJECTION, ASSEMBLY }
 
+// 몸통이 시작하는 줄. 그 위가 찍을 때 움직이는 부분이다(사출기는 금형, 조립기는 누르개)
+const BODY_ROW: Record<LineType, number> = { INJECTION: 5, ASSEMBLY: 7 }
+
+// 위쪽 부분을 한 칸 내린 그림. 맨 아래 줄은 몸통에 가려지므로 버린다
+const PRESSED: Record<LineType, string[]> = {
+  INJECTION: lowerTop(INJECTION, BODY_ROW.INJECTION),
+  ASSEMBLY: lowerTop(ASSEMBLY, BODY_ROW.ASSEMBLY),
+}
+
+function lowerTop(sprite: string[], bodyRow: number): string[] {
+  return ['.'.repeat(SPRITE_SIZE), ...sprite.slice(0, bodyRow - 1), ...sprite.slice(bodyRow)]
+}
+
 /**
  * 설비 하나를 그린다. 그림은 라인의 종류로 고르고, 상태를 모르면 빈 테두리만 그린다.
- * lampOn 이 거짓이면 고장의 등을 끈다(깜빡임).
+ * lampOn 이 거짓이면 고장의 등을 끈다(깜빡임). pressed 면 위쪽 부분을 내려 찍는 순간을 그린다(SCR-06-3).
  */
 export function drawEquipment(
   context: CanvasRenderingContext2D,
   type: LineType,
   status: EquipmentStatus | null,
   lampOn: boolean,
+  pressed = false,
 ) {
   const size = SPRITE_SIZE * SCALE
   context.clearRect(0, 0, size, size)
@@ -90,7 +104,8 @@ export function drawEquipment(
   const body = STATUS_COLOR[status]
   const lamp = status === 'DOWN' && !lampOn ? FRAME : body
   const colors: Record<string, string> = { B: body, L: lamp, D: DETAIL, F: FRAME }
-  SPRITES[type].forEach((row, y) => {
+  const sprite = pressed ? PRESSED[type] : SPRITES[type]
+  sprite.forEach((row, y) => {
     ;[...row].forEach((cell, x) => {
       const color = colors[cell]
       if (color === undefined) return

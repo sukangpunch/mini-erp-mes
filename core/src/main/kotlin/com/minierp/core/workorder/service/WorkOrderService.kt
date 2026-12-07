@@ -3,6 +3,7 @@ package com.minierp.core.workorder.service
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.workorder.domain.WorkOrder
 import com.minierp.core.workorder.domain.WorkOrderStatus
+import com.minierp.core.workorder.dto.internal.CurrentProgressDto
 import com.minierp.core.workorder.dto.internal.LastWorkOnEquipmentDto
 import com.minierp.core.workorder.dto.internal.NewWorkOrderDto
 import com.minierp.core.workorder.dto.internal.UnfinishedWorkOrderDto
@@ -64,6 +65,10 @@ class WorkOrderService(
     /** 설비에 거는 끝나지 않은 작업지시 전부(PUB-02). */
     @Transactional(readOnly = true)
     fun findUnfinished(): List<UnfinishedWorkOrderDto> = workOrderMapper.findUnfinished()
+
+    /** 설비마다 지금의 작업지시와 그 실적의 합(SCR-07). 작업일은 지금의 작업일이다. */
+    @Transactional(readOnly = true)
+    fun findCurrentProgress(workDate: LocalDate): List<CurrentProgressDto> = workOrderMapper.findCurrentProgress(workDate)
 
     /** 설비에 내려간 작업지시를 도는 중으로 바꾼다. 이미 도는 중이면 아무것도 하지 않는다. */
     @Transactional

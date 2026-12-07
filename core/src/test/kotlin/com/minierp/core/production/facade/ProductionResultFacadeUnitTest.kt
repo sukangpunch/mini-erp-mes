@@ -6,6 +6,7 @@ import com.minierp.core.planning.domain.ProductionOrder
 import com.minierp.core.planning.domain.ProductionOrderStatus
 import com.minierp.core.planning.exception.PlanningErrorCode.PRODUCTION_ORDER_NOT_FOUND
 import com.minierp.core.planning.service.ProductionOrderService
+import com.minierp.core.production.event.ProductionRecalculatedEvent
 import com.minierp.core.production.service.ProductionResultService
 import com.minierp.core.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
 import com.minierp.core.workorder.exception.WorkOrderErrorCode.WORK_ORDER_NOT_FOUND
@@ -22,6 +23,7 @@ import org.assertj.core.api.Assertions.tuple
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.springframework.context.ApplicationEventPublisher
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -36,12 +38,14 @@ class ProductionResultFacadeUnitTest {
     private val workOrderService = mockk<WorkOrderService>()
     private val productionOrderService = mockk<ProductionOrderService>()
     private val productionResultService = mockk<ProductionResultService>()
+    private val applicationEventPublisher = mockk<ApplicationEventPublisher>(relaxed = true)
     private val productionResultFacade = ProductionResultFacade(
         workOrderResultFacade,
         workOrderService,
         productionOrderService,
         productionResultService,
         Clock.fixed(TUESDAY_0730.atZone(ClockConfig.ZONE).toInstant(), ClockConfig.ZONE),
+        applicationEventPublisher,
     )
 
     @Nested
@@ -107,6 +111,18 @@ class ProductionResultFacadeUnitTest {
                 // then: 못 한 것은 이유와 함께 결과에 담는다
                 assertThat(result.recalculatedCount).isEqualTo(1)
                 assertThat(result.failed).extracting("workOrderId", "reason").containsExactly(tuple(41L, WORK_ORDER_NOT_FOUND))
+            }
+
+            @Test
+            fun `모두 다시 센 뒤에 다시 센 시각을 알린다`() {
+                // given: SCR-06-1. 다시 셀 작업지시가 없어도 화면은 설비마다의 진척을 다시 읽는다
+                every { workOrderService.findActiveIds(TUESDAY) } returns emptyList()
+
+                // when
+                productionResultFacade.recalculateActive(TUESDAY_0730)
+
+                // then
+                verify { applicationEventPublisher.publishEvent(ProductionRecalculatedEvent(TUESDAY_0730)) }
             }
         }
 

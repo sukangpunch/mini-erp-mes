@@ -6,8 +6,10 @@ import com.minierp.core.master.domain.WorkDay
 import com.minierp.core.planning.service.ProductionOrderService
 import com.minierp.core.production.dto.internal.FailedWorkOrderDto
 import com.minierp.core.production.dto.internal.RecalculationResultDto
+import com.minierp.core.production.event.ProductionRecalculatedEvent
 import com.minierp.core.production.service.ProductionResultService
 import com.minierp.core.workorder.service.WorkOrderService
+import org.springframework.context.ApplicationEventPublisher
 import java.time.Clock
 import java.time.LocalDateTime
 
@@ -22,6 +24,7 @@ class ProductionResultFacade(
     private val productionOrderService: ProductionOrderService,
     private val productionResultService: ProductionResultService,
     private val clock: Clock,
+    private val applicationEventPublisher: ApplicationEventPublisher,
 ) {
 
     /** 설비에 내려갔거나 도는 중이고 작업일이 지금의 작업일까지인 작업지시를 하나씩 다시 계산한다. */
@@ -41,6 +44,9 @@ class ProductionResultFacade(
                 failed += FailedWorkOrderDto(workOrderId, e.errorCode)
             }
         }
+
+        // 작업지시마다 따로 커밋했으므로 트랜잭션을 기다리지 않고 바로 알린다
+        applicationEventPublisher.publishEvent(ProductionRecalculatedEvent(now))
         return RecalculationResultDto(recalculatedCount, failed)
     }
 

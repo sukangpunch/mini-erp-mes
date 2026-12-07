@@ -1,5 +1,5 @@
 import { useEffect, useReducer } from 'react'
-import type { EquipmentSnapshot, EquipmentState } from '../api/types'
+import type { EquipmentSnapshot, EquipmentState, ProgressSummary } from '../api/types'
 import { type FactoryState, initialFactoryState, reduceFactory } from './factoryState'
 
 export const STREAM_URL = '/api/stream'
@@ -30,8 +30,13 @@ export function useFactoryStream(): FactoryState {
         resetWatchdog()
         dispatch({ type: 'status', status: JSON.parse(data) as EquipmentState })
       })
+      listen(source, 'equipment.progress', (data) => {
+        resetWatchdog()
+        dispatch({ type: 'progress', summary: JSON.parse(data) as ProgressSummary })
+      })
       listen(source, 'heartbeat', resetWatchdog)
-      // 브라우저가 스스로 다시 붙는다. 다시 붙으면 지금 상태가 먼저 온다
+      // 브라우저가 스스로 다시 붙는다. 다시 붙으면 지금 상태가 먼저 온다.
+      // core 가 밀린 화면의 응답을 끝낼 때도 여기로 온다(SCR-08)
       source.onerror = () => dispatch({ type: 'lost' })
       resetWatchdog()
     }

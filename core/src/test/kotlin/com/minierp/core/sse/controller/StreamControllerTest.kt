@@ -3,12 +3,21 @@ package com.minierp.core.sse.controller
 import com.minierp.core.collector.dto.internal.StatusMessageDto
 import com.minierp.core.collector.exception.CollectorErrorCode.SEQ_CONFLICT
 import com.minierp.core.collector.facade.CollectorFacade
+import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.foundation.support.SseTestClient
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.production.domain.EquipmentStatus
+import com.minierp.core.production.facade.ProductionResultFacade
+import com.minierp.core.production.fixture.ProductionFixture
+import com.minierp.core.production.fixture.WorkOrderRef
+import com.minierp.core.production.fixture.WorkOrderSeed
 import com.minierp.core.production.service.EquipmentStatusLogService
+import com.minierp.core.sse.domain.StreamEvent
+import com.minierp.core.sse.dto.internal.StreamMessageDto
+import com.minierp.core.sse.dto.response.EquipmentStatusResponse
+import com.minierp.core.sse.support.StreamBroadcaster
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterEach
@@ -31,7 +40,7 @@ import java.time.LocalDateTime
  * 공장 화면의 시나리오(docs/domain/scenarios/factory-screen.md)를 실제 포트로 붙어 확인한다.
  * 상태는 수집기의 입구로 넣고 실제로 커밋하므로 끝난 뒤 지운다. 빈 신호는 기다리지 않게 짧게 줄인다.
  */
-@Import(TestcontainersConfiguration::class)
+@Import(TestcontainersConfiguration::class, FixedClockConfiguration::class)
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = ["minierp.stream.heartbeat-interval=200ms"],
@@ -52,6 +61,18 @@ class StreamControllerTest {
 
     @Autowired
     lateinit var transactionManager: PlatformTransactionManager
+
+    @Autowired
+    lateinit var workOrderSeed: WorkOrderSeed
+
+    @Autowired
+    lateinit var productionFixture: ProductionFixture
+
+    @Autowired
+    lateinit var productionResultFacade: ProductionResultFacade
+
+    @Autowired
+    lateinit var streamBroadcaster: StreamBroadcaster
 
     @LocalServerPort
     var port: Int = 0
@@ -101,7 +122,11 @@ class StreamControllerTest {
                             {"code":"eq01","status":"DOWN","since":"2026-11-24T14:00:00","reason":"히터 단선"},
                             {"code":"eq02","status":null,"since":null,"reason":null}]},
                           {"name":"조립 1라인","type":"ASSEMBLY","equipment":[
-                            {"code":"as01","status":null,"since":null,"reason":null}]}]}
+                            {"code":"as01","status":null,"since":null,"reason":null}]}],
+                         "progress":[
+                           {"code":"as01","work":null},
+                           {"code":"eq01","work":null},
+                           {"code":"eq02","work":null}]}
                         """,
                     ),
                 )
@@ -174,7 +199,80 @@ class StreamControllerTest {
                 assertThat(next?.name).isEqualTo("heartbeat")
                 assertThat(json(next?.data)).isEqualTo(json("{}"))
             }
+
+            @Test
+            fun `매분 실적을 다시 세면 설비마다 보일 작업지시의 품목과 만든 수량과 지시 수량이 온다`() {
+                // given: SCR-06-1, SCR-06-2. eq01 의 첫 작업지시가 한 번에 둘을 찍는 금형으로 사이클 156 번을 찍었다. eq02 와 as01 은 작업지시가 없다
+                val first = eq01에_작업지시_둘을_걸고_첫째로_156번_찍는다()
+                val client = connect()
+                client.nextNamed()
+
+                // when
+                productionResultFacade.recalculateActive(LocalDateTime.of(2026, 11, 24, 12, 13))
+
+                // then: 설비 전부가 코드 순서로 온다. 만든 수량은 사이클의 두 배다
+                val next = client.nextNamed()
+                assertThat(next?.name).isEqualTo("equipment.progress")
+                assertThat(json(next?.data)).isEqualTo(
+                    json(
+                        """
+                        {"equipment":[
+                          {"code":"as01","work":null},
+                          {"code":"eq01","work":{"workOrderNo":"WO-20261124-${first.workOrderId}","itemCode":"S-LH","producedQty":312,"plannedQty":500,"cycleCount":156}},
+                          {"code":"eq02","work":null}]}
+                        """,
+                    ),
+                )
+            }
+
+            @Test
+            fun `공장이 멈춰 매분 다시 세지 않아도 붙자마자 받는 지금 상태에 설비마다 진척이 들어 있다`() {
+                // given: SCR-06-4. 312 개를 센 뒤로 다시 세지 않는다
+                val first = eq01에_작업지시_둘을_걸고_첫째로_156번_찍는다()
+                productionResultFacade.recalculateActive(LocalDateTime.of(2026, 11, 24, 12, 13))
+
+                // when
+                val snapshot = connect().nextNamed()
+
+                // then
+                assertThat(snapshot?.name).isEqualTo("equipment.snapshot")
+                assertThat(json(snapshot?.data).get("progress")).isEqualTo(
+                    json(
+                        """
+                        [{"code":"as01","work":null},
+                         {"code":"eq01","work":{"workOrderNo":"WO-20261124-${first.workOrderId}","itemCode":"S-LH","producedQty":312,"plannedQty":500,"cycleCount":156}},
+                         {"code":"eq02","work":null}]
+                        """,
+                    ),
+                )
+            }
+
+            @Test
+            fun `쌓아 둔 소식이 넘쳐 놓친 화면은 연결이 끝나고 다시 붙으면 지금 상태부터 온다`() {
+                // given: SCR-08-1
+                val client = connect()
+                client.nextNamed()
+
+                // when: 화면이 받아 가는 것보다 훨씬 빨리 소식을 보낸다
+                repeat(BURST) {
+                    streamBroadcaster.publish(
+                        StreamMessageDto(StreamEvent.EQUIPMENT_STATUS, EquipmentStatusResponse("eq01", EquipmentStatus.RUNNING, at(14, 20), null)),
+                    )
+                }
+
+                // then
+                assertThat(client.awaitEndedByServer()).isTrue()
+                assertThat(connect().nextNamed()?.name).isEqualTo("equipment.snapshot")
+            }
         }
+    }
+
+    // 금형은 한 번에 둘을 찍는다. 156 번을 07:00 부터 45 초마다 찍어 08:57 에 끝난다
+    private fun eq01에_작업지시_둘을_걸고_첫째로_156번_찍는다(): WorkOrderRef {
+        val (first, _) = workOrderSeed.작업지시들(eq01, cavityCount = 2, plannedQtys = listOf(500, 800))
+        masterFixture.교대()
+        productionFixture.사이클(first, 156, LocalDateTime.of(2026, 11, 24, 7, 0))
+        return first
     }
 
     private fun connect(): SseTestClient = SseTestClient("http://localhost:$port/api/stream").also { clients += it }
@@ -193,4 +291,9 @@ class StreamControllerTest {
         hour: Int,
         minute: Int,
     ): LocalDateTime = LocalDateTime.of(2026, 11, 24, hour, minute)
+
+    companion object {
+        // 화면 몫으로 쌓아 두는 칸(256)보다 훨씬 많다
+        private const val BURST = 10_000
+    }
 }
