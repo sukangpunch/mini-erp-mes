@@ -24,7 +24,10 @@ LOG="$OUT/logs/$TODAY.log"
 exec >>"$LOG" 2>&1
 echo "== $(date '+%F %T') 시작 (DATA_ROOT=$DATA_ROOT, SKILL_DIR=$SKILL_DIR)"
 
-notify() { osascript -e "display notification \"$1\" with title \"산업 동향 브리핑\"" >/dev/null 2>&1 || true; }
+# 알림 글은 기사에서 나온 글이 섞이므로 AppleScript 문자열에 끼워 넣지 않고 인자로 넘긴다
+notify() {
+  osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title "산업 동향 브리핑"' -e 'end run' "$1" >/dev/null 2>&1 || true
+}
 
 if [[ -f "$OUT/briefs/$TODAY.md" ]]; then
   echo "오늘 브리핑이 이미 있음. 건너뜀"
@@ -37,20 +40,25 @@ if ! "${YAML_RUN[@]}" "$SKILL_DIR/scripts/collect.py" "$DATA_ROOT"; then
   exit 1
 fi
 
+CHECK_CMD="${YAML_RUN[*]} $SKILL_DIR/scripts/check.py $DATA_ROOT"
 PROMPT="industry-brief 스킬의 하루 절차 2~6단계를 오늘($TODAY) 치로 수행해.
 - 절차와 규칙: $SKILL_DIR/SKILL.md 를 먼저 읽고 그대로 따른다.
 - 1단계(수집)는 이미 끝났다. 후보: $OUT/raw/$TODAY.json
 - 설정 파일: $SKILL_DIR/sources.yaml, $SKILL_DIR/tags.yaml
 - 지원 추천 목록(개인): $OUT/companies.yaml, 추천 기준 자료: $OUT/reference/2026-11-job-postings/report.md
-- 검사 명령: ${YAML_RUN[*]} $SKILL_DIR/scripts/check.py $DATA_ROOT
+- 검사 명령(이 명령 그대로만 허용됨): $CHECK_CMD
 - 결과는 $OUT 아래에만 쓴다. 저장소의 다른 파일은 고치지 않는다. git 명령을 쓰지 않는다.
 - 끝나면 마지막 줄에 '완료: 기사 N건 · 추천 후보 M곳' 한 줄만 적는다."
 
+# 사람 없이 기사(신뢰할 수 없는 글)를 읽으므로 권한을 좁힌다.
+# 읽기는 저장소와 스킬 폴더, 쓰기는 결과물 폴더, 셸은 검사 명령 하나만. 경로 규칙의 //는 절대 경로라는 뜻이다.
+# 2026-12-07에 dontAsk 모드에서 허용 밖의 쓰기와 다른 uv run 명령이 막히는 것을 확인했다.
 cd "$DATA_ROOT" || exit 1
 RESULT="$(claude -p "$PROMPT" \
   --add-dir "$SKILL_DIR" \
   --permission-mode dontAsk \
-  --allowedTools "Read" "Glob" "Grep" "Write" "Edit" "WebSearch" "WebFetch" "Bash(uv run:*)")"
+  --allowedTools "Read(/$DATA_ROOT/**)" "Read(/$SKILL_DIR/**)" "Edit(/$OUT/**)" \
+    "WebSearch" "WebFetch" "Bash($CHECK_CMD)")"
 CODE=$?
 echo "$RESULT"
 echo "== $(date '+%F %T') 끝 (claude 종료 코드 $CODE)"

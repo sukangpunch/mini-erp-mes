@@ -46,7 +46,8 @@ docs/research/industry-brief/
 
 macOS launchd가 매일 8시에 `scripts/run-daily.sh`를 부른다(2026-12-06 사용자 결정. 클라우드 예약은 결과를 저장소에 push해야 해서 쓰지 않는다).
 
-- 실행기는 수집을 직접 돌린 뒤 `claude -p`에 2~6단계를 맡긴다. 허용 도구는 읽기·쓰기, WebSearch, WebFetch, `uv run`뿐이고 git은 쓰지 않는다.
+- 실행기는 수집을 직접 돌린 뒤 `claude -p`에 2~6단계를 맡긴다. 사람 없이 기사를 읽으므로 권한을 좁힌다. 읽기는 저장소와 스킬 폴더, 쓰기는 결과물 폴더, 셸은 검사 명령 하나, 그 밖에 WebSearch와 WebFetch만 허용한다. 기사 속 글이 다른 명령을 시켜도 돌지 않는다.
+- 모든 출처가 실패하면(네트워크 끊김) 수집이 실패로 끝나고 브리핑을 만들지 않는다. 같은 날 다시 돌릴 수 있다.
 - 결과는 본 체크아웃(`~/MyGIthub/mini-erp-mes/docs/research/industry-brief/`)에 쌓인다. 작업용 worktree는 지워질 수 있어서 결과를 두지 않는다. 로그는 같은 폴더의 `logs/`에 남는다.
 - 오늘 브리핑이 이미 있으면 건너뛴다. 그 시각에 맥이 잠자기였으면 깨어날 때 돌고, 꺼져 있었으면 그날은 건너뛴다.
 - 설치·시각 변경: `zsh scripts/install-launchd.sh 시 분`. 스킬이 main에 들어간 뒤에는 본 체크아웃의 스크립트로 다시 설치한다(작업 worktree 경로를 가리키지 않게).
