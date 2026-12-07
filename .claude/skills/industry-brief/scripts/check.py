@@ -55,12 +55,13 @@ def main() -> int:
             continue
         where = f"{n}줄 '{str(rec.get('title', ''))[:30]}'"
         for k in REQUIRED:
-            if not str(rec.get(k, "")).strip():
-                errors.append(f"{where}: {k} 비어 있음")
+            v = rec.get(k)
+            if not isinstance(v, str) or not v.strip():
+                errors.append(f"{where}: {k}는 비어 있지 않은 글자여야 함")
         bad_lists = {k for k in LISTS if k in rec and not isinstance(rec[k], list)}
         for k in sorted(bad_lists):
             errors.append(f"{where}: {k}는 목록이어야 함")
-        if rec.get("category") and rec["category"] not in cats:
+        if isinstance(rec.get("category"), str) and rec["category"].strip() and rec["category"] not in cats:
             errors.append(f"{where}: category '{rec['category']}'는 tags.yaml에 없음")
         for t in [] if "tech_tags" in bad_lists else rec.get("tech_tags", []):
             if t not in techs:
@@ -68,6 +69,10 @@ def main() -> int:
         for c in [] if "companies" in bad_lists else rec.get("companies", []):
             if c not in names:
                 errors.append(f"{where}: 기업 '{c}'는 companies.yaml에 없음 → new_companies로 옮길 것")
+        if "also_urls" not in bad_lists:
+            for a in rec.get("also_urls", []):
+                if not (isinstance(a, str) and re.match(r"https?://", a)):
+                    errors.append(f"{where}: also_urls의 원소는 http(s) 주소 글자여야 함")
         url = str(rec.get("url", ""))
         if url and not re.match(r"https?://", url):
             errors.append(f"{where}: url이 http(s)가 아님")

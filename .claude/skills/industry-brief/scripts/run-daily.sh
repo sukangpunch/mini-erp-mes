@@ -7,6 +7,7 @@
 # SKILL_DIR: 스킬 파일 위치. 본 체크아웃에 스킬이 있으면 그것을, 없으면(머지 전) 이 파일이 있는 곳을 쓴다.
 
 set -u
+umask 077  # 기사 요약과 지원 추천은 개인 기록이라 이 계정만 읽게 만든다
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 
 DATA_ROOT="${INDUSTRY_BRIEF_ROOT:-$HOME/MyGIthub/mini-erp-mes}"
@@ -20,6 +21,7 @@ fi
 TODAY="$(TZ=Asia/Seoul date +%F)"
 OUT="$DATA_ROOT/docs/research/industry-brief"
 mkdir -p "$OUT/logs"
+chmod 700 "$OUT"
 LOG="$OUT/logs/$TODAY.log"
 exec >>"$LOG" 2>&1
 echo "== $(date '+%F %T') 시작 (DATA_ROOT=$DATA_ROOT, SKILL_DIR=$SKILL_DIR)"
@@ -54,7 +56,9 @@ PROMPT="industry-brief 스킬의 하루 절차 2~6단계를 오늘($TODAY) 치�
 # 읽기는 저장소와 스킬 폴더, 쓰기는 결과물 폴더, 셸은 검사 명령 하나만. 경로 규칙의 //는 절대 경로라는 뜻이다.
 # 2026-12-07에 dontAsk 모드에서 허용 밖의 쓰기와 다른 uv run 명령이 막히는 것을 확인했다.
 cd "$DATA_ROOT" || exit 1
+# --setting-sources ""는 사용자, 프로젝트, 로컬 설정을 읽지 않는다. 그 설정의 넓은 허용 규칙이 섞이지 않게 한다.
 RESULT="$(claude -p "$PROMPT" \
+  --setting-sources "" \
   --add-dir "$SKILL_DIR" \
   --permission-mode dontAsk \
   --allowedTools "Read(/$DATA_ROOT/**)" "Read(/$SKILL_DIR/**)" "Edit(/$OUT/**)" \
@@ -63,8 +67,12 @@ CODE=$?
 echo "$RESULT"
 echo "== $(date '+%F %T') 끝 (claude 종료 코드 $CODE)"
 
-if [[ $CODE -eq 0 && -f "$OUT/briefs/$TODAY.md" ]]; then
+# 브리핑 파일이 있어도 Claude가 실패했거나 검사를 통과하지 못했으면 미완성으로 보고 옆으로 치운다.
+# 그래야 다음 실행이 "이미 있음"으로 건너뛰지 않고 다시 만든다.
+if [[ $CODE -eq 0 && -f "$OUT/briefs/$TODAY.md" ]] && eval "$CHECK_CMD"; then
   notify "$(echo "$RESULT" | tail -1)"
 else
+  [[ -f "$OUT/briefs/$TODAY.md" ]] && mv "$OUT/briefs/$TODAY.md" "$OUT/briefs/$TODAY.incomplete.md"
   notify "브리핑을 만들지 못했습니다. 로그: $LOG"
+  exit 1
 fi

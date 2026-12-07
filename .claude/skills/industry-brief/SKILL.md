@@ -50,7 +50,7 @@ macOS launchd가 매일 8시에 `scripts/run-daily.sh`를 부른다(2026-12-06 �
 - 모든 출처가 실패하면(네트워크 끊김) 수집이 실패로 끝나고 브리핑을 만들지 않는다. 같은 날 다시 돌릴 수 있다.
 - 결과는 본 체크아웃(`~/MyGIthub/mini-erp-mes/docs/research/industry-brief/`)에 쌓인다. 작업용 worktree는 지워질 수 있어서 결과를 두지 않는다. 로그는 같은 폴더의 `logs/`에 남는다.
 - 오늘 브리핑이 이미 있으면 건너뛴다. 그 시각에 맥이 잠자기였으면 깨어날 때 돌고, 꺼져 있었으면 그날은 건너뛴다.
-- 설치·시각 변경: `zsh scripts/install-launchd.sh 시 분`. 스킬이 main에 들어간 뒤에는 본 체크아웃의 스크립트로 다시 설치한다(작업 worktree 경로를 가리키지 않게).
+- 설치·시각 변경: `zsh .claude/skills/industry-brief/scripts/install-launchd.sh 시 분`(저장소 루트에서). 스킬이 main에 들어간 뒤에는 본 체크아웃의 스크립트로 다시 설치한다(작업 worktree 경로를 가리키지 않게).
 
 ## 기사 한 건의 칸 (`items.jsonl`)
 

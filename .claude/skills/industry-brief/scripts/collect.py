@@ -181,7 +181,8 @@ def load_seen_urls(out: Path, today: datetime) -> set[str]:
     for back in range(1, 4):  # Google 뉴스의 when:2d가 겹치므로 지난 사흘 후보도 본다
         day = (today - timedelta(days=back)).strftime("%Y-%m-%d")
         raw = out / "raw" / f"{day}.json"
-        if raw.exists():
+        # 브리핑까지 끝난 날의 후보만 본 것으로 친다. 실패한 날의 후보는 오늘 다시 검토한다.
+        if raw.exists() and (out / "briefs" / f"{day}.md").exists():
             for c in json.loads(raw.read_text(encoding="utf-8"))["candidates"]:
                 seen.add(c["url"])
                 seen.update(a["url"] for a in c.get("also", []))
@@ -253,6 +254,11 @@ def main() -> int:
         "sources": report,
         "candidates": candidates,
     }
+    if all("error" in r for r in report):
+        for r in report:
+            print(f"  ! {r['source']}: {r['error']}")
+        print("모든 출처가 실패했다(네트워크 확인). 후보 파일을 쓰지 않고 실패로 끝낸다")
+        return 1
     path = out / "raw" / f"{result['date']}.json"
     if args.date and path.exists():
         print(f"이미 있음: {path}. 지난 날의 후보는 덮어쓰지 않는다")
@@ -265,9 +271,6 @@ def main() -> int:
             print(f"  ! {r['source']}: {r['error']}")
         else:
             print(f"  {r['source']:<20} 받음 {r['fetched']:>3}  최근 {r['fresh']:>3}  통과 {r['passed']:>3}")
-    if all("error" in r for r in report):
-        print("모든 출처가 실패했다(네트워크 확인). 빈 브리핑을 만들지 않도록 실패로 끝낸다")
-        return 1
     return 0
 
 

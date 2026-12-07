@@ -9,12 +9,18 @@
 set -eu
 HOUR="${1:-8}"
 MINUTE="${2:-0}"
+if [[ ! "$HOUR" =~ '^[0-9]+$' || ! "$MINUTE" =~ '^[0-9]+$' ]] || (( HOUR > 23 || MINUTE > 59 )); then
+  echo "시는 0~23, 분은 0~59의 숫자로 준다: $0 8 0" >&2
+  exit 1
+fi
 LABEL="com.mini-erp-mes.industry-brief"
 RUNNER="${0:A:h}/run-daily.sh"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 
 chmod +x "$RUNNER"
-cat >"$PLIST" <<EOF
+mkdir -p "$HOME/Library/LaunchAgents"
+NEW="$(mktemp)"
+cat >"$NEW" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -30,6 +36,8 @@ cat >"$PLIST" <<EOF
 </plist>
 EOF
 
+plutil -lint "$NEW" >/dev/null  # 새 plist가 맞는지 본 뒤에 기존 예약을 내린다
+mv "$NEW" "$PLIST"
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
 echo "설치함: 매일 ${HOUR}시 ${MINUTE}분 → $RUNNER"
