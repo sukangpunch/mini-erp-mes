@@ -29,7 +29,7 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 OUT_REL = Path("docs/research/industry-brief")
 USER_AGENT = "Mozilla/5.0 (industry-brief collector)"
 # 한국어 이름 뒤에 붙는 조사. "카라가", "에스엘은"은 잡고 "카라반"은 거른다.
-PARTICLES = "은는이가을를의와과에도로서만"
+PARTICLES = "은는이가을를의와과에도로서만으께보부까처라"
 
 
 def load_yaml(name: str) -> dict:
@@ -103,9 +103,21 @@ def parse_feed(data: bytes, source: dict) -> list[dict]:
     return items
 
 
+_KW_CACHE: dict[str, re.Pattern] = {}
+
+
+def keyword_pattern(k: str) -> re.Pattern:
+    """영문 키워드는 단어 경계로 찾는다(MES가 games에, AX가 tax에 걸리지 않게). 한국어는 부분 일치."""
+    if k not in _KW_CACHE:
+        esc = re.escape(k)
+        if re.fullmatch(r"[\x00-\x7f]+", k):
+            esc = rf"(?<![A-Za-z0-9]){esc}(?![A-Za-z0-9])"
+        _KW_CACHE[k] = re.compile(esc, re.IGNORECASE)
+    return _KW_CACHE[k]
+
+
 def keyword_hits(text: str, keywords: list[str]) -> int:
-    low = text.lower()
-    return sum(1 for k in keywords if k.lower() in low)
+    return sum(1 for k in keywords if keyword_pattern(k).search(text))
 
 
 def alias_pattern(alias: str) -> re.Pattern:
@@ -152,7 +164,9 @@ def bigrams(t: str) -> set[str]:
 def similar(a: set[str], b: set[str]) -> bool:
     # 짧은 쪽 제목의 글자 두 개 묶음이 42% 넘게 겹치면 같은 사건으로 본다.
     # 2026-12-06 후보로 맞춤: 같은 보도자료를 매체마다 다르게 쓴 제목이 0.42~0.67, 다른 사건은 0.3 아래였다.
-    return bool(a and b) and len(a & b) / min(len(a), len(b)) >= 0.42
+    # 짧은 제목(묶음 8개 미만)은 긴 제목 아무 데나 들어맞으므로 묶지 않는다.
+    small = min(len(a), len(b))
+    return small >= 8 and len(a & b) / small >= 0.42
 
 
 def load_seen_urls(out: Path, today: datetime) -> set[str]:
@@ -170,6 +184,7 @@ def load_seen_urls(out: Path, today: datetime) -> set[str]:
         if raw.exists():
             for c in json.loads(raw.read_text(encoding="utf-8"))["candidates"]:
                 seen.add(c["url"])
+                seen.update(a["url"] for a in c.get("also", []))
     return seen
 
 
@@ -178,12 +193,12 @@ def dedupe(items: list[dict]) -> list[dict]:
     kept: list[dict] = []
     for it in sorted(items, key=lambda x: x["score"], reverse=True):
         bg = bigrams(it["title"])
-        twin = next((k for k in kept if k["url"] == it["url"] or any(similar(bg, g) for g in k["_bg"])), None)
+        # 대표 제목과만 비교한다. 묶인 제목까지 비교하면 서로 다른 사건이 사슬처럼 이어진다.
+        twin = next((k for k in kept if k["url"] == it["url"] or similar(bg, k["_bg"])), None)
         if twin:
-            twin["_bg"].append(bg)
             twin.setdefault("also", []).append({"publisher": it["publisher"], "title": it["title"], "url": it["url"]})
         else:
-            it["_bg"] = [bg]
+            it["_bg"] = bg
             kept.append(it)
     for k in kept:
         k.pop("_bg", None)
@@ -198,7 +213,12 @@ def main() -> int:
     args = ap.parse_args()
 
     now = datetime.now(KST)
-    today = datetime.strptime(args.date, "%Y-%m-%d").replace(tzinfo=KST) if args.date else now
+    if args.date:
+        # 지난 날을 다시 모을 때는 그날 끝(다음 날 0시)을 기준으로 창을 잡는다
+        today = datetime.strptime(args.date, "%Y-%m-%d").replace(tzinfo=KST)
+        until = min(now, today + timedelta(days=1))
+    else:
+        today, until = now, now
     out = Path(args.root) / OUT_REL
     (out / "raw").mkdir(parents=True, exist_ok=True)
 
@@ -207,7 +227,7 @@ def main() -> int:
     cats, techs, comps = build_matchers(tags, yaml.safe_load(companies_path(Path(args.root)).read_text(encoding="utf-8")))
     excludes = tags.get("exclude_title", [])
     seen = load_seen_urls(out, today)
-    since = now - timedelta(hours=args.hours)
+    since = until - timedelta(hours=args.hours)
 
     pool, report = [], []
     for s in sources:
@@ -216,9 +236,9 @@ def main() -> int:
         except Exception as e:  # 한 출처가 실패해도 나머지는 계속 모은다
             report.append({"source": s["id"], "error": f"{type(e).__name__}: {e}"})
             continue
-        fresh = [i for i in items if i["published"] and i["published"] >= since and i["url"] not in seen]
+        fresh = [i for i in items if i["published"] and since <= i["published"] < until + timedelta(seconds=1) and i["url"] not in seen]
         scored = [annotate(i, cats, techs, comps, excludes) for i in fresh]
-        # 전반 매체는 제목에 걸리는 말이 있어야(점수 3 이상) 남긴다
+        # 전반 매체(IT, 경제 전체)는 기준을 높여 점수 3 이상만 남긴다(제목 2점, 요약문 1점, 기업 2점)
         passed = [i for i in scored if i["score"] >= (3 if i["broad"] else 1)]
         report.append({"source": s["id"], "fetched": len(items), "fresh": len(fresh), "passed": len(passed)})
         pool.extend(passed)
@@ -234,6 +254,9 @@ def main() -> int:
         "candidates": candidates,
     }
     path = out / "raw" / f"{result['date']}.json"
+    if args.date and path.exists():
+        print(f"이미 있음: {path}. 지난 날의 후보는 덮어쓰지 않는다")
+        return 1
     path.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
 
     print(f"후보 {len(candidates)}건 → {path}")
@@ -242,6 +265,9 @@ def main() -> int:
             print(f"  ! {r['source']}: {r['error']}")
         else:
             print(f"  {r['source']:<20} 받음 {r['fetched']:>3}  최근 {r['fresh']:>3}  통과 {r['passed']:>3}")
+    if all("error" in r for r in report):
+        print("모든 출처가 실패했다(네트워크 확인). 빈 브리핑을 만들지 않도록 실패로 끝낸다")
+        return 1
     return 0
 
 
