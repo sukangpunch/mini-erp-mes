@@ -30,6 +30,19 @@ class WorkOrderSeed(
 
     /** 11-24 화요일의 사출 작업지시(S-LH, eq03, 금형 M-01) 둘. 같은 설비에 순번 1과 2로 넣는다. */
     fun 사출_작업지시_둘(): Pair<WorkOrderRef, WorkOrderRef> {
+        val (first, second) = 작업지시들(masterFixture.사출기("eq03"), cavityCount = 2, plannedQtys = listOf(104, 104))
+        return first to second
+    }
+
+    /**
+     * 이미 있는 설비에 11-24 의 사출 작업지시(S-LH, 금형 M-01)를 지시 수량마다 하나씩 6시간 간격으로 넣는다.
+     * 작업지시 번호는 "WO-20261124-{번호}" 다.
+     */
+    fun 작업지시들(
+        equipmentId: Long,
+        cavityCount: Long,
+        plannedQtys: List<Long>,
+    ): List<WorkOrderRef> {
         val finishedId = masterFixture.완제품("F-LH")
         val semiId = masterFixture.반제품("S-LH")
         val line = NewSalesOrderLineDto(finishedId, "F-LH", 100, LocalDate.of(2026, 11, 27))
@@ -41,21 +54,20 @@ class WorkOrderSeed(
                 semiId, 100, 104, LocalDate.of(2026, 11, 27), ProductionOrderStatus.PLANNED,
             ),
         )
-        val equipmentId = masterFixture.사출기("eq03")
-        val moldId = masterFixture.금형("M-01", semiId)
+        val moldId = masterFixture.금형("M-01", semiId, cavityCount)
         masterFixture.금형을_올릴_수_있다(moldId, equipmentId)
         masterFixture.근무_달력(WORK_DATE, WORK_DATE)
 
-        val ids = workOrderMapper.findNextWorkOrderIds(2).sorted()
+        val ids = workOrderMapper.findNextWorkOrderIds(plannedQtys.size).sorted()
         workOrderMapper.insertWorkOrders(
             ids.mapIndexed { index, id ->
                 WorkOrder(
-                    id, "WO-20261124-$id", productionOrderId, equipmentId, moldId, WORK_DATE, seqNo = index + 1L, plannedQty = 104,
+                    id, "WO-20261124-$id", productionOrderId, equipmentId, moldId, WORK_DATE, seqNo = index + 1L, plannedQty = plannedQtys[index],
                     plannedStartAt = WORK_DATE.atTime(6 + index * 6, 0), plannedEndAt = WORK_DATE.atTime(12 + index * 6, 0), WorkOrderStatus.RELEASED,
                 )
             },
         )
-        return WorkOrderRef(ids[0], equipmentId) to WorkOrderRef(ids[1], equipmentId)
+        return ids.map { WorkOrderRef(it, equipmentId) }
     }
 
     companion object {

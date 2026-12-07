@@ -109,6 +109,30 @@
         ORDER BY wo.equipment_id, wo.planned_start_at, wo.work_order_id
     </select>
 
+    <!-- 설비마다 지금의 작업지시 하나와 교대별 실적의 합(SCR-07). 도는 것이 있으면 그것, 없으면 그 작업일에 내려간 것 가운데 가장 이른 것.
+         도는 것은 작업일이 넘어간 뒤 마감되기 전에도 고르도록 작업일을 보지 않는다 -->
+    <select id="findCurrentProgress" resultType="com.minierp.core.workorder.dto.internal.CurrentProgressDto">
+        SELECT cur.equipment_id, cur.work_order_no, i.item_code, cur.planned_qty,
+               NVL(SUM(pr.produced_qty), 0) AS produced_qty,
+               NVL(SUM(pr.cycle_count), 0) AS cycle_count
+        FROM (
+            SELECT wo.work_order_id, wo.equipment_id, wo.work_order_no, wo.production_order_id, wo.planned_qty,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY wo.equipment_id
+                       ORDER BY CASE wo.status WHEN 'RUNNING' THEN 0 ELSE 1 END, wo.planned_start_at, wo.work_order_id
+                   ) AS pick_rank
+            FROM work_order wo
+            WHERE wo.status = 'RUNNING'
+               OR (wo.status = 'RELEASED' AND wo.work_date = #{workDate})
+        ) cur
+        JOIN production_order po ON po.production_order_id = cur.production_order_id
+        JOIN item i ON i.item_id = po.item_id
+        LEFT JOIN production_result pr ON pr.work_order_id = cur.work_order_id
+        WHERE cur.pick_rank = 1
+        GROUP BY cur.equipment_id, cur.work_order_no, i.item_code, cur.planned_qty
+        ORDER BY cur.equipment_id
+    </select>
+
     <select id="countOpenByProductionOrder" resultType="long">
         SELECT COUNT(*)
         FROM work_order wo

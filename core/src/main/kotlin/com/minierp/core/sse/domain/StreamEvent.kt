@@ -6,6 +6,7 @@ enum class StreamEvent(
 ) {
     EQUIPMENT_SNAPSHOT("equipment.snapshot"),
     EQUIPMENT_STATUS("equipment.status"),
+    EQUIPMENT_PROGRESS("equipment.progress"),
 
     // 브라우저의 EventSource 는 SSE 주석을 화면 코드에 넘기지 않으므로 빈 신호도 이름 있는 이벤트로 보낸다(SCR-03-2)
     HEARTBEAT("heartbeat"),

@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import type { EquipmentState, LineType } from '../api/types'
-import { formatDateTime } from '../components/format'
+import type { EquipmentState, LineType, WorkProgress } from '../api/types'
+import { formatDateTime, formatQty } from '../components/format'
 import { SCALE, SPRITE_SIZE, STATUS_LABEL, UNKNOWN_LABEL, drawEquipment } from './sprites'
 import { useFactoryStream } from './useFactoryStream'
+import { usePress } from './usePress'
 
 /** 고장의 등이 켜지고 꺼지는 간격 */
 const BLINK_MS = 500
 
-/** 공장의 설비를 라인별로 상태의 색으로 그린다. core 의 SSE 로 받은 것만 그린다 */
+/** 공장의 설비를 라인별로 상태의 색으로 그리고 그 아래에 진척을 보인다. core 의 SSE 로 받은 것만 그린다 */
 export function FactoryScreen() {
-  const { lines, connection } = useFactoryStream()
+  const { lines, progress, strokes, connection } = useFactoryStream()
   const lampOn = useBlink()
 
   return (
@@ -30,7 +31,14 @@ export function FactoryScreen() {
             <h3 className="w-24 shrink-0 pt-4 text-sm text-slate-600">{line.name}</h3>
             <ul className="flex flex-wrap gap-3">
               {line.equipment.map((equipment) => (
-                <EquipmentTile key={equipment.code} type={line.type} equipment={equipment} lampOn={lampOn} />
+                <EquipmentTile
+                  key={equipment.code}
+                  type={line.type}
+                  equipment={equipment}
+                  lampOn={lampOn}
+                  work={progress[equipment.code]}
+                  strokes={strokes[equipment.code] ?? 0}
+                />
               ))}
             </ul>
           </div>
@@ -53,22 +61,26 @@ type EquipmentTileProps = {
   type: LineType
   equipment: EquipmentState
   lampOn: boolean
+  /** undefined 면 진척을 아직 받지 않았다 */
+  work: WorkProgress | null | undefined
+  strokes: number
 }
 
 // 글자는 그림 밖에 둔다(루트의 설계 규칙). 그림의 라벨은 화면 읽기와 시험이 쓴다
-function EquipmentTile({ type, equipment, lampOn }: EquipmentTileProps) {
+function EquipmentTile({ type, equipment, lampOn, work, strokes }: EquipmentTileProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const pressed = usePress(strokes)
   const size = SPRITE_SIZE * SCALE
   const label = equipment.status === null ? UNKNOWN_LABEL : STATUS_LABEL[equipment.status]
 
   useEffect(() => {
     const context = canvas.current?.getContext('2d')
     if (!context) return
-    drawEquipment(context, type, equipment.status, lampOn)
-  }, [type, equipment.status, lampOn])
+    drawEquipment(context, type, equipment.status, lampOn, pressed)
+  }, [type, equipment.status, lampOn, pressed])
 
   return (
-    <li className="flex w-14 flex-col items-center gap-0.5" title={describe(equipment, label)}>
+    <li className="flex w-20 flex-col items-center gap-0.5" title={describe(equipment, label)}>
       <canvas
         ref={canvas}
         role="img"
@@ -79,7 +91,33 @@ function EquipmentTile({ type, equipment, lampOn }: EquipmentTileProps) {
       />
       <span className="font-mono text-xs">{equipment.code}</span>
       <span className="text-xs text-slate-500">{label}</span>
+      <WorkProgressView code={equipment.code} work={work} />
     </li>
+  )
+}
+
+// 만든 수량/지시 수량과 막대(SCR-06). 보일 작업지시가 없으면 "작업 없음"이다(SCR-07)
+function WorkProgressView({ code, work }: { code: string; work: WorkProgress | null | undefined }) {
+  if (work === undefined) return null
+  if (work === null) return <span className="text-xs text-slate-400">작업 없음</span>
+
+  // 지시보다 더 만들 수 있으므로 막대는 가득 찬 데서 멈춘다
+  const percent = work.plannedQty > 0 ? Math.min(100, (work.producedQty / work.plannedQty) * 100) : 0
+  return (
+    <>
+      <span className="font-mono text-xs">{work.itemCode}</span>
+      <span className="font-mono text-xs">{`${formatQty(work.producedQty)}/${formatQty(work.plannedQty)}`}</span>
+      <div
+        role="progressbar"
+        aria-label={`${code} 진척`}
+        aria-valuemin={0}
+        aria-valuemax={work.plannedQty}
+        aria-valuenow={work.producedQty}
+        className="h-1.5 w-full overflow-hidden rounded bg-slate-200"
+      >
+        <div className="h-full bg-emerald-600" style={{ width: `${percent}%` }} />
+      </div>
+    </>
   )
 }
 

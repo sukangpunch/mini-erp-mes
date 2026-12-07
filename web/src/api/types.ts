@@ -107,7 +107,28 @@ export type LineSnapshot = {
   equipment: EquipmentState[]
 }
 
-/** equipment.snapshot. 붙자마자 한 번 온다. lines 는 라인 순서, equipment 는 설비 코드 순서다 */
+/** 설비 한 대가 지금 하는 작업지시의 진척. 숫자는 DB 의 생산실적 그대로다(SCR-06) */
+export type WorkProgress = {
+  workOrderNo: string
+  itemCode: string
+  producedQty: number
+  plannedQty: number
+  cycleCount: number
+}
+
+/** 설비 한 대의 진척. 보일 작업지시가 없으면 work 가 null 이다(SCR-07) */
+export type EquipmentProgress = {
+  code: string
+  work: WorkProgress | null
+}
+
+/** equipment.snapshot. 붙자마자 한 번 온다. lines 는 라인 순서, equipment 와 progress 는 설비 코드 순서다 */
 export type EquipmentSnapshot = {
   lines: LineSnapshot[]
+  progress: EquipmentProgress[]
+}
+
+/** equipment.progress. 매분 실적을 다시 센 직후 설비 전부가 코드 순서로 온다(SCR-06-1) */
+export type ProgressSummary = {
+  equipment: EquipmentProgress[]
 }

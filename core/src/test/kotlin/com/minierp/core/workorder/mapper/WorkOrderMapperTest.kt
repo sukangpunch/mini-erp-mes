@@ -6,6 +6,9 @@ import com.minierp.core.planning.domain.ProductionOrder
 import com.minierp.core.planning.domain.ProductionOrderStatus
 import com.minierp.core.planning.fixture.PlanningFixture
 import com.minierp.core.planning.mapper.ProductionOrderMapper
+import com.minierp.core.production.domain.ProductionResult
+import com.minierp.core.production.domain.ResultStatus
+import com.minierp.core.production.mapper.ProductionResultMapper
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.salesorder.dto.internal.NewSalesOrderLineDto
 import com.minierp.core.salesorder.service.SalesOrderService
@@ -45,6 +48,9 @@ class WorkOrderMapperTest {
 
     @Autowired
     lateinit var masterFixture: MasterFixture
+
+    @Autowired
+    lateinit var productionResultMapper: ProductionResultMapper
 
     @Autowired
     lateinit var stockFixture: StockFixture
@@ -261,6 +267,69 @@ class WorkOrderMapperTest {
                 // when & then
                 assertThat(workOrderMapper.findActiveIdsUntil(day(24))).containsExactly(earlier.workOrderId, later.workOrderId)
                 assertThat(workOrderMapper.findActiveIdsUntil(day(25))).containsExactly(earlier.workOrderId, later.workOrderId, tomorrow.workOrderId)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findCurrentProgress - 설비마다 지금의 작업지시와 그 실적의 합을 읽는다")
+    inner class FindCurrentProgress {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `도는 작업지시가 있으면 먼저 내려간 것보다 그것을 고르고 교대별 실적을 더한다`() {
+                // given: SCR-07. eq03 은 06시의 것을 건너뛰고 12시의 것이 돈다. 주간에 10번(20개), 야간에 5번(10개)을 찍었다
+                val (dayShift, nightShift) = masterFixture.교대()
+                val released = workOrder(eq03, m01, 1, at(24, 6), at(24, 12))
+                val running = workOrder(eq03, m01, 2, at(24, 12), at(24, 18), WorkOrderStatus.RUNNING)
+                listOf(released, running).forEach { insert(it) }
+                result(running.workOrderId, dayShift, cycleCount = 10)
+                result(running.workOrderId, nightShift, cycleCount = 5)
+
+                // when & then: eq05 는 작업지시가 없어 오지 않는다
+                assertThat(workOrderMapper.findCurrentProgress(day(24)))
+                    .extracting("equipmentId", "workOrderNo", "itemCode", "plannedQty", "producedQty", "cycleCount")
+                    .containsExactly(tuple(eq03, running.workOrderNo, "S-LH", 100L, 30L, 15L))
+            }
+
+            @Test
+            fun `도는 것이 없으면 그 작업일에 내려간 것 가운데 가장 이른 것을 실적 0 으로 고른다`() {
+                // given: SCR-07-1. eq03 의 06시 것은 끝났고 다음 것은 아직 셋업 중이다
+                val closed = workOrder(eq03, m01, 1, at(24, 6), at(24, 12), WorkOrderStatus.CLOSED)
+                val next = workOrder(eq03, m01, 2, at(24, 12), at(24, 15), plannedQty = 800)
+                val later = workOrder(eq03, m01, 3, at(24, 15), at(24, 18))
+                listOf(later, closed, next).forEach { insert(it) }
+
+                // when & then
+                assertThat(workOrderMapper.findCurrentProgress(day(24)))
+                    .extracting("equipmentId", "workOrderNo", "plannedQty", "producedQty", "cycleCount")
+                    .containsExactly(tuple(eq03, next.workOrderNo, 800L, 0L, 0L))
+            }
+
+            @Test
+            fun `다른 작업일에 내려간 것과 끝났거나 취소된 것은 고르지 않는다`() {
+                // given: SCR-07-2, SCR-07-3
+                val tomorrow = workOrder(eq03, m01, 1, at(25, 6), at(25, 9), workDate = day(25))
+                val closed = workOrder(eq05, m01, 1, at(24, 6), at(24, 12), WorkOrderStatus.CLOSED)
+                val cancelled = workOrder(eq05, m01, 2, at(24, 12), at(24, 15), WorkOrderStatus.CANCELLED)
+                listOf(tomorrow, closed, cancelled).forEach { insert(it) }
+
+                // when & then
+                assertThat(workOrderMapper.findCurrentProgress(day(24))).isEmpty()
+                assertThat(workOrderMapper.findCurrentProgress(day(25))).extracting("workOrderNo").containsExactly(tomorrow.workOrderNo)
+            }
+
+            @Test
+            fun `도는 작업지시는 작업일이 지났어도 고른다`() {
+                // given: 06시에 작업일이 넘어갔지만 아직 마감되지 않아 도는 중이다
+                val running = workOrder(eq03, m01, 1, at(24, 18), at(25, 5), WorkOrderStatus.RUNNING)
+                insert(running)
+
+                // when & then
+                assertThat(workOrderMapper.findCurrentProgress(day(25))).extracting("workOrderNo").containsExactly(running.workOrderNo)
             }
         }
     }
@@ -532,6 +601,15 @@ class WorkOrderMapperTest {
     }
 
     private fun insert(workOrder: WorkOrder) = workOrderMapper.insertWorkOrders(listOf(workOrder))
+
+    // 금형 M-01 은 한 번에 둘을 찍는다
+    private fun result(
+        workOrderId: Long,
+        shiftId: Long,
+        cycleCount: Long,
+    ) = productionResultMapper.mergeProductionResult(
+        ProductionResult(workOrderId, shiftId, cycleCount, cycleCount * 2, 0, cycleCount * 2, ResultStatus.OPEN, null),
+    )
 
     private fun workOrder(
         equipmentId: Long,
