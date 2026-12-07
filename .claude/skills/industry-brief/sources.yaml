@@ -1,0 +1,78 @@
+# 기사 출처 목록. 출처를 넣고 뺄 때는 이 파일만 고친다.
+# layer: domestic(국내 뉴스) | search(검색 묶음) | vendor(기업 공식) | global(해외 전문지)
+# broad: true면 IT·경제 전반이 섞여 오는 출처라서 키워드 점수로 강하게 거른다.
+# 주소는 2026-12-06에 실제로 불러 기사가 오는 것을 확인했다.
+# Google 뉴스 검색의 when:2d는 최근 이틀 치만 달라는 뜻이다.
+
+sources:
+  - id: gnews-mes
+    name: Google 뉴스 · MES 스마트공장
+    layer: search
+    lang: ko
+    broad: false
+    url: "https://news.google.com/rss/search?q=MES+OR+%EC%8A%A4%EB%A7%88%ED%8A%B8%EA%B3%B5%EC%9E%A5+when:2d&hl=ko&gl=KR&ceid=KR:ko"
+
+  - id: gnews-sap
+    name: Google 뉴스 · SAP 제조
+    layer: search
+    lang: ko
+    broad: false
+    url: "https://news.google.com/rss/search?q=SAP+%EC%A0%9C%EC%A1%B0+OR+ERP+%EC%A0%9C%EC%A1%B0+when:2d&hl=ko&gl=KR&ceid=KR:ko"
+
+  - id: etnews
+    name: 전자신문 속보
+    layer: domestic
+    lang: ko
+    broad: true
+    url: "https://rss.etnews.com/Section902.xml"
+
+  - id: zdnet-kr
+    name: 지디넷코리아
+    layer: domestic
+    lang: ko
+    broad: true
+    url: "https://feeds.feedburner.com/zdkorea"
+
+  - id: itdaily
+    name: 아이티데일리
+    layer: domestic
+    lang: ko
+    broad: true
+    url: "https://www.itdaily.kr/rss/allArticle.xml"
+
+  - id: sap-news
+    name: SAP News Center
+    layer: vendor
+    lang: en
+    broad: true
+    url: "https://news.sap.com/feed/"
+
+  - id: manufacturing-dive
+    name: Manufacturing Dive
+    layer: global
+    lang: en
+    broad: true
+    url: "https://www.manufacturingdive.com/feeds/news/"
+
+  - id: gnews-si
+    name: Google 뉴스 · 국내 IT 계열사 제조
+    layer: search
+    lang: ko
+    broad: false
+    # 삼성SDS OR LG CNS OR 현대오토에버 OR 포스코DX OR 미라콤 + 제조/MES/스마트팩토리
+    url: "https://news.google.com/rss/search?q=(%EC%82%BC%EC%84%B1SDS+OR+%22LG+CNS%22+OR+%ED%98%84%EB%8C%80%EC%98%A4%ED%86%A0%EC%97%90%EB%B2%84+OR+%ED%8F%AC%EC%8A%A4%EC%BD%94DX+OR+%EB%AF%B8%EB%9D%BC%EC%BD%A4)+(%EC%A0%9C%EC%A1%B0+OR+MES+OR+%EC%8A%A4%EB%A7%88%ED%8A%B8%ED%8C%A9%ED%86%A0%EB%A6%AC)+when:2d&hl=ko&gl=KR&ceid=KR:ko"
+
+  - id: gnews-autoparts
+    name: Google 뉴스 · 자동차부품 협력사
+    layer: search
+    lang: ko
+    broad: false
+    # 자동차부품 (사출 OR 협력사 OR 스마트공장)
+    url: "https://news.google.com/rss/search?q=%EC%9E%90%EB%8F%99%EC%B0%A8%EB%B6%80%ED%92%88+(%EC%82%AC%EC%B6%9C+OR+%ED%98%91%EB%A0%A5%EC%82%AC+OR+%EC%8A%A4%EB%A7%88%ED%8A%B8%EA%B3%B5%EC%9E%A5)+when:2d&hl=ko&gl=KR&ceid=KR:ko"
+
+  - id: gnews-global
+    name: Google News · MES / smart factory AI
+    layer: global
+    lang: en
+    broad: false
+    url: "https://news.google.com/rss/search?q=%22manufacturing+execution+system%22+OR+%22smart+factory%22+AI+when:2d&hl=en-US&gl=US&ceid=US:en"

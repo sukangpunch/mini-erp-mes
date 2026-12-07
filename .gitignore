@@ -68,3 +68,6 @@ dataset/
 
 # 개인 기록: 결정 일지는 위의 규칙을 따르고, 채용 공고 조사는 공개 저장소에 두지 않는다
 docs/research/2026-11-job-postings/
+
+# 산업 동향 브리핑 결과물 (개인 기록. 기사 요약과 지원 추천 목록이라 올리지 않음)
+docs/research/industry-brief/

@@ -1,0 +1,66 @@
+# 기사 분류 기준. 기사에 붙이는 category와 tech_tags는 여기 있는 id만 쓴다.
+# 그래프가 같은 것을 한 칸으로 세려면 이름이 하나여야 한다.
+# keywords는 수집 스크립트가 관련성 점수와 태그 추정에 쓴다(대소문자 무시, 부분 일치).
+# 새 태그가 필요해 보이면 기사에 바로 붙이지 말고 브리핑의 "태그 후보"에 적는다. 넣을지는 사용자가 정한다.
+# project_link: 이 저장소에서 그 기술과 닿는 곳. 브리핑의 "내 프로젝트 연결"에 쓴다.
+
+categories:
+  - id: ERP
+    keywords: [ERP, 전사적자원관리, 더존, 영림원, 이카운트, "Oracle Fusion", "Dynamics 365"]
+  - id: SAP
+    keywords: [SAP, S/4HANA, S4HANA, ABAP, "RISE with SAP", "SAP BTP", Joule]
+  - id: MES
+    keywords: [MES, 생산관리시스템, 제조실행시스템, "manufacturing execution", Opcenter, 넥스플랜트, Nexplant, MOM]
+  - id: 스마트팩토리
+    keywords: [스마트공장, 스마트팩토리, "smart factory", 자율제조, 등대공장, "lighthouse", 디지털 전환, 제조 AX, 제조AX, "Industry 4.0", 인더스트리]
+  - id: 자동차부품
+    keywords: [자동차부품, 협력사, 사출, 금형, 1차 협력, 2차 협력, "auto parts", 완성차]
+  - id: AI·데이터
+    keywords: [AX, AI 전환, AI전환, AI 에이전트, "AI agent", 에이전틱, agentic, 생성형, LLM, MCP, 산업용 AI, "industrial AI", 피지컬 AI, "physical AI"]
+
+tech_tags:
+  - id: 클라우드MES
+    keywords: [클라우드 MES, "cloud MES", SaaS MES, 구독형 MES]
+    project_link: "core 단일 서비스 + 서버 배포(infra)"
+  - id: S4HANA전환
+    keywords: [S/4HANA, S4HANA, ECC, "RISE with SAP", 차세대 ERP, ERP 전환]
+    project_link: "수주 머리·줄, 재고 이동과 현재고(ERP 쪽 핵심 데이터)"
+  - id: 디지털트윈
+    keywords: [디지털트윈, 디지털 트윈, "digital twin"]
+    project_link: "web 픽셀 공장 화면(SSE로 받은 상태만 그림)"
+  - id: 예지보전
+    keywords: [예지보전, 예측정비, "predictive maintenance", 설비 고장 예측]
+    project_link: "설비 상태 변화 메시지, 시뮬레이터가 주입하는 고장"
+  - id: 품질AI
+    keywords: [품질 검사, 비전 검사, 불량 예측, "quality inspection", AI 검사]
+    project_link: "검사 결과 기록(시각, 작업지시, 유형, 수량)"
+  - id: 설비데이터수집
+    keywords: [OPC UA, OPC-UA, PLC, MQTT, SECS, 엣지, edge, IIoT, 설비 연동, 데이터 수집]
+    project_link: "MQTT → RabbitMQ → 멱등 수집기"
+  - id: 추적성
+    keywords: [LOT, 로트, 추적성, traceability, 이력 추적, 공급망 실사]
+    project_link: "자재 LOT 투입 사건과 사이클을 시각 범위로 잇기"
+  - id: 생산계획
+    keywords: [APS, 생산계획, 스케줄링, "production planning", 수요 예측]
+    project_link: "계획: 재고 먼저, 예약, 생산오더, 작업지시"
+  - id: 제조AI에이전트
+    keywords: [AI 에이전트, "AI agent", 에이전틱, agentic, MCP, 코파일럿, copilot, Joule]
+    project_link: "agent(LangGraph) + core MCP 도구, 변경안 등록 → 승인 → 실행"
+  - id: 생성형AI
+    keywords: [생성형 AI, 생성형AI, LLM, GPT, Claude, Gemini, "generative AI", RAG]
+    project_link: "Bedrock Claude, Oracle VECTOR 문서 검색"
+  - id: 탄소·ESG
+    keywords: [탄소중립, 탄소 배출, ESG, CBAM, 배터리 여권, "carbon"]
+    project_link: ""
+  - id: 정부지원사업
+    keywords: [스마트공장 구축지원, 지원사업, 중기부, 산업부, 스마트제조혁신, 바우처]
+    project_link: ""
+  - id: 보안·OT보안
+    keywords: [OT 보안, OT보안, 랜섬웨어, 산업 보안, "OT security"]
+    project_link: "MCP 서버 권한 검증, 브로커 비노출"
+  - id: 채용·인력
+    keywords: [채용, 공채, 신입, 인력 양성, 아카데미, 부트캠프, hiring]
+    project_link: ""
+
+# 제목에 이 말이 있으면 관련 없는 기사로 보고 버린다. 잘못 걸러진 기사를 보면 여기서 뺀다.
+exclude_title: [Mesa, 리눅스, Linux, RDNA, 방한용품]

@@ -1,0 +1,20 @@
+# 지원 추천 목록의 형식 예시. 실제 목록은 개인 기록이라 커밋하지 않고
+# docs/research/industry-brief/companies.yaml(.gitignore)에 둔다. 그 파일이 없으면 스크립트가 이 예시를 쓴다.
+#
+# tier (지원 추천도. 근거가 바뀌면 다시 매긴다)
+#   1: 스택이 거의 그대로 맞고 신입 공고를 본문으로 확인함
+#   2: 신입 문은 있으나 스택, 직무가 일부만 맞거나 공고 본문을 못 읽음
+#   3: 지금은 경력 위주이거나 신입 공고를 확인하지 못함. 업계 흐름을 보려고 지켜봄
+# entry: 신입 공고 확인 여부 (확인 | 분야명만 | 미확인)
+# group: 대기업IT | MES솔루션 | 제조사전산 | ERP솔루션 | SAP | 제조AX
+# aliases: 기사에서 찾을 이름. 한국어 이름 뒤의 조사는 붙어도 잡히고, 앞뒤에 다른 글자가 붙으면 안 잡힌다.
+# note에는 확인한 사실만 쓴다. 확인하지 못한 것은 "(추정)"을 붙인다.
+
+companies:
+  - name: 예시 IT 계열사
+    aliases: [예시IT, "Example IT"]
+    group: 대기업IT
+    tier: 2
+    entry: 분야명만
+    note: "신입 공채에 MES 분야가 있음. 스택은 공고에 없음"
+    evidence: "https://example.com/recruit"
