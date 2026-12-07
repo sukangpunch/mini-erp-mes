@@ -211,6 +211,41 @@ class EquipmentStatusLogMapperTest {
         }
     }
 
+    @Nested
+    @DisplayName("findCurrentStatuses - 설비마다의 지금 상태를 읽는다")
+    inner class FindCurrentStatuses {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `설비마다 끝이 비어 있는 상태 하나를 돌려주고 상태 기록이 없는 설비는 빠진다`() {
+                // given: eq03 은 87 이 지나고 88 이 지금이다. eq04 는 87 이 지금이다. eq05 는 기록이 없다
+                masterFixture.사출기("eq05")
+                equipmentStatusLogMapper.mergeEquipmentStatusLog(log(eq03, 87, at(14, 0), EquipmentStatus.DOWN, "히터 단선", endedAt = at(14, 20)))
+                equipmentStatusLogMapper.mergeEquipmentStatusLog(log(eq03, 88, at(14, 20), EquipmentStatus.RUNNING, null))
+                equipmentStatusLogMapper.mergeEquipmentStatusLog(log(eq04, 87, at(14, 0), EquipmentStatus.IDLE, null))
+
+                // when
+                val current = equipmentStatusLogMapper.findCurrentStatuses()
+
+                // then
+                assertThat(current.map { Triple(it.equipmentId, it.statusSeq, it.status) }).containsExactlyInAnyOrder(
+                    Triple(eq03, 88L, EquipmentStatus.RUNNING),
+                    Triple(eq04, 87L, EquipmentStatus.IDLE),
+                )
+            }
+
+            @Test
+            fun `상태 기록이 없으면 빈 목록을 돌려준다`() {
+                // given: 설비만 있다
+                // when & then
+                assertThat(equipmentStatusLogMapper.findCurrentStatuses()).isEmpty()
+            }
+        }
+    }
+
     private fun log(
         equipmentId: Long,
         statusSeq: Long,

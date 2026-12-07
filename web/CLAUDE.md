@@ -22,6 +22,8 @@
 
 버전은 `package.json`에 `^` 없이 고정한다. 올릴 때는 npm의 최신과 공식 문서를 확인하고 `npm install`로 잠금 파일을 함께 고친다. Node는 `.nvmrc`의 버전을 쓴다.
 
+서버의 core를 볼 때는 SSM 터널(`infra/scripts/tunnel.sh`)을 열고 `CORE_URL=http://localhost:18080 npm run dev`로 띄운다. Vite가 `/api`를 그쪽으로 넘긴다(2026-12-06에 사용자가 정함).
+
 ## 명령
 
 ```bash
@@ -43,9 +45,10 @@ npm run build       # 타입 검사와 빌드
 | `src/api/` | core를 부르는 함수(`endpoints.ts`), fetch를 감싸 오류를 `ApiError`로 바꾸는 것(`client.ts`), 응답과 요청의 타입(`types.ts`), TanStack Query의 열쇠(`queryKeys.ts`) |
 | `src/clock/` | 위 막대. 게임 시각, 멈춤 여부, 공장 켜기와 멈추기 |
 | `src/erp/` | ERP 쪽. 수주 넣기와 수주 목록 |
-| `src/mes/` | MES 쪽. 작업지시 목록 |
+| `src/mes/` | MES 쪽. 공장 화면과 작업지시 목록 |
+| `src/factory/` | 공장 화면. SSE에 붙어 지금 상태를 들고 있는 것(`useFactoryStream.ts`, `factoryState.ts`), 설비의 픽셀 그림(`sprites.ts`), 화면(`FactoryScreen.tsx`) |
 | `src/components/` | 여러 쪽이 함께 쓰는 것(오류 표시, 쪽 넘기기, 시각 표시) |
-| `src/test/` | 시험 도우미(가짜 fetch, 그리기) |
+| `src/test/` | 시험 도우미(가짜 fetch, 가짜 EventSource, 그리기) |
 | `src/router.tsx`, `src/Layout.tsx`, `src/main.tsx` | 길, 공통 틀, 시작 |
 
 업무 단위로 폴더를 나눈다. 쪽 하나가 커지면 그 폴더 안에서 나눈다.
@@ -64,4 +67,3 @@ npm run build       # 타입 검사와 빌드
 - API 타입을 core의 OpenAPI에서 만들기. 지금은 손으로 쓴다(2026-12-06에 사용자가 정함: 손으로 시작하고 API가 늘면 생성)
 - Vercel 배포. 도메인, HTTPS, 로그인과 함께 정한다(2026-12-06에 사용자가 정함)
 - 로그인. core가 JWT를 발급하면 붙인다
-- 픽셀 공장 화면(Canvas)과 SSE. 수집기를 만든 뒤에 붙인다

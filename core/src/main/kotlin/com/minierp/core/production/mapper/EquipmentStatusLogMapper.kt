@@ -30,4 +30,7 @@ interface EquipmentStatusLogMapper {
         statusSeq: Long,
         endedAt: LocalDateTime,
     ): Int
+
+    /** 설비마다의 지금 상태. 끝이 비어 있는 상태가 지금이다(COL-03). 상태 기록이 없는 설비는 빠진다. */
+    fun findCurrentStatuses(): List<EquipmentStatusLog>
 }

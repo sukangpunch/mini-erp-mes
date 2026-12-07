@@ -64,6 +64,7 @@ terraform -chdir=infra/terraform apply tfplan                # 5. 사용자가 �
 
 infra/scripts/push-images.sh && infra/scripts/deploy.sh      # 다시 배포. 같은 브랜치에서 돌려 이미지와 설정의 커밋을 맞춘다
 infra/scripts/factory.sh status|start|stop                     # 서버의 공장(게임 시계)을 보고 켜고 멈춤. 배포 뒤에는 멈춘 채로 뜬다
+infra/scripts/tunnel.sh                                      # 서버의 core 를 내 컴퓨터의 18080 으로 이음. 공장 화면을 볼 때
 aws ssm start-session --region "$(terraform -chdir=infra/terraform output -raw region)" \
   --target "$(terraform -chdir=infra/terraform output -raw instance_id)"   # 서버에 들어감
 ```

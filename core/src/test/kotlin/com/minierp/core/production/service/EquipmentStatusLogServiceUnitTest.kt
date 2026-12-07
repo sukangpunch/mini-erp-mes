@@ -3,6 +3,7 @@ package com.minierp.core.production.service
 import com.minierp.core.production.domain.EquipmentStatus
 import com.minierp.core.production.domain.EquipmentStatusLog
 import com.minierp.core.production.domain.RecordOutcome
+import com.minierp.core.production.event.EquipmentStatusChangedEvent
 import com.minierp.core.production.mapper.EquipmentStatusLogMapper
 import io.mockk.every
 import io.mockk.mockk
@@ -12,13 +13,15 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.springframework.context.ApplicationEventPublisher
 import java.time.LocalDateTime
 
 /** 설비 상태 서비스의 로직을 매퍼 없이 확인한다. SQL 은 EquipmentStatusLogMapperTest 가 본다. */
 class EquipmentStatusLogServiceUnitTest {
 
     private val equipmentStatusLogMapper = mockk<EquipmentStatusLogMapper>()
-    private val equipmentStatusLogService = EquipmentStatusLogService(equipmentStatusLogMapper)
+    private val applicationEventPublisher = mockk<ApplicationEventPublisher>(relaxed = true)
+    private val equipmentStatusLogService = EquipmentStatusLogService(equipmentStatusLogMapper, applicationEventPublisher)
 
     @Nested
     @DisplayName("record - 설비 상태 하나를 적는다")
@@ -47,6 +50,21 @@ class EquipmentStatusLogServiceUnitTest {
             }
 
             @Test
+            fun `뒤 이웃이 이미 있어 지난 구간으로 적은 상태는 지금 상태가 바뀌었다고 알리지 않는다`() {
+                // given: SCR-02-2. 89(14:35)가 먼저 와 있어 88 은 늦게 온 옛 상태다
+                every { equipmentStatusLogMapper.findStartedAtOfNext(3, 88) } returns AT_89
+                every { equipmentStatusLogMapper.findNextEquipmentStatusLogId() } returns 504
+                every { equipmentStatusLogMapper.mergeEquipmentStatusLog(any()) } returns 1
+                every { equipmentStatusLogMapper.updateEndedAtOfPrevious(3, 88, AT_88) } returns 1
+
+                // when
+                equipmentStatusLogService.record(3, 88, EquipmentStatus.DOWN, AT_88, "히터 단선")
+
+                // then
+                verify(exactly = 0) { applicationEventPublisher.publishEvent(any<Any>()) }
+            }
+
+            @Test
             fun `뒤 이웃이 없으면 끝을 비워 적는다`() {
                 // given
                 every { equipmentStatusLogMapper.findStartedAtOfNext(3, 89) } returns null
@@ -58,8 +76,11 @@ class EquipmentStatusLogServiceUnitTest {
                 // when
                 equipmentStatusLogService.record(3, 89, EquipmentStatus.RUNNING, AT_89, null)
 
-                // then
+                // then: SCR-02-1. 끝이 비어 있으니 이 설비의 지금 상태다
                 assertThat(saved.captured.endedAt).isNull()
+                verify(exactly = 1) {
+                    applicationEventPublisher.publishEvent(EquipmentStatusChangedEvent(3, EquipmentStatus.RUNNING, AT_89, null))
+                }
             }
 
             @Test
@@ -77,6 +98,7 @@ class EquipmentStatusLogServiceUnitTest {
                 // then
                 assertThat(outcome).isEqualTo(RecordOutcome.DUPLICATE)
                 verify(exactly = 0) { equipmentStatusLogMapper.updateEndedAtOfPrevious(any(), any(), any()) }
+                verify(exactly = 0) { applicationEventPublisher.publishEvent(any<Any>()) }
             }
 
             @Test
@@ -98,6 +120,27 @@ class EquipmentStatusLogServiceUnitTest {
                     assertThat(equipmentStatusLogService.record(3, 88, EquipmentStatus.DOWN, AT_88, "히터 단선")).isEqualTo(RecordOutcome.CONFLICT)
                 }
                 verify(exactly = 0) { equipmentStatusLogMapper.updateEndedAtOfPrevious(any(), any(), any()) }
+                verify(exactly = 0) { applicationEventPublisher.publishEvent(any<Any>()) }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findCurrent - 설비마다의 지금 상태를 읽는다")
+    inner class FindCurrent {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `매퍼가 읽은 지금 상태를 그대로 돌려준다`() {
+                // given
+                val current = listOf(EquipmentStatusLog(400, 3, 88, EquipmentStatus.DOWN, AT_88, null, null, "히터 단선"))
+                every { equipmentStatusLogMapper.findCurrentStatuses() } returns current
+
+                // when & then
+                assertThat(equipmentStatusLogService.findCurrent()).isEqualTo(current)
             }
         }
     }
