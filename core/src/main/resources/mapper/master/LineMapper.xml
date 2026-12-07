@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.master.mapper.LineMapper">
+
+    <select id="findAll" resultType="com.minierp.core.master.domain.Line">
+        SELECT l.line_id, l.line_name, l.line_type
+        FROM line l
+        ORDER BY l.line_id
+    </select>
+
+</mapper>

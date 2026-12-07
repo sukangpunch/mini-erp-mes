@@ -134,7 +134,7 @@ def main() -> None:
     follow.add_argument("--seed", type=int, default=42)
     follow.add_argument("--out", default="out")
     follow.add_argument("--client-id", default="simulator")
-    # 배속 288에서 계측값은 1초에 약 580개다. core가 아직 받지 않으므로 기본으로 끈다. 사건은 그대로다
+    # 배속 60에서 계측값은 1초에 약 120개다. core가 아직 받지 않으므로 기본으로 끈다. 사건은 그대로다
     follow.add_argument("--telemetry", action="store_true", help="계측값도 만들어 QoS 0으로 보낸다")
     follow.set_defaults(func=_follow)
     watch = commands.add_parser("watch", help="설비 20대의 지금을 터미널에 보여 준다 (개발 도구)")

@@ -3,7 +3,9 @@ package com.minierp.core.production.service
 import com.minierp.core.production.domain.EquipmentStatus
 import com.minierp.core.production.domain.EquipmentStatusLog
 import com.minierp.core.production.domain.RecordOutcome
+import com.minierp.core.production.event.EquipmentStatusChangedEvent
 import com.minierp.core.production.mapper.EquipmentStatusLogMapper
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
@@ -11,6 +13,8 @@ import java.time.LocalDateTime
 @Service
 class EquipmentStatusLogService(
     private val equipmentStatusLogMapper: EquipmentStatusLogMapper,
+
+    private val applicationEventPublisher: ApplicationEventPublisher,
 ) {
 
     /**
@@ -36,8 +40,15 @@ class EquipmentStatusLogService(
 
         // 순번이 바로 앞인 상태의 끝 = 이 상태의 시작. 앞의 상태가 늦게 온 뒤의 상태로 잠깐 길어져 있었으면 여기서 맞춰진다
         equipmentStatusLogMapper.updateEndedAtOfPrevious(equipmentId, statusSeq, startedAt)
+
+        // 끝이 비어 있어야 이 설비의 지금 상태다. 늦게 온 옛 상태는 화면에 보내지 않는다(SCR-02)
+        if (endedAt == null) applicationEventPublisher.publishEvent(EquipmentStatusChangedEvent(equipmentId, status, startedAt, reason))
         return RecordOutcome.RECORDED
     }
+
+    /** 설비마다의 지금 상태. 상태 기록이 없는 설비는 빠진다. */
+    @Transactional(readOnly = true)
+    fun findCurrent(): List<EquipmentStatusLog> = equipmentStatusLogMapper.findCurrentStatuses()
 
     // 이미 있는 줄의 끝은 메시지에 없는 값이라 견주지 않는다. 이웃도 고치지 않는다(처음 넣을 때 이미 고쳤다)
     private fun compareWithExisting(incoming: EquipmentStatusLog): RecordOutcome {

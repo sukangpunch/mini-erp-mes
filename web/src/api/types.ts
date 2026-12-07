@@ -86,3 +86,28 @@ export type WorkOrderSummary = {
   plannedEndAt: string
   status: WorkOrderStatus
 }
+
+// 아래는 공장 화면이 SSE(/api/stream)로 받는 이벤트의 본문이다(ontology/contracts.md 의 SSE 절)
+
+export type EquipmentStatus = 'RUNNING' | 'IDLE' | 'SETUP' | 'DOWN' | 'OFF'
+
+export type LineType = 'INJECTION' | 'ASSEMBLY'
+
+/** 설비 한 대의 지금 상태. 상태 기록이 없는 설비는 status, since, reason 이 null 이다 */
+export type EquipmentState = {
+  code: string
+  status: EquipmentStatus | null
+  since: string | null
+  reason: string | null
+}
+
+export type LineSnapshot = {
+  name: string
+  type: LineType
+  equipment: EquipmentState[]
+}
+
+/** equipment.snapshot. 붙자마자 한 번 온다. lines 는 라인 순서, equipment 는 설비 코드 순서다 */
+export type EquipmentSnapshot = {
+  lines: LineSnapshot[]
+}
