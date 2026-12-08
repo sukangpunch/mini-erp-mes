@@ -8,6 +8,7 @@ Write 와 Edit 만 본다. sed -i 나 파이썬 스크립트로 파일을 고치
 - core/src/ 를 담은 명령 안의 sed -i, perl -i (xargs, find -exec, cd 로 들어가 고치는 것도)
 - core/src/ 로 향하는 리디렉션(>, >>), tee, dd of=
 - core/src/ 의 touch
+- cd 로 core/src/ 안에 들어간 뒤 상대 경로로 쓰는 리디렉션, tee, touch. #156 에서 이 모양으로 DTO 여섯 개를 써 더했다
 - core/src/ 로 들어오는 cp, install, rsync, 밖에서 들어오는 mv
 - 파이썬, 노드, 루비 스크립트가 core/src/ 를 담고 파일을 쓰기로 여는 것(open(..., 'w'), write_text, write_bytes, shutil.copy)
 
@@ -18,7 +19,8 @@ heredoc 의 본문(커밋 메시지 같은 글)은 셸 도구의 모양을 찾�
 명령은 따옴표 밖의 구분자(|, ||, &&, &, ;, 줄바꿈)에서만 나눈다. 줄 이음(역슬래시 뒤의 줄바꿈)은 한 명령으로 본다.
 
 놓치는 것: 스크래치패드에 둔 스크립트 파일을 실행해 고치는 것, git apply 와 patch, ln, 변수로 감춘 경로,
-cd core/src/... 로 들어간 뒤 상대 경로로 리디렉션하는 것, $'…' 같은 셸의 특수한 따옴표가 뒤의 명령을 가리는 것. 이것들과 사람이 편집기로 쓰는 파일은 빌드의 LayerTestPresenceUnitTest 가 본다.
+cd core/src 안에서 상대 경로로 하는 cp 와 mv, 앞선 셸 호출에서 cd 해 둔 곳(명령에 cd 가 없으면 어디인지 모른다),
+$'…' 같은 셸의 특수한 따옴표가 뒤의 명령을 가리는 것. 이것들과 사람이 편집기로 쓰는 파일은 빌드의 LayerTestPresenceUnitTest 가 본다.
 
 core/src 가 나오는 명령만 막았는지 통과시켰는지를 한 줄씩 남긴다(harness_log.py). 모든 셸 명령을 남기면 본 횟수가 뜻을 잃는다.
 """
@@ -42,6 +44,10 @@ CORE_PATH = r"\S*core/src(?:/|(?=[\s'\"]|$))"
 # core 폴더로 들어간 명령(cd core)에서만 src/main/, src/test/ 를 core 로 본다. 다른 파트의 src 는 막지 않는다
 BARE_SRC = r"(?<![\w/])src/(?:main|test)/"
 CD_CORE = re.compile(r"\bcd\s+['\"]?\S*\bcore\b")
+CD_TARGET = re.compile(r"(?:^|[\s(;{`])cd(?:\s+['\"]?([^\s'\"]*))?")
+QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"")
+# 따옴표를 지운 덩어리에서 상대 경로로 쓰는 리디렉션. 2>&1, > /dev/null, > ~/x, > $VAR 은 아니다
+RELATIVE_REDIRECT = re.compile(r"(?:^|[^<>&\d])\d*>>?\|?\s*(?![/~$&\d\s])\S")
 
 HEREDOC_START = re.compile(r"(?<!<)<<-?\s*(['\"]?)([A-Za-z_]\w*)\1")
 
@@ -217,6 +223,10 @@ def find_write(command: str) -> str | None:
     if re.search(r"\bdd\b[^|;&\n]*\bof=['\"]?(?:" + core.pattern + ")", lines):
         return "dd"
 
+    found = relative_write_inside_core(lines, core)
+    if found is not None:
+        return found
+
     for segment in split_outside_quotes(lines, semicolon=True):
         if not core.search(segment):
             continue
@@ -234,6 +244,37 @@ def find_write(command: str) -> str | None:
     for head, body in heredocs:
         if INTERPRETER.search(head) and SCRIPT_WRITE.search(body) and core.search(body):
             return "스크립트로 쓰기"
+    return None
+
+
+def relative_write_inside_core(lines: str, core: re.Pattern[str]) -> str | None:
+    """cd 로 core/src/ 안에 들어간 뒤의 덩어리에서 상대 경로로 쓰는 모양을 찾는다.
+
+    덩어리를 앞에서부터 보며 cd 를 만날 때마다 안인지 밖인지를 바꾼다. 상대 경로의 cd 는 앞의 자리에 이어 붙여 본다.
+    """
+    inside = False
+    for segment in split_outside_quotes(lines, semicolon=True):
+        cd = CD_TARGET.search(segment)
+        if cd is not None:
+            target = cd.group(1) or ""
+            if target.startswith(("/", "~", "$")) or not target:
+                inside = bool(core.search(target))
+            elif core.search(target):
+                inside = True
+            # 안에서 더 깊이 들어가는 상대 경로(cd dto)는 안이고, ..로 나가는 것은 알 수 없으니 밖으로 본다
+            elif ".." in target.split("/"):
+                inside = False
+            continue
+        if not inside:
+            continue
+        bare = QUOTED.sub("''", segment)
+        if RELATIVE_REDIRECT.search(bare):
+            return "core/src 안에서 상대 경로로 리디렉션"
+        tokens = bare.split()
+        if "tee" in tokens and any(not token.startswith(("-", "/", "~", "$", "<")) for token in tokens[tokens.index("tee") + 1:]):
+            return "core/src 안에서 상대 경로로 tee"
+        if TOUCH_WORD.search(" " + bare):
+            return "touch"
     return None
 
 
