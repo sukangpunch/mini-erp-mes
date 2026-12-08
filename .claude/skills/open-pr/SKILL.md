@@ -62,6 +62,15 @@ PR을 만들기 **전에** 리뷰를 돌린다. 머지된 뒤에 나온 지적�
    | 업무 규칙 (루트 `CLAUDE.md`의 설계 규칙) | `docs/domain/factory-flow.md`, `docs-site/pages/architecture.md`의 "지키는 규칙" |
    | 새 문서를 `docs/`에 더함 | 사이트에 올릴 것이면 `docs-site/build.py`의 `NAV`에 더한다. 결정 일지와 채용 공고 조사는 올리지 않는다 |
    | 단계의 진행 | `docs/plan/progress.md` |
+   | 기능, API 주소, 모듈, 계약, 시나리오 규칙 | 아키텍처 화이트보드 네 장과 그 사본. 아래 "아키텍처 그림 맞추기"를 따른다 |
+
+   (위 표의 마지막 줄은 2026-12-08에 사용자가 정함)
+
+   **아키텍처 그림 맞추기**: 아키텍처의 원본은 화이트보드 "mini-erp-mes 아키텍처 네 장"(https://claude.ai/artifact/1FKYQ9hqdx8XeyM67Nh1iW)이다. 1장 큰 그림, 2장 게임 하루(시각 × 역할, 상자에 API 주소), 3장 시스템 구성, 4장 부분마다 용어 → 기능 → 명세의 틀을 지킨다. 아직 없는 것은 점선 빈 상자로, 정했지만 구현 전인 것은 "(정함, 아직 없음)"으로 적는다(2026-12-08에 사용자가 정함). 순서는 다음과 같다.
+   1. 보드에서 바뀐 카드를 고친다.
+   2. `docs/design/architecture/board.json`을 보드와 같게 고친다.
+   3. `python3 -I docs/design/architecture/render_board.py`로 `chapter-1.svg`~`chapter-4.svg`를 다시 만든다. 글이 상자를 넘는다는 알림이 나오면 상자를 키우거나 글을 줄인다.
+   4. `docs-site/pages/architecture.md`의 글과 4장 표를 맞춘다.
 
 3. 두 검사를 돌린다. 둘 다 통과해야 한다.
    ```bash
