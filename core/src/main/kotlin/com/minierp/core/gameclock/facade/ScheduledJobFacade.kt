@@ -11,7 +11,7 @@ import com.minierp.core.gameclock.support.GameClock
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.global.stereotype.Facade
 import com.minierp.core.master.service.ShiftService
-import com.minierp.core.erp.planning.facade.PlanningFacade
+import com.minierp.core.flow.facade.PlanningFacade
 import com.minierp.core.mes.production.facade.ProductionResultFacade
 import com.minierp.core.erp.shipment.facade.ShipmentFacade
 import org.slf4j.LoggerFactory

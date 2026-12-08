@@ -1,4 +1,4 @@
-package com.minierp.core.erp.planning.dto.internal
+package com.minierp.core.flow.dto.internal
 
 import com.minierp.core.global.exception.ErrorCode
 

@@ -1,4 +1,4 @@
-package com.minierp.core.erp.planning.dto.internal
+package com.minierp.core.flow.dto.internal
 
 /**
  * 계획을 한 번 실행한 결과. DB 에 저장하지 않고 실행한 쪽에 돌려주기만 한다.

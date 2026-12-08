@@ -1,10 +1,10 @@
-package com.minierp.core.erp.planning.facade
+package com.minierp.core.flow.facade
 
 import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.master.fixture.MasterFixture
-import com.minierp.core.erp.planning.dto.internal.PlanningResultDto
+import com.minierp.core.flow.dto.internal.PlanningResultDto
 import com.minierp.core.erp.planning.exception.PlanningErrorCode.ALREADY_RUNNING
 import com.minierp.core.erp.planning.fixture.PlanningFixture
 import com.minierp.core.erp.planning.service.PlanningLockService

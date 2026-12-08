@@ -9,9 +9,9 @@ import com.minierp.core.gameclock.support.GameClock
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.master.domain.Shift
 import com.minierp.core.master.service.ShiftService
-import com.minierp.core.erp.planning.dto.internal.PlanningResultDto
+import com.minierp.core.flow.dto.internal.PlanningResultDto
 import com.minierp.core.erp.planning.exception.PlanningErrorCode.ALREADY_RUNNING
-import com.minierp.core.erp.planning.facade.PlanningFacade
+import com.minierp.core.flow.facade.PlanningFacade
 import com.minierp.core.mes.production.dto.internal.RecalculationResultDto
 import com.minierp.core.mes.production.facade.ProductionResultFacade
 import com.minierp.core.erp.shipment.dto.internal.ShipmentResultDto

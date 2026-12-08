@@ -1,11 +1,11 @@
-package com.minierp.core.erp.planning.facade
+package com.minierp.core.flow.facade
 
 import com.minierp.core.global.config.ClockConfig
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.master.domain.WorkingDays
 import com.minierp.core.master.service.WorkCalendarService
 import com.minierp.core.erp.planning.exception.PlanningErrorCode.ALREADY_RUNNING
-import com.minierp.core.erp.planning.exception.PlanningErrorCode.NO_USABLE_MOLD
+import com.minierp.core.mes.scheduling.exception.SchedulingErrorCode.NO_USABLE_MOLD
 import com.minierp.core.erp.planning.service.PlanningLockService
 import com.minierp.core.erp.salesorder.dto.internal.OpenSalesOrderLineDto
 import com.minierp.core.erp.salesorder.service.SalesOrderService

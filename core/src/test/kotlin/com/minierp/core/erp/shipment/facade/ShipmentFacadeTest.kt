@@ -4,7 +4,7 @@ import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.master.fixture.MasterFixture
-import com.minierp.core.erp.planning.facade.PlanningFacade
+import com.minierp.core.flow.facade.PlanningFacade
 import com.minierp.core.erp.planning.fixture.PlanningFixture
 import com.minierp.core.mes.production.facade.ProductionResultFacade
 import com.minierp.core.mes.production.fixture.ProductionFixture

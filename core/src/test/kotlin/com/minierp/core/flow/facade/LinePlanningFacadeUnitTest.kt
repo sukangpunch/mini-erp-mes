@@ -1,20 +1,21 @@
-package com.minierp.core.erp.planning.facade
+package com.minierp.core.flow.facade
 
+import com.minierp.core.erp.planning.dto.internal.NewProductionOrderDto
+import com.minierp.core.erp.planning.exception.PlanningErrorCode.NO_SINGLE_SEMI_IN_BOM
+import com.minierp.core.erp.planning.service.ProductionOrderService
+import com.minierp.core.erp.salesorder.dto.internal.OpenSalesOrderLineDto
+import com.minierp.core.erp.salesorder.service.SalesOrderService
+import com.minierp.core.erp.stock.service.StockService
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.master.domain.WorkingDays
 import com.minierp.core.master.dto.internal.MoldEquipmentOptionDto
 import com.minierp.core.master.dto.internal.SemiComponentDto
 import com.minierp.core.master.service.BomService
 import com.minierp.core.master.service.MoldService
-import com.minierp.core.erp.planning.dto.internal.NewProductionOrderDto
-import com.minierp.core.erp.planning.exception.PlanningErrorCode.NO_EQUIPMENT_FOR_MOLD
-import com.minierp.core.erp.planning.exception.PlanningErrorCode.NO_SINGLE_SEMI_IN_BOM
-import com.minierp.core.erp.planning.exception.PlanningErrorCode.NO_SLOT_IN_WORK_CALENDAR
-import com.minierp.core.erp.planning.exception.PlanningErrorCode.NO_USABLE_MOLD
-import com.minierp.core.erp.planning.service.ProductionOrderService
-import com.minierp.core.erp.salesorder.dto.internal.OpenSalesOrderLineDto
-import com.minierp.core.erp.salesorder.service.SalesOrderService
-import com.minierp.core.erp.stock.service.StockService
+import com.minierp.core.mes.scheduling.exception.SchedulingErrorCode.NO_EQUIPMENT_FOR_MOLD
+import com.minierp.core.mes.scheduling.exception.SchedulingErrorCode.NO_SLOT_IN_WORK_CALENDAR
+import com.minierp.core.mes.scheduling.exception.SchedulingErrorCode.NO_USABLE_MOLD
+import com.minierp.core.mes.scheduling.facade.SchedulingFacade
 import com.minierp.core.mes.workorder.dto.internal.LastWorkOnEquipmentDto
 import com.minierp.core.mes.workorder.dto.internal.NewWorkOrderDto
 import com.minierp.core.mes.workorder.service.WorkOrderService
@@ -36,6 +37,7 @@ import java.time.LocalDateTime
 
 /**
  * 수주 줄 하나를 계획하는 흐름을 서비스 없이 확인한다. 스프링도 DB도 띄우지 않는다.
+ * MES 의 SchedulingFacade 는 목으로 바꾸지 않고 목 서비스를 넣어 진짜로 만든다. ERP 와 MES 를 번갈아 부른 결과를 숫자로 보기 위해서다.
  * 완제품(품목 10) 1개에 성형품(품목 20) 1개가 든다. 금형 M-01 은 2칸에 수율 98%, eq03 에서 45초다. 받침대 J-01 은 as01 에서 30초다.
  * 정말로 동작하는지는 입구의 통합 테스트(PlanningFacadeTest)가 본다.
  */
@@ -48,13 +50,11 @@ class LinePlanningFacadeUnitTest {
     private val workOrderService = mockk<WorkOrderService>()
     private val productionOrderService = mockk<ProductionOrderService>()
     private val linePlanningFacade = LinePlanningFacade(
+        SchedulingFacade(moldService, workOrderService, SETUP_MINUTES),
         salesOrderService,
         stockService,
         bomService,
-        moldService,
-        workOrderService,
         productionOrderService,
-        SETUP_MINUTES,
     )
 
     @BeforeEach

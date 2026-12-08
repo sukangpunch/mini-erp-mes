@@ -1,4 +1,4 @@
-package com.minierp.core.erp.planning.policy
+package com.minierp.core.mes.scheduling.policy
 
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy

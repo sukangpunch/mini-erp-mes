@@ -1,12 +1,12 @@
-package com.minierp.core.erp.planning.facade
+package com.minierp.core.flow.facade
 
 import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.master.fixture.MasterFixture
-import com.minierp.core.erp.planning.exception.PlanningErrorCode.NO_EQUIPMENT_FOR_MOLD
 import com.minierp.core.erp.planning.exception.PlanningErrorCode.NO_SINGLE_SEMI_IN_BOM
-import com.minierp.core.erp.planning.exception.PlanningErrorCode.NO_SLOT_IN_WORK_CALENDAR
-import com.minierp.core.erp.planning.exception.PlanningErrorCode.NO_USABLE_MOLD
+import com.minierp.core.mes.scheduling.exception.SchedulingErrorCode.NO_EQUIPMENT_FOR_MOLD
+import com.minierp.core.mes.scheduling.exception.SchedulingErrorCode.NO_SLOT_IN_WORK_CALENDAR
+import com.minierp.core.mes.scheduling.exception.SchedulingErrorCode.NO_USABLE_MOLD
 import com.minierp.core.erp.planning.fixture.PlanningFixture
 import com.minierp.core.erp.salesorder.domain.OrderLineStatus
 import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderDto

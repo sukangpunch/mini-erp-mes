@@ -1,10 +1,10 @@
-package com.minierp.core.erp.planning.policy
+package com.minierp.core.mes.scheduling.policy
 
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.master.domain.WorkDay
 import com.minierp.core.master.domain.WorkingDays
-import com.minierp.core.erp.planning.dto.internal.WorkOrderSlotDto
-import com.minierp.core.erp.planning.exception.PlanningErrorCode.NO_SLOT_IN_WORK_CALENDAR
+import com.minierp.core.mes.scheduling.dto.internal.WorkOrderSlotDto
+import com.minierp.core.mes.scheduling.exception.SchedulingErrorCode.NO_SLOT_IN_WORK_CALENDAR
 import java.math.BigDecimal
 import java.time.Duration
 import java.time.LocalDateTime

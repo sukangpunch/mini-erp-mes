@@ -1,4 +1,4 @@
-package com.minierp.core.erp.planning.dto.internal
+package com.minierp.core.mes.scheduling.dto.internal
 
 import java.time.LocalDate
 import java.time.LocalDateTime

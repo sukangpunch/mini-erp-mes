@@ -1,6 +1,6 @@
-package com.minierp.core.erp.planning.policy
+package com.minierp.core.mes.scheduling.policy
 
-import com.minierp.core.erp.planning.dto.internal.MoldEquipmentCandidateDto
+import com.minierp.core.mes.scheduling.dto.internal.MoldEquipmentCandidateDto
 import java.time.LocalDateTime
 
 /** 금형과 설비를 함께 고른다. 수율이 높은 금형이 빌 때까지 기다리지 않고, 가장 일찍 시작할 수 있는 조합을 쓴다. */

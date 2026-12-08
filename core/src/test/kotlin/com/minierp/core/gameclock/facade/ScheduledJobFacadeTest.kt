@@ -14,7 +14,7 @@ import com.minierp.core.gameclock.service.ScheduledJobRunService
 import com.minierp.core.gameclock.support.GameClock
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.master.service.ShiftService
-import com.minierp.core.erp.planning.facade.PlanningFacade
+import com.minierp.core.flow.facade.PlanningFacade
 import com.minierp.core.erp.planning.fixture.PlanningFixture
 import com.minierp.core.erp.planning.service.PlanningLockService
 import com.minierp.core.mes.production.facade.ProductionResultFacade

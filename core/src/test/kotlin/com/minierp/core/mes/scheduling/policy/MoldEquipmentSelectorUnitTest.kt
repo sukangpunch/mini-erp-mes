@@ -1,6 +1,6 @@
-package com.minierp.core.erp.planning.policy
+package com.minierp.core.mes.scheduling.policy
 
-import com.minierp.core.erp.planning.dto.internal.MoldEquipmentCandidateDto
+import com.minierp.core.mes.scheduling.dto.internal.MoldEquipmentCandidateDto
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
