@@ -10,19 +10,28 @@ paths:
 
 ```
 com.minierp.core/
-├── global/        # 설정, 예외, 공통 응답, 유틸
-├── master/        # 기준정보: 품목, BOM, 라인, 설비, 금형, 교대, 달력, 고객, 공급사, 불량 유형
-├── salesorder/    # 수주 (머리와 줄)
-├── planning/      # 계획 배치: 예약, 생산오더, 작업지시 생성
-├── workorder/     # 작업지시의 조회와 상태 변경
-├── production/    # 사이클 로그, 설비 상태, 계측값 요약, 생산실적 재집계
-├── quality/       # 불량 기록
-├── material/      # 발주, 자재 LOT, 자재 투입
-├── stock/         # 현재고, 이동 이력, 예약
-└── shipment/      # 출하
+├── global/          # 공통: 설정, 예외, 공통 응답, 유틸
+├── master/          # 공통: 기준정보. 품목, BOM, 라인, 설비, 금형, 교대, 달력, 고객, 공급사, 불량 유형
+├── gameclock/       # 공통: 게임 시계, 시계가 바뀐 기록, 경계의 일을 돈 기록, 모두가 듣는 소식
+├── erp/             # 무엇을 언제 얼마나
+│   ├── salesorder/  # 수주 (머리와 줄)
+│   ├── planning/    # 생산오더, 계획 잠금, 늦는 날수
+│   ├── stock/       # 현재고, 이동 이력, 예약
+│   └── shipment/    # 출하
+├── mes/             # 어느 설비가 무엇을
+│   ├── scheduling/  # 일정 계획: 금형과 설비 고르기, 지시 수량, 작업지시 만들기
+│   ├── workorder/   # 작업지시의 조회와 상태 변경
+│   ├── production/  # 사이클 로그, 설비 상태, 생산실적 재집계
+│   ├── quality/     # 불량 기록
+│   ├── collector/   # MQTT 수집
+│   ├── dispatch/    # 설비에 작업지시 목록과 시계를 내려보냄
+│   └── sse/         # 화면에 흘려보냄
+└── flow/            # 흐름 조정: ERP와 MES를 번갈아 부른다. 05:00 계획, 경계의 일
 ```
 
-이 목록은 시작점이다. 패키지는 그 업무의 코드를 처음 쓸 때 만든다. 빈 패키지를 미리 만들지 않는다. 이후 단계에서 `collector/`(MQTT 수집), `sse/`, `mcp/`, `change/`(변경안과 승인), `auth/`가 더해진다. 2단계에서 `gameclock/`(게임 시계와 경계의 일)과 `dispatch/`(설비에 작업지시 목록과 시계를 내려보냄)가 더해졌다.
+업무는 모듈(`erp`, `mes`) 아래에 두고, 공통(`global`, `master`, `gameclock`)과 `flow`는 바로 아래에 둔다(2026-12-07에 사용자가 정함). 모듈 사이의 방향은 루트 `CLAUDE.md`의 설계 규칙에 있고 `ModuleDependencyUnitTest`가 검사한다.
+
+패키지는 그 업무의 코드를 처음 쓸 때 만든다. 빈 패키지를 미리 만들지 않는다. 이후 단계에서 `mcp/`, `change/`(변경안과 승인), `auth/`가 바로 아래에 더해진다. 자재(발주는 ERP, 투입은 MES)를 어느 모듈에 둘지는 그 코드를 쓸 때 정한다.
 
 이름은 `ontology/ontology.yaml`의 객체 이름과 `docs/domain/glossary.md`의 영어 이름을 따른다. 새 패키지나 클래스 이름이 용어집에 없으면 용어집부터 고친다.
 
@@ -63,8 +72,9 @@ com.minierp.core/
 
 ## 매퍼 XML의 위치
 
-Kotlin 패키지와 같은 업무 이름의 폴더에 둔다.
+Kotlin 패키지와 같은 모양의 폴더에 둔다. 모듈 아래의 업무는 모듈 이름의 폴더 아래에, 공통의 업무는 바로 아래에 둔다.
 
 ```
-src/main/resources/mapper/{업무}/{Name}Mapper.xml
+src/main/resources/mapper/{모듈}/{업무}/{Name}Mapper.xml   # erp, mes 의 업무
+src/main/resources/mapper/{업무}/{Name}Mapper.xml          # master, gameclock
 ```

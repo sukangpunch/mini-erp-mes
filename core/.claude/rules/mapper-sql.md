@@ -11,7 +11,7 @@ paths:
 
 ## 매퍼
 
-- 인터페이스는 `{업무}/mapper/{Name}Mapper.kt`, SQL은 `resources/mapper/{업무}/{Name}Mapper.xml`에 둔다. XML의 `namespace`는 인터페이스의 전체 이름이다.
+- 인터페이스는 `{업무}/mapper/{Name}Mapper.kt`, SQL은 `resources/mapper/{모듈}/{업무}/{Name}Mapper.xml`(공통의 업무는 `resources/mapper/{업무}/`)에 둔다. XML의 `namespace`는 인터페이스의 전체 이름이다.
 - SQL은 전부 XML에 쓴다. `@Select` 같은 애노테이션에 SQL을 쓰지 않는다. 실행계획을 볼 SQL이 한곳에 모여 있어야 하기 때문이다.
 - 메서드 이름은 `find`, `count`, `exists`, `insert`, `update`, `delete`, `merge`로 시작한다.
 
