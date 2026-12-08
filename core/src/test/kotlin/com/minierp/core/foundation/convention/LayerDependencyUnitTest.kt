@@ -96,7 +96,7 @@ class LayerDependencyUnitTest {
                 .map { (suffix, packageName) ->
                     // 역할의 표시(@Facade)는 계층의 클래스가 아니라서 global 에 둔다
                     classes().that().haveSimpleNameEndingWith(suffix).and().areNotAnnotations()
-                        .should().resideInAPackage("$BASE_PACKAGE..$packageName")
+                        .should().resideInAnyPackage(*layerPackages(packageName))
                         // 아직 그 계층의 클래스가 없어도 실패하지 않는다
                         .allowEmptyShould(true)
                 }
@@ -133,7 +133,7 @@ class LayerDependencyUnitTest {
                     .should().haveSimpleNameEndingWith("Request"),
                 classes().that().resideInAPackage("$BASE_PACKAGE..dto.response").and().areTopLevelClasses()
                     .should().haveSimpleNameEndingWith("Response"),
-                classes().that().haveSimpleNameEndingWith("Dto").should().resideInAPackage("$BASE_PACKAGE..dto.internal"),
+                classes().that().haveSimpleNameEndingWith("Dto").should().resideInAnyPackage(*layerPackages("dto.internal")),
             ).map { it.allowEmptyShould(true) }
 
             // when & then
@@ -190,11 +190,19 @@ class LayerDependencyUnitTest {
         return if (segments.first() in MODULES) segments.getOrNull(1) else segments.first()
     }
 
+    // 계층의 패키지가 있을 수 있는 자리. 모듈 아래에서는 업무 하나를 지나야 하고(erp.salesorder.service),
+    // 공통과 flow 는 바로 아래다(master.service). 업무 없이 모듈 바로 아래(erp.service)는 자리가 아니다
+    private fun layerPackages(layer: String): Array<String> =
+        (MODULES.map { "$BASE_PACKAGE.$it.*.$layer" } + SHARED.map { "$BASE_PACKAGE.$it.$layer" }).toTypedArray()
+
     companion object {
         private const val BASE_PACKAGE = "com.minierp.core"
 
         // 업무를 한 칸 더 묶는 모듈. 이 아래에서는 업무의 이름을 한 칸 더 내려가 읽는다
         private val MODULES = setOf("erp", "mes")
+
+        // 모듈 없이 바로 아래에 있는 업무
+        private val SHARED = setOf("global", "master", "gameclock", "flow")
         private const val CONTROLLER = "$BASE_PACKAGE..controller.."
         private const val FACADE = "$BASE_PACKAGE..facade.."
         private const val SERVICE = "$BASE_PACKAGE..service.."

@@ -1,5 +1,8 @@
 package com.minierp.core.foundation.convention
 
+import com.tngtech.archunit.base.DescribedPredicate.not
+import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage
+import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage
 import com.tngtech.archunit.core.domain.JavaClasses
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
@@ -36,11 +39,12 @@ class ModuleDependencyUnitTest {
     }
 
     @Test
-    fun `mes 는 erp 의 공개 창구만 쓰고 매퍼와 파사드와 컨트롤러는 쓰지 않는다`() {
-        // given: 공개 창구는 서비스와 그것이 주고받는 domain, dto.internal, 오류 코드다
+    fun `mes 는 erp 의 공개 창구만 쓴다`() {
+        // given: 공개 창구는 서비스와 그것이 주고받는 domain, dto.internal, 오류 코드다. 그 밖(매퍼, 파사드, 컨트롤러, 계산, API 의 DTO)은 막는다
         // 매퍼를 직접 쓰면 재고 이동과 현재고를 함께 고치는 ERP 의 규칙을 건너뛸 수 있다
+        val outsideWindow = resideInAPackage(ERP).and(not(resideInAnyPackage(*ERP_WINDOW)))
         val rule = noClasses().that().resideInAPackage(MES)
-            .should().dependOnClassesThat().resideInAnyPackage(ERP_MAPPER, ERP_FACADE, ERP_CONTROLLER)
+            .should().dependOnClassesThat(outsideWindow)
 
         // when & then
         rule.check(MAIN_CLASSES)
@@ -64,9 +68,12 @@ class ModuleDependencyUnitTest {
         private const val GLOBAL = "$BASE_PACKAGE.global.."
         private const val MASTER = "$BASE_PACKAGE.master.."
         private const val GAMECLOCK = "$BASE_PACKAGE.gameclock.."
-        private const val ERP_MAPPER = "$BASE_PACKAGE.erp..mapper.."
-        private const val ERP_FACADE = "$BASE_PACKAGE.erp..facade.."
-        private const val ERP_CONTROLLER = "$BASE_PACKAGE.erp..controller.."
+        private val ERP_WINDOW = arrayOf(
+            "$BASE_PACKAGE.erp.*.service..",
+            "$BASE_PACKAGE.erp.*.domain..",
+            "$BASE_PACKAGE.erp.*.dto.internal..",
+            "$BASE_PACKAGE.erp.*.exception..",
+        )
 
         // 클래스를 읽는 데 시간이 걸려 한 번만 읽는다
         private val MAIN_CLASSES: JavaClasses = ClassFileImporter()
