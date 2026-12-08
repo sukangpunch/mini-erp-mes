@@ -205,7 +205,7 @@ class OrderToShipmentTest {
 
     // A사의 F-LH 100개(납기 12-04)를 API 로 주문하고 수주번호를 돌려준다
     private fun order(): String {
-        val registered = mvc.post().uri("/api/sales-orders").contentType(MediaType.APPLICATION_JSON).content(
+        val registered = mvc.post().uri("/api/erp/sales-orders").contentType(MediaType.APPLICATION_JSON).content(
             """
             {
               "customerId": $customerId,
@@ -240,7 +240,7 @@ class OrderToShipmentTest {
 
     // 수주 줄의 상태는 사람이 보는 API 로 읽는다
     private fun lineStatus(orderNo: String): String {
-        val found = mvc.get().uri("/api/sales-orders/{orderNo}", orderNo).exchange()
+        val found = mvc.get().uri("/api/erp/sales-orders/{orderNo}", orderNo).exchange()
         assertThat(found).hasStatusOk()
         return found.string("$.lines[0].status")
     }

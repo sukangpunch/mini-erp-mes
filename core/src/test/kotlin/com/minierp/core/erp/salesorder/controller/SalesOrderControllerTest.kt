@@ -52,7 +52,7 @@ class SalesOrderControllerTest {
     }
 
     @Nested
-    @DisplayName("POST /api/sales-orders - 수주를 등록한다")
+    @DisplayName("POST /api/erp/sales-orders - 수주를 등록한다")
     inner class Register {
 
         @Nested
@@ -83,7 +83,7 @@ class SalesOrderControllerTest {
                 assertThat(orderNo).matches("SO-20261123-\\d{6}")
 
                 // then: 다시 읽은 내용이 넣은 것과 같다
-                val found = mvc.get().uri("/api/sales-orders/{orderNo}", orderNo).exchange()
+                val found = mvc.get().uri("/api/erp/sales-orders/{orderNo}", orderNo).exchange()
                 assertThat(found).hasStatusOk()
                 assertThat(found).bodyJson().isLenientlyEqualTo(
                     """
@@ -330,7 +330,7 @@ class SalesOrderControllerTest {
                 assertThat(second).bodyJson().extractingPath("$.details").asArray()
                     .containsExactly("이미 있는 수주: ${first.string("$.orderNo")}")
 
-                val existing = mvc.get().uri("/api/sales-orders/{orderNo}", first.string("$.orderNo")).exchange()
+                val existing = mvc.get().uri("/api/erp/sales-orders/{orderNo}", first.string("$.orderNo")).exchange()
                 assertThat(existing).bodyJson().extractingPath("$.lines[0].orderQty").isEqualTo(2000)
                 assertThat(salesOrderMapper.countSalesOrders()).isEqualTo(1)
             }
@@ -338,7 +338,7 @@ class SalesOrderControllerTest {
     }
 
     @Nested
-    @DisplayName("GET /api/sales-orders/{orderNo} - 수주 한 건을 읽는다")
+    @DisplayName("GET /api/erp/sales-orders/{orderNo} - 수주 한 건을 읽는다")
     inner class Get {
 
         @Nested
@@ -351,7 +351,7 @@ class SalesOrderControllerTest {
                 val orderNo = post(order(customerPoNo = "PO-100")).string("$.orderNo")
 
                 // when
-                val found = mvc.get().uri("/api/sales-orders/{orderNo}", orderNo).exchange()
+                val found = mvc.get().uri("/api/erp/sales-orders/{orderNo}", orderNo).exchange()
 
                 // then
                 assertThat(found).hasStatusOk()
@@ -377,7 +377,7 @@ class SalesOrderControllerTest {
                 // given: 고객 하나와 품목 셋은 @BeforeEach 에서 넣는다
 
                 // when
-                val notFound = mvc.get().uri("/api/sales-orders/{orderNo}", "SO-19990101-000001").exchange()
+                val notFound = mvc.get().uri("/api/erp/sales-orders/{orderNo}", "SO-19990101-000001").exchange()
 
                 // then
                 assertThat(notFound).hasStatus(HttpStatus.NOT_FOUND)
@@ -387,7 +387,7 @@ class SalesOrderControllerTest {
     }
 
     @Nested
-    @DisplayName("GET /api/sales-orders - 수주의 목록을 읽는다")
+    @DisplayName("GET /api/erp/sales-orders - 수주의 목록을 읽는다")
     inner class GetPage {
 
         @Nested
@@ -402,8 +402,8 @@ class SalesOrderControllerTest {
                 val now = post(order(customerPoNo = "PO-3"))
 
                 // when
-                val firstPage = mvc.get().uri("/api/sales-orders?page=0&size=2").exchange()
-                val secondPage = mvc.get().uri("/api/sales-orders?page=1&size=2").exchange()
+                val firstPage = mvc.get().uri("/api/erp/sales-orders?page=0&size=2").exchange()
+                val secondPage = mvc.get().uri("/api/erp/sales-orders?page=1&size=2").exchange()
 
                 // then
                 assertThat(firstPage).hasStatusOk()
@@ -425,21 +425,21 @@ class SalesOrderControllerTest {
                 // given: 고객 하나와 품목 셋은 @BeforeEach 에서 넣는다
 
                 // when & then
-                val tooBig = mvc.get().uri("/api/sales-orders?size=101").exchange()
+                val tooBig = mvc.get().uri("/api/erp/sales-orders?size=101").exchange()
                 assertThat(tooBig).isInvalidRequest()
                 assertThat(tooBig).bodyJson().extractingPath("$.details").asArray().containsExactly("size: 100 이하여야 합니다")
 
-                val tooSmall = mvc.get().uri("/api/sales-orders?size=0").exchange()
+                val tooSmall = mvc.get().uri("/api/erp/sales-orders?size=0").exchange()
                 assertThat(tooSmall).isInvalidRequest()
                 assertThat(tooSmall)
                     .bodyJson().extractingPath("$.details").asArray().containsExactly("size: 1 이상이어야 합니다")
-                val negativePage = mvc.get().uri("/api/sales-orders?page=-1").exchange()
+                val negativePage = mvc.get().uri("/api/erp/sales-orders?page=-1").exchange()
                 assertThat(negativePage).isInvalidRequest()
                 assertThat(negativePage)
                     .bodyJson().extractingPath("$.details").asArray().containsExactly("page: 0 이상이어야 합니다")
 
                 // 숫자가 아닌 값도 같은 모양의 오류로 돌려준다
-                val notNumber = mvc.get().uri("/api/sales-orders?page=abc").exchange()
+                val notNumber = mvc.get().uri("/api/erp/sales-orders?page=abc").exchange()
                 assertThat(notNumber).isInvalidRequest()
                 assertThat(notNumber).bodyJson().extractingPath("$.details").asArray().containsExactly("page: 값의 모양이 올바르지 않습니다")
             }
@@ -464,7 +464,7 @@ class SalesOrderControllerTest {
         """
 
     private fun post(body: String): MvcTestResult =
-        mvc.post().uri("/api/sales-orders").contentType(MediaType.APPLICATION_JSON).content(body).exchange()
+        mvc.post().uri("/api/erp/sales-orders").contentType(MediaType.APPLICATION_JSON).content(body).exchange()
 
     /** 모양이 틀린 요청은 400 과 INVALID_REQUEST 로 거절한다. 실패의 경우마다 상태와 오류 코드를 함께 본다. */
     private fun MvcTestResultAssert.isInvalidRequest() {

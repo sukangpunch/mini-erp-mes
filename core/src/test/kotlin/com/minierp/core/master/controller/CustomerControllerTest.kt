@@ -30,7 +30,7 @@ class CustomerControllerTest {
     lateinit var masterFixture: MasterFixture
 
     @Nested
-    @DisplayName("GET /api/customers - 고객 목록을 읽는다")
+    @DisplayName("GET /api/master/customers - 고객 목록을 읽는다")
     inner class GetAll {
 
         @Nested
@@ -44,7 +44,7 @@ class CustomerControllerTest {
                 val second = masterFixture.고객("A사")
 
                 // when
-                val result = mvc.get().uri("/api/customers").exchange()
+                val result = mvc.get().uri("/api/master/customers").exchange()
 
                 // then
                 assertThat(result).hasStatusOk()

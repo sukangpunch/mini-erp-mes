@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
-@RequestMapping("/api/sales-orders")
+@RequestMapping("/api/erp/sales-orders")
 class SalesOrderController(
     private val salesOrderFacade: SalesOrderFacade,
     private val salesOrderService: SalesOrderService,

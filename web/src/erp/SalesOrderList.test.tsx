@@ -8,7 +8,7 @@ describe('SalesOrderList', () => {
   it('첫 쪽의 수주를 줄마다 그린다', async () => {
     // given
     const calls = mockFetch({
-      'GET /api/sales-orders?page=0&size=20': {
+      'GET /api/erp/sales-orders?page=0&size=20': {
         body: {
           items: [
             { orderNo: 'SO-20261128-0002', customerId: 1, customerName: 'A사', customerPoNo: null, orderedAt: '2026-11-28T09:30:00', lineCount: 1 },
@@ -29,12 +29,12 @@ describe('SalesOrderList', () => {
     expect(screen.getByText('PO-7')).toBeInTheDocument()
     expect(screen.getByText('2026-11-28 08:00')).toBeInTheDocument()
     expect(screen.getByText('1 / 1 쪽 (전체 2)')).toBeInTheDocument()
-    expect(calls[0].path).toBe('/api/sales-orders?page=0&size=20')
+    expect(calls[0].path).toBe('/api/erp/sales-orders?page=0&size=20')
   })
 
   it('수주가 없으면 없다고 보인다', async () => {
     // given
-    mockFetch({ 'GET /api/sales-orders?page=0&size=20': { body: { items: [], page: 0, size: 20, total: 0 } } })
+    mockFetch({ 'GET /api/erp/sales-orders?page=0&size=20': { body: { items: [], page: 0, size: 20, total: 0 } } })
 
     // when
     renderWithProviders(<SalesOrderList />)

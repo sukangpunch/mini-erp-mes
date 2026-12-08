@@ -17,7 +17,7 @@
 | 계층 | 작업지시의 모습 |
 | --- | --- |
 | DB | `work_order` 테이블 |
-| core | `GET /api/work-orders` |
+| core | `GET /api/mes/work-orders` |
 | agent | `list_work_orders`, `preview_work_order_change`, `propose_work_order_change` 도구 |
 | simulator | `factory/{설비}/order` 토픽으로 받는 지시 |
 | web | `work-order.updated`, `work-order.progress` 이벤트 |

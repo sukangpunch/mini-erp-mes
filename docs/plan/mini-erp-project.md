@@ -232,7 +232,7 @@ WorkOrder:
   description: 어느 설비에서 어느 금형으로 어느 작업일에 몇 개. 작업일(06시 ~ 다음 날 06시) 단위이고 작업일을 넘기지 않는다.
   isa95: Job Order
   tables: [work_order]
-  api: [GET /api/work-orders]
+  api: [GET /api/mes/work-orders]
   mcp_tools: [list_work_orders, preview_work_order_change, propose_work_order_change]
   mqtt: ["factory/{equipment}/order"]
   sse: [work-order.updated, work-order.progress]

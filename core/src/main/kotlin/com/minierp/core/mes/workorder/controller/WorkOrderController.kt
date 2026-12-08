@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
-@RequestMapping("/api/work-orders")
+@RequestMapping("/api/mes/work-orders")
 class WorkOrderController(
     private val workOrderService: WorkOrderService,
 ) {

@@ -40,7 +40,7 @@ class ItemControllerTest {
     }
 
     @Nested
-    @DisplayName("GET /api/items - 품목 목록을 읽는다")
+    @DisplayName("GET /api/master/items - 품목 목록을 읽는다")
     inner class GetAll {
 
         @Nested
@@ -52,7 +52,7 @@ class ItemControllerTest {
                 // given: 품목 넷은 @BeforeEach 에서 넣는다
 
                 // when
-                val result = mvc.get().uri("/api/items").exchange()
+                val result = mvc.get().uri("/api/master/items").exchange()
 
                 // then
                 assertThat(result).hasStatusOk()
@@ -67,7 +67,7 @@ class ItemControllerTest {
                 // given: 품목 넷은 @BeforeEach 에서 넣는다
 
                 // when
-                val result = mvc.get().uri("/api/items?type=FINISHED").exchange()
+                val result = mvc.get().uri("/api/master/items?type=FINISHED").exchange()
 
                 // then
                 assertThat(result).hasStatusOk()
@@ -84,7 +84,7 @@ class ItemControllerTest {
                 // given: 품목 넷은 @BeforeEach 에서 넣는다
 
                 // when
-                val result = mvc.get().uri("/api/items?type=TOY").exchange()
+                val result = mvc.get().uri("/api/master/items?type=TOY").exchange()
 
                 // then
                 assertThat(result).hasStatus(HttpStatus.BAD_REQUEST)

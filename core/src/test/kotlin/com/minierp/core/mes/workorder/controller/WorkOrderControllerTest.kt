@@ -79,7 +79,7 @@ class WorkOrderControllerTest {
     }
 
     @Nested
-    @DisplayName("GET /api/work-orders - 작업지시 목록을 읽는다")
+    @DisplayName("GET /api/mes/work-orders - 작업지시 목록을 읽는다")
     inner class GetPage {
 
         @Nested
@@ -94,8 +94,8 @@ class WorkOrderControllerTest {
                 val third = insert(at(26, 6), at(26, 12), day(26), WorkOrderStatus.RELEASED)
 
                 // when
-                val firstPage = mvc.get().uri("/api/work-orders?page=0&size=2").exchange()
-                val secondPage = mvc.get().uri("/api/work-orders?page=1&size=2").exchange()
+                val firstPage = mvc.get().uri("/api/mes/work-orders?page=0&size=2").exchange()
+                val secondPage = mvc.get().uri("/api/mes/work-orders?page=1&size=2").exchange()
 
                 // then
                 assertThat(firstPage).hasStatusOk()
@@ -118,7 +118,7 @@ class WorkOrderControllerTest {
                 // given: 생산오더만 있고 작업지시는 없다
 
                 // when
-                val result = mvc.get().uri("/api/work-orders").exchange()
+                val result = mvc.get().uri("/api/mes/work-orders").exchange()
 
                 // then
                 assertThat(result).hasStatusOk()
@@ -136,9 +136,9 @@ class WorkOrderControllerTest {
                 // given: 생산오더와 설비, 금형은 @BeforeEach 에서 넣는다
 
                 // when
-                val tooBig = mvc.get().uri("/api/work-orders?size=101").exchange()
-                val tooSmall = mvc.get().uri("/api/work-orders?size=0").exchange()
-                val negativePage = mvc.get().uri("/api/work-orders?page=-1").exchange()
+                val tooBig = mvc.get().uri("/api/mes/work-orders?size=101").exchange()
+                val tooSmall = mvc.get().uri("/api/mes/work-orders?size=0").exchange()
+                val negativePage = mvc.get().uri("/api/mes/work-orders?page=-1").exchange()
 
                 // then
                 assertThat(tooSmall).hasStatus(HttpStatus.BAD_REQUEST)
