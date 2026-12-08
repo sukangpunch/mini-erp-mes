@@ -1,6 +1,6 @@
 package com.minierp.core.gameclock.facade
 
-import com.minierp.core.dispatch.support.MqttRetainedPublisher
+import com.minierp.core.mes.dispatch.support.MqttRetainedPublisher
 import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.foundation.support.MovableClock
 import com.minierp.core.foundation.support.TestcontainersConfiguration
@@ -14,16 +14,16 @@ import com.minierp.core.gameclock.service.ScheduledJobRunService
 import com.minierp.core.gameclock.support.GameClock
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.master.service.ShiftService
-import com.minierp.core.planning.facade.PlanningFacade
-import com.minierp.core.planning.fixture.PlanningFixture
-import com.minierp.core.planning.service.PlanningLockService
-import com.minierp.core.production.facade.ProductionResultFacade
-import com.minierp.core.production.fixture.ProductionFixture
-import com.minierp.core.salesorder.dto.internal.NewSalesOrderDto
-import com.minierp.core.salesorder.dto.internal.NewSalesOrderLineDto
-import com.minierp.core.salesorder.service.SalesOrderService
-import com.minierp.core.shipment.facade.ShipmentFacade
-import com.minierp.core.shipment.fixture.ShipmentFixture
+import com.minierp.core.erp.planning.facade.PlanningFacade
+import com.minierp.core.erp.planning.fixture.PlanningFixture
+import com.minierp.core.erp.planning.service.PlanningLockService
+import com.minierp.core.mes.production.facade.ProductionResultFacade
+import com.minierp.core.mes.production.fixture.ProductionFixture
+import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderDto
+import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderLineDto
+import com.minierp.core.erp.salesorder.service.SalesOrderService
+import com.minierp.core.erp.shipment.facade.ShipmentFacade
+import com.minierp.core.erp.shipment.fixture.ShipmentFixture
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.tuple
 import org.junit.jupiter.api.AfterEach

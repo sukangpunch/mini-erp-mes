@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.erp.shipment.mapper.ShipmentMapper">
+
+    <!-- 출하의 번호를 넣기 전에 먼저 받는다. 한 트랜잭션에서 여러 번 받으므로 캐시를 비운다 -->
+    <select id="findNextShipmentId" resultType="long" flushCache="true">
+        SELECT seq_shipment.NEXTVAL
+        FROM dual
+    </select>
+
+    <insert id="insertShipment">
+        INSERT INTO shipment (shipment_id, shipment_no, sales_order_line_id, qty, shipped_at)
+        VALUES (#{shipmentId}, #{shipmentNo}, #{salesOrderLineId}, #{qty}, #{shippedAt})
+    </insert>
+
+</mapper>

@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.erp.salesorder.mapper.SalesOrderMapper">
+
+    <!-- 수주의 줄 번호를 넣기 전에 먼저 받는다.
+         규칙의 selectKey 대신 따로 조회한다. selectKey 는 받은 번호를 넘긴 객체에 써넣는데, 값을 바꿀 수 없는 data class 에는 쓸 수 없다.
+         flushCache 를 켜지 않으면 한 트랜잭션에서 두 번 부를 때 MyBatis 가 앞의 결과를 그대로 돌려줘 같은 번호가 나온다 -->
+    <select id="findNextSalesOrderId" resultType="long" flushCache="true">
+        SELECT seq_sales_order.NEXTVAL
+        FROM dual
+    </select>
+
+    <insert id="insertSalesOrder">
+        INSERT INTO sales_order (sales_order_id, order_no, customer_id, customer_po_no, ordered_at)
+        VALUES (#{salesOrderId}, #{orderNo}, #{customerId}, #{customerPoNo}, #{orderedAt})
+    </insert>
+
+    <!-- 수주 줄의 번호를 필요한 만큼 한 번에 받는다.
+         CONNECT BY LEVEL 로 줄을 count 개 만들고, 줄마다 시퀀스가 한 번씩 오른다.
+         count 가 0 이하여도 한 줄이 나온다. 부르는 쪽이 1 이상일 때만 부른다 -->
+    <select id="findNextSalesOrderLineIds" resultType="long" flushCache="true"><![CDATA[
+        SELECT seq_sales_order_line.NEXTVAL
+        FROM dual
+        CONNECT BY LEVEL <= #{count}
+    ]]></select>
+
+    <!-- 줄 여러 개를 문장 하나로 넣는다. 줄마다 DB 를 오가지 않는다 -->
+    <insert id="insertSalesOrderLines">
+        INSERT INTO sales_order_line (sales_order_line_id, sales_order_id, line_no, item_id, order_qty, due_date, status)
+        <foreach collection="lines" item="line" separator="UNION ALL">
+            SELECT #{line.salesOrderLineId},
+                   #{line.salesOrderId},
+                   #{line.lineNo},
+                   #{line.itemId},
+                   #{line.orderQty},
+                   #{line.dueDate},
+                   #{line.status}
+            FROM dual
+        </foreach>
+    </insert>
+
+    <!-- 수주번호로 수주의 머리(누가 언제 주문했는가)를 고객 이름과 함께 읽는다.
+         order_no 는 유일하므로 0줄 아니면 1줄이다. 줄은 findLinesByOrderNo 로 따로 읽는다 -->
+    <select id="findHeadByOrderNo" resultType="com.minierp.core.erp.salesorder.dto.internal.SalesOrderHeadDto">
+        SELECT so.order_no, so.customer_id, c.customer_name, so.customer_po_no, so.ordered_at
+        FROM sales_order so
+        JOIN customer c ON so.customer_id = c.customer_id
+        WHERE so.order_no = #{orderNo}
+    </select>
+
+    <!-- 수주번호로 수주의 줄을 품목의 코드와 이름과 함께, 줄 번호의 순서로 읽는다 -->
+    <select id="findLinesByOrderNo" resultType="com.minierp.core.erp.salesorder.dto.internal.SalesOrderLineDto">
+        SELECT sol.line_no, i.item_code, i.item_name, sol.order_qty, sol.due_date, sol.status
+        FROM sales_order so
+        JOIN sales_order_line sol ON sol.sales_order_id = so.sales_order_id
+        JOIN item i ON i.item_id = sol.item_id
+        WHERE so.order_no = #{orderNo}
+        ORDER BY sol.line_no
+    </select>
+
+    <!-- 같은 고객의 같은 발주번호로 이미 들어온 수주를 찾는다.
+         유일 인덱스 uk_sales_order_customer_po_no 의 앞 칸이 customer_po_no 다 -->
+    <select id="findOrderNoByCustomerPoNo" resultType="string">
+        SELECT so.order_no
+        FROM sales_order so
+        WHERE so.customer_po_no = #{customerPoNo}
+          AND so.customer_id = #{customerId}
+    </select>
+
+    <!-- 수주 목록의 한 쪽. 최근에 주문한 것부터.
+         같은 시각에 주문한 것이 여럿이면 쪽 사이에서 순서가 흔들리므로 유일한 칸(sales_order_id)을 정렬 기준에 더한다 -->
+    <select id="findSummaries" resultType="com.minierp.core.erp.salesorder.dto.internal.SalesOrderSummaryDto">
+        SELECT so.order_no,
+               so.customer_id,
+               c.customer_name,
+               so.customer_po_no,
+               so.ordered_at,
+               (SELECT COUNT(*) FROM sales_order_line sol WHERE sol.sales_order_id = so.sales_order_id) AS line_count
+        FROM sales_order so
+        JOIN customer c ON c.customer_id = so.customer_id
+        ORDER BY so.ordered_at DESC, so.sales_order_id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countSalesOrders" resultType="long">
+        SELECT COUNT(*)
+        FROM sales_order
+    </select>
+
+    <!-- 계획을 기다리는 줄을 계획하는 순서로 읽는다.
+         납기가 기준일까지인 OPEN 줄이다. 아래쪽 경계가 없으므로 납기가 이미 지난 줄도 들어간다.
+         순서는 납기, 주문한 시각, 수주번호, 줄 번호다. 수주번호는 유일하므로 순서가 흔들리지 않는다 -->
+    <select id="findOpenLinesDueBy" resultType="com.minierp.core.erp.salesorder.dto.internal.OpenSalesOrderLineDto"><![CDATA[
+        SELECT sol.sales_order_line_id, so.order_no, sol.line_no, sol.item_id, sol.order_qty, sol.due_date
+        FROM sales_order_line sol
+        JOIN sales_order so ON so.sales_order_id = sol.sales_order_id
+        WHERE sol.status = 'OPEN'
+          AND sol.due_date <= #{dueLimit}
+        ORDER BY sol.due_date, so.ordered_at, so.order_no, sol.line_no
+    ]]></select>
+
+    <!-- 납기가 기준일보다 뒤라서 이번 계획에서 손대지 않는 OPEN 줄의 수 -->
+    <select id="countOpenLinesDueAfter" resultType="long">
+        SELECT COUNT(*)
+        FROM sales_order_line sol
+        WHERE sol.status = 'OPEN'
+          AND sol.due_date > #{dueLimit}
+    </select>
+
+    <!-- 출하는 납기가 이른 줄부터 한다. 납기가 지났어도 아직 못 보낸 줄은 들어간다 -->
+    <select id="findPlannedLinesDueBy" resultType="com.minierp.core.erp.salesorder.dto.internal.PlannedSalesOrderLineDto"><![CDATA[
+        SELECT sol.sales_order_line_id, so.order_no, sol.line_no
+        FROM sales_order_line sol
+        JOIN sales_order so ON so.sales_order_id = sol.sales_order_id
+        WHERE sol.status = 'PLANNED'
+          AND sol.due_date <= #{dueLimit}
+        ORDER BY sol.due_date, so.ordered_at, so.order_no, sol.line_no
+    ]]></select>
+
+    <!-- 두 곳이 같은 줄을 동시에 보내지 못하게 잠근다 -->
+    <select id="findLineByIdForUpdate" resultType="com.minierp.core.erp.salesorder.domain.SalesOrderLine" flushCache="true">
+        SELECT sol.sales_order_line_id, sol.sales_order_id, sol.line_no, sol.item_id, sol.order_qty, sol.due_date, sol.status
+        FROM sales_order_line sol
+        WHERE sol.sales_order_line_id = #{salesOrderLineId}
+        FOR UPDATE
+    </select>
+
+    <!-- 줄의 상태를 바꾼다. 지금의 상태가 기대한 것일 때만 바뀐다.
+         읽은 뒤에 다른 곳에서 상태를 바꿨으면 고친 줄이 0 이 되어 부른 쪽이 알 수 있다 -->
+    <update id="updateLineStatus">
+        UPDATE sales_order_line
+        SET status = #{to}
+        WHERE sales_order_line_id = #{salesOrderLineId}
+          AND status = #{from}
+    </update>
+
+</mapper>

@@ -1,0 +1,83 @@
+package com.minierp.core.mes.collector.facade
+
+import com.minierp.core.mes.collector.dto.internal.CycleMessageDto
+import com.minierp.core.mes.collector.dto.internal.StatusMessageDto
+import com.minierp.core.mes.collector.exception.CollectorErrorCode.SEQ_CONFLICT
+import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_EQUIPMENT
+import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_WORK_ORDER
+import com.minierp.core.global.exception.BusinessException
+import com.minierp.core.global.stereotype.Facade
+import com.minierp.core.master.service.EquipmentService
+import com.minierp.core.mes.production.domain.CycleLog
+import com.minierp.core.mes.production.domain.RecordOutcome
+import com.minierp.core.mes.production.service.CycleLogService
+import com.minierp.core.mes.production.service.EquipmentStatusLogService
+import com.minierp.core.mes.workorder.service.WorkOrderService
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
+
+/**
+ * 수집기의 입구. 설비가 보낸 사건 메시지를 DB 의 번호로 바꿔 적는다. 시나리오는 docs/domain/scenarios/collector.md 다.
+ * 적지 않을 메시지(번호가 부딪힘, 없는 설비나 작업지시)는 업무 오류로 던져, 받는 쪽이 따로 빼 두는 대기열로 보내게 한다.
+ */
+@Facade
+class CollectorFacade(
+    private val equipmentService: EquipmentService,
+    private val workOrderService: WorkOrderService,
+    private val cycleLogService: CycleLogService,
+    private val equipmentStatusLogService: EquipmentStatusLogService,
+) {
+
+    /** 사이클 하나를 적는다. 처음 온 것이면 RECORDED, 같은 것이 다시 왔으면 DUPLICATE 다. */
+    fun recordCycle(message: CycleMessageDto): RecordOutcome {
+        val equipmentId = findEquipmentId(message.equipment)
+        // 다른 설비에 잡힌 작업지시면 그 작업지시의 실적이 부풀므로 없는 것과 같이 거절한다(COL-04)
+        val workOrderId = workOrderService.findIdOnEquipment(message.workOrder, equipmentId)
+            ?: throw BusinessException(UNKNOWN_WORK_ORDER, listOf("설비 ${message.equipment}, 사이클 ${message.seq}, 작업지시 ${message.workOrder}"))
+
+        val values = message.values
+        val cycleLog = CycleLog(
+            equipmentId, message.seq, workOrderId, toColumnTime(message.at), toSeconds(message.cycleTimeMs),
+            values?.barrelTemp?.let(::toColumnScale), values?.moldTemp?.let(::toColumnScale), values?.hopperTemp?.let(::toColumnScale),
+            values?.injectionPressure?.let(::toColumnScale), values?.injectionSpeed?.let(::toColumnScale),
+            values?.fillingTimeSec?.let(::toColumnScale), values?.cushion?.let(::toColumnScale),
+        )
+        return accept(cycleLogService.record(cycleLog), "설비 ${message.equipment}, 사이클 ${message.seq}")
+    }
+
+    /** 설비 상태 하나를 적는다. 처음 온 것이면 RECORDED, 같은 것이 다시 왔으면 DUPLICATE 다. */
+    fun recordStatus(message: StatusMessageDto): RecordOutcome {
+        val equipmentId = findEquipmentId(message.equipment)
+        // Oracle 은 빈 글자를 NULL 로 적는다. 다시 온 메시지를 DB 의 값과 견줄 때 어긋나지 않게 미리 비운다
+        val reason = message.reason?.takeIf { it.isNotEmpty() }
+        val outcome = equipmentStatusLogService.record(equipmentId, message.seq, message.status, toColumnTime(message.at), reason)
+        return accept(outcome, "설비 ${message.equipment}, 상태 ${message.seq}")
+    }
+
+    private fun findEquipmentId(equipmentCode: String): Long =
+        equipmentService.findIdByCode(equipmentCode) ?: throw BusinessException(UNKNOWN_EQUIPMENT, listOf("설비 $equipmentCode"))
+
+    // 칸(TIMESTAMP(3))은 밀리초까지라, 더 잘게 온 시각은 미리 잘라 다시 온 메시지와 어긋나지 않게 한다
+    private fun toColumnTime(at: LocalDateTime): LocalDateTime = at.truncatedTo(ChronoUnit.MILLIS)
+
+    // 사이클 타임은 밀리초로 오고 칸은 초의 소수 둘째 자리까지다
+    private fun toSeconds(millis: Long): BigDecimal = toColumnScale(BigDecimal.valueOf(millis).movePointLeft(MILLIS_DIGITS))
+
+    // 칸(NUMBER(8,2))에 들어갈 때 잘리는 자리를 미리 반올림한다. 다시 온 메시지를 DB 의 값과 견줄 때 어긋나지 않게 한다
+    private fun toColumnScale(value: BigDecimal): BigDecimal = value.setScale(COLUMN_SCALE, RoundingMode.HALF_UP)
+
+    private fun accept(
+        outcome: RecordOutcome,
+        target: String,
+    ): RecordOutcome = when (outcome) {
+        RecordOutcome.RECORDED, RecordOutcome.DUPLICATE -> outcome
+        RecordOutcome.CONFLICT -> throw BusinessException(SEQ_CONFLICT, listOf(target))
+    }
+
+    companion object {
+        private const val MILLIS_DIGITS = 3
+        private const val COLUMN_SCALE = 2
+    }
+}

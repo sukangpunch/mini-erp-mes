@@ -1,8 +1,8 @@
 package com.minierp.core.global.exception
 
 import com.minierp.core.global.response.ErrorResponse
-import com.minierp.core.salesorder.exception.SalesOrderErrorCode.DUPLICATE_CUSTOMER_PO_NO
-import com.minierp.core.salesorder.exception.SalesOrderErrorCode.SALES_ORDER_NOT_FOUND
+import com.minierp.core.erp.salesorder.exception.SalesOrderErrorCode.DUPLICATE_CUSTOMER_PO_NO
+import com.minierp.core.erp.salesorder.exception.SalesOrderErrorCode.SALES_ORDER_NOT_FOUND
 import io.mockk.every
 import io.mockk.mockk
 import org.assertj.core.api.Assertions.assertThat

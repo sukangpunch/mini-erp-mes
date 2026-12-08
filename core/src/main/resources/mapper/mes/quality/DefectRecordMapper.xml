@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.mes.quality.mapper.DefectRecordMapper">
+
+    <!-- 발견한 시각이 그 작업지시의 작업일 안이면 시:분을 교대에 견줘 교대를 정하고, 밖이면 교대를 비워 따로 더한다.
+         다음 날 아침에 발견한 것은 시:분으로는 주간이지만 이 작업지시의 주간이 아니다 -->
+    <select id="findDefectQtyByShift" resultType="com.minierp.core.mes.quality.dto.internal.ShiftDefectQtyDto"><![CDATA[
+        SELECT d.shift_id, SUM(d.qty) AS defect_qty
+        FROM (
+            SELECT CASE WHEN dr.detected_at >= #{from} AND dr.detected_at < #{to} THEN s.shift_id END AS shift_id, dr.qty
+            FROM defect_record dr
+            LEFT JOIN shift s
+              ON (s.start_time < s.end_time
+                  AND TO_CHAR(dr.detected_at, 'HH24:MI') >= s.start_time
+                  AND TO_CHAR(dr.detected_at, 'HH24:MI') < s.end_time)
+              OR (s.start_time > s.end_time
+                  AND (TO_CHAR(dr.detected_at, 'HH24:MI') >= s.start_time
+                       OR TO_CHAR(dr.detected_at, 'HH24:MI') < s.end_time))
+            WHERE dr.work_order_id = #{workOrderId}
+        ) d
+        GROUP BY d.shift_id
+        ORDER BY d.shift_id NULLS LAST
+    ]]></select>
+
+</mapper>
