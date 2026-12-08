@@ -34,7 +34,7 @@ class LayerTestPresenceUnitTest {
 
         // then
         // 찾는 방법이 틀려 아무것도 찾지 못한 채 통과하는 일을 막는다
-        assertThat(targets).contains("com.minierp.core.salesorder.service.SalesOrderService")
+        assertThat(targets).contains("com.minierp.core.erp.salesorder.service.SalesOrderService")
         assertThat(missing).isEmpty()
     }
 

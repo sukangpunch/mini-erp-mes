@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.mes.workorder.mapper.WorkOrderMapper">
+
+    <!-- 작업지시 목록의 한 쪽. 시작이 늦은 것부터.
+         같은 시각에 시작하는 것이 여럿이면 쪽 사이에서 순서가 흔들리므로 유일한 칸(work_order_id)을 정렬 기준에 더한다 -->
+    <select id="findSummaries" resultType="com.minierp.core.mes.workorder.dto.internal.WorkOrderSummaryDto">
+        SELECT wo.work_order_no,
+               e.equipment_code,
+               m.mold_code,
+               i.item_code,
+               wo.work_date,
+               wo.planned_qty,
+               wo.planned_start_at,
+               wo.planned_end_at,
+               wo.status
+        FROM work_order wo
+        JOIN equipment e ON e.equipment_id = wo.equipment_id
+        JOIN mold m ON m.mold_id = wo.mold_id
+        JOIN production_order po ON po.production_order_id = wo.production_order_id
+        JOIN item i ON i.item_id = po.item_id
+        ORDER BY wo.planned_start_at DESC, wo.work_order_id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countWorkOrders" resultType="long">
+        SELECT COUNT(*)
+        FROM work_order wo
+    </select>
+
+    <select id="findIdByWorkOrderNoAndEquipmentId" resultType="long">
+        SELECT wo.work_order_id
+        FROM work_order wo
+        WHERE wo.work_order_no = #{workOrderNo}
+          AND wo.equipment_id = #{equipmentId}
+    </select>
+
+    <!-- 설비가 언제 비는지와 어떤 금형이 올라가 있는지. 새 작업은 이 뒤에만 붙인다 -->
+    <select id="findLastOnEquipment" resultType="com.minierp.core.mes.workorder.dto.internal.LastWorkOnEquipmentDto">
+        SELECT wo.mold_id, wo.planned_end_at
+        FROM work_order wo
+        WHERE wo.equipment_id = #{equipmentId}
+          AND wo.status != 'CANCELLED'
+        ORDER BY wo.planned_end_at DESC, wo.work_order_id DESC
+        FETCH FIRST 1 ROWS ONLY
+    </select>
+
+    <!-- 금형은 한 번에 한 설비에만 있을 수 있다. 어느 설비에서든 마지막으로 풀리는 시각이다 -->
+    <select id="findLastEndAtByMoldId" resultType="java.time.LocalDateTime">
+        SELECT MAX(wo.planned_end_at)
+        FROM work_order wo
+        WHERE wo.mold_id = #{moldId}
+          AND wo.status != 'CANCELLED'
+    </select>
+
+    <!-- 작업지시의 금형은 그 생산오더의 품목을 만드는 금형이어야 한다 -->
+    <select id="countMoldsForProductionOrder" resultType="long">
+        SELECT COUNT(*)
+        FROM production_order po
+        JOIN mold m ON m.item_id = po.item_id
+        WHERE po.production_order_id = #{productionOrderId}
+          AND m.mold_id = #{moldId}
+    </select>
+
+    <!-- 금형 하나가 같은 시간에 두 설비에 잡히면 안 된다. 끝과 시작이 맞닿는 것은 겹치지 않는다 -->
+    <select id="countMoldOverlapsOnOtherEquipment" resultType="long"><![CDATA[
+        SELECT COUNT(*)
+        FROM work_order wo
+        WHERE wo.mold_id = #{moldId}
+          AND wo.equipment_id != #{equipmentId}
+          AND wo.status != 'CANCELLED'
+          AND wo.planned_start_at < #{endAt}
+          AND wo.planned_end_at > #{startAt}
+    ]]></select>
+
+    <!-- 다시 계산하는 동안 같은 작업지시를 다른 곳에서 건드리지 못하게 줄을 잠근다. 잠겨 있으면 풀릴 때까지 기다린다 -->
+    <select id="findByIdForUpdate" resultType="com.minierp.core.mes.workorder.domain.WorkOrder" flushCache="true">
+        SELECT wo.work_order_id, wo.work_order_no, wo.production_order_id, wo.equipment_id, wo.mold_id, wo.work_date, wo.seq_no,
+               wo.planned_qty, wo.planned_start_at, wo.planned_end_at, wo.status
+        FROM work_order wo
+        WHERE wo.work_order_id = #{workOrderId}
+        FOR UPDATE
+    </select>
+
+    <!-- 실적을 다시 계산할 작업지시. 작업일이 아직 오지 않은 것은 찍힌 것이 없으므로 뺀다 -->
+    <select id="findActiveIdsUntil" resultType="long"><![CDATA[
+        SELECT wo.work_order_id
+        FROM work_order wo
+        WHERE wo.status IN ('RELEASED', 'RUNNING')
+          AND wo.work_date <= #{workDate}
+        ORDER BY wo.planned_start_at, wo.work_order_id
+    ]]></select>
+
+    <update id="updateStatus">
+        UPDATE work_order
+        SET status = #{to}
+        WHERE work_order_id = #{workOrderId}
+          AND status = #{from}
+    </update>
+
+    <!-- 설비에 거는 작업지시 목록. 작업일과 관계없이 끝나지 않은 것은 모두 담는다(PUB-02) -->
+    <select id="findUnfinished" resultType="com.minierp.core.mes.workorder.dto.internal.UnfinishedWorkOrderDto">
+        SELECT wo.equipment_id, wo.work_order_no, m.mold_code, i.item_code, wo.planned_qty, wo.planned_start_at, wo.planned_end_at
+        FROM work_order wo
+        JOIN mold m ON m.mold_id = wo.mold_id
+        JOIN production_order po ON po.production_order_id = wo.production_order_id
+        JOIN item i ON i.item_id = po.item_id
+        WHERE wo.status IN ('RELEASED', 'RUNNING')
+        ORDER BY wo.equipment_id, wo.planned_start_at, wo.work_order_id
+    </select>
+
+    <!-- 설비마다 지금의 작업지시 하나와 교대별 실적의 합(SCR-07). 도는 것이 있으면 그것, 없으면 그 작업일에 내려간 것 가운데 가장 이른 것.
+         도는 것은 작업일이 넘어간 뒤 마감되기 전에도 고르도록 작업일을 보지 않는다.
+         도는 것이 둘이면 마감을 기다리는 지난 것보다 지금 만드는 늦은 것을 고른다(SCR-07-4) -->
+    <select id="findCurrentProgress" resultType="com.minierp.core.mes.workorder.dto.internal.CurrentProgressDto">
+        SELECT cur.equipment_id, cur.work_order_no, i.item_code, cur.planned_qty,
+               NVL(SUM(pr.produced_qty), 0) AS produced_qty,
+               NVL(SUM(pr.cycle_count), 0) AS cycle_count
+        FROM (
+            SELECT wo.work_order_id, wo.equipment_id, wo.work_order_no, wo.production_order_id, wo.planned_qty,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY wo.equipment_id
+                       ORDER BY CASE wo.status WHEN 'RUNNING' THEN 0 ELSE 1 END,
+                                CASE wo.status WHEN 'RUNNING' THEN wo.planned_start_at END DESC NULLS LAST,
+                                wo.planned_start_at, wo.work_order_id
+                   ) AS pick_rank
+            FROM work_order wo
+            WHERE wo.status = 'RUNNING'
+               OR (wo.status = 'RELEASED' AND wo.work_date = #{workDate})
+        ) cur
+        JOIN production_order po ON po.production_order_id = cur.production_order_id
+        JOIN item i ON i.item_id = po.item_id
+        LEFT JOIN production_result pr ON pr.work_order_id = cur.work_order_id
+        WHERE cur.pick_rank = 1
+        GROUP BY cur.equipment_id, cur.work_order_no, i.item_code, cur.planned_qty
+        ORDER BY cur.equipment_id
+    </select>
+
+    <select id="countOpenByProductionOrder" resultType="long">
+        SELECT COUNT(*)
+        FROM work_order wo
+        WHERE wo.production_order_id = #{productionOrderId}
+          AND wo.status IN ('RELEASED', 'RUNNING')
+    </select>
+
+    <select id="findMaxSeqNo" resultType="long">
+        SELECT MAX(wo.seq_no)
+        FROM work_order wo
+        WHERE wo.equipment_id = #{equipmentId}
+          AND wo.work_date = #{workDate}
+    </select>
+
+    <!-- 며칠짜리 작업의 번호를 한 번에 받는다. 한 트랜잭션에서 사출과 조립이 이어서 받으므로 캐시를 비운다 -->
+    <select id="findNextWorkOrderIds" resultType="long" flushCache="true"><![CDATA[
+        SELECT seq_work_order.NEXTVAL
+        FROM dual
+        CONNECT BY LEVEL <= #{count}
+    ]]></select>
+
+    <insert id="insertWorkOrders">
+        INSERT INTO work_order (work_order_id, work_order_no, production_order_id, equipment_id, mold_id, work_date, seq_no,
+                                planned_qty, planned_start_at, planned_end_at, status)
+        <foreach collection="workOrders" item="workOrder" separator="UNION ALL">
+            SELECT #{workOrder.workOrderId},
+                   #{workOrder.workOrderNo},
+                   #{workOrder.productionOrderId},
+                   #{workOrder.equipmentId},
+                   #{workOrder.moldId},
+                   #{workOrder.workDate},
+                   #{workOrder.seqNo},
+                   #{workOrder.plannedQty},
+                   #{workOrder.plannedStartAt},
+                   #{workOrder.plannedEndAt},
+                   #{workOrder.status}
+            FROM dual
+        </foreach>
+    </insert>
+
+</mapper>

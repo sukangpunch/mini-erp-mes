@@ -54,6 +54,10 @@ NAV = [
 IMAGES = {
     "docs/design/erd.svg": "erd.svg",
     "docs/design/architecture/mini-erp-mes-architecture.png": "mini-erp-mes-architecture.png",
+    "docs/design/architecture/chapter-1.svg": "architecture-chapter-1.svg",
+    "docs/design/architecture/chapter-2.svg": "architecture-chapter-2.svg",
+    "docs/design/architecture/chapter-3.svg": "architecture-chapter-3.svg",
+    "docs/design/architecture/chapter-4.svg": "architecture-chapter-4.svg",
 }
 
 LAYERS = ["tables", "api", "mcp_tools", "mqtt", "sse"]

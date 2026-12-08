@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 124 1700 648" width="1700" height="648" font-family="Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif">
+<rect x="-40" y="124" width="1700" height="648" fill="#fff"/>
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2b2b2b"/></marker><marker id="head-start" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M 10 0 L 0 5 L 10 10 z" fill="#2b2b2b"/></marker></defs>
+<rect x="260" y="260" width="1360" height="188" rx="14" fill="#eaf1fd" stroke="#6f97d8" stroke-width="1.4"/>
+<text x="266" y="251" font-size="17" font-weight="700" fill="#666">ERP (본사): 무엇을 언제 얼마나</text>
+<rect x="260" y="544" width="1360" height="188" rx="14" fill="#fff7dc" stroke="#d9b54a" stroke-width="1.4"/>
+<text x="266" y="535" font-size="17" font-weight="700" fill="#666">MES (공장): 어느 설비가 무엇을</text>
+<rect x="0" y="284" width="140" height="140" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
+<g fill="#2b2b2b"><text x="70.0" y="346.4" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="700">고객</tspan></text>
+<text x="70.0" y="371.0" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">A사, B사</tspan></text></g>
+<rect x="284" y="284" width="220" height="140" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
+<g fill="#2b2b2b"><text x="394.0" y="346.4" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="700">수주 받기</tspan></text>
+<text x="394.0" y="371.0" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">품목, 수량, 납기를 적음</tspan></text></g>
+<rect x="648" y="284" width="220" height="140" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
+<g fill="#2b2b2b"><text x="758.0" y="334.0" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="700">계획</tspan></text>
+<text x="758.0" y="358.7" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">재고로 채울 것과 새로</tspan></text>
+<text x="758.0" y="383.3" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">만들 것을 나눔</tspan></text></g>
+<rect x="1012" y="284" width="220" height="140" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
+<g fill="#2b2b2b"><text x="1122.0" y="346.4" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="700">재고 (창고)</tspan></text>
+<text x="1122.0" y="371.0" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">완제품과 성형품</tspan></text></g>
+<rect x="1376" y="284" width="220" height="140" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
+<g fill="#2b2b2b"><text x="1486.0" y="346.4" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="700">출하</tspan></text>
+<text x="1486.0" y="371.0" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">납기 날 보냄</tspan></text></g>
+<rect x="648" y="568" width="220" height="140" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
+<g fill="#2b2b2b"><text x="758.0" y="618.0" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="700">작업지시</tspan></text>
+<text x="758.0" y="642.7" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">어느 설비, 어느</tspan></text>
+<text x="758.0" y="667.3" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">금형으로, 언제, 몇 개</tspan></text></g>
+<rect x="1012" y="568" width="220" height="140" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
+<g fill="#2b2b2b"><text x="1122.0" y="630.4" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="700">생산</tspan></text>
+<text x="1122.0" y="655.0" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">설비가 사출하고 조립함</tspan></text></g>
+<rect x="1376" y="568" width="220" height="140" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
+<g fill="#2b2b2b"><text x="1486.0" y="618.0" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="700">실적</tspan></text>
+<text x="1486.0" y="642.7" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">만든 수량에서 불량을 뺀</tspan></text>
+<text x="1486.0" y="667.3" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">양품</tspan></text></g>
+<path d="M 140.0 354.0 L 284.0 354.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-end="url(#head)"/>
+<rect x="191.5" y="340.5" width="41.0" height="27.0" rx="4" fill="#fff" opacity="0.95"/>
+<g fill="#666"><text x="212.0" y="358.7" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">주문</tspan></text></g>
+<path d="M 504.0 354.0 L 648.0 354.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-end="url(#head)"/>
+<rect x="519.5" y="340.5" width="112.9" height="27.0" rx="4" fill="#fff" opacity="0.95"/>
+<g fill="#666"><text x="576.0" y="358.7" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">계획 안 된 주문</tspan></text></g>
+<path d="M 868.0 354.0 L 1012.0 354.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-end="url(#head)"/>
+<rect x="878.6" y="340.5" width="122.8" height="27.0" rx="4" fill="#fff" opacity="0.95"/>
+<g fill="#666"><text x="940.0" y="358.7" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">있는 재고는 예약</tspan></text></g>
+<path d="M 758.0 424.0 L 758.0 568.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-end="url(#head)"/>
+<rect x="682.1" y="482.5" width="151.8" height="27.0" rx="4" fill="#fff" opacity="0.95"/>
+<g fill="#666"><text x="758.0" y="500.7" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">모자란 만큼 생산오더</tspan></text></g>
+<path d="M 868.0 638.0 L 1012.0 638.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-end="url(#head)"/>
+<rect x="919.5" y="624.5" width="41.0" height="27.0" rx="4" fill="#fff" opacity="0.95"/>
+<g fill="#666"><text x="940.0" y="642.7" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">지시</tspan></text></g>
+<path d="M 1232.0 638.0 L 1376.0 638.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-end="url(#head)"/>
+<rect x="1273.9" y="624.5" width="60.1" height="27.0" rx="4" fill="#fff" opacity="0.95"/>
+<g fill="#666"><text x="1304.0" y="642.7" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">만든 것</tspan></text></g>
+<path d="M 1486.0 568.0 L 1486.0 496.0 L 1122.0 496.0 L 1122.0 424.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-end="url(#head)"/>
+<rect x="1266.7" y="482.5" width="74.6" height="27.0" rx="4" fill="#fff" opacity="0.95"/>
+<g fill="#666"><text x="1304.0" y="500.7" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">양품 입고</tspan></text></g>
+<path d="M 1232.0 354.0 L 1376.0 354.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-end="url(#head)"/>
+<rect x="1252.2" y="340.5" width="103.6" height="27.0" rx="4" fill="#fff" opacity="0.95"/>
+<g fill="#666"><text x="1304.0" y="358.7" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">예약된 완제품</tspan></text></g>
+<path d="M 1486.0 284.0 L 1486.0 164.0 L 70.0 164.0 L 70.0 284.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-end="url(#head)"/>
+<rect x="757.5" y="150.5" width="41.0" height="27.0" rx="4" fill="#fff" opacity="0.95"/>
+<g fill="#666"><text x="778.0" y="168.7" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">납품</tspan></text></g>
+</svg>

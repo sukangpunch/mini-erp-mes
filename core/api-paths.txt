@@ -1,10 +1,10 @@
-GET /api/customers
+GET /api/erp/sales-orders
+GET /api/erp/sales-orders/{orderNo}
 GET /api/game-clock
-GET /api/items
-GET /api/sales-orders
-GET /api/sales-orders/{orderNo}
+GET /api/master/customers
+GET /api/master/items
+GET /api/mes/work-orders
 GET /api/stream
-GET /api/work-orders
+POST /api/erp/sales-orders
 POST /api/game-clock/start
 POST /api/game-clock/stop
-POST /api/sales-orders

@@ -67,13 +67,13 @@ BDD의 순서로 쓴다(2026-11-25에 사용자가 정함). 도구는 JUnit 그�
 | `foundation/schema/` | DB의 모습을 검사하는 테스트. `SchemaTest`, `DomainMirrorTest` |
 | `foundation/mybatis/` | MyBatis의 설정이 기대대로 동작하는지 확인하는 테스트 |
 | `foundation/openapi/` | API 목록의 스냅샷 |
-| `foundation/convention/` | 규칙 문서의 규격을 지켰는지 검사하는 테스트. `LayerTestPresenceUnitTest`(층마다의 테스트), `LayerDependencyUnitTest`(계층과 패키지), `MapperSqlRuleUnitTest`(매퍼 XML), `ImportRuleUnitTest`(import) |
+| `foundation/convention/` | 규칙 문서의 규격을 지켰는지 검사하는 테스트. `LayerTestPresenceUnitTest`(층마다의 테스트), `LayerDependencyUnitTest`(계층과 패키지), `ModuleDependencyUnitTest`(모듈 사이의 방향), `MapperSqlRuleUnitTest`(매퍼 XML), `ImportRuleUnitTest`(import) |
 | `foundation/e2e/` | 여러 업무를 지나는 흐름을 처음부터 끝까지 돌리는 통합 테스트. 중간의 상태를 준비 데이터로 넣지 않는다. `OrderToShipmentTest`(수주에서 출하까지) |
 
 (위 표의 `{업무}/`, `{업무}/fixture/` 줄은 2026-11-24에 사용자가 정함)
 (위 표의 `foundation/`, `foundation/support/`, `foundation/schema/`, `foundation/mybatis/`, `foundation/openapi/`, `foundation/convention/` 줄은 2026-11-29에 사용자가 정함)
 
-`com/minierp/core/` 바로 아래에는 업무 폴더와 `foundation/`, 그리고 `CoreApplicationTests`와 `TestCoreApplication`만 둔다. 구현 쪽과 견주어 `foundation/`만 다르다. 업무에 속하지 않는 테스트나 도우미가 생기면 `foundation/` 아래에 목적을 이름으로 한 폴더를 만든다.
+`com/minierp/core/` 바로 아래에는 구현 쪽과 같은 모듈과 공통의 폴더(`erp/`, `mes/`, `flow/`, `master/`, `gameclock/`, `global/`)와 `foundation/`, 그리고 `CoreApplicationTests`와 `TestCoreApplication`만 둔다. 구현 쪽과 견주어 `foundation/`만 다르다. 업무에 속하지 않는 테스트나 도우미가 생기면 `foundation/` 아래에 목적을 이름으로 한 폴더를 만든다.
 
 ## 이름과 모양
 
@@ -95,7 +95,7 @@ BDD의 순서로 쓴다(2026-11-25에 사용자가 정함). 도구는 JUnit 그�
 
   | 단계 | 기준 | 클래스 이름 | `@DisplayName` |
   | --- | --- | --- | --- |
-  | 첫째 | 대상의 메서드 하나. 컨트롤러라면 API 하나 | 그 메서드의 이름 (`Register`) | "무엇을 부르는가 - 무엇을 하는가". 컨트롤러는 `"POST /api/sales-orders - 수주를 등록한다"`, 그 밖은 `"calculate - 지시 수량을 계산한다"` |
+  | 첫째 | 대상의 메서드 하나. 컨트롤러라면 API 하나 | 그 메서드의 이름 (`Register`) | "무엇을 부르는가 - 무엇을 하는가". 컨트롤러는 `"POST /api/erp/sales-orders - 수주를 등록한다"`, 그 밖은 `"calculate - 지시 수량을 계산한다"` |
   | 둘째 | 결과 | `Success`, `Failure` | `"성공"`, `"실패"` |
 
   (위 표는 2026-11-25에 사용자가 짚음)

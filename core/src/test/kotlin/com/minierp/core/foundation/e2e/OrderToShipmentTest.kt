@@ -4,14 +4,15 @@ import com.jayway.jsonpath.JsonPath.read
 import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.master.fixture.MasterFixture
-import com.minierp.core.planning.facade.PlanningFacade
-import com.minierp.core.planning.fixture.PlanningFixture
-import com.minierp.core.production.facade.ProductionResultFacade
-import com.minierp.core.production.fixture.ProductionFixture
-import com.minierp.core.shipment.dto.internal.ShortLineDto
-import com.minierp.core.shipment.facade.ShipmentFacade
-import com.minierp.core.shipment.fixture.ShipmentFixture
-import com.minierp.core.stock.fixture.StockFixture
+import com.minierp.core.flow.facade.PlanningFacade
+import com.minierp.core.erp.planning.fixture.PlanningFixture
+import com.minierp.core.mes.workorder.fixture.WorkOrderFixture
+import com.minierp.core.mes.production.facade.ProductionResultFacade
+import com.minierp.core.mes.production.fixture.ProductionFixture
+import com.minierp.core.erp.shipment.dto.internal.ShortLineDto
+import com.minierp.core.erp.shipment.facade.ShipmentFacade
+import com.minierp.core.erp.shipment.fixture.ShipmentFixture
+import com.minierp.core.erp.stock.fixture.StockFixture
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.tuple
 import org.junit.jupiter.api.AfterEach
@@ -59,6 +60,9 @@ class OrderToShipmentTest {
     lateinit var planningFixture: PlanningFixture
 
     @Autowired
+    lateinit var workOrderFixture: WorkOrderFixture
+
+    @Autowired
     lateinit var productionFixture: ProductionFixture
 
     @Autowired
@@ -101,7 +105,7 @@ class OrderToShipmentTest {
         // then: 조립 100개와 사출 104개(100 ÷ 0.98 올림을 캐비티 2에 맞춤). 조립은 사출 다음 근무일이다
         assertThat(planningFixture.생산오더들()).extracting("itemCode", "requiredQty", "plannedQty")
             .containsExactlyInAnyOrder(tuple("F-LH", 100L, 100L), tuple("S-LH", 100L, 104L))
-        assertThat(planningFixture.작업지시들()).extracting("itemCode", "workDate", "plannedQty")
+        assertThat(workOrderFixture.작업지시들()).extracting("itemCode", "workDate", "plannedQty")
             .containsExactlyInAnyOrder(tuple("S-LH", LocalDate.of(2026, 11, 24), 104L), tuple("F-LH", LocalDate.of(2026, 11, 25), 100L))
         assertThat(lineStatus(orderNo)).isEqualTo("PLANNED")
 
@@ -168,7 +172,7 @@ class OrderToShipmentTest {
 
         // then: 모자란 2개를 채우는 작업지시는 생기지 않는다(RES-09)
         assertThat(planningFixture.생산오더들()).hasSize(2)
-        assertThat(planningFixture.작업지시들()).hasSize(2)
+        assertThat(workOrderFixture.작업지시들()).hasSize(2)
 
         // when: 11-25 수. 성형품이 98개뿐이라 98개만 조립한다. 작업일이 끝난 뒤 매분 도는 계산이 돈다
         assemble(qty = 98, recalculateAt = at(11, 26, 7, 0))
@@ -201,7 +205,7 @@ class OrderToShipmentTest {
 
     // A사의 F-LH 100개(납기 12-04)를 API 로 주문하고 수주번호를 돌려준다
     private fun order(): String {
-        val registered = mvc.post().uri("/api/sales-orders").contentType(MediaType.APPLICATION_JSON).content(
+        val registered = mvc.post().uri("/api/erp/sales-orders").contentType(MediaType.APPLICATION_JSON).content(
             """
             {
               "customerId": $customerId,
@@ -236,7 +240,7 @@ class OrderToShipmentTest {
 
     // 수주 줄의 상태는 사람이 보는 API 로 읽는다
     private fun lineStatus(orderNo: String): String {
-        val found = mvc.get().uri("/api/sales-orders/{orderNo}", orderNo).exchange()
+        val found = mvc.get().uri("/api/erp/sales-orders/{orderNo}", orderNo).exchange()
         assertThat(found).hasStatusOk()
         return found.string("$.lines[0].status")
     }

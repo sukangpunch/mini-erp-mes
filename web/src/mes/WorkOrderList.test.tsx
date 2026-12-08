@@ -20,7 +20,7 @@ const workOrder = {
 describe('WorkOrderList', () => {
   it('작업지시를 설비, 금형, 품목, 상태와 함께 그린다', async () => {
     // given
-    mockFetch({ 'GET /api/work-orders?page=0&size=20': { body: { items: [workOrder], page: 0, size: 20, total: 1 } } })
+    mockFetch({ 'GET /api/mes/work-orders?page=0&size=20': { body: { items: [workOrder], page: 0, size: 20, total: 1 } } })
 
     // when
     renderWithProviders(<WorkOrderList />)
@@ -35,7 +35,7 @@ describe('WorkOrderList', () => {
 
   it('첫 응답이 오기 전에는 불러오는 중이라고 보인다', async () => {
     // given
-    mockFetch({ 'GET /api/work-orders?page=0&size=20': { body: { items: [workOrder], page: 0, size: 20, total: 1 } } })
+    mockFetch({ 'GET /api/mes/work-orders?page=0&size=20': { body: { items: [workOrder], page: 0, size: 20, total: 1 } } })
 
     // when
     renderWithProviders(<WorkOrderList />)
@@ -49,8 +49,8 @@ describe('WorkOrderList', () => {
   it('다음 쪽을 누르면 다음 쪽을 읽고 쪽 번호도 그 쪽으로 바뀐다', async () => {
     // given
     const calls = mockFetch({
-      'GET /api/work-orders?page=0&size=20': { body: { items: [workOrder], page: 0, size: 20, total: 21 } },
-      'GET /api/work-orders?page=1&size=20': {
+      'GET /api/mes/work-orders?page=0&size=20': { body: { items: [workOrder], page: 0, size: 20, total: 21 } },
+      'GET /api/mes/work-orders?page=1&size=20': {
         body: { items: [{ ...workOrder, workOrderNo: 'WO-20261125-3' }], page: 1, size: 20, total: 21 },
       },
     })
@@ -62,6 +62,6 @@ describe('WorkOrderList', () => {
     // then
     expect(await screen.findByText('WO-20261125-3')).toBeInTheDocument()
     expect(screen.getByText('2 / 2 쪽 (전체 21)')).toBeInTheDocument()
-    expect(calls.map((call) => call.path)).toContain('/api/work-orders?page=1&size=20')
+    expect(calls.map((call) => call.path)).toContain('/api/mes/work-orders?page=1&size=20')
   })
 })

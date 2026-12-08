@@ -139,6 +139,11 @@
     main { padding: 24px 16px 64px; }
     .doc h1 { font-size: 27px; }
   }
+  .doc .mermaid, .doc img { cursor: zoom-in; }
+  /* 그림을 누르면 화면 가득 크게 본다 */
+  .zoom { position: fixed; inset: 0; z-index: 100; background: #fff; overflow: auto; cursor: zoom-out; padding: 48px 24px 24px; }
+  .zoom svg, .zoom img { display: block; width: 100%; max-width: none !important; height: auto; margin: 0 auto; }
+  .zoom .zoom-hint { position: fixed; top: 12px; right: 20px; font-size: 13px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -237,6 +242,33 @@ doc.addEventListener("click", function (event) {
   event.preventDefault();
   var target = document.getElementById(decodeURIComponent(link.getAttribute("href").slice(1)));
   if (target) target.scrollIntoView();
+});
+
+// 그림(mermaid와 이미지)을 누르면 화면 폭에 맞춰 크게 보여 준다. 다시 누르거나 Esc를 누르면 닫는다.
+doc.addEventListener("click", function (event) {
+  var figure = event.target.closest(".mermaid, img");
+  if (!figure || event.target.closest("a")) return;
+  var picture = figure.tagName === "IMG" ? figure : figure.querySelector("svg");
+  if (!picture) return;
+  var copy = picture.cloneNode(true);
+  copy.removeAttribute("style");
+  if (copy.tagName.toLowerCase() === "svg") copy.removeAttribute("height");
+  var layer = document.createElement("div"); layer.className = "zoom";
+  var hint = document.createElement("div"); hint.className = "zoom-hint"; hint.textContent = "누르거나 Esc로 닫기";
+  layer.appendChild(hint); layer.appendChild(copy);
+  // 뒤로 가기처럼 쪽이 바뀌어도 닫는다. 열려 있는 동안 뒤의 쪽은 굴러가지 않게 한다
+  function close() {
+    layer.remove();
+    document.body.style.overflow = "";
+    document.removeEventListener("keydown", onKey);
+    window.removeEventListener("hashchange", close);
+  }
+  function onKey(e) { if (e.key === "Escape") close(); }
+  layer.addEventListener("click", close);
+  document.addEventListener("keydown", onKey);
+  window.addEventListener("hashchange", close);
+  document.body.style.overflow = "hidden";
+  document.body.appendChild(layer);
 });
 
 function load(page) {

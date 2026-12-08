@@ -61,7 +61,7 @@
 | 계획 잠금 | Planning Lock | 대응하는 객체 없음 | 계획이 한 번에 하나만 돌게 하는 장치 | 줄이 하나뿐인 테이블 `planning_lock`의 그 줄을 계획이 도는 동안 잠근다. 뒤에 온 계획은 기다리지 않고 물러난다 | 프로젝트 정의 [P3] |
 | 계획 수량 | Planned Quantity | | 지시에서 만들기로 한 수량 | 필요 수량 ÷ 금형의 예상 수율 | [16] |
 | 전개 | BOM Explosion | | 상위 지시를 BOM에 따라 하위 지시로 펼치는 일 | 계획 배치가 수행 | 확인 못 함 |
-| 일정 계획 | Detailed Scheduling | Work Schedule (Part 4) | 작업지시를 설비와 시간에 배정하는 일. ERP가 MES에 내려보내는 요청의 묶음은 Operations Schedule(Part 2)로 따로 부른다 | 계획 배치가 수행 | [3], [2] |
+| 일정 계획 | Detailed Scheduling | Work Schedule (Part 4) | 작업지시를 설비와 시간에 배정하는 일. ERP가 MES에 내려보내는 요청의 묶음은 Operations Schedule(Part 2)로 따로 부른다 | 05:00 계획에서 MES가 금형과 설비를 고르고 작업지시를 만든다. core의 패키지 이름 `mes.scheduling` | [3], [2] |
 | 셋업 (기종 변경) | Setup, Changeover | | 한 품목의 생산에서 다른 품목의 생산으로 바꾸는 작업. 걸리는 시간이 셋업 시간이다 | 설비 상태의 하나. 금형을 바꿔 끼운다 | [14] |
 | 출하 | Outbound Delivery, Shipment | | 물건을 꺼내고, 재고를 줄이고, 보내는 일 | 출하 배치가 납기일에 수행. 그 수주 줄 몫으로 예약된 완제품이 주문 수량만큼 있으면 한 번에 다 보내고, 모자라면 보내지 않는다. 테이블은 나눠 보내기를 받을 수 있지만 아직 하지 않는다 (`SHIP-01`, `SHIP-02`) | [21] |
 
@@ -169,6 +169,7 @@
 | --- | --- | --- | --- |
 | ERP | Enterprise Resource Planning | 회사의 여러 관리 업무와 운영 업무를 자동화하고 지원하는 시스템. "무엇을 언제까지 몇 개"를 정한다 | [35] 약함 |
 | MES | Manufacturing Execution System | 오더가 나간 때부터 완제품이 나올 때까지 현장의 생산 실행을 관리하는 시스템 | [34] |
+| 흐름 조정 | Flow | ERP와 MES의 일을 차례로 불러 하나의 흐름으로 잇는 것. 두 모듈 어느 쪽에도 속하지 않는다. 05:00 계획(ERP가 생산오더를 내고 MES가 작업지시를 만든다)과 경계의 일이 여기에 있다. core의 패키지 이름 `flow` | 프로젝트 정의 [P7] |
 | ISA-95 | IEC 62264 | 기업 시스템(Level 4)과 제조 운영(Level 3) 사이, 그리고 제조 운영 안쪽의 역할과 정보 모델을 정한 국제 표준 | [1] |
 | PLC | Programmable Logic Controller | 설비를 직접 제어하는 산업용 컴퓨터. 이 프로젝트는 시뮬레이터가 대신한다 | [13] |
 | MQTT | | 발행과 구독 방식의 가벼운 메시징 프로토콜. OASIS 표준이다 | [10] |
@@ -277,6 +278,7 @@
 | [P4] | 사건과 계측값의 구분 | `ontology/contracts.md` 1절 |
 | [P5] | 게임 시계와 배속 | `docs/plan/simulator-design.md`, `ontology/contracts.md` 1절 |
 | [P6] | 수집기의 멱등성과 따로 빼 두는 대기열 | `docs/domain/scenarios/collector.md`, `ontology/contracts.md` 1절 |
+| [P7] | core의 ERP와 MES 모듈 분리 | `docs/plan/erp-mes-modules.md` |
 
 ## 다시 확인할 것
 

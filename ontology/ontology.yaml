@@ -43,7 +43,7 @@ objects:
     description: 사고, 만들고, 파는 모든 물건. 원자재(수지, 마스터배치, 클립), 반제품(성형품), 완제품이 있다.
     isa95: Material Definition
     tables: [item, bom, item_replenishment]
-    api: [GET /api/items]
+    api: [GET /api/master/items]
     links:
       composedOf: { to: Item, via: bom, ko: 이 품목 1개를 만드는 데 드는 하위 품목과 양 }
       replenishedFrom: { to: Supplier, via: item_replenishment, ko: 원자재가 재주문점 아래로 내려가면 주문하는 곳 }
@@ -53,7 +53,7 @@ objects:
     description: 같은 종류의 일을 하는 설비의 묶음. 사출 라인과 조립 라인이 있다. 라인 자체는 메시지를 보내지 않는다.
     isa95: Production Line (Work Center 의 한 종류)
     tables: [line]
-    api: [GET /api/lines, GET /api/dashboard/lines]
+    api: [GET /api/master/lines, GET /api/mes/dashboard/lines]
     mcp_tools: [list_equipment, get_defect_summary]
     links:
       has: { to: Equipment, ko: 라인에 속한 설비 }
@@ -63,7 +63,7 @@ objects:
     description: 기계 한 대. 사출성형기 14대와 조립 설비 6대. 메시지를 보내는 주체다.
     isa95: Work Cell (Work Unit 의 한 종류)
     tables: [equipment]
-    api: [GET /api/equipment, "GET /api/equipment/{code}"]
+    api: [GET /api/master/equipment, "GET /api/mes/equipment-status/{code}"]
     mcp_tools: [list_equipment]
     mqtt: ["factory/{equipment}/connection"]
     sse: [equipment.connection]
@@ -76,7 +76,7 @@ objects:
     description: 품목의 형상을 만드는 틀. 한 사이클에 나오는 개수(캐비티 수)와 예상 수율을 가진다. 조립의 받침대(지그)도 여기에 속한다.
     isa95: Physical Asset
     tables: [mold, mold_equipment]
-    api: [GET /api/molds]
+    api: [GET /api/master/molds]
     links:
       makes: { to: Item, ko: 이 금형이 만드는 품목 }
       mountableOn: { to: Equipment, via: mold_equipment }
@@ -90,7 +90,7 @@ objects:
     ko: 고객
     description: 완제품을 주문하는 회사.
     tables: [customer]
-    api: [GET /api/customers]
+    api: [GET /api/master/customers]
     links:
       places: { to: SalesOrder }
 
@@ -107,7 +107,7 @@ objects:
     ko: 수주
     description: 고객의 주문. 머리(누가 언제)와 줄(무엇을 몇 개 언제까지)로 나뉜다. 납기는 줄마다 있다. 번호는 둘이다. 수주번호(order_no)는 우리가 매기고 API와 도구에서 수주를 가리키는 이름이다. 고객 발주번호(customer_po_no)는 고객이 붙인 번호이고 없을 수 있으며, 같은 고객의 같은 발주번호는 한 번만 들어간다.
     tables: [sales_order, sales_order_line]
-    api: [GET /api/sales-orders, "GET /api/sales-orders/{orderNo}", POST /api/sales-orders]
+    api: [GET /api/erp/sales-orders, "GET /api/erp/sales-orders/{orderNo}", POST /api/erp/sales-orders]
     mcp_tools: [get_sales_order, get_delivery_risk]
     links:
       orderedBy: { to: Customer }
@@ -142,7 +142,7 @@ objects:
     description: 어느 설비에서 어느 금형으로 어느 작업일에 몇 개. 작업일(06시 ~ 다음 날 06시) 단위이고 작업일을 넘기지 않는다. core 가 설비마다 다가올 작업지시의 목록으로 내려보낸다.
     isa95: Job Order (Part 4)
     tables: [work_order]
-    api: [GET /api/work-orders]
+    api: [GET /api/mes/work-orders]
     mcp_tools: [list_work_orders, preview_work_order_change, propose_work_order_change]
     mqtt: ["factory/{equipment}/order"]
     sse: [work-order.updated, work-order.progress]
@@ -180,7 +180,7 @@ objects:
     ko: 계측값
     description: 설비가 게임 시각 10초마다 보내는 지금 이 순간의 값. 화면으로 흘려보내고 1분 단위의 평균, 최솟값, 최댓값만 저장한다. 놓쳐도 되는 데이터다.
     tables: [equipment_telemetry_1m]
-    api: ["GET /api/equipment/{code}"]
+    api: ["GET /api/mes/equipment-status/{code}"]
     mcp_tools: [get_telemetry_trend]
     mqtt: ["factory/{equipment}/telemetry"]
     sse: [equipment.telemetry]
@@ -204,7 +204,7 @@ objects:
     description: 작업지시와 교대 단위로 집계한 양품과 불량 수량. 사이클 수 x 금형의 칸 수에서 불량을 뺀다. 1분마다 다시 계산하고 마감되면 재고에 반영한다.
     isa95: Job Response (Part 4)
     tables: [production_result]
-    api: [GET /api/dashboard/lines]
+    api: [GET /api/mes/dashboard/lines]
     mcp_tools: [list_work_orders, get_delivery_risk]
     sse: [work-order.progress, equipment.progress]
     links:
@@ -250,7 +250,7 @@ objects:
     ko: 재고
     description: 품목별 현재고와 그것을 바꾼 이동의 기록. 쓸 수 있는 재고는 현재고에서 예약을 뺀 것이다. 이동의 종류는 자재 입고, 자재 투입, 생산 입고, 조립 사용, 출하다.
     tables: [stock_balance, stock_movement]
-    api: [GET /api/stock, "GET /api/stock/{item}/movements"]
+    api: [GET /api/erp/stock, "GET /api/erp/stock/{item}/movements"]
     mcp_tools: [get_stock, get_delivery_risk]
     links:
       of: { to: Item }
@@ -308,7 +308,7 @@ actions:
     ko: 수주 등록
     description: 수주를 등록한다. 수요 생성 배치가 매일 하고, 사람이 화면에서 할 수도 있다.
     on: SalesOrder
-    api: POST /api/sales-orders
+    api: POST /api/erp/sales-orders
     role: production_manager
     approval: 불필요
 

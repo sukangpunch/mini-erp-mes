@@ -96,7 +96,7 @@ class LayerDependencyUnitTest {
                 .map { (suffix, packageName) ->
                     // 역할의 표시(@Facade)는 계층의 클래스가 아니라서 global 에 둔다
                     classes().that().haveSimpleNameEndingWith(suffix).and().areNotAnnotations()
-                        .should().resideInAPackage("$BASE_PACKAGE.*.$packageName")
+                        .should().resideInAnyPackage(*layerPackages(packageName))
                         // 아직 그 계층의 클래스가 없어도 실패하지 않는다
                         .allowEmptyShould(true)
                 }
@@ -127,13 +127,13 @@ class LayerDependencyUnitTest {
         fun `dto 패키지의 타입은 자리에 맞는 말로 끝나고 Dto 로 끝나는 타입은 dto 의 internal 에 있다`() {
             // given: 계층 사이에서 오가는 값의 묶음은 계산 옆이 아니라 dto 에 둔다
             val rules = listOf(
-                classes().that().resideInAPackage("$BASE_PACKAGE.*.dto.internal").and().areTopLevelClasses()
+                classes().that().resideInAPackage("$BASE_PACKAGE..dto.internal").and().areTopLevelClasses()
                     .should().haveSimpleNameEndingWith("Dto"),
-                classes().that().resideInAPackage("$BASE_PACKAGE.*.dto.request").and().areTopLevelClasses()
+                classes().that().resideInAPackage("$BASE_PACKAGE..dto.request").and().areTopLevelClasses()
                     .should().haveSimpleNameEndingWith("Request"),
-                classes().that().resideInAPackage("$BASE_PACKAGE.*.dto.response").and().areTopLevelClasses()
+                classes().that().resideInAPackage("$BASE_PACKAGE..dto.response").and().areTopLevelClasses()
                     .should().haveSimpleNameEndingWith("Response"),
-                classes().that().haveSimpleNameEndingWith("Dto").should().resideInAPackage("$BASE_PACKAGE.*.dto.internal"),
+                classes().that().haveSimpleNameEndingWith("Dto").should().resideInAnyPackage(*layerPackages("dto.internal")),
             ).map { it.allowEmptyShould(true) }
 
             // when & then
@@ -180,19 +180,33 @@ class LayerDependencyUnitTest {
         }
     }
 
-    // com.minierp.core.salesorder.service.SalesOrderService 의 계층은 service, 업무는 salesorder 다
+    // com.minierp.core.erp.salesorder.service.SalesOrderService 의 계층은 service, 업무는 salesorder 다
+    // 공통의 업무(com.minierp.core.master.service.ItemService)는 모듈 없이 바로 아래에 있다
     private fun JavaClass.layer(): String? =
         packageName.takeIf { it.startsWith("$BASE_PACKAGE.") }?.substringAfterLast('.')
 
-    private fun JavaClass.business(): String? =
-        packageName.takeIf { it.startsWith("$BASE_PACKAGE.") }?.removePrefix("$BASE_PACKAGE.")?.substringBefore('.')
+    private fun JavaClass.business(): String? {
+        val segments = packageName.takeIf { it.startsWith("$BASE_PACKAGE.") }?.removePrefix("$BASE_PACKAGE.")?.split('.') ?: return null
+        return if (segments.first() in MODULES) segments.getOrNull(1) else segments.first()
+    }
+
+    // 계층의 패키지가 있을 수 있는 자리. 모듈 아래에서는 업무 하나를 지나야 하고(erp.salesorder.service),
+    // 공통과 flow 는 바로 아래다(master.service). 업무 없이 모듈 바로 아래(erp.service)는 자리가 아니다
+    private fun layerPackages(layer: String): Array<String> =
+        (MODULES.map { "$BASE_PACKAGE.$it.*.$layer" } + SHARED.map { "$BASE_PACKAGE.$it.$layer" }).toTypedArray()
 
     companion object {
         private const val BASE_PACKAGE = "com.minierp.core"
-        private const val CONTROLLER = "$BASE_PACKAGE.*.controller.."
-        private const val FACADE = "$BASE_PACKAGE.*.facade.."
-        private const val SERVICE = "$BASE_PACKAGE.*.service.."
-        private const val MAPPER = "$BASE_PACKAGE.*.mapper.."
+
+        // 업무를 한 칸 더 묶는 모듈. 이 아래에서는 업무의 이름을 한 칸 더 내려가 읽는다
+        private val MODULES = setOf("erp", "mes")
+
+        // 모듈 없이 바로 아래에 있는 업무
+        private val SHARED = setOf("global", "master", "gameclock", "flow")
+        private const val CONTROLLER = "$BASE_PACKAGE..controller.."
+        private const val FACADE = "$BASE_PACKAGE..facade.."
+        private const val SERVICE = "$BASE_PACKAGE..service.."
+        private const val MAPPER = "$BASE_PACKAGE..mapper.."
 
         private val OTHER_STEREOTYPES = listOf(
             Component::class.java,

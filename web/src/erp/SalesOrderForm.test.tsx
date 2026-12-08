@@ -7,8 +7,8 @@ import { SalesOrderForm } from './SalesOrderForm'
 
 const routes = {
   'GET /api/game-clock': { body: { gameTime: '2026-11-28T09:30:00', paused: false, speed: 288 } },
-  'GET /api/customers': { body: [{ customerId: 1, customerName: 'A사' }, { customerId: 2, customerName: 'B사' }] },
-  'GET /api/items?type=FINISHED': {
+  'GET /api/master/customers': { body: [{ customerId: 1, customerName: 'A사' }, { customerId: 2, customerName: 'B사' }] },
+  'GET /api/master/items?type=FINISHED': {
     body: [
       { itemCode: 'F-LH', itemName: '도어 몰딩 LH', itemType: 'FINISHED' },
       { itemCode: 'F-RH', itemName: '도어 몰딩 RH', itemType: 'FINISHED' },
@@ -32,7 +32,7 @@ describe('SalesOrderForm', () => {
     // given
     const calls = mockFetch({
       ...routes,
-      'POST /api/sales-orders': { status: 201, body: { orderNo: 'SO-20261128-0001', customerId: 2, customerName: 'B사', customerPoNo: 'PO-7', orderedAt: '2026-11-28T09:30:00', lines: [] } },
+      'POST /api/erp/sales-orders': { status: 201, body: { orderNo: 'SO-20261128-0001', customerId: 2, customerName: 'B사', customerPoNo: 'PO-7', orderedAt: '2026-11-28T09:30:00', lines: [] } },
     })
     renderWithProviders(<SalesOrderForm />)
     await screen.findByRole('option', { name: 'B사' })
@@ -58,7 +58,7 @@ describe('SalesOrderForm', () => {
     // given
     const calls = mockFetch({
       ...routes,
-      'POST /api/sales-orders': { status: 201, body: { orderNo: 'SO-20261128-0002', customerId: 1, customerName: 'A사', customerPoNo: null, orderedAt: '2026-11-28T09:30:00', lines: [] } },
+      'POST /api/erp/sales-orders': { status: 201, body: { orderNo: 'SO-20261128-0002', customerId: 1, customerName: 'A사', customerPoNo: null, orderedAt: '2026-11-28T09:30:00', lines: [] } },
     })
     renderWithProviders(<SalesOrderForm />)
     await screen.findByRole('option', { name: 'A사' })
@@ -77,7 +77,7 @@ describe('SalesOrderForm', () => {
     // given
     mockFetch({
       ...routes,
-      'POST /api/sales-orders': { status: 200, body: { orderNo: 'SO-20261128-0001', customerId: 1, customerName: 'A사', customerPoNo: 'PO-7', orderedAt: '2026-11-28T09:30:00', lines: [] } },
+      'POST /api/erp/sales-orders': { status: 200, body: { orderNo: 'SO-20261128-0001', customerId: 1, customerName: 'A사', customerPoNo: 'PO-7', orderedAt: '2026-11-28T09:30:00', lines: [] } },
     })
     renderWithProviders(<SalesOrderForm />)
     await screen.findByRole('option', { name: 'A사' })
@@ -96,7 +96,7 @@ describe('SalesOrderForm', () => {
     // given
     mockFetch({
       ...routes,
-      'POST /api/sales-orders': {
+      'POST /api/erp/sales-orders': {
         status: 400,
         body: { code: 'INVALID_REQUEST', message: '요청이 올바르지 않습니다', details: ['lines[0].orderQty: 수량은 0보다 커야 합니다'] },
       },
