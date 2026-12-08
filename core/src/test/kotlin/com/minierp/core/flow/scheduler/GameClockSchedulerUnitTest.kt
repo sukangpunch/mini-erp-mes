@@ -1,7 +1,7 @@
-package com.minierp.core.gameclock.scheduler
+package com.minierp.core.flow.scheduler
 
-import com.minierp.core.gameclock.dto.internal.WakeResultDto
-import com.minierp.core.gameclock.facade.ScheduledJobFacade
+import com.minierp.core.flow.dto.internal.WakeResultDto
+import com.minierp.core.flow.facade.ScheduledJobFacade
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verifyOrder

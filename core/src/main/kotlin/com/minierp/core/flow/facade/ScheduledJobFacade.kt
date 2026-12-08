@@ -1,8 +1,8 @@
-package com.minierp.core.gameclock.facade
+package com.minierp.core.flow.facade
 
 import com.minierp.core.gameclock.domain.JobType
 import com.minierp.core.gameclock.dto.internal.DueJobDto
-import com.minierp.core.gameclock.dto.internal.WakeResultDto
+import com.minierp.core.flow.dto.internal.WakeResultDto
 import com.minierp.core.gameclock.event.PlanFinishedEvent
 import com.minierp.core.gameclock.policy.JobBoundaryCalculator
 import com.minierp.core.gameclock.service.GameClockChangeService
@@ -11,7 +11,6 @@ import com.minierp.core.gameclock.support.GameClock
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.global.stereotype.Facade
 import com.minierp.core.master.service.ShiftService
-import com.minierp.core.flow.facade.PlanningFacade
 import com.minierp.core.mes.production.facade.ProductionResultFacade
 import com.minierp.core.erp.shipment.facade.ShipmentFacade
 import org.slf4j.LoggerFactory

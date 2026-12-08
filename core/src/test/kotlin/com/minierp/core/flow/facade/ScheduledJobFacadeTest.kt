@@ -1,4 +1,4 @@
-package com.minierp.core.gameclock.facade
+package com.minierp.core.flow.facade
 
 import com.minierp.core.mes.dispatch.support.MqttRetainedPublisher
 import com.minierp.core.foundation.support.FixedClockConfiguration
@@ -7,14 +7,13 @@ import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.gameclock.domain.ClockChangeType
 import com.minierp.core.gameclock.domain.JobType
 import com.minierp.core.gameclock.dto.internal.DueJobDto
-import com.minierp.core.gameclock.dto.internal.WakeResultDto
+import com.minierp.core.flow.dto.internal.WakeResultDto
 import com.minierp.core.gameclock.fixture.GameClockFixture
 import com.minierp.core.gameclock.service.GameClockChangeService
 import com.minierp.core.gameclock.service.ScheduledJobRunService
 import com.minierp.core.gameclock.support.GameClock
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.master.service.ShiftService
-import com.minierp.core.flow.facade.PlanningFacade
 import com.minierp.core.erp.planning.fixture.PlanningFixture
 import com.minierp.core.erp.planning.service.PlanningLockService
 import com.minierp.core.mes.production.facade.ProductionResultFacade

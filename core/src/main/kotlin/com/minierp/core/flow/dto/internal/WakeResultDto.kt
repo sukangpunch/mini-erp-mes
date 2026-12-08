@@ -1,5 +1,6 @@
-package com.minierp.core.gameclock.dto.internal
+package com.minierp.core.flow.dto.internal
 
+import com.minierp.core.gameclock.dto.internal.DueJobDto
 import java.time.LocalDateTime
 
 /**

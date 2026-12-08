@@ -1,6 +1,6 @@
-package com.minierp.core.gameclock.scheduler
+package com.minierp.core.flow.scheduler
 
-import com.minierp.core.gameclock.facade.ScheduledJobFacade
+import com.minierp.core.flow.facade.ScheduledJobFacade
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.scheduling.annotation.EnableScheduling
 import org.springframework.scheduling.annotation.Scheduled
