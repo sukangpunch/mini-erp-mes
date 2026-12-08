@@ -58,6 +58,13 @@ class WorkOrderService(
     fun lock(workOrderId: Long): WorkOrder =
         workOrderMapper.findByIdForUpdate(workOrderId) ?: throw BusinessException(WORK_ORDER_NOT_FOUND, listOf("작업지시 $workOrderId"))
 
+    /** 작업지시가 끝났는지. 없는 작업지시면 업무 예외를 던진다. */
+    @Transactional(readOnly = true)
+    fun isClosed(workOrderId: Long): Boolean {
+        val status = workOrderMapper.findStatusById(workOrderId) ?: throw BusinessException(WORK_ORDER_NOT_FOUND, listOf("작업지시 $workOrderId"))
+        return status == WorkOrderStatus.CLOSED
+    }
+
     /** 설비에 내려갔거나 도는 중이고 작업일이 그날까지인 작업지시의 번호. */
     @Transactional(readOnly = true)
     fun findActiveIds(until: LocalDate): List<Long> = workOrderMapper.findActiveIdsUntil(until)

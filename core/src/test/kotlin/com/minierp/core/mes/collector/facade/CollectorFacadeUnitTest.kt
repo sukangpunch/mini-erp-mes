@@ -8,36 +8,115 @@ import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_EQUIP
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_WORK_ORDER
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.master.service.EquipmentService
+import com.minierp.core.erp.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
 import com.minierp.core.mes.production.domain.CycleLog
 import com.minierp.core.mes.production.domain.EquipmentStatus
 import com.minierp.core.mes.production.domain.RecordOutcome
+import com.minierp.core.mes.production.facade.ProductionResultFacade
 import com.minierp.core.mes.production.service.CycleLogService
 import com.minierp.core.mes.production.service.EquipmentStatusLogService
 import com.minierp.core.mes.workorder.service.WorkOrderService
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
+import java.time.Clock
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 /** 수집기 입구의 갈래를 서비스 없이 확인한다. 실제 Oracle 에서의 동작은 CollectorFacadeTest 가 본다. */
 class CollectorFacadeUnitTest {
 
+    private val productionResultFacade = mockk<ProductionResultFacade>()
     private val equipmentService = mockk<EquipmentService>()
     private val workOrderService = mockk<WorkOrderService>()
     private val cycleLogService = mockk<CycleLogService>()
     private val equipmentStatusLogService = mockk<EquipmentStatusLogService>()
-    private val collectorFacade = CollectorFacade(equipmentService, workOrderService, cycleLogService, equipmentStatusLogService)
+    private val clock = Clock.fixed(NOW.atZone(ZONE).toInstant(), ZONE)
+    private val collectorFacade =
+        CollectorFacade(productionResultFacade, equipmentService, workOrderService, cycleLogService, equipmentStatusLogService, clock)
+
+    @BeforeEach
+    fun `작업지시는 끝나지 않은 것으로 둔다`() {
+        every { workOrderService.isClosed(any()) } returns false
+    }
 
     @Nested
     @DisplayName("recordCycle - 사이클 하나를 적는다")
     inner class RecordCycle {
+
+        @Nested
+        @DisplayName("마감한 작업지시에 늦게 온 사이클 (CNF-07)")
+        inner class LateCycle {
+
+            @Test
+            fun `끝난 작업지시에 처음 온 사이클이면 그 작업지시를 지금으로 다시 계산해 정정하게 한다`() {
+                // given: CNF-07-1. WO-17 은 06:00 에 마감됐고, 05:59:50 에 찍힌 사이클이 그 뒤에 들어온다
+                every { equipmentService.findIdByCode("eq03") } returns 3
+                every { workOrderService.findIdOnEquipment("WO-17", 3) } returns 17
+                every { cycleLogService.record(any()) } returns RecordOutcome.RECORDED
+                every { workOrderService.isClosed(17) } returns true
+                every { productionResultFacade.recalculate(17, NOW) } just runs
+
+                // when
+                val outcome = collectorFacade.recordCycle(cycle())
+
+                // then
+                assertThat(outcome).isEqualTo(RecordOutcome.RECORDED)
+                verify(exactly = 1) { productionResultFacade.recalculate(17, NOW) }
+            }
+
+            @Test
+            fun `같은 사이클이 다시 오면 이미 센 것이라 다시 계산하지 않는다`() {
+                // given
+                every { equipmentService.findIdByCode("eq03") } returns 3
+                every { workOrderService.findIdOnEquipment("WO-17", 3) } returns 17
+                every { cycleLogService.record(any()) } returns RecordOutcome.DUPLICATE
+                every { workOrderService.isClosed(17) } returns true
+
+                // when
+                collectorFacade.recordCycle(cycle())
+
+                // then
+                verify(exactly = 0) { productionResultFacade.recalculate(any(), any()) }
+            }
+
+            @Test
+            fun `끝나지 않은 작업지시면 매분 실적이 세므로 여기서 다시 계산하지 않는다`() {
+                // given
+                every { equipmentService.findIdByCode("eq03") } returns 3
+                every { workOrderService.findIdOnEquipment("WO-17", 3) } returns 17
+                every { cycleLogService.record(any()) } returns RecordOutcome.RECORDED
+
+                // when
+                collectorFacade.recordCycle(cycle())
+
+                // then
+                verify(exactly = 0) { productionResultFacade.recalculate(any(), any()) }
+            }
+
+            @Test
+            fun `정정이 업무 규칙으로 막혀도 사이클은 적은 것으로 돌려준다`() {
+                // given: 줄일 재고가 없어 정정이 막혔다. 사이클은 이미 커밋됐으므로 메시지를 따로 빼면 안 된다
+                every { equipmentService.findIdByCode("eq03") } returns 3
+                every { workOrderService.findIdOnEquipment("WO-17", 3) } returns 17
+                every { cycleLogService.record(any()) } returns RecordOutcome.RECORDED
+                every { workOrderService.isClosed(17) } returns true
+                every { productionResultFacade.recalculate(17, NOW) } throws BusinessException(CORRECTION_EXCEEDS_STOCK)
+
+                // when & then
+                assertThat(collectorFacade.recordCycle(cycle())).isEqualTo(RecordOutcome.RECORDED)
+            }
+        }
 
         @Nested
         @DisplayName("성공")
@@ -208,6 +287,8 @@ class CollectorFacadeUnitTest {
 
     companion object {
         private val AT: LocalDateTime = LocalDateTime.of(2026, 11, 24, 14, 5, 12, 418_000_000)
+        private val NOW: LocalDateTime = LocalDateTime.of(2026, 11, 24, 14, 6, 0)
+        private val ZONE: ZoneId = ZoneId.of("Asia/Seoul")
 
         private fun values(fillingTimeSec: String = "4.41") = CycleValuesDto(
             BigDecimal("250.4"), BigDecimal("60.2"), BigDecimal("80.1"), BigDecimal("140.3"),

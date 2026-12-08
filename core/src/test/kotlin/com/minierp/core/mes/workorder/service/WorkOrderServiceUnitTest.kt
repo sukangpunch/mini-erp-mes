@@ -41,6 +41,43 @@ class WorkOrderServiceUnitTest {
     }
 
     @Nested
+    @DisplayName("isClosed - 작업지시가 끝났는지 본다")
+    inner class IsClosed {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `끝난 작업지시면 true, 내려갔거나 도는 중이거나 취소됐으면 false 를 돌려준다`() {
+                // given
+                every { workOrderMapper.findStatusById(1) } returns WorkOrderStatus.CLOSED
+                every { workOrderMapper.findStatusById(2) } returns WorkOrderStatus.RUNNING
+                every { workOrderMapper.findStatusById(3) } returns WorkOrderStatus.RELEASED
+                every { workOrderMapper.findStatusById(4) } returns WorkOrderStatus.CANCELLED
+
+                // when & then
+                assertThat(listOf(1L, 2L, 3L, 4L).map(workOrderService::isClosed)).containsExactly(true, false, false, false)
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `없는 작업지시면 WORK_ORDER_NOT_FOUND 로 알린다`() {
+                // given
+                every { workOrderMapper.findStatusById(9) } returns null
+
+                // when & then
+                assertThatThrownBy { workOrderService.isClosed(9) }
+                    .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(WORK_ORDER_NOT_FOUND) }
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("findUnfinished - 설비에 거는 끝나지 않은 작업지시를 읽는다")
     inner class FindUnfinished {
 

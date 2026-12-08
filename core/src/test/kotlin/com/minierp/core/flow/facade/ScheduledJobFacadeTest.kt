@@ -35,6 +35,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.context.ApplicationEventPublisher
+import com.minierp.core.mes.collector.support.CollectorBacklog
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Duration
 import java.time.LocalDate
@@ -82,6 +83,9 @@ class ScheduledJobFacadeTest {
 
     @Autowired
     lateinit var applicationEventPublisher: ApplicationEventPublisher
+
+    @Autowired
+    lateinit var collectorBacklog: CollectorBacklog
 
     @Autowired
     lateinit var mqttRetainedPublisher: MqttRetainedPublisher
@@ -138,8 +142,10 @@ class ScheduledJobFacadeTest {
             gameClockChangeService,
             shiftService,
             gameClock,
+            collectorBacklog,
             applicationEventPublisher,
             "05:00",
+            Duration.ofSeconds(10),
         )
     }
 
@@ -179,6 +185,30 @@ class ScheduledJobFacadeTest {
                     tuple("SHIPMENT", game(11, 23, 6, 0), "DONE", 1L),
                 )
                 assertThat(planningFixture.생산오더들()).hasSize(2)
+            }
+
+            @Test
+            fun `경계에서 시계를 멈추고 일을 돌린 뒤 다시 켜서 멈춘 줄과 다시 간 줄이 남는다 (CNF-06-1)`() {
+                // given: 이 테스트의 core 는 대기열에서 꺼내 받지 않으므로 기다릴 것이 없다
+                order(dueDate = LocalDate.of(2026, 12, 4))
+
+                // when
+                wakeAt(game(11, 23, 6, 10), lastRecalculatedMinute = null)
+
+                // then
+                assertThat(gameClockFixture.시계의_종류들()).containsExactly(ClockChangeType.START, ClockChangeType.PAUSE, ClockChangeType.RESUME)
+            }
+
+            @Test
+            fun `밀린 경계가 없으면 시계를 멈추지 않는다`() {
+                // given: 05:00 전이라 지난 경계가 없다
+                order(dueDate = LocalDate.of(2026, 12, 4))
+
+                // when
+                wakeAt(game(11, 23, 4, 30), lastRecalculatedMinute = null)
+
+                // then
+                assertThat(gameClockFixture.시계의_종류들()).containsExactly(ClockChangeType.START)
             }
 
             @Test

@@ -10,11 +10,14 @@ import com.minierp.core.global.stereotype.Facade
 import com.minierp.core.master.service.EquipmentService
 import com.minierp.core.mes.production.domain.CycleLog
 import com.minierp.core.mes.production.domain.RecordOutcome
+import com.minierp.core.mes.production.facade.ProductionResultFacade
 import com.minierp.core.mes.production.service.CycleLogService
 import com.minierp.core.mes.production.service.EquipmentStatusLogService
 import com.minierp.core.mes.workorder.service.WorkOrderService
+import org.slf4j.LoggerFactory
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.Clock
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
@@ -24,10 +27,14 @@ import java.time.temporal.ChronoUnit
  */
 @Facade
 class CollectorFacade(
+    private val productionResultFacade: ProductionResultFacade,
+
     private val equipmentService: EquipmentService,
     private val workOrderService: WorkOrderService,
     private val cycleLogService: CycleLogService,
     private val equipmentStatusLogService: EquipmentStatusLogService,
+
+    private val clock: Clock,
 ) {
 
     /** 사이클 하나를 적는다. 처음 온 것이면 RECORDED, 같은 것이 다시 왔으면 DUPLICATE 다. */
@@ -44,7 +51,20 @@ class CollectorFacade(
             values?.injectionPressure?.let(::toColumnScale), values?.injectionSpeed?.let(::toColumnScale),
             values?.fillingTimeSec?.let(::toColumnScale), values?.cushion?.let(::toColumnScale),
         )
-        return accept(cycleLogService.record(cycleLog), "설비 ${message.equipment}, 사이클 ${message.seq}")
+        val outcome = accept(cycleLogService.record(cycleLog), "설비 ${message.equipment}, 사이클 ${message.seq}")
+
+        // 마감한 작업지시에 늦게 온 사이클은 매분 실적이 세지 않으므로 여기서 다시 계산해 정정한다(CNF-07)
+        if (outcome == RecordOutcome.RECORDED && workOrderService.isClosed(workOrderId)) correctLate(workOrderId)
+        return outcome
+    }
+
+    // 사이클은 이미 커밋됐다. 정정이 막혀도 메시지를 따로 빼면 다시 와도 DUPLICATE 라 정정할 길이 없어지므로 남기기만 한다
+    private fun correctLate(workOrderId: Long) {
+        try {
+            productionResultFacade.recalculate(workOrderId, LocalDateTime.now(clock))
+        } catch (e: BusinessException) {
+            log.warn("늦게 온 사이클의 정정이 막혔다: 작업지시 {} {} {}", workOrderId, e.errorCode.code, e.details)
+        }
     }
 
     /** 설비 상태 하나를 적는다. 처음 온 것이면 RECORDED, 같은 것이 다시 왔으면 DUPLICATE 다. */
@@ -77,6 +97,7 @@ class CollectorFacade(
     }
 
     companion object {
+        private val log = LoggerFactory.getLogger(CollectorFacade::class.java)
         private const val MILLIS_DIGITS = 3
         private const val COLUMN_SCALE = 2
     }

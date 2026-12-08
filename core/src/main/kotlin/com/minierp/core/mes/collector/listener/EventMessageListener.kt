@@ -3,6 +3,7 @@ package com.minierp.core.mes.collector.listener
 import com.minierp.core.mes.collector.dto.internal.CycleMessageDto
 import com.minierp.core.mes.collector.dto.internal.StatusMessageDto
 import com.minierp.core.mes.collector.facade.CollectorFacade
+import com.minierp.core.mes.collector.support.CollectorBacklog
 import com.minierp.core.global.config.CollectorQueueConfig
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.mes.production.domain.RecordOutcome
@@ -23,6 +24,8 @@ import tools.jackson.databind.json.JsonMapper
 class EventMessageListener(
     private val collectorFacade: CollectorFacade,
 
+    private val collectorBacklog: CollectorBacklog,
+
     private val jsonMapper: JsonMapper,
 ) {
 
@@ -41,6 +44,8 @@ class EventMessageListener(
         record: (ByteArray) -> RecordOutcome,
     ) {
         val routingKey = message.messageProperties.receivedRoutingKey
+        // 경계의 일은 받는 것이 잠깐 조용해진 뒤에 돈다(CNF-06)
+        collectorBacklog.markReceived()
         try {
             record(message.body)
         } catch (e: BusinessException) {

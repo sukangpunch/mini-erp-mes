@@ -247,6 +247,34 @@ class WorkOrderMapperTest {
     }
 
     @Nested
+    @DisplayName("findStatusById - 작업지시 하나의 상태를 잠그지 않고 읽는다")
+    inner class FindStatusById {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `작업지시의 상태를 돌려준다`() {
+                // given
+                val workOrder = workOrder(eq03, m01, 1, at(24, 6), at(24, 12), status = WorkOrderStatus.CLOSED)
+                insert(workOrder)
+
+                // when & then
+                assertThat(workOrderMapper.findStatusById(workOrder.workOrderId)).isEqualTo(WorkOrderStatus.CLOSED)
+            }
+
+            @Test
+            fun `없는 번호면 null 을 돌려준다`() {
+                // given: 작업지시가 없다
+
+                // when & then
+                assertThat(workOrderMapper.findStatusById(999_999_999)).isNull()
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("findActiveIdsUntil - 설비에 내려갔거나 도는 중이고 작업일이 그날까지인 작업지시를 읽는다")
     inner class FindActiveIdsUntil {
 

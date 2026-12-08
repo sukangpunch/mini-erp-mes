@@ -15,7 +15,9 @@ import com.minierp.core.mes.production.facade.ProductionResultFacade
 import com.minierp.core.erp.shipment.facade.ShipmentFacade
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
+import com.minierp.core.mes.collector.support.CollectorBacklog
 import org.springframework.context.ApplicationEventPublisher
+import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
@@ -36,9 +38,11 @@ class ScheduledJobFacade(
     private val shiftService: ShiftService,
 
     private val gameClock: GameClock,
+    private val collectorBacklog: CollectorBacklog,
 
     private val applicationEventPublisher: ApplicationEventPublisher,
     @Value("\${minierp.clock.plan-at}") planAt: String,
+    @Value("\${minierp.clock.boundary-wait}") private val boundaryWait: Duration,
 ) {
 
     private val planAt: LocalTime = LocalTime.parse(planAt)
@@ -53,10 +57,20 @@ class ScheduledJobFacade(
         val dueJobs = JobBoundaryCalculator.dueJobs(scheduledJobRunService.findJobTypeToLastDoneAt(), startedAt, now, planAt, shiftEnds)
 
         val ran = mutableListOf<DueJobDto>()
-        for (job in dueJobs) {
-            // 실패한 경계 뒤는 돌지 않는다. 매분 실적도 끝난 교대를 마감하므로 함께 멈춘다(CLK-08)
-            if (!run(job)) return WakeResultDto(ran, failed = job, recalculatedMinute = lastRecalculatedMinute)
-            ran += job
+        if (dueJobs.isNotEmpty()) {
+            // 시계를 멈춰 시뮬레이터가 더 찍지 않게 하고, 그 시각까지의 기록이 다 들어온 뒤에 돈다(CNF-06)
+            val pausedHere = gameClock.pauseIfRunning()
+            try {
+                collectorBacklog.awaitDrained(boundaryWait)
+                for (job in dueJobs) {
+                    // 실패한 경계 뒤는 돌지 않는다. 매분 실적도 끝난 교대를 마감하므로 함께 멈춘다(CLK-08)
+                    if (!run(job)) return WakeResultDto(ran, failed = job, recalculatedMinute = lastRecalculatedMinute)
+                    ran += job
+                }
+            } finally {
+                // 사람이 멈춰 둔 시계는 사람이 켠다
+                if (pausedHere) gameClock.resume()
+            }
         }
 
         // 매분 실적은 처음부터 다시 세므로 분이 바뀌었을 때 지금으로 한 번만 돈다(CLK-07)

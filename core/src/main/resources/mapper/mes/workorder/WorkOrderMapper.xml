@@ -82,6 +82,12 @@
         FOR UPDATE
     </select>
 
+    <select id="findStatusById" resultType="com.minierp.core.mes.workorder.domain.WorkOrderStatus">
+        SELECT wo.status
+        FROM work_order wo
+        WHERE wo.work_order_id = #{workOrderId}
+    </select>
+
     <!-- 실적을 다시 계산할 작업지시. 작업일이 아직 오지 않은 것은 찍힌 것이 없으므로 뺀다 -->
     <select id="findActiveIdsUntil" resultType="long"><![CDATA[
         SELECT wo.work_order_id

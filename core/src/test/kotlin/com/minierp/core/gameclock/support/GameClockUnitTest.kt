@@ -373,6 +373,54 @@ class GameClockUnitTest {
         }
     }
 
+    @Nested
+    @DisplayName("pauseIfRunning - 경계에서 기록을 기다리려고 흐르는 시계만 멈춘다")
+    inner class PauseIfRunning {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `흐르고 있으면 그 시각에 멈추고 멈췄다고 돌려준다`() {
+                // given: CNF-06. 실제 10:00 = 게임 06:00, 배속 1 로 흐른다
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.START, real(10, 0), game(6, 0), 1)
+                every { gameClockChangeService.record(ClockChangeType.PAUSE, real(10, 1), game(6, 1), 1) } returns
+                    GameClockChange(2, ClockChangeType.PAUSE, real(10, 1), game(6, 1), 1)
+                realClock.moveTo(real(10, 1))
+                val clock = clock(autoStart = false)
+
+                // when
+                val paused = clock.pauseIfRunning()
+
+                // then
+                assertThat(paused).isTrue()
+                assertThat(clock.status().paused).isTrue()
+            }
+
+            @Test
+            fun `사람이 멈춰 두었으면 바꾸지 않고 멈추지 않았다고 돌려준다`() {
+                // given: 멈춘 채 다시 켠 core 가 밀린 경계를 돈다. 다시 켜는 것은 사람의 몫이다
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.PAUSE, real(10, 0), game(6, 0), 1)
+
+                // when & then
+                assertThat(clock(autoStart = false).pauseIfRunning()).isFalse()
+                verify(exactly = 0) { gameClockChangeService.record(any(), any(), any(), any()) }
+            }
+
+            @Test
+            fun `따라잡는 동안에는 멈추지 않고 멈추지 않았다고 돌려준다`() {
+                // given: CLK-02-3. 따라잡는 동안 멈추면 다시 간 줄이 실제 시각을 넘을 수 있다
+                every { gameClockChangeService.findLatest() } returns
+                    GameClockChange(1, ClockChangeType.CATCH_UP, real(10, 0), real(10, 0).minusMonths(7), 1_000)
+
+                // when & then
+                assertThat(clock(autoStart = false).pauseIfRunning()).isFalse()
+                verify(exactly = 0) { gameClockChangeService.record(any(), any(), any(), any()) }
+            }
+        }
+    }
+
     private fun clock(
         autoStart: Boolean,
         catchUpMonths: Long = 7,

@@ -93,6 +93,15 @@ class GameClock(
         return status()
     }
 
+    /** 경계에서 기록이 다 들어오기를 기다리려고 흐르는 시계만 멈춘다(CNF-06). 멈췄으면 true 이고, 다시 켜는 것은 부른 쪽이다. */
+    @Synchronized
+    fun pauseIfRunning(): Boolean {
+        // 사람이 멈춰 둔 시계는 사람이 켠다. 따라잡는 동안에는 멈추지 않는다(CLK-02-3)
+        if (isPaused() || latest().changeType == ClockChangeType.CATCH_UP) return false
+        pause()
+        return true
+    }
+
     @Synchronized
     fun status(): GameClockStatusDto = GameClockStatusDto(now(), isPaused(), latest().speed)
 

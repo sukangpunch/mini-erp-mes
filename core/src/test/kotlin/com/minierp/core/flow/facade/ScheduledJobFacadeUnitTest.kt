@@ -27,7 +27,9 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import com.minierp.core.mes.collector.support.CollectorBacklog
 import org.springframework.context.ApplicationEventPublisher
+import java.time.Duration
 import java.time.LocalDateTime
 
 /** 경비원이 지나간 경계의 일을 차례로 돌리는지 서비스 없이 확인한다. 정말로 동작하는지는 입구의 통합 테스트(ScheduledJobFacadeTest)가 본다. */
@@ -40,6 +42,7 @@ class ScheduledJobFacadeUnitTest {
     private val gameClockChangeService = mockk<GameClockChangeService>()
     private val shiftService = mockk<ShiftService>()
     private val gameClock = mockk<GameClock>()
+    private val collectorBacklog = mockk<CollectorBacklog>()
     private val applicationEventPublisher = mockk<ApplicationEventPublisher>(relaxed = true)
     private val scheduledJobFacade = ScheduledJobFacade(
         planningFacade,
@@ -49,13 +52,18 @@ class ScheduledJobFacadeUnitTest {
         gameClockChangeService,
         shiftService,
         gameClock,
+        collectorBacklog,
         applicationEventPublisher,
         PLAN_AT,
+        BOUNDARY_WAIT,
     )
 
     @BeforeEach
     fun `시계, 교대, 기록을 준비한다`() {
         every { gameClock.settleCatchUp() } returns false
+        every { gameClock.pauseIfRunning() } returns true
+        every { gameClock.resume() } just runs
+        every { collectorBacklog.awaitDrained(BOUNDARY_WAIT) } returns true
         every { gameClock.realNow() } returns REAL
         every { gameClockChangeService.findStartedAt() } returns at(7, 1, 0, 0)
         every { shiftService.findAll() } returns listOf(Shift(1, "주간", "06:00", "18:00"), Shift(2, "야간", "18:00", "06:00"))
@@ -159,6 +167,69 @@ class ScheduledJobFacadeUnitTest {
             }
 
             @Test
+            fun `경계가 있으면 시계를 멈추고 기록이 다 들어오기를 기다린 뒤 일을 돌리고 다시 켠다 (CNF-06-1)`() {
+                // given: 06:00 의 교대 마감과 출하가 밀려 있다
+                lastDone(plan = at(7, 3, 5, 0), shift = at(7, 2, 18, 0))
+                every { gameClock.now() } returns at(7, 3, 6, 0)
+
+                // when
+                scheduledJobFacade.wake(lastRecalculatedMinute = null)
+
+                // then
+                verifyOrder {
+                    gameClock.pauseIfRunning()
+                    collectorBacklog.awaitDrained(BOUNDARY_WAIT)
+                    productionResultFacade.recalculateActive(at(7, 3, 6, 0))
+                    shipmentFacade.shipDue(at(7, 3, 6, 0))
+                    gameClock.resume()
+                }
+            }
+
+            @Test
+            fun `기다려도 다 들어오지 않으면 그대로 일을 돌린다 (CNF-06-2)`() {
+                // given: 대기열이 최대로 기다린 시간 안에 비지 않았다. 늦은 것은 수집기가 정정한다(CNF-07)
+                lastDone(plan = at(7, 3, 5, 0), shift = at(7, 2, 18, 0))
+                every { gameClock.now() } returns at(7, 3, 6, 0)
+                every { collectorBacklog.awaitDrained(BOUNDARY_WAIT) } returns false
+
+                // when
+                val result = scheduledJobFacade.wake(lastRecalculatedMinute = null)
+
+                // then
+                assertThat(result.ran).hasSize(2)
+                verify(exactly = 1) { gameClock.resume() }
+            }
+
+            @Test
+            fun `사람이 멈춰 둔 시계면 기다린 뒤 일을 돌리되 다시 켜지 않는다`() {
+                // given: 멈춘 채 다시 켠 core 가 밀린 경계를 돈다
+                lastDone(plan = at(7, 3, 5, 0), shift = at(7, 2, 18, 0))
+                every { gameClock.now() } returns at(7, 3, 6, 0)
+                every { gameClock.pauseIfRunning() } returns false
+
+                // when
+                scheduledJobFacade.wake(lastRecalculatedMinute = null)
+
+                // then
+                verify(exactly = 1) { collectorBacklog.awaitDrained(BOUNDARY_WAIT) }
+                verify(exactly = 0) { gameClock.resume() }
+            }
+
+            @Test
+            fun `밀린 경계가 없으면 시계를 멈추지도 기다리지도 않는다`() {
+                // given
+                lastDone(plan = at(7, 3, 5, 0), shift = at(7, 3, 6, 0))
+                every { gameClock.now() } returns at(7, 3, 6, 11)
+
+                // when
+                scheduledJobFacade.wake(lastRecalculatedMinute = null)
+
+                // then
+                verify(exactly = 0) { gameClock.pauseIfRunning() }
+                verify(exactly = 0) { collectorBacklog.awaitDrained(any()) }
+            }
+
+            @Test
             fun `따라잡는 시계가 실제 시각에 닿았는지 먼저 본다`() {
                 // given: 밀린 경계는 없다
                 lastDone(plan = at(7, 3, 5, 0), shift = at(7, 3, 6, 0))
@@ -197,6 +268,8 @@ class ScheduledJobFacadeUnitTest {
                 verify(exactly = 0) { productionResultFacade.recalculateActive(any()) }
                 verify(exactly = 0) { shipmentFacade.shipDue(any()) }
                 verify(exactly = 0) { applicationEventPublisher.publishEvent(any<Any>()) }
+                // 멈춘 시계는 다시 켠다. 다음 깨움이 실패한 경계부터 다시 돈다
+                verify(exactly = 1) { gameClock.resume() }
             }
 
             @Test
@@ -212,6 +285,7 @@ class ScheduledJobFacadeUnitTest {
                     .hasMessage("연결이 끊겼다")
                 verify(exactly = 1) { scheduledJobRunService.fail(RUN_ID, REAL, "연결이 끊겼다") }
                 verify(exactly = 0) { shipmentFacade.shipDue(any()) }
+                verify(exactly = 1) { gameClock.resume() }
             }
         }
     }
@@ -227,6 +301,7 @@ class ScheduledJobFacadeUnitTest {
     companion object {
         private const val RUN_ID = 3L
         private const val PLAN_AT = "05:00"
+        private val BOUNDARY_WAIT: Duration = Duration.ofSeconds(10)
         private val REAL: LocalDateTime = LocalDateTime.of(2026, 12, 3, 10, 0)
 
         private fun at(

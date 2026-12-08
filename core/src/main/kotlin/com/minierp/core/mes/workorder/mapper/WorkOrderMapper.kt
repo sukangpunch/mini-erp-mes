@@ -50,6 +50,9 @@ interface WorkOrderMapper {
     /** 작업지시 하나를 잠그고 읽는다. 잠금은 부른 쪽의 트랜잭션이 끝날 때 풀리고, 다른 트랜잭션이 잠가 두었으면 풀릴 때까지 기다린다. */
     fun findByIdForUpdate(workOrderId: Long): WorkOrder?
 
+    /** 작업지시 하나의 상태를 잠그지 않고 읽는다. 없으면 null 이다. */
+    fun findStatusById(workOrderId: Long): WorkOrderStatus?
+
     /** 설비에 내려갔거나 도는 중이고 작업일이 그날까지인 작업지시의 번호. 시작하는 시각의 순서다. */
     fun findActiveIdsUntil(workDate: LocalDate): List<Long>
 
