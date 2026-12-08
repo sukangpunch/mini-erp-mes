@@ -2,7 +2,10 @@ package com.minierp.core.gameclock.service
 
 import com.minierp.core.gameclock.domain.JobRunStatus
 import com.minierp.core.gameclock.domain.JobType
+import com.minierp.core.gameclock.domain.ScheduledJobRun
+import com.minierp.core.gameclock.exception.GameClockErrorCode.CONFIRMATION_WAITING
 import com.minierp.core.gameclock.mapper.ScheduledJobRunMapper
+import com.minierp.core.global.exception.BusinessException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
@@ -44,6 +47,28 @@ class ScheduledJobRunService(
         finishedAt: LocalDateTime,
         message: String,
     ) = scheduledJobRunMapper.updateFinished(scheduledJobRunId, JobRunStatus.FAILED, finishedAt, message.take(MESSAGE_LENGTH))
+
+    /** 경계의 일을 해 두고 사람의 확인을 기다리는 것으로 적는다(CNF-01). */
+    @Transactional
+    fun waitForConfirmation(
+        scheduledJobRunId: Long,
+        finishedAt: LocalDateTime,
+        message: String,
+    ) = scheduledJobRunMapper.updateFinished(scheduledJobRunId, JobRunStatus.WAITING, finishedAt, message.take(MESSAGE_LENGTH))
+
+    /** 확인을 기다리는 경계의 일. 없으면 null 이다. */
+    @Transactional(readOnly = true)
+    fun findWaiting(): ScheduledJobRun? = scheduledJobRunMapper.findWaiting()
+
+    /** 카드에서 본 것이 실행된 것과 같도록 기다리는 동안 수주와 공장 켜기를 받지 않는다(CNF-03). */
+    @Transactional(readOnly = true)
+    fun checkNotWaiting() {
+        if (scheduledJobRunMapper.findWaiting() != null) throw BusinessException(CONFIRMATION_WAITING)
+    }
+
+    /** 확인을 기다리던 일을 끝난 것으로 고친다. 이미 끝났으면(다른 곳에서 먼저 확인함) false 다. */
+    @Transactional
+    fun confirm(scheduledJobRunId: Long): Boolean = scheduledJobRunMapper.updateConfirmed(scheduledJobRunId) == 1
 
     companion object {
         // message 칸의 길이(VARCHAR2(400 CHAR))

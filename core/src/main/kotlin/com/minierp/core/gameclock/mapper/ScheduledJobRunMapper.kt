@@ -41,4 +41,10 @@ interface ScheduledJobRunMapper {
 
     /** 일마다 끝난 마지막 경계. 한 번도 끝나지 않은 일은 없다. */
     fun findLastDoneDueAts(): List<LastDoneDueAtDto>
+
+    /** 사람의 확인을 기다리는 줄. 기다리는 동안 시계가 멈춰 다음 경계가 오지 않으므로 많아야 하나다. */
+    fun findWaiting(): ScheduledJobRun?
+
+    /** 확인을 기다리던 줄을 끝난 것으로 고친다. 고친 줄의 수이고, 이미 끝났으면 0 이다. */
+    fun updateConfirmed(scheduledJobRunId: Long): Int
 }

@@ -2,6 +2,8 @@ package com.minierp.core.erp.salesorder.controller
 
 import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.foundation.support.TestcontainersConfiguration
+import com.minierp.core.gameclock.domain.JobType
+import com.minierp.core.gameclock.fixture.GameClockFixture
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.erp.salesorder.mapper.SalesOrderMapper
 import org.assertj.core.api.Assertions.assertThat
@@ -19,6 +21,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester
 import org.springframework.test.web.servlet.assertj.MvcTestResult
 import org.springframework.test.web.servlet.assertj.MvcTestResultAssert
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDateTime
 
 /**
  * 수주 API를 입구에서 끝까지 실제 Oracle에서 확인한다. API를 부르고, 돌아온 응답과 DB에 남은 것을 본다.
@@ -39,6 +42,9 @@ class SalesOrderControllerTest {
 
     @Autowired
     lateinit var salesOrderMapper: SalesOrderMapper
+
+    @Autowired
+    lateinit var gameClockFixture: GameClockFixture
 
     var customerId: Long = 0
 
@@ -208,6 +214,20 @@ class SalesOrderControllerTest {
         @Nested
         @DisplayName("실패")
         inner class Failure {
+
+            @Test
+            fun `계획이나 출하의 확인을 기다리는 동안 주문하면 409 로 받지 않는다 (CNF-03-1)`() {
+                // given: 05:00 계획 카드가 떠 있다
+                gameClockFixture.확인을_기다리는_일(JobType.PLAN, LocalDateTime.of(2026, 11, 23, 5, 0))
+
+                // when
+                val rejected = post(order())
+
+                // then
+                assertThat(rejected).hasStatus(HttpStatus.CONFLICT)
+                assertThat(rejected.string("$.code")).isEqualTo("GAME_CLOCK_CONFIRMATION_WAITING")
+                assertThat(salesOrderMapper.countSalesOrders()).isZero()
+            }
 
             @Test
             fun `없는 고객으로 주문하면 받지 않는다`() {

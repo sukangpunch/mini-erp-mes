@@ -7,4 +7,7 @@ enum class JobRunStatus {
 
     /** 다음에 깨어날 때 같은 경계를 다시 돈다(CLK-08) */
     FAILED,
+
+    /** 일을 해 두고 사람의 확인을 기다린다. 시계는 멈춰 있다(CNF-01) */
+    WAITING,
 }

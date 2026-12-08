@@ -102,7 +102,7 @@ class DispatchMessageCalculatorUnitTest {
             @Test
             fun `작업지시의 칸을 계약의 이름으로 옮긴다`() {
                 // given
-                val orders = listOf(UnfinishedWorkOrderDto(1, "WO-20260703-000007", "M-SM1-LH", "S-SM1-LH", 700, at(3, 6, 0), at(3, 16, 41)))
+                val orders = listOf(UnfinishedWorkOrderDto(1, "WO-20260703-000007", "M-SM1-LH", "S-SM1-LH", 700, at(3, 6, 0), at(3, 16, 41), "SO-1", 1))
 
                 // when
                 val order = DispatchMessageCalculator.orderLists(listOf(EQ01), orders, at(3, 5, 0), at(4, 6, 0)).single().orders.single()
@@ -145,7 +145,7 @@ class DispatchMessageCalculatorUnitTest {
         equipmentId: Long,
         workOrderNo: String,
         startAt: LocalDateTime,
-    ) = UnfinishedWorkOrderDto(equipmentId, workOrderNo, "M-01", "S-LH", 100, startAt, startAt.plusHours(6))
+    ) = UnfinishedWorkOrderDto(equipmentId, workOrderNo, "M-01", "S-LH", 100, startAt, startAt.plusHours(6), "SO-1", 1)
 
     private fun at(
         day: Int,

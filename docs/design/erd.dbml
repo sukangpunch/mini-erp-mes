@@ -516,6 +516,7 @@ Enum job_run_status {
   running
   done
   failed        // 다음에 깨어날 때 같은 경계를 다시 돈다
+  waiting       // 일을 해 두고 사람의 확인을 기다린다. 시계는 멈춰 있다 (CNF-01)
 }
 
 Table scheduled_job_run {
@@ -525,7 +526,7 @@ Table scheduled_job_run {
   status job_run_status [not null]
   attempt_count number [not null, note: '실패해 다시 돈 것까지 센 횟수']
   started_at datetime [not null, note: '마지막으로 시작한 실제 시각']
-  finished_at datetime [note: '끝나거나 실패한 실제 시각']
+  finished_at datetime [note: '끝나거나 실패하거나 확인을 기다리기 시작한 실제 시각']
   message text [note: '실패의 이유나 처리한 건수']
 
   indexes {

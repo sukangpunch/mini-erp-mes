@@ -535,6 +535,7 @@ class SalesOrderMapperTest {
                 assertThat(found.orderNo).isEqualTo("SO-20261123-000001")
                 assertThat(found.lineNo).isEqualTo(1)
                 assertThat(found.itemId).isEqualTo(lhItemId)
+                assertThat(found.itemCode).isEqualTo("F-LH")
                 assertThat(found.orderQty).isEqualTo(100)
                 assertThat(found.dueDate).isEqualTo(LocalDate.of(2026, 11, 27))
             }

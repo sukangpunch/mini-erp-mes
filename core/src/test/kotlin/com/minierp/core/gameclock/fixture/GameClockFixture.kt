@@ -1,6 +1,10 @@
 package com.minierp.core.gameclock.fixture
 
 import com.minierp.core.gameclock.domain.ClockChangeType
+import com.minierp.core.gameclock.domain.JobRunStatus
+import com.minierp.core.gameclock.domain.JobType
+import com.minierp.core.gameclock.domain.ScheduledJobRun
+import com.minierp.core.gameclock.mapper.ScheduledJobRunMapper
 import org.springframework.stereotype.Component
 import java.time.LocalDateTime
 
@@ -8,6 +12,7 @@ import java.time.LocalDateTime
 @Component
 class GameClockFixture(
     private val mapper: GameClockFixtureMapper,
+    private val scheduledJobRunMapper: ScheduledJobRunMapper,
 ) {
 
     /** 경계 일의 기록 전부. 경계의 시각, 일의 순서다. */
@@ -27,6 +32,17 @@ class GameClockFixture(
         speed: Long,
     ) {
         mapper.insertClockChange(changeType.name, baseReal, baseGame, speed)
+    }
+
+    /** 경계의 일 하나가 일을 해 두고 사람의 확인을 기다린다(CNF-01). */
+    fun 확인을_기다리는_일(
+        jobType: JobType,
+        dueAt: LocalDateTime,
+    ) {
+        val realAt = LocalDateTime.of(2026, 12, 8, 23, 0)
+        scheduledJobRunMapper.insertScheduledJobRun(
+            ScheduledJobRun(scheduledJobRunMapper.findNextScheduledJobRunId(), jobType, dueAt, JobRunStatus.WAITING, 1, realAt, realAt, "계획 1줄, 건너뜀 0줄"),
+        )
     }
 
     /** 커밋된 시계의 기록과 경계 일의 기록을 지운다. 실제로 커밋하는 테스트의 뒤에 쓴다. */

@@ -4,7 +4,9 @@ import com.minierp.core.gameclock.domain.JobRunStatus
 import com.minierp.core.gameclock.domain.JobType
 import com.minierp.core.gameclock.domain.ScheduledJobRun
 import com.minierp.core.gameclock.dto.internal.LastDoneDueAtDto
+import com.minierp.core.gameclock.exception.GameClockErrorCode.CONFIRMATION_WAITING
 import com.minierp.core.gameclock.mapper.ScheduledJobRunMapper
+import com.minierp.core.global.exception.BusinessException
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -101,6 +103,85 @@ class ScheduledJobRunServiceUnitTest {
 
                 // then
                 verify(exactly = 1) { scheduledJobRunMapper.updateFinished(3, JobRunStatus.DONE, REAL, "계획 2줄") }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("waitForConfirmation - 경계의 일을 해 두고 확인을 기다리는 것으로 적는다")
+    inner class WaitForConfirmation {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `확인을 기다리는 것으로 고친다`() {
+                // given
+                every { scheduledJobRunMapper.updateFinished(any(), any(), any(), any()) } just runs
+
+                // when
+                scheduledJobRunService.waitForConfirmation(3, REAL, "계획 3줄, 건너뜀 0줄")
+
+                // then
+                verify(exactly = 1) { scheduledJobRunMapper.updateFinished(3, JobRunStatus.WAITING, REAL, "계획 3줄, 건너뜀 0줄") }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("checkNotWaiting - 확인을 기다리는 일이 있으면 거절한다")
+    inner class CheckNotWaiting {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `기다리는 일이 없으면 지나간다`() {
+                // given
+                every { scheduledJobRunMapper.findWaiting() } returns null
+
+                // when & then
+                scheduledJobRunService.checkNotWaiting()
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `기다리는 일이 있으면 409 로 거절한다 (CNF-03)`() {
+                // given
+                every { scheduledJobRunMapper.findWaiting() } returns
+                    ScheduledJobRun(3, JobType.PLAN, DUE_AT, JobRunStatus.WAITING, 1, REAL, REAL, null)
+
+                // when & then
+                assertThatThrownBy { scheduledJobRunService.checkNotWaiting() }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode").isEqualTo(CONFIRMATION_WAITING)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("confirm - 확인을 기다리던 경계의 일을 끝난 것으로 고친다")
+    inner class Confirm {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `고쳤으면 true, 이미 끝나 고친 줄이 없으면 false 를 돌려준다`() {
+                // given
+                every { scheduledJobRunMapper.updateConfirmed(3) } returns 1
+                every { scheduledJobRunMapper.updateConfirmed(4) } returns 0
+
+                // when & then
+                assertThat(scheduledJobRunService.confirm(3)).isTrue()
+                assertThat(scheduledJobRunService.confirm(4)).isFalse()
             }
         }
     }

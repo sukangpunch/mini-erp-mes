@@ -7,6 +7,7 @@ import com.minierp.core.erp.planning.service.ProductionOrderService
 import com.minierp.core.erp.salesorder.dto.internal.OpenSalesOrderLineDto
 import com.minierp.core.erp.salesorder.service.SalesOrderService
 import com.minierp.core.erp.stock.service.StockService
+import com.minierp.core.flow.dto.internal.LinePlanDto
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.global.stereotype.Facade
 import com.minierp.core.master.domain.WorkDay
@@ -40,7 +41,7 @@ class LinePlanningFacade(
      * 예약, 생산오더, 작업지시, 상태 변경이 함께 커밋되거나 함께 되돌아간다. 계획할 수 없으면 업무 예외를 던진다.
      *
      * @param workingDays 계획한 작업일 뒤의 근무일들
-     * @return 납품할 것이 준비되는 날
+     * @return 준비되는 날과 완제품 재고에서 예약한 수량
      */
     // 입구가 열쇠를 쥔 트랜잭션 안에서 부른다. 거기에 합쳐지면 줄마다 따로 커밋할 수 없으므로 새 트랜잭션을 연다
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -48,14 +49,15 @@ class LinePlanningFacade(
         line: OpenSalesOrderLineDto,
         now: LocalDateTime,
         workingDays: WorkingDays,
-    ): LocalDate {
+    ): LinePlanDto {
         val today = now.toLocalDate()
 
         // 계획은 재고를 먼저 본다. 완제품 재고에서 채우고 남은 것만 조립한다
-        val assemblyRequiredQty = line.orderQty - stockService.reserveUpTo(line.salesOrderLineId, line.itemId, line.orderQty, now)
+        val reservedQty = stockService.reserveUpTo(line.salesOrderLineId, line.itemId, line.orderQty, now)
+        val assemblyRequiredQty = line.orderQty - reservedQty
         if (assemblyRequiredQty == 0L) {
             salesOrderService.markPlanned(line.salesOrderLineId)
-            return today
+            return LinePlanDto(today, reservedQty)
         }
 
         val semi = bomService.findSemiComponents(line.itemId).singleOrNull()
@@ -85,7 +87,7 @@ class LinePlanningFacade(
         val assemblySlots = schedulingFacade.createWorkOrders(assemblyOrderId, assembly, assemblyStartAt, assemblyPlannedQty, workingDays)
 
         salesOrderService.markPlanned(line.salesOrderLineId)
-        return LatenessCalculator.readyDateAfter(assemblySlots.last().workDate)
+        return LinePlanDto(LatenessCalculator.readyDateAfter(assemblySlots.last().workDate), reservedQty)
     }
 
     // 사출의 생산오더와 작업지시를 만들고 마지막 사출의 작업일을 돌려준다

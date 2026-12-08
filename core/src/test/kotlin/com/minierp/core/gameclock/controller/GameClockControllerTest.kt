@@ -3,8 +3,10 @@ package com.minierp.core.gameclock.controller
 import com.minierp.core.foundation.support.MovableClock
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.gameclock.domain.ClockChangeType
+import com.minierp.core.gameclock.domain.JobType
 import com.minierp.core.gameclock.fixture.GameClockFixture
 import com.minierp.core.gameclock.service.GameClockChangeService
+import com.minierp.core.gameclock.service.ScheduledJobRunService
 import com.minierp.core.gameclock.support.GameClock
 import com.minierp.core.global.exception.GlobalExceptionHandler
 import org.assertj.core.api.Assertions.assertThat
@@ -37,6 +39,9 @@ class GameClockControllerTest {
     @Autowired
     lateinit var gameClockFixture: GameClockFixture
 
+    @Autowired
+    lateinit var scheduledJobRunService: ScheduledJobRunService
+
     private val realClock = MovableClock(REAL_START)
 
     private lateinit var mvc: MockMvcTester
@@ -54,7 +59,7 @@ class GameClockControllerTest {
             startPaused = true,
         )
         mvc = MockMvcTester.create(
-            MockMvcBuilders.standaloneSetup(GameClockController(gameClock)).setControllerAdvice(GlobalExceptionHandler()).build(),
+            MockMvcBuilders.standaloneSetup(GameClockController(scheduledJobRunService, gameClock)).setControllerAdvice(GlobalExceptionHandler()).build(),
         )
     }
 
@@ -133,6 +138,26 @@ class GameClockControllerTest {
                 assertThat(result).bodyJson().extractingPath("$.paused").isEqualTo(false)
                 assertThat(gameClockFixture.시계의_종류들())
                     .containsExactly(ClockChangeType.PAUSE, ClockChangeType.RESUME)
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `확인을 기다리는 동안 켜면 409 와 기다리는 중이라는 오류를 돌려주고 시계는 멈춘 채다 (CNF-03-2)`() {
+                // given: 05:00 계획 카드가 떠 있다. 시계는 멈춘 채 시작한다
+                mvc.get().uri(PATH).exchange()
+                gameClockFixture.확인을_기다리는_일(JobType.PLAN, REAL_START.minusHours(5))
+
+                // when
+                val result = mvc.post().uri("$PATH/start").exchange()
+
+                // then
+                assertThat(result).hasStatus(HttpStatus.CONFLICT)
+                assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("GAME_CLOCK_CONFIRMATION_WAITING")
+                assertThat(gameClockFixture.시계의_종류들()).containsExactly(ClockChangeType.PAUSE)
             }
         }
     }

@@ -37,6 +37,8 @@ class DispatchFacade(
 
     /** 마지막으로 끝난 계획의 시각으로 설비마다 목록을 건다. 계획이 한 번도 끝나지 않았으면 걸 것이 없다(PUB-02, PUB-03, PUB-05-2). */
     fun dispatchOrderLists(): Boolean {
+        // 확인을 기다리는 계획의 작업지시는 확인한 뒤에 건다. 확인하면 계획이 끝났다는 알림으로 다시 불린다(CNF-02-1)
+        if (scheduledJobRunService.findWaiting()?.jobType == JobType.PLAN) return true
         // 늦게 걸어도 발행 시각은 계획의 시각이다. 브로커가 늦게 살아나도 설비가 같은 기록을 찍는다(PUB-03, 2026-12-04에 사용자가 정함)
         val planAt = scheduledJobRunService.findJobTypeToLastDoneAt()[JobType.PLAN] ?: return true
         // 다음 계획은 그 작업일의 다음 근무일 06시부터 만든다(LinePlanningFacade). 같은 규칙으로 세야 계획과 서로를 기다리지 않는다

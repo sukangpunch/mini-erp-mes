@@ -58,6 +58,7 @@ class WorkOrderMapperTest {
     @Autowired
     lateinit var workOrderFixture: WorkOrderFixture
 
+    private var orderNo: String = ""
     private var productionOrderId: Long = 0
     private var eq03: Long = 0
     private var eq05: Long = 0
@@ -69,7 +70,7 @@ class WorkOrderMapperTest {
         val finishedId = masterFixture.완제품("F-LH")
         val semiId = masterFixture.반제품("S-LH")
         val line = NewSalesOrderLineDto(finishedId, "F-LH", 100, LocalDate.of(2026, 11, 27))
-        val orderNo = salesOrderService.register(NewSalesOrderDto(masterFixture.고객("A사"), null, at(20, 9), listOf(line))).orderNo
+        orderNo = salesOrderService.register(NewSalesOrderDto(masterFixture.고객("A사"), null, at(20, 9), listOf(line))).orderNo
         productionOrderId = productionOrderMapper.findNextProductionOrderId()
         productionOrderMapper.insertProductionOrder(
             ProductionOrder(
@@ -382,7 +383,7 @@ class WorkOrderMapperTest {
         inner class Success {
 
             @Test
-            fun `끝났거나 취소된 것은 빼고 금형과 품목의 코드를 붙여 시작하는 시각의 순서로 돌려준다`() {
+            fun `끝났거나 취소된 것은 빼고 금형과 품목의 코드, 수주 줄을 붙여 시작하는 시각의 순서로 돌려준다`() {
                 // given: 작업일과 관계없이 끝나지 않았으면 담는다
                 val later = workOrder(eq03, m01, 2, at(24, 12), at(24, 15))
                 val earlier = workOrder(eq03, m02, 1, at(24, 6), at(24, 12), WorkOrderStatus.RUNNING)
@@ -394,12 +395,13 @@ class WorkOrderMapperTest {
                 // when
                 val unfinished = workOrderMapper.findUnfinished()
 
-                // then
-                assertThat(unfinished).extracting("equipmentId", "workOrderNo", "moldCode", "itemCode", "plannedQty", "plannedStartAt", "plannedEndAt")
+                // then: 사출의 작업지시도 생산오더를 거쳐 그 수주 줄에 닿는다
+                assertThat(unfinished)
+                    .extracting("equipmentId", "workOrderNo", "moldCode", "itemCode", "plannedQty", "plannedStartAt", "plannedEndAt", "orderNo", "lineNo")
                     .containsExactly(
-                        tuple(eq03, earlier.workOrderNo, "M-02", "S-LH", 100L, at(24, 6), at(24, 12)),
-                        tuple(eq03, later.workOrderNo, "M-01", "S-LH", 100L, at(24, 12), at(24, 15)),
-                        tuple(eq05, tomorrow.workOrderNo, "M-01", "S-LH", 300L, at(25, 6), at(25, 9)),
+                        tuple(eq03, earlier.workOrderNo, "M-02", "S-LH", 100L, at(24, 6), at(24, 12), orderNo, 1L),
+                        tuple(eq03, later.workOrderNo, "M-01", "S-LH", 100L, at(24, 12), at(24, 15), orderNo, 1L),
+                        tuple(eq05, tomorrow.workOrderNo, "M-01", "S-LH", 300L, at(25, 6), at(25, 9), orderNo, 1L),
                     )
             }
 

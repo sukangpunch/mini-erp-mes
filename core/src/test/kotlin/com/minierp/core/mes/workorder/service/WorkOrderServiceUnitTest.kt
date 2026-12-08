@@ -89,7 +89,7 @@ class WorkOrderServiceUnitTest {
             fun `매퍼가 읽은 작업지시를 그대로 돌려준다`() {
                 // given
                 val unfinished = listOf(
-                    UnfinishedWorkOrderDto(3, "WO-20261124-000001", "M-01", "S-LH", 104, LocalDateTime.of(2026, 11, 24, 6, 0), LocalDateTime.of(2026, 11, 24, 12, 0)),
+                    UnfinishedWorkOrderDto(3, "WO-20261124-000001", "M-01", "S-LH", 104, LocalDateTime.of(2026, 11, 24, 6, 0), LocalDateTime.of(2026, 11, 24, 12, 0), "SO-1", 1),
                 )
                 every { workOrderMapper.findUnfinished() } returns unfinished
 

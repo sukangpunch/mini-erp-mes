@@ -57,8 +57,17 @@ class PlanningFacade(
             // 잠금을 쥔 연결이 도중에 끊기면 열쇠가 풀린다. 아직 쥐고 있는지 줄마다 확인하고, 아니면 멈춘다
             planningLockService.acquire()
             try {
-                val readyDate = linePlanningFacade.plan(line, now, workingDays)
-                planned += PlannedLineDto(line.orderNo, line.lineNo, readyDate, lateDays = LatenessCalculator.lateDays(readyDate, line.dueDate))
+                val linePlan = linePlanningFacade.plan(line, now, workingDays)
+                planned += PlannedLineDto(
+                    line.orderNo,
+                    line.lineNo,
+                    line.itemCode,
+                    line.orderQty,
+                    linePlan.reservedQty,
+                    makeQty = line.orderQty - linePlan.reservedQty,
+                    linePlan.readyDate,
+                    lateDays = LatenessCalculator.lateDays(linePlan.readyDate, line.dueDate),
+                )
             } catch (e: BusinessException) {
                 // 계획할 수 없는 줄만 건너뛰고 다음 줄로 간다. 업무 오류가 아닌 것은 잡지 않는다
                 skipped += SkippedLineDto(line.orderNo, line.lineNo, e.errorCode)
