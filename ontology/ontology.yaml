@@ -63,7 +63,7 @@ objects:
     description: 기계 한 대. 사출성형기 14대와 조립 설비 6대. 메시지를 보내는 주체다.
     isa95: Work Cell (Work Unit 의 한 종류)
     tables: [equipment]
-    api: [GET /api/master/equipment, "GET /api/mes/equipment/{code}"]
+    api: [GET /api/master/equipment, "GET /api/mes/equipment-status/{code}"]
     mcp_tools: [list_equipment]
     mqtt: ["factory/{equipment}/connection"]
     sse: [equipment.connection]
@@ -180,7 +180,7 @@ objects:
     ko: 계측값
     description: 설비가 게임 시각 10초마다 보내는 지금 이 순간의 값. 화면으로 흘려보내고 1분 단위의 평균, 최솟값, 최댓값만 저장한다. 놓쳐도 되는 데이터다.
     tables: [equipment_telemetry_1m]
-    api: ["GET /api/mes/equipment/{code}"]
+    api: ["GET /api/mes/equipment-status/{code}"]
     mcp_tools: [get_telemetry_trend]
     mqtt: ["factory/{equipment}/telemetry"]
     sse: [equipment.telemetry]

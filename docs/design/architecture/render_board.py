@@ -68,7 +68,15 @@ def wrap(text, size, width):
             used += w
         else:
             lines.append(current.rstrip())
-            current, used = word.lstrip(), sum(char_width(c, size) for c in word.lstrip())
+            current, used = "", 0.0
+            # 새 줄에서도 폭을 넘는 낱말은 글자 단위로 꺾는다
+            for c in word.lstrip():
+                cw = char_width(c, size)
+                if used + cw > width and current:
+                    lines.append(current)
+                    current, used = "", 0.0
+                current += c
+                used += cw
     if current.strip():
         lines.append(current.rstrip())
     return lines
@@ -248,8 +256,11 @@ def bounds(elements, by_id):
                 ys.append(y)
         elif el["type"] == "text":
             size = SIZES[el.get("size", "body")]
-            xs += [el["x"], el["x"] + sum(char_width(c, size) for c in el["text"])]
-            ys += [el["y"], el["y"] + size * LINE]
+            # 그릴 때와 같이 꺾은 줄로 잰다. 한 줄로 재면 아래쪽 줄이 그림 밖으로 잘린다
+            lines = layout(el["text"], size, el.get("wrap", 2000))
+            widest = max((indent + sum(char_width(c, size) for t, _ in pieces for c in t) for indent, pieces in lines), default=0)
+            xs += [el["x"], el["x"] + widest]
+            ys += [el["y"], el["y"] + max(len(lines), 1) * size * LINE]
         else:
             xs += [el["x"], el["x"] + el["w"]]
             ys += [el["y"] - (SIZES["body"] * 2 if el["type"] == "container" else 0), el["y"] + el["h"]]
