@@ -6,6 +6,7 @@ import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.flow.facade.PlanningFacade
 import com.minierp.core.erp.planning.fixture.PlanningFixture
+import com.minierp.core.mes.workorder.fixture.WorkOrderFixture
 import com.minierp.core.mes.production.fixture.ProductionFixture
 import com.minierp.core.mes.production.fixture.WorkOrderRef
 import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderDto
@@ -57,6 +58,9 @@ class ProductionResultFacadeTest {
 
     @Autowired
     lateinit var planningFixture: PlanningFixture
+
+    @Autowired
+    lateinit var workOrderFixture: WorkOrderFixture
 
     @Autowired
     lateinit var productionFixture: ProductionFixture
@@ -174,7 +178,7 @@ class ProductionResultFacadeTest {
 
                 // then
                 assertThat(productionFixture.실적들()).isEmpty()
-                assertThat(planningFixture.작업지시들()).extracting("status").containsOnly("RELEASED")
+                assertThat(workOrderFixture.작업지시들()).extracting("status").containsOnly("RELEASED")
                 assertThat(planningFixture.생산오더들()).extracting("status").containsOnly("PLANNED")
             }
 
@@ -331,7 +335,7 @@ class ProductionResultFacadeTest {
                 productionResultFacade.recalculate(molding.workOrderId)
 
                 // then: 조립 쪽은 아직 그대로다
-                assertThat(planningFixture.작업지시들()).extracting("itemCode", "status")
+                assertThat(workOrderFixture.작업지시들()).extracting("itemCode", "status")
                     .containsExactly(tuple("S-LH", "RUNNING"), tuple("F-LH", "RELEASED"))
                 assertThat(planningFixture.생산오더들()).extracting("itemCode", "status")
                     .containsExactly(tuple("F-LH", "PLANNED"), tuple("S-LH", "IN_PROGRESS"))
@@ -351,7 +355,7 @@ class ProductionResultFacadeTest {
                 assertThat(productionFixture.실적들())
                     .extracting("producedQty", "goodQty", "status")
                     .containsExactly(tuple(104L, 102L, "CLOSED"))
-                assertThat(planningFixture.작업지시들()).extracting("itemCode", "status")
+                assertThat(workOrderFixture.작업지시들()).extracting("itemCode", "status")
                     .containsExactly(tuple("S-LH", "CLOSED"), tuple("F-LH", "RELEASED"))
             }
 
@@ -367,7 +371,7 @@ class ProductionResultFacadeTest {
 
                 // then
                 assertThat(productionFixture.실적들()).extracting("goodQty", "status").containsExactly(tuple(98L, "CLOSED"))
-                assertThat(planningFixture.작업지시들()).extracting("itemCode", "status").first().isEqualTo(tuple("S-LH", "CLOSED"))
+                assertThat(workOrderFixture.작업지시들()).extracting("itemCode", "status").first().isEqualTo(tuple("S-LH", "CLOSED"))
             }
 
             @Test
@@ -381,7 +385,7 @@ class ProductionResultFacadeTest {
 
                 // then
                 assertThat(productionFixture.실적들()).extracting("status").containsExactly("OPEN")
-                assertThat(planningFixture.작업지시들()).extracting("itemCode", "status").first().isEqualTo(tuple("S-LH", "RUNNING"))
+                assertThat(workOrderFixture.작업지시들()).extracting("itemCode", "status").first().isEqualTo(tuple("S-LH", "RUNNING"))
             }
 
             @Test
@@ -408,7 +412,7 @@ class ProductionResultFacadeTest {
 
                 // then
                 assertThat(productionFixture.실적들()).extracting("producedQty", "status").containsExactly(tuple(1760L, "CLOSED"))
-                assertThat(planningFixture.작업지시들()).extracting("workDate", "status").first().isEqualTo(tuple(day(24), "CLOSED"))
+                assertThat(workOrderFixture.작업지시들()).extracting("workDate", "status").first().isEqualTo(tuple(day(24), "CLOSED"))
             }
 
             @Test
@@ -421,7 +425,7 @@ class ProductionResultFacadeTest {
                 productionResultFacade.recalculate(molding.workOrderId, now = at(25, 5, 0))
 
                 // then: 주간은 18시에 끝나 마감되지만 작업지시는 도는 중이다
-                assertThat(planningFixture.작업지시들()).extracting("workDate", "status").first().isEqualTo(tuple(day(24), "RUNNING"))
+                assertThat(workOrderFixture.작업지시들()).extracting("workDate", "status").first().isEqualTo(tuple(day(24), "RUNNING"))
             }
 
             @Test
@@ -433,7 +437,7 @@ class ProductionResultFacadeTest {
                 productionResultFacade.recalculate(molding.workOrderId, now = at(25, 6, 0, 1))
 
                 // then: 실적도 재고의 변화도 없다
-                assertThat(planningFixture.작업지시들()).extracting("itemCode", "status").first().isEqualTo(tuple("S-LH", "CLOSED"))
+                assertThat(workOrderFixture.작업지시들()).extracting("itemCode", "status").first().isEqualTo(tuple("S-LH", "CLOSED"))
                 assertThat(productionFixture.실적들()).isEmpty()
                 assertThat(stockFixture.이동들()).isEmpty()
             }
@@ -470,7 +474,7 @@ class ProductionResultFacadeTest {
                     .extracting("shiftName", "goodQty", "status")
                     .containsExactly(tuple("주간", 1740L, "CLOSED"), tuple("야간", 20L, "OPEN"))
                 assertThat(stockFixture.현재고(semiId)).isEqualTo(1740L)
-                assertThat(planningFixture.작업지시들()).extracting("workDate", "status").first().isEqualTo(tuple(day(24), "RUNNING"))
+                assertThat(workOrderFixture.작업지시들()).extracting("workDate", "status").first().isEqualTo(tuple(day(24), "RUNNING"))
             }
 
             @Test
@@ -618,7 +622,7 @@ class ProductionResultFacadeTest {
                     .containsExactly(tuple("주간", 1762L, 1742L, "CLOSED"))
                 assertThat(stockFixture.이동들()).extracting("movementType", "qty")
                     .containsExactly(tuple("PRODUCTION", 1740L), tuple("ADJUSTMENT", 2L))
-                assertThat(planningFixture.작업지시들()).extracting("workDate", "status").first().isEqualTo(tuple(day(24), "RUNNING"))
+                assertThat(workOrderFixture.작업지시들()).extracting("workDate", "status").first().isEqualTo(tuple(day(24), "RUNNING"))
             }
 
             @Test
@@ -765,7 +769,7 @@ class ProductionResultFacadeTest {
 
                 // then: 추가 작업지시는 생기지 않는다
                 assertThat(planningFixture.생산오더들()).extracting("itemCode", "status").last().isEqualTo(tuple("S-LH", "IN_PROGRESS"))
-                assertThat(planningFixture.작업지시들()).hasSize(2)
+                assertThat(workOrderFixture.작업지시들()).hasSize(2)
             }
 
             @Test
@@ -839,7 +843,7 @@ class ProductionResultFacadeTest {
                 assertThat(stockFixture.예약들()).filteredOn { it.itemCode == "S-LH" }.extracting("qty", "status")
                     .containsExactly(tuple(40L, "ACTIVE"), tuple(60L, "CONSUMED"))
                 assertThat(stockFixture.예약된_수(semiId)).isEqualTo(40L)
-                assertThat(planningFixture.작업지시들()).extracting("itemCode", "status").last().isEqualTo(tuple("F-LH", "RUNNING"))
+                assertThat(workOrderFixture.작업지시들()).extracting("itemCode", "status").last().isEqualTo(tuple("F-LH", "RUNNING"))
             }
 
             @Test
@@ -1009,7 +1013,7 @@ class ProductionResultFacadeTest {
                 assertThat(productionFixture.실적들()).extracting("shiftName", "goodQty", "status")
                     .containsExactly(tuple("주간", 102L, "CLOSED"), tuple("야간", 2L, "CLOSED"))
                 assertThat(stockFixture.이동들()).extracting("movementType", "qty").containsExactly(tuple("PRODUCTION", 102L), tuple("PRODUCTION", 2L))
-                assertThat(planningFixture.작업지시들()).extracting("itemCode", "status").first().isEqualTo(tuple("S-LH", "CLOSED"))
+                assertThat(workOrderFixture.작업지시들()).extracting("itemCode", "status").first().isEqualTo(tuple("S-LH", "CLOSED"))
             }
 
             @Test
@@ -1034,7 +1038,7 @@ class ProductionResultFacadeTest {
                     .containsExactly(tuple(100L, "OPEN"))
                 assertThat(stockFixture.현재고(semiId)).isEqualTo(60L)
                 assertThat(stockFixture.현재고(finishedId)).isNull()
-                assertThat(planningFixture.작업지시들()).extracting("itemCode", "status").last().isEqualTo(tuple("F-LH", "RUNNING"))
+                assertThat(workOrderFixture.작업지시들()).extracting("itemCode", "status").last().isEqualTo(tuple("F-LH", "RUNNING"))
             }
 
             @Test
@@ -1185,7 +1189,7 @@ class ProductionResultFacadeTest {
         fun molding(): WorkOrderRef = productionFixture.작업지시("S-LH", day(24))
 
         fun assembly(): WorkOrderRef =
-            productionFixture.작업지시("F-LH", planningFixture.작업지시들().first { it.itemCode == "F-LH" }.workDate)
+            productionFixture.작업지시("F-LH", workOrderFixture.작업지시들().first { it.itemCode == "F-LH" }.workDate)
     }
 
     // 화요일 사출 작업지시(104개)를 52사이클로 다 찍어 마감한다. 불량이 2개면 양품 102개가 들어오고 A사 몫으로 100개가 예약된다

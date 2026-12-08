@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.springframework.http.HttpStatus
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -110,6 +111,7 @@ class SchedulingFacadeUnitTest {
                     .extracting("errorCode")
                     .isEqualTo(NO_USABLE_MOLD)
                 assertThat(NO_USABLE_MOLD.code).isEqualTo("SCHEDULING_NO_USABLE_MOLD")
+                assertThat(NO_USABLE_MOLD.status).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY)
             }
 
             @Test
@@ -124,6 +126,7 @@ class SchedulingFacadeUnitTest {
                     .extracting("errorCode")
                     .isEqualTo(NO_EQUIPMENT_FOR_MOLD)
                 assertThat(NO_EQUIPMENT_FOR_MOLD.code).isEqualTo("SCHEDULING_NO_EQUIPMENT_FOR_MOLD")
+                assertThat(NO_EQUIPMENT_FOR_MOLD.status).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY)
             }
         }
     }
@@ -187,6 +190,7 @@ class SchedulingFacadeUnitTest {
                     .extracting("errorCode")
                     .isEqualTo(NO_SLOT_IN_WORK_CALENDAR)
                 assertThat(NO_SLOT_IN_WORK_CALENDAR.code).isEqualTo("SCHEDULING_NO_SLOT_IN_WORK_CALENDAR")
+                assertThat(NO_SLOT_IN_WORK_CALENDAR.status).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY)
                 verify(exactly = 0) { workOrderService.create(any()) }
             }
         }

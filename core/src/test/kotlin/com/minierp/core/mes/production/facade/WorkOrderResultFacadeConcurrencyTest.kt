@@ -4,7 +4,7 @@ import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.flow.facade.PlanningFacade
-import com.minierp.core.erp.planning.fixture.PlanningFixture
+import com.minierp.core.mes.workorder.fixture.WorkOrderFixture
 import com.minierp.core.erp.planning.mapper.ProductionOrderMapper
 import com.minierp.core.mes.production.fixture.ProductionFixture
 import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderDto
@@ -52,7 +52,7 @@ class WorkOrderResultFacadeConcurrencyTest {
     lateinit var masterFixture: MasterFixture
 
     @Autowired
-    lateinit var planningFixture: PlanningFixture
+    lateinit var workOrderFixture: WorkOrderFixture
 
     @Autowired
     lateinit var productionFixture: ProductionFixture
@@ -111,7 +111,7 @@ class WorkOrderResultFacadeConcurrencyTest {
                 assertThat(productionFixture.실적들())
                     .extracting("shiftName", "cycleCount", "producedQty", "defectQty", "goodQty")
                     .containsExactly(tuple("주간", 30L, 60L, 2L, 58L))
-                assertThat(planningFixture.작업지시들()).filteredOn { it.itemCode == "S-LH" }.extracting("status").containsExactly("RUNNING")
+                assertThat(workOrderFixture.작업지시들()).filteredOn { it.itemCode == "S-LH" }.extracting("status").containsExactly("RUNNING")
             }
 
             @Test

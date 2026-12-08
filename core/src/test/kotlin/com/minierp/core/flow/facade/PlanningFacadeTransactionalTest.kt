@@ -5,6 +5,7 @@ import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.mes.scheduling.exception.SchedulingErrorCode.NO_SLOT_IN_WORK_CALENDAR
 import com.minierp.core.erp.planning.fixture.PlanningFixture
+import com.minierp.core.mes.workorder.fixture.WorkOrderFixture
 import com.minierp.core.erp.salesorder.domain.OrderLineStatus
 import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderLineDto
@@ -52,6 +53,9 @@ class PlanningFacadeTransactionalTest {
 
     @Autowired
     lateinit var planningFixture: PlanningFixture
+
+    @Autowired
+    lateinit var workOrderFixture: WorkOrderFixture
 
     private var customerId: Long = 0
     private var finishedId: Long = 0
@@ -124,7 +128,7 @@ class PlanningFacadeTransactionalTest {
                 assertThat(stockFixture.쓸_수_있는_재고(finishedId)).isEqualTo(30)
                 assertThat(stockFixture.쓸_수_있는_재고(semiId)).isEqualTo(10)
                 assertThat(planningFixture.생산오더들()).isEmpty()
-                assertThat(planningFixture.작업지시들()).isEmpty()
+                assertThat(workOrderFixture.작업지시들()).isEmpty()
             }
         }
     }

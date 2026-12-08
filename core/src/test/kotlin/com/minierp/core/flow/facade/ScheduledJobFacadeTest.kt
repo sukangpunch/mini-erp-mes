@@ -15,6 +15,7 @@ import com.minierp.core.gameclock.support.GameClock
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.master.service.ShiftService
 import com.minierp.core.erp.planning.fixture.PlanningFixture
+import com.minierp.core.mes.workorder.fixture.WorkOrderFixture
 import com.minierp.core.erp.planning.service.PlanningLockService
 import com.minierp.core.mes.production.facade.ProductionResultFacade
 import com.minierp.core.mes.production.fixture.ProductionFixture
@@ -90,6 +91,9 @@ class ScheduledJobFacadeTest {
 
     @Autowired
     lateinit var planningFixture: PlanningFixture
+
+    @Autowired
+    lateinit var workOrderFixture: WorkOrderFixture
 
     @Autowired
     lateinit var productionFixture: ProductionFixture
@@ -263,7 +267,7 @@ class ScheduledJobFacadeTest {
         count: Long,
         everySec: Long,
     ) {
-        val workDate = planningFixture.작업지시들().single { it.itemCode == itemCode }.workDate
+        val workDate = workOrderFixture.작업지시들().single { it.itemCode == itemCode }.workDate
         productionFixture.사이클(productionFixture.작업지시(itemCode, workDate), count, from = workDate.atTime(7, 0), everySec = everySec)
     }
 

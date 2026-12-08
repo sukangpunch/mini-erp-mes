@@ -7,6 +7,7 @@ import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.flow.dto.internal.PlanningResultDto
 import com.minierp.core.erp.planning.exception.PlanningErrorCode.ALREADY_RUNNING
 import com.minierp.core.erp.planning.fixture.PlanningFixture
+import com.minierp.core.mes.workorder.fixture.WorkOrderFixture
 import com.minierp.core.erp.planning.service.PlanningLockService
 import com.minierp.core.erp.salesorder.domain.OrderLineStatus
 import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderDto
@@ -61,6 +62,9 @@ class PlanningFacadeConcurrencyTest {
 
     @Autowired
     lateinit var planningFixture: PlanningFixture
+
+    @Autowired
+    lateinit var workOrderFixture: WorkOrderFixture
 
     private lateinit var orderNo: String
 
@@ -135,7 +139,7 @@ class PlanningFacadeConcurrencyTest {
                 assertThat(results.filterNotNull().sumOf { it.planned.size }).isEqualTo(1)
                 assertThat(statusOf()).isEqualTo(OrderLineStatus.PLANNED)
                 assertThat(planningFixture.생산오더들()).hasSize(2)
-                assertThat(planningFixture.작업지시들()).hasSize(2)
+                assertThat(workOrderFixture.작업지시들()).hasSize(2)
             }
         }
 
@@ -159,7 +163,7 @@ class PlanningFacadeConcurrencyTest {
                 }
                 assertThat(statusOf()).isEqualTo(OrderLineStatus.OPEN)
                 assertThat(planningFixture.생산오더들()).isEmpty()
-                assertThat(planningFixture.작업지시들()).isEmpty()
+                assertThat(workOrderFixture.작업지시들()).isEmpty()
             }
         }
     }

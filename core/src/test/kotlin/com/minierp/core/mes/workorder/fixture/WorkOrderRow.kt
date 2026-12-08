@@ -1,4 +1,4 @@
-package com.minierp.core.erp.planning.fixture
+package com.minierp.core.mes.workorder.fixture
 
 import java.time.LocalDate
 import java.time.LocalDateTime

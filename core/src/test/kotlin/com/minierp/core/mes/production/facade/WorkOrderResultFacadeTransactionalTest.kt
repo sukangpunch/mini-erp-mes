@@ -6,6 +6,7 @@ import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.flow.facade.PlanningFacade
 import com.minierp.core.erp.planning.fixture.PlanningFixture
+import com.minierp.core.mes.workorder.fixture.WorkOrderFixture
 import com.minierp.core.mes.production.fixture.ProductionFixture
 import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderLineDto
@@ -53,6 +54,9 @@ class WorkOrderResultFacadeTransactionalTest {
     lateinit var planningFixture: PlanningFixture
 
     @Autowired
+    lateinit var workOrderFixture: WorkOrderFixture
+
+    @Autowired
     lateinit var productionFixture: ProductionFixture
 
     @Autowired
@@ -97,7 +101,7 @@ class WorkOrderResultFacadeTransactionalTest {
 
                 // then: 앞에서 쓴 것이 하나도 남지 않는다
                 assertThat(productionFixture.실적들()).isEmpty()
-                assertThat(planningFixture.작업지시들()).extracting("itemCode", "status").first().isEqualTo(tuple("S-LH", "RELEASED"))
+                assertThat(workOrderFixture.작업지시들()).extracting("itemCode", "status").first().isEqualTo(tuple("S-LH", "RELEASED"))
                 assertThat(planningFixture.생산오더들()).extracting("itemCode", "status").last().isEqualTo(tuple("S-LH", "PLANNED"))
                 assertThat(stockFixture.이동들()).isEmpty()
                 assertThat(stockFixture.현재고(semiId)).isEqualTo(0L)

@@ -2,7 +2,7 @@ package com.minierp.core.erp.planning.fixture
 
 import org.springframework.stereotype.Component
 
-/** 계획이 남긴 것을 읽어 확인한다. */
+/** 계획이 남긴 생산오더를 읽어 확인한다. 작업지시는 MES 의 WorkOrderFixture 가 읽는다. */
 @Component
 class PlanningFixture(
     private val mapper: PlanningFixtureMapper,
@@ -10,7 +10,4 @@ class PlanningFixture(
 
     /** 생산오더 전부. 수주번호, 줄 번호, 품목 코드의 순서다. */
     fun 생산오더들(): List<ProductionOrderRow> = mapper.findProductionOrders()
-
-    /** 작업지시 전부. 시작하는 시각의 순서다. */
-    fun 작업지시들(): List<WorkOrderRow> = mapper.findWorkOrders()
 }

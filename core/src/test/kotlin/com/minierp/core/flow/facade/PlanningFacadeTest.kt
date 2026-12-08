@@ -8,6 +8,7 @@ import com.minierp.core.mes.scheduling.exception.SchedulingErrorCode.NO_EQUIPMEN
 import com.minierp.core.mes.scheduling.exception.SchedulingErrorCode.NO_SLOT_IN_WORK_CALENDAR
 import com.minierp.core.mes.scheduling.exception.SchedulingErrorCode.NO_USABLE_MOLD
 import com.minierp.core.erp.planning.fixture.PlanningFixture
+import com.minierp.core.mes.workorder.fixture.WorkOrderFixture
 import com.minierp.core.erp.salesorder.domain.OrderLineStatus
 import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderLineDto
@@ -55,6 +56,9 @@ class PlanningFacadeTest {
 
     @Autowired
     lateinit var planningFixture: PlanningFixture
+
+    @Autowired
+    lateinit var workOrderFixture: WorkOrderFixture
 
     private var customerId: Long = 0
 
@@ -109,7 +113,7 @@ class PlanningFacadeTest {
                     .containsExactly(tuple(orderNo, 1L, "F-LH", 100L, "FROM_STOCK", "ACTIVE"))
                 assertThat(stockFixture.쓸_수_있는_재고(lh.finishedId)).isEqualTo(50)
                 assertThat(planningFixture.생산오더들()).isEmpty()
-                assertThat(planningFixture.작업지시들()).isEmpty()
+                assertThat(workOrderFixture.작업지시들()).isEmpty()
                 assertThat(result.planned)
                     .extracting("orderNo", "lineNo", "readyDate", "lateDays")
                     .containsExactly(tuple(orderNo, 1L, NOV_23, 0L))
@@ -135,7 +139,7 @@ class PlanningFacadeTest {
                         tuple(orderNo, 1L, "S-LH", 100L, 104L, "PLANNED", "F-LH"),
                     )
                 // 사출은 계획한 다음 근무일(화요일)의 06시에 셋업부터, 조립은 그다음 근무일(수요일)의 06시부터다
-                assertThat(planningFixture.작업지시들())
+                assertThat(workOrderFixture.작업지시들())
                     .extracting("itemCode", "equipmentCode", "moldCode", "workDate", "seqNo", "plannedQty", "plannedStartAt", "plannedEndAt", "status")
                     .containsExactly(
                         tuple("S-LH", "eq03", "M-01", day(24), 1L, 104L, at(24, 6, 0), at(24, 7, 39), "RELEASED"),
@@ -159,7 +163,7 @@ class PlanningFacadeTest {
 
                 // then: 생산오더는 계획한 날, 작업지시는 작업일의 날짜다
                 assertThat(planningFixture.생산오더들()).allSatisfy { assertThat(it.productionOrderNo).matches("PO-20261123-\\d{6}") }
-                assertThat(planningFixture.작업지시들().map { it.workOrderNo })
+                assertThat(workOrderFixture.작업지시들().map { it.workOrderNo })
                     .satisfiesExactly({ assertThat(it).matches("WO-20261124-\\d{6}") }, { assertThat(it).matches("WO-20261125-\\d{6}") })
             }
 
@@ -210,7 +214,7 @@ class PlanningFacadeTest {
                 // then: 기다릴 사출이 없으므로 조립은 계획한 다음 근무일부터다
                 assertThat(stockFixture.예약들()).extracting("itemCode", "qty").containsExactly(tuple("S-LH", 100L))
                 assertThat(planningFixture.생산오더들()).extracting("itemCode", "requiredQty").containsExactly(tuple("F-LH", 100L))
-                assertThat(planningFixture.작업지시들())
+                assertThat(workOrderFixture.작업지시들())
                     .extracting("itemCode", "workDate", "plannedStartAt")
                     .containsExactly(tuple("F-LH", day(24), at(24, 6, 0)))
                 assertThat(result.planned).extracting("readyDate").containsExactly(day(25))
@@ -343,7 +347,7 @@ class PlanningFacadeTest {
                 // then: 생산오더와 작업지시가 두 번 생기지 않는다
                 assertThat(result.planned).isEmpty()
                 assertThat(planningFixture.생산오더들()).hasSize(2)
-                assertThat(planningFixture.작업지시들()).hasSize(2)
+                assertThat(workOrderFixture.작업지시들()).hasSize(2)
             }
 
             @Test
@@ -415,7 +419,7 @@ class PlanningFacadeTest {
                 planningFacade.plan()
 
                 // then: 둘째는 첫째가 끝나는 07:39 에 금형을 바꾸지 않고 시작한다. 52사이클, 39분이다
-                assertThat(planningFixture.작업지시들()).filteredOn { it.itemCode == "S-LH" }
+                assertThat(workOrderFixture.작업지시들()).filteredOn { it.itemCode == "S-LH" }
                     .extracting("orderNo", "seqNo", "plannedStartAt", "plannedEndAt")
                     .containsExactly(tuple(first, 1L, at(24, 6, 0), at(24, 7, 39)), tuple(second, 2L, at(24, 7, 39), at(24, 8, 18)))
             }
@@ -436,9 +440,9 @@ class PlanningFacadeTest {
                 planningFacade.plan()
 
                 // then
-                assertThat(planningFixture.작업지시들()).filteredOn { it.itemCode == "S-RH" }
+                assertThat(workOrderFixture.작업지시들()).filteredOn { it.itemCode == "S-RH" }
                     .extracting("equipmentCode", "plannedEndAt").containsExactly(tuple("eq03", at(25, 2, 8, 15)))
-                assertThat(planningFixture.작업지시들()).filteredOn { it.itemCode == "S-LH" }
+                assertThat(workOrderFixture.작업지시들()).filteredOn { it.itemCode == "S-LH" }
                     .extracting("orderNo", "equipmentCode", "plannedStartAt").containsExactly(tuple(lhOrder, "eq05", at(24, 6, 0)))
             }
 
@@ -455,7 +459,7 @@ class PlanningFacadeTest {
                 planningFacade.plan()
 
                 // then: eq05 는 비어 있지만 금형이 07:39 까지 eq03 에 있다. 같은 시각이면 금형이 이미 올라가 있는 eq03 이다
-                assertThat(planningFixture.작업지시들()).filteredOn { it.itemCode == "S-LH" && it.orderNo == second }
+                assertThat(workOrderFixture.작업지시들()).filteredOn { it.itemCode == "S-LH" && it.orderNo == second }
                     .extracting("equipmentCode", "plannedStartAt").containsExactly(tuple("eq03", at(24, 7, 39)))
             }
 
@@ -473,7 +477,7 @@ class PlanningFacadeTest {
                 planningFacade.plan()
 
                 // then: 첫째는 수율이 높은 M-01 을 쓴다. 둘째는 M-01 을 기다리지 않고 비어 있는 M-02 로 100 ÷ 0.95 = 105.3 → 106개를 찍는다
-                assertThat(planningFixture.작업지시들()).filteredOn { it.itemCode == "S-LH" }
+                assertThat(workOrderFixture.작업지시들()).filteredOn { it.itemCode == "S-LH" }
                     .extracting("orderNo", "moldCode", "equipmentCode", "plannedQty", "plannedStartAt")
                     .contains(tuple(second, "M-02", "eq05", 106L, at(24, 6, 0)))
             }
@@ -492,7 +496,7 @@ class PlanningFacadeTest {
                 planningFacade.plan()
 
                 // then
-                assertThat(planningFixture.작업지시들()).filteredOn { it.itemCode == "S-LH" }
+                assertThat(workOrderFixture.작업지시들()).filteredOn { it.itemCode == "S-LH" }
                     .extracting("moldCode", "plannedQty").containsExactly(tuple("M-02", 106L))
             }
 
@@ -506,7 +510,7 @@ class PlanningFacadeTest {
                 val result = planningFacade.plan()
 
                 // then: 사출은 화, 수, 목요일이다. 첫날은 셋업 때문에 23시간만 생산한다
-                assertThat(planningFixture.작업지시들()).filteredOn { it.itemCode == "S-LH" }
+                assertThat(workOrderFixture.작업지시들()).filteredOn { it.itemCode == "S-LH" }
                     .extracting("workDate", "seqNo", "plannedQty", "plannedStartAt", "plannedEndAt")
                     .containsExactly(
                         tuple(day(24), 1L, 3680L, at(24, 6, 0), at(25, 6, 0)),
@@ -514,7 +518,7 @@ class PlanningFacadeTest {
                         tuple(day(26), 1L, 2686L, at(26, 6, 0), at(26, 22, 47, 15)),
                     )
                 // 조립은 금요일부터 주말을 건너 다음 주 수요일까지다
-                assertThat(planningFixture.작업지시들()).filteredOn { it.itemCode == "F-LH" }
+                assertThat(workOrderFixture.작업지시들()).filteredOn { it.itemCode == "F-LH" }
                     .extracting("workDate", "plannedQty")
                     .containsExactly(
                         tuple(day(27), 2760L),
@@ -537,7 +541,7 @@ class PlanningFacadeTest {
                 planningFacade.plan()
 
                 // then: 사출은 수요일, 조립은 목요일이다
-                assertThat(planningFixture.작업지시들()).extracting("itemCode", "workDate")
+                assertThat(workOrderFixture.작업지시들()).extracting("itemCode", "workDate")
                     .containsExactly(tuple("S-LH", day(25)), tuple("F-LH", day(26)))
             }
 
@@ -578,7 +582,7 @@ class PlanningFacadeTest {
                 assertThat(stockFixture.예약들()).isEmpty()
                 assertThat(stockFixture.쓸_수_있는_재고(lh.finishedId)).isEqualTo(30)
                 assertThat(planningFixture.생산오더들()).isEmpty()
-                assertThat(planningFixture.작업지시들()).isEmpty()
+                assertThat(workOrderFixture.작업지시들()).isEmpty()
                 assertThat(result.planned).isEmpty()
                 assertThat(result.skipped).extracting("orderNo", "lineNo", "reason").containsExactly(tuple(orderNo, 1L, NO_USABLE_MOLD))
             }
@@ -641,7 +645,7 @@ class PlanningFacadeTest {
                 // then
                 assertThat(statusOf(orderNo)).isEqualTo(OrderLineStatus.OPEN)
                 assertThat(planningFixture.생산오더들()).isEmpty()
-                assertThat(planningFixture.작업지시들()).isEmpty()
+                assertThat(workOrderFixture.작업지시들()).isEmpty()
                 assertThat(result.skipped).extracting("reason").containsExactly(NO_SLOT_IN_WORK_CALENDAR)
             }
 

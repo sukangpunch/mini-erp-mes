@@ -4,7 +4,7 @@ import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.erp.planning.domain.ProductionOrder
 import com.minierp.core.erp.planning.domain.ProductionOrderStatus
-import com.minierp.core.erp.planning.fixture.PlanningFixture
+import com.minierp.core.mes.workorder.fixture.WorkOrderFixture
 import com.minierp.core.erp.planning.mapper.ProductionOrderMapper
 import com.minierp.core.mes.production.domain.ProductionResult
 import com.minierp.core.mes.production.domain.ResultStatus
@@ -56,7 +56,7 @@ class WorkOrderMapperTest {
     lateinit var stockFixture: StockFixture
 
     @Autowired
-    lateinit var planningFixture: PlanningFixture
+    lateinit var workOrderFixture: WorkOrderFixture
 
     private var productionOrderId: Long = 0
     private var eq03: Long = 0
@@ -506,7 +506,7 @@ class WorkOrderMapperTest {
                 workOrderMapper.insertWorkOrders(workOrders)
 
                 // then
-                assertThat(planningFixture.작업지시들())
+                assertThat(workOrderFixture.작업지시들())
                     .extracting("itemCode", "equipmentCode", "moldCode", "workDate", "seqNo", "plannedQty", "plannedStartAt", "plannedEndAt", "status")
                     .containsExactly(
                         tuple("S-LH", "eq03", "M-01", day(24), 1L, 3680L, at(24, 6), at(25, 6), "RELEASED"),

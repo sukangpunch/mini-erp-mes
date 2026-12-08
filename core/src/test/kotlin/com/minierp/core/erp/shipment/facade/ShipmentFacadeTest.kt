@@ -5,7 +5,7 @@ import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.flow.facade.PlanningFacade
-import com.minierp.core.erp.planning.fixture.PlanningFixture
+import com.minierp.core.mes.workorder.fixture.WorkOrderFixture
 import com.minierp.core.mes.production.facade.ProductionResultFacade
 import com.minierp.core.mes.production.fixture.ProductionFixture
 import com.minierp.core.mes.production.fixture.WorkOrderRef
@@ -63,7 +63,7 @@ class ShipmentFacadeTest {
     lateinit var masterFixture: MasterFixture
 
     @Autowired
-    lateinit var planningFixture: PlanningFixture
+    lateinit var workOrderFixture: WorkOrderFixture
 
     @Autowired
     lateinit var productionFixture: ProductionFixture
@@ -259,7 +259,7 @@ class ShipmentFacadeTest {
 
     // 계획이 만든 조립 작업지시
     private fun assembly(): WorkOrderRef =
-        productionFixture.작업지시("F-LH", planningFixture.작업지시들().first { it.itemCode == "F-LH" }.workDate)
+        productionFixture.작업지시("F-LH", workOrderFixture.작업지시들().first { it.itemCode == "F-LH" }.workDate)
 
     // A사의 F-LH 주문 하나(납기 12-04)를 받아 계획까지 실행하고 수주번호를 돌려준다
     private fun planOrderOf(qty: Long): String {

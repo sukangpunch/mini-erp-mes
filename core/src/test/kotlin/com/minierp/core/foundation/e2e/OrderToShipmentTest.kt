@@ -6,6 +6,7 @@ import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.flow.facade.PlanningFacade
 import com.minierp.core.erp.planning.fixture.PlanningFixture
+import com.minierp.core.mes.workorder.fixture.WorkOrderFixture
 import com.minierp.core.mes.production.facade.ProductionResultFacade
 import com.minierp.core.mes.production.fixture.ProductionFixture
 import com.minierp.core.erp.shipment.dto.internal.ShortLineDto
@@ -59,6 +60,9 @@ class OrderToShipmentTest {
     lateinit var planningFixture: PlanningFixture
 
     @Autowired
+    lateinit var workOrderFixture: WorkOrderFixture
+
+    @Autowired
     lateinit var productionFixture: ProductionFixture
 
     @Autowired
@@ -101,7 +105,7 @@ class OrderToShipmentTest {
         // then: 조립 100개와 사출 104개(100 ÷ 0.98 올림을 캐비티 2에 맞춤). 조립은 사출 다음 근무일이다
         assertThat(planningFixture.생산오더들()).extracting("itemCode", "requiredQty", "plannedQty")
             .containsExactlyInAnyOrder(tuple("F-LH", 100L, 100L), tuple("S-LH", 100L, 104L))
-        assertThat(planningFixture.작업지시들()).extracting("itemCode", "workDate", "plannedQty")
+        assertThat(workOrderFixture.작업지시들()).extracting("itemCode", "workDate", "plannedQty")
             .containsExactlyInAnyOrder(tuple("S-LH", LocalDate.of(2026, 11, 24), 104L), tuple("F-LH", LocalDate.of(2026, 11, 25), 100L))
         assertThat(lineStatus(orderNo)).isEqualTo("PLANNED")
 
@@ -168,7 +172,7 @@ class OrderToShipmentTest {
 
         // then: 모자란 2개를 채우는 작업지시는 생기지 않는다(RES-09)
         assertThat(planningFixture.생산오더들()).hasSize(2)
-        assertThat(planningFixture.작업지시들()).hasSize(2)
+        assertThat(workOrderFixture.작업지시들()).hasSize(2)
 
         // when: 11-25 수. 성형품이 98개뿐이라 98개만 조립한다. 작업일이 끝난 뒤 매분 도는 계산이 돈다
         assemble(qty = 98, recalculateAt = at(11, 26, 7, 0))
