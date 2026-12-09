@@ -9,6 +9,7 @@ Write 와 Edit 만 본다. sed -i 나 파이썬 스크립트로 파일을 고치
 - core/src/ 로 향하는 리디렉션(>, >>), tee, dd of=
 - core/src/ 의 touch
 - cd 로 core/src/ 안에 들어간 뒤 상대 경로로 쓰는 리디렉션, tee, touch. #156 에서 이 모양으로 DTO 여섯 개를 써 더했다
+- cd 로 core/src/ 안에 들어간 뒤 파이썬, 노드, 루비 스크립트가 파일을 쓰기로 여는 것. #145 에서 이 모양으로 테스트 둘을 고쳤다
 - core/src/ 로 들어오는 cp, install, rsync, 밖에서 들어오는 mv
 - 파이썬, 노드, 루비 스크립트가 core/src/ 를 담고 파일을 쓰기로 여는 것(open(..., 'w'), write_text, write_bytes, shutil.copy)
 
@@ -223,7 +224,7 @@ def find_write(command: str) -> str | None:
     if re.search(r"\bdd\b[^|;&\n]*\bof=['\"]?(?:" + core.pattern + ")", lines):
         return "dd"
 
-    found = relative_write_inside_core(lines, core)
+    found = relative_write_inside_core(lines, core, heredocs)
     if found is not None:
         return found
 
@@ -247,10 +248,15 @@ def find_write(command: str) -> str | None:
     return None
 
 
-def relative_write_inside_core(lines: str, core: re.Pattern[str]) -> str | None:
+def relative_write_inside_core(
+    lines: str,
+    core: re.Pattern[str],
+    heredocs: list[tuple[str, str]],
+) -> str | None:
     """cd 로 core/src/ 안에 들어간 뒤의 덩어리에서 상대 경로로 쓰는 모양을 찾는다.
 
     덩어리를 앞에서부터 보며 cd 를 만날 때마다 안인지 밖인지를 바꾼다. 상대 경로의 cd 는 앞의 자리에 이어 붙여 본다.
+    안에서 스크립트가 파일을 쓰기로 열면 경로가 상대 경로라 core/src 가 글자로 나오지 않아도 막는다.
     """
     inside = False
     for segment in split_outside_quotes(lines, semicolon=True):
@@ -267,6 +273,8 @@ def relative_write_inside_core(lines: str, core: re.Pattern[str]) -> str | None:
             continue
         if not inside:
             continue
+        if INTERPRETER.search(segment) and script_writes(segment, heredocs):
+            return "core/src 안에서 스크립트로 쓰기"
         bare = QUOTED.sub("''", segment)
         if RELATIVE_REDIRECT.search(bare):
             return "core/src 안에서 상대 경로로 리디렉션"
@@ -276,6 +284,18 @@ def relative_write_inside_core(lines: str, core: re.Pattern[str]) -> str | None:
         if TOUCH_WORD.search(" " + bare):
             return "touch"
     return None
+
+
+def script_writes(
+    segment: str,
+    heredocs: list[tuple[str, str]],
+) -> bool:
+    """덩어리의 스크립트(-c 의 글, 또는 그 덩어리가 연 heredoc 의 본문)가 파일을 쓰기로 여는지 본다."""
+    if SCRIPT_WRITE.search(segment):
+        return True
+    if not HEREDOC_START.search(segment):
+        return False
+    return any(segment.strip() in head and SCRIPT_WRITE.search(body) for head, body in heredocs)
 
 
 def main() -> int:
