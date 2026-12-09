@@ -73,6 +73,25 @@ describe('SalesOrderDialog', () => {
     expect(calls.some((call) => call.path === '/api/erp/sales-orders')).toBe(false)
   })
 
+  it('창을 연 채 다른 쪽으로 옮겨 창이 사라져도 시계를 다시 켠다', async () => {
+    // given
+    const calls = mockFetch({
+      ...master,
+      'GET /api/game-clock': { body: running },
+      'POST /api/game-clock/stop': { body: paused },
+      'POST /api/game-clock/start': { body: running },
+    })
+    const { unmount } = renderWithProviders(<SalesOrderDialog />)
+    await userEvent.click(await screen.findByRole('button', { name: '수주 넣기 창 열기' }))
+    await waitFor(() => expect(clockCalls(calls)).toEqual(['/api/game-clock/stop']))
+
+    // when: 닫기를 누르지 않고 화면을 떠난다
+    unmount()
+
+    // then: 창이 멈춘 시계를 아무도 켜지 않으면 공장이 선 채로 남는다
+    await waitFor(() => expect(clockCalls(calls)).toEqual(['/api/game-clock/stop', '/api/game-clock/start']))
+  })
+
   it('열 때 이미 멈춰 있었으면 멈추지도 켜지도 않는다 (CNF-08-3)', async () => {
     // given: 사람이 공장을 멈춰 두었다
     const calls = mockFetch({ ...master, 'GET /api/game-clock': { body: paused } })

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getGameClock, startGameClock, stopGameClock } from '../api/endpoints'
 import { queryKeys } from '../api/queryKeys'
 import type { RegisteredSalesOrder } from '../api/types'
@@ -18,6 +18,17 @@ export function SalesOrderDialog() {
   const [clockError, setClockError] = useState<unknown>(null)
   // 이 창이 멈췄는지. 멈추는 요청이 끝나기 전에 닫아도 그 결과를 기다려 켜도록 약속을 쥔다
   const pausing = useRef<Promise<boolean> | null>(null)
+
+  // 창을 연 채 화면을 떠나면 닫기를 거치지 않는다. 이 창이 멈춘 시계는 여기서 켜야 공장이 선 채로 남지 않는다
+  useEffect(
+    () => () => {
+      const left = pausing.current
+      pausing.current = null
+      // 창이 사라져 실패를 보일 곳이 없다. 위 막대의 공장 켜기로 다시 켤 수 있다
+      if (left) void left.then((pausedHere) => (pausedHere ? startGameClock() : undefined)).catch(() => undefined)
+    },
+    [],
+  )
 
   function openDialog() {
     setOpen(true)
