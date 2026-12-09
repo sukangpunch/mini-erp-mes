@@ -4,8 +4,10 @@ import com.minierp.core.gameclock.domain.JobRunStatus
 import com.minierp.core.gameclock.domain.JobType
 import com.minierp.core.gameclock.domain.ScheduledJobRun
 import com.minierp.core.gameclock.dto.internal.LastDoneDueAtDto
+import com.minierp.core.gameclock.exception.GameClockErrorCode.BOUNDARY_RUNNING
 import com.minierp.core.gameclock.exception.GameClockErrorCode.CONFIRMATION_WAITING
 import com.minierp.core.gameclock.mapper.ScheduledJobRunMapper
+import com.minierp.core.gameclock.support.GameClock
 import com.minierp.core.global.exception.BusinessException
 import io.mockk.every
 import io.mockk.just
@@ -23,7 +25,10 @@ import java.time.LocalDateTime
 class ScheduledJobRunServiceUnitTest {
 
     private val scheduledJobRunMapper = mockk<ScheduledJobRunMapper>()
-    private val scheduledJobRunService = ScheduledJobRunService(scheduledJobRunMapper)
+    private val gameClock = mockk<GameClock> {
+        every { isAtBoundary() } returns false
+    }
+    private val scheduledJobRunService = ScheduledJobRunService(scheduledJobRunMapper, gameClock)
 
     @Nested
     @DisplayName("start - 경계의 일을 도는 중으로 적고 그 줄의 번호를 돌려준다")
@@ -161,6 +166,18 @@ class ScheduledJobRunServiceUnitTest {
                 assertThatThrownBy { scheduledJobRunService.checkNotWaiting() }
                     .isInstanceOf(BusinessException::class.java)
                     .extracting("errorCode").isEqualTo(CONFIRMATION_WAITING)
+            }
+
+            @Test
+            fun `경계의 일이 도는 중이면 카드가 뜨기 전이라도 409 로 거절한다 (CNF-03-3)`() {
+                // given: 경비원이 시계를 멈추고 기록을 기다리거나 계획을 돌리고 있다
+                every { scheduledJobRunMapper.findWaiting() } returns null
+                every { gameClock.isAtBoundary() } returns true
+
+                // when & then
+                assertThatThrownBy { scheduledJobRunService.checkNotWaiting() }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode").isEqualTo(BOUNDARY_RUNNING)
             }
         }
     }

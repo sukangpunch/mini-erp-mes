@@ -4,6 +4,7 @@ import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.gameclock.domain.JobType
 import com.minierp.core.gameclock.fixture.GameClockFixture
+import com.minierp.core.gameclock.support.GameClock
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.erp.salesorder.mapper.SalesOrderMapper
 import org.assertj.core.api.Assertions.assertThat
@@ -45,6 +46,9 @@ class SalesOrderControllerTest {
 
     @Autowired
     lateinit var gameClockFixture: GameClockFixture
+
+    @Autowired
+    lateinit var gameClock: GameClock
 
     var customerId: Long = 0
 
@@ -227,6 +231,23 @@ class SalesOrderControllerTest {
                 assertThat(rejected).hasStatus(HttpStatus.CONFLICT)
                 assertThat(rejected.string("$.code")).isEqualTo("GAME_CLOCK_CONFIRMATION_WAITING")
                 assertThat(salesOrderMapper.countSalesOrders()).isZero()
+            }
+
+            @Test
+            fun `경계의 일이 도는 동안 주문하면 카드가 뜨기 전이라도 409 로 받지 않는다 (CNF-03-3)`() {
+                // given: 경비원이 05:00 에 시계를 멈추고 기록을 기다리고 있다. 시계는 컨텍스트가 함께 쓰므로 끝나면 푼다
+                gameClock.beginBoundary()
+                try {
+                    // when
+                    val rejected = post(order())
+
+                    // then: 받으면 그 계획에 들어갈지가 때에 따라 갈려 카드와 어긋난다
+                    assertThat(rejected).hasStatus(HttpStatus.CONFLICT)
+                    assertThat(rejected.string("$.code")).isEqualTo("GAME_CLOCK_BOUNDARY_RUNNING")
+                    assertThat(salesOrderMapper.countSalesOrders()).isZero()
+                } finally {
+                    gameClock.endBoundary()
+                }
             }
 
             @Test

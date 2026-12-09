@@ -26,7 +26,7 @@ class PendingConfirmationUnitTest {
             @Test
             fun `쥐고 있는 것이 그 경계의 일이면 돌려준다`() {
                 // given
-                val detail = ConfirmationDetailDto(PLAN, PlanningResultDto(emptyList(), emptyList(), 0), null)
+                val detail = ConfirmationDetailDto(PLAN, PlanningResultDto(emptyList(), emptyList(), 0, emptyList()), null)
                 pendingConfirmation.hold(detail)
 
                 // when & then
@@ -36,7 +36,7 @@ class PendingConfirmationUnitTest {
             @Test
             fun `다른 경계의 것이거나 비웠으면 null 이다`() {
                 // given: core 를 다시 켜면 쥐고 있던 것이 없다
-                pendingConfirmation.hold(ConfirmationDetailDto(PLAN, PlanningResultDto(emptyList(), emptyList(), 0), null))
+                pendingConfirmation.hold(ConfirmationDetailDto(PLAN, PlanningResultDto(emptyList(), emptyList(), 0, emptyList()), null))
 
                 // when & then
                 assertThat(pendingConfirmation.find(DueJobDto(JobType.SHIPMENT, PLAN.dueAt.plusHours(1)))).isNull()

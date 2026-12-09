@@ -10,6 +10,7 @@ import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.global.stereotype.Facade
 import com.minierp.core.master.domain.WorkDay
 import com.minierp.core.master.service.WorkCalendarService
+import com.minierp.core.mes.scheduling.dto.internal.ShortfallDto
 import com.minierp.core.mes.scheduling.facade.SchedulingFacade
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.transaction.annotation.Transactional
@@ -57,11 +58,13 @@ class PlanningFacade(
 
         val planned = mutableListOf<PlannedLineDto>()
         val skipped = mutableListOf<SkippedLineDto>()
+        val appended = mutableListOf<ShortfallDto>()
         // 모자란 것을 새 수주 줄보다 먼저 붙인다. 새 줄이 설비의 맨 앞을 먼저 차지하지 않게 한다
         for (shortfall in schedulingFacade.findShortfalls(now)) {
             planningLockService.acquire()
             try {
                 shortfallPlanningFacade.append(shortfall, now, workingDays)
+                appended += shortfall
             } catch (e: BusinessException) {
                 // 붙이지 못한 것은 다음 날 05:00 계획이 다시 본다
                 skipped += SkippedLineDto(shortfall.orderNo, shortfall.lineNo, e.errorCode)
@@ -88,6 +91,6 @@ class PlanningFacade(
                 skipped += SkippedLineDto(line.orderNo, line.lineNo, e.errorCode)
             }
         }
-        return PlanningResultDto(planned, skipped, leftOutCount = salesOrderService.countOpenLinesDueAfter(dueLimit))
+        return PlanningResultDto(planned, skipped, leftOutCount = salesOrderService.countOpenLinesDueAfter(dueLimit), appended)
     }
 }

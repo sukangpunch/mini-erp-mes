@@ -215,6 +215,8 @@ class PlanningFacadeUnitTest {
                 }
                 assertThat(result.planned).extracting("lineNo").containsExactly(1L)
                 assertThat(result.skipped).isEmpty()
+                // 붙인 것만 있어도 카드를 띄우도록 결과에 남긴다(CNF-01)
+                assertThat(result.appended).containsExactly(SHORTFALL)
             }
         }
 
@@ -294,6 +296,7 @@ class PlanningFacadeUnitTest {
                 // then
                 assertThat(result.skipped).extracting("orderNo", "lineNo", "reason")
                     .containsExactly(tuple("SO-20261119-000009", 3L, MOLD_BOOKED_ON_OTHER_EQUIPMENT))
+                assertThat(result.appended).isEmpty()
                 assertThat(result.planned).extracting("lineNo").containsExactly(2L)
             }
 

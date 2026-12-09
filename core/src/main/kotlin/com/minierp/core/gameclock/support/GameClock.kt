@@ -3,6 +3,7 @@ package com.minierp.core.gameclock.support
 import com.minierp.core.gameclock.domain.ClockChangeType
 import com.minierp.core.gameclock.domain.GameClockChange
 import com.minierp.core.gameclock.dto.internal.GameClockStatusDto
+import com.minierp.core.gameclock.exception.GameClockErrorCode.BOUNDARY_RUNNING
 import com.minierp.core.gameclock.exception.GameClockErrorCode.CLOCK_CATCHING_UP
 import com.minierp.core.gameclock.policy.GameTimeCalculator
 import com.minierp.core.gameclock.service.GameClockChangeService
@@ -31,6 +32,10 @@ class GameClock(
 
     @Volatile
     private var latest: GameClockChange? = null
+
+    // 경비원이 경계의 일(기록 기다리기와 계획, 마감, 출하)을 도는 중인가. 메모리에만 두고 core 가 다시 켜지면 풀린다
+    @Volatile
+    private var atBoundary = false
 
     init {
         // 따라잡는 동안에는 멈출 수 없으므로 멈춘 채 시작하는 것과 함께 쓰지 않는다(CLK-02-3)
@@ -79,6 +84,7 @@ class GameClock(
     /** 사람이 공장을 켠다. 이미 흐르고 있으면 시계를 바꾸지 않는다(CLK-09). */
     @Synchronized
     fun start(): GameClockStatusDto {
+        checkNotAtBoundary()
         if (isPaused()) resume()
         return status()
     }
@@ -86,6 +92,7 @@ class GameClock(
     /** 사람이 공장을 멈춘다. 이미 멈췄으면 시계를 바꾸지 않는다(CLK-09). */
     @Synchronized
     fun stop(): GameClockStatusDto {
+        checkNotAtBoundary()
         // 실제 시각에 닿았는데 경비원이 아직 적지 않았으면 먼저 적는다. 닿은 뒤에는 멈출 수 있다
         settleCatchUp()
         if (latest().changeType == ClockChangeType.CATCH_UP) throw BusinessException(CLOCK_CATCHING_UP)
@@ -100,6 +107,23 @@ class GameClock(
         if (isPaused() || latest().changeType == ClockChangeType.CATCH_UP) return false
         pause()
         return true
+    }
+
+    /** 경계의 일이 도는 동안 사람이 시계를 켜고 멈추지 못하게 한다. 끝나면 부른 쪽이 endBoundary 로 푼다(CNF-03-3). */
+    @Synchronized
+    fun beginBoundary() {
+        atBoundary = true
+    }
+
+    @Synchronized
+    fun endBoundary() {
+        atBoundary = false
+    }
+
+    fun isAtBoundary(): Boolean = atBoundary
+
+    private fun checkNotAtBoundary() {
+        if (atBoundary) throw BusinessException(BOUNDARY_RUNNING)
     }
 
     @Synchronized

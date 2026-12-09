@@ -73,7 +73,7 @@ class ConfirmationFacadeUnitTest {
             fun `계획이면 계획한 줄과 설비로 보낼 작업지시를 함께 돌려준다 (CNF-01-1)`() {
                 // given
                 every { scheduledJobRunService.findWaiting() } returns waiting(JobType.PLAN)
-                val plan = PlanningResultDto(listOf(PlannedLineDto("SO-1", 1, "F-LH", 300, 100, 200, LocalDate.of(2026, 12, 12), 0)), emptyList(), 0)
+                val plan = PlanningResultDto(listOf(PlannedLineDto("SO-1", 1, "F-LH", 300, 100, 200, LocalDate.of(2026, 12, 12), 0)), emptyList(), 0, emptyList())
                 pendingConfirmation.hold(ConfirmationDetailDto(PLAN, plan, null))
 
                 // when & then
@@ -125,7 +125,7 @@ class ConfirmationFacadeUnitTest {
                 // given
                 every { scheduledJobRunService.findWaiting() } returns waiting(JobType.PLAN)
                 every { scheduledJobRunService.confirm(RUN_ID) } returns true
-                pendingConfirmation.hold(ConfirmationDetailDto(PLAN, PlanningResultDto(emptyList(), emptyList(), 0), null))
+                pendingConfirmation.hold(ConfirmationDetailDto(PLAN, PlanningResultDto(emptyList(), emptyList(), 0, emptyList()), null))
 
                 // when
                 val status = confirmationFacade.confirm()

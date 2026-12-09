@@ -68,6 +68,8 @@ class ScheduledJobFacade(
 
         val ran = mutableListOf<DueJobDto>()
         if (dueJobs.isNotEmpty()) {
+            // 도는 동안 사람이 시계를 켜거나 멈추거나 수주를 넣지 못하게 한다. 카드가 뜬 뒤로는 기다림이 막는다(CNF-03-3)
+            gameClock.beginBoundary()
             // 시계를 멈춰 시뮬레이터가 더 찍지 않게 하고, 그 시각까지의 기록이 다 들어온 뒤에 돈다(CNF-06)
             val pausedHere = gameClock.pauseIfRunning()
             // 따라잡는 시계는 멈출 수 없으므로 카드를 띄우지 않는다(CLK-02-3)
@@ -88,8 +90,12 @@ class ScheduledJobFacade(
                     }
                 }
             } finally {
-                // 사람이 멈춰 둔 시계는 사람이 켠다
-                if (pausedHere && !waiting) gameClock.resume()
+                try {
+                    // 사람이 멈춰 둔 시계는 사람이 켠다
+                    if (pausedHere && !waiting) gameClock.resume()
+                } finally {
+                    gameClock.endBoundary()
+                }
             }
         }
 
@@ -108,7 +114,10 @@ class ScheduledJobFacade(
         val done = try {
             when (job.jobType) {
                 JobType.PLAN -> planningFacade.plan(job.dueAt).let {
-                    DoneJob("계획 ${it.planned.size}줄, 건너뜀 ${it.skipped.size}줄", detailOrNull(job, it.planned.isNotEmpty() || it.skipped.isNotEmpty(), it, null))
+                    // 이어 붙이면 그 설비의 작업지시가 다시 잡히므로 그것만 있어도 카드를 띄운다
+                    val appended = if (it.appended.isEmpty()) "" else ", 이어 붙임 ${it.appended.size}건"
+                    val hasLines = it.planned.isNotEmpty() || it.skipped.isNotEmpty() || it.appended.isNotEmpty()
+                    DoneJob("계획 ${it.planned.size}줄, 건너뜀 ${it.skipped.size}줄$appended", detailOrNull(job, hasLines, it, null))
                 }
                 JobType.SHIFT_CLOSE -> productionResultFacade.recalculateActive(job.dueAt)
                     .let { DoneJob("다시 계산 ${it.recalculatedCount}건, 실패 ${it.failed.size}건", null) }

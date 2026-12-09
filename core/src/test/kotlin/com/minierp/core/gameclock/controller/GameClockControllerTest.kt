@@ -46,10 +46,12 @@ class GameClockControllerTest {
 
     private lateinit var mvc: MockMvcTester
 
+    private lateinit var gameClock: GameClock
+
     @BeforeEach
     fun setUp() {
         gameClockFixture.시계를_지운다()
-        val gameClock = GameClock(
+        gameClock = GameClock(
             gameClockChangeService,
             realClock,
             autoStart = true,
@@ -159,6 +161,21 @@ class GameClockControllerTest {
                 assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("GAME_CLOCK_CONFIRMATION_WAITING")
                 assertThat(gameClockFixture.시계의_종류들()).containsExactly(ClockChangeType.PAUSE)
             }
+
+            @Test
+            fun `경계의 일이 도는 동안 켜면 409 와 도는 중이라는 오류를 돌려주고 시계는 멈춘 채다 (CNF-03-3)`() {
+                // given: 경비원이 시계를 멈추고 기록을 기다리고 있다. 카드는 아직 없다
+                mvc.get().uri(PATH).exchange()
+                gameClock.beginBoundary()
+
+                // when
+                val result = mvc.post().uri("$PATH/start").exchange()
+
+                // then
+                assertThat(result).hasStatus(HttpStatus.CONFLICT)
+                assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("GAME_CLOCK_BOUNDARY_RUNNING")
+                assertThat(gameClockFixture.시계의_종류들()).containsExactly(ClockChangeType.PAUSE)
+            }
         }
     }
 
@@ -221,6 +238,20 @@ class GameClockControllerTest {
                 assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_ENTITY)
                 assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("GAME_CLOCK_CATCHING_UP")
                 assertThat(gameClockFixture.시계의_종류들()).containsExactly(ClockChangeType.CATCH_UP)
+            }
+
+            @Test
+            fun `경계의 일이 도는 동안 멈추면 409 를 돌려준다 (CNF-03-3)`() {
+                // given: 멈춰도 일이 끝나면 경비원이 다시 켜므로, 멈추기를 받은 것처럼 보이면 사람을 속인다
+                mvc.get().uri(PATH).exchange()
+                gameClock.beginBoundary()
+
+                // when
+                val result = mvc.post().uri("$PATH/stop").exchange()
+
+                // then
+                assertThat(result).hasStatus(HttpStatus.CONFLICT)
+                assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("GAME_CLOCK_BOUNDARY_RUNNING")
             }
         }
     }

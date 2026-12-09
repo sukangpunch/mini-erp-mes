@@ -4,8 +4,11 @@ import java.math.BigDecimal
 import java.time.Duration
 import java.time.LocalDateTime
 
-/** 모자란 생산오더에 이어 붙일 수량의 계산(production-result.md 의 "모자란 것을 이어 붙이는 방법"). */
+/** 모자란 생산오더에 이어 붙일 수량의 계산(production-result.md 의 RES-11). */
 object ShortfallCalculator {
+
+    // 초를 밀리초로 바꿀 때 소수점을 옮기는 자리 수
+    private const val SECOND_TO_MILLIS_SCALE = 3
 
     /**
      * 작업지시가 from 부터 작업일이 끝나는 until 까지 고장 없이 최대 속도로 더 찍을 수 있는 수량. 지시에서 남은 수량을 넘지 않는다.
@@ -21,7 +24,7 @@ object ShortfallCalculator {
     ): Long {
         if (remainingQty <= 0 || !from.isBefore(until)) return 0
 
-        val cycleMillis = cycleTimeSec.movePointRight(3).longValueExact()
+        val cycleMillis = cycleTimeSec.movePointRight(SECOND_TO_MILLIS_SCALE).longValueExact()
         val cycles = Duration.between(from, until).toMillis() / cycleMillis
         return minOf(remainingQty, cycles * cavityCount)
     }

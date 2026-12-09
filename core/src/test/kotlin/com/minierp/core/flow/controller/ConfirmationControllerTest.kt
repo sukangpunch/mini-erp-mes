@@ -118,7 +118,7 @@ class ConfirmationControllerTest {
                 // given: 300개 가운데 100개를 재고에서 잡고 200개를 만들며, 납기보다 하루 늦게 준비된다
                 gameClockFixture.확인을_기다리는_일(JobType.PLAN, DUE_AT)
                 val planned = PlannedLineDto("SO-1", 1, "F-LH", 300, 100, 200, LocalDate.of(2026, 12, 13), 1)
-                pendingConfirmation.hold(ConfirmationDetailDto(DueJobDto(JobType.PLAN, DUE_AT), PlanningResultDto(listOf(planned), emptyList(), 0), null))
+                pendingConfirmation.hold(ConfirmationDetailDto(DueJobDto(JobType.PLAN, DUE_AT), PlanningResultDto(listOf(planned), emptyList(), 0, emptyList()), null))
 
                 // when
                 val result = mvc.get().uri(PATH).exchange()
