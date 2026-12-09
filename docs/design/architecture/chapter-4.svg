@@ -14,9 +14,10 @@
 <rect x="-24" y="6060" width="1808" height="198" rx="14" fill="#fafafa" stroke="#b8b8b8" stroke-width="1.4"/>
 <text x="-18" y="6051" font-size="17" font-weight="700" fill="#666">모두 쓰는 것 (공통)</text>
 <rect x="0" y="4824" width="320" height="160" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
-<g fill="#2b2b2b"><text x="14.0" y="4884.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">ERP 화면</tspan></text>
-<text x="14.0" y="4908.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">수주 넣기, 고객·품목 고르기, 공장</tspan></text>
-<text x="14.0" y="4933.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">켜기·멈추기</tspan></text></g>
+<g fill="#2b2b2b"><text x="14.0" y="4871.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">ERP 화면</tspan></text>
+<text x="14.0" y="4896.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">수주 넣기(창을 연 동안 시계 멈춤),</tspan></text>
+<text x="14.0" y="4921.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">고객·품목 고르기, 공장</tspan></text>
+<text x="14.0" y="4945.6" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">켜기·멈추기, 확인 카드</tspan></text></g>
 <rect x="960" y="4824" width="320" height="160" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
 <g fill="#2b2b2b"><text x="974.0" y="4884.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">MES 화면 · 공장 화면</tspan></text>
 <text x="974.0" y="4908.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">작업지시 목록, 설비 색·진척·금형</tspan></text>
@@ -48,42 +49,47 @@
 <text x="494.0" y="5278.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">흐름 조정, 계획 배치, 건너뛴 줄, 수주</tspan></text>
 <text x="494.0" y="5303.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">줄 하나 = 한 트랜잭션</tspan></text></g>
 <rect x="480" y="5388" width="320" height="260" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
-<g fill="#2b2b2b"><text x="494.0" y="5448.4" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="700">기능</tspan></text>
-<text x="494.0" y="5469.4" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 05:00 계획: 수주 줄마다 ERP와 MES를</tspan></text>
-<text x="507.1" y="5490.4" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">번갈아 부름</tspan></text>
-<text x="494.0" y="5511.5" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 06·18시: 교대 마감 다음에 출하</tspan></text>
-<text x="494.0" y="5532.5" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 매분: 실적 다시 세기</tspan></text>
-<text x="494.0" y="5553.5" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 모자란 생산오더는 같은 설비·금형으로</tspan></text>
-<text x="507.1" y="5574.5" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">다음 날 맨 앞에 이어 붙임 (정함, 아직</tspan></text>
-<text x="507.1" y="5595.6" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">없음)</tspan></text></g>
+<g fill="#2b2b2b"><text x="494.0" y="5437.9" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="700">기능</tspan></text>
+<text x="494.0" y="5458.9" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 05:00 계획: 모자란 생산오더를 같은</tspan></text>
+<text x="507.1" y="5479.9" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">설비·금형으로 다음 날 맨 앞에 이어 붙인</tspan></text>
+<text x="507.1" y="5501.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">뒤, 수주 줄마다 ERP와 MES를 번갈아</tspan></text>
+<text x="507.1" y="5522.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">부름</tspan></text>
+<text x="494.0" y="5543.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 06·18시: 교대 마감 다음에 출하</tspan></text>
+<text x="494.0" y="5564.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 경계에서 기록을 기다린 뒤 돌고,</tspan></text>
+<text x="507.1" y="5585.1" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">계획·출하는 확인 카드를 기다림</tspan></text>
+<text x="494.0" y="5606.1" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 매분: 실적 다시 세기</tspan></text></g>
 <rect x="480" y="5672" width="320" height="200" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
-<g fill="#2b2b2b"><text x="494.0" y="5744.4" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="700">명세</tspan></text>
-<text x="494.0" y="5765.5" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 시나리오: PLAN-01~13, CLK-04~08</tspan></text>
-<text x="494.0" y="5786.5" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• ERP와 MES를 둘 다 아는 곳은 여기뿐.</tspan></text>
-<text x="507.1" y="5807.5" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">ERP는 위를 모름 (#154)</tspan></text></g>
+<g fill="#2b2b2b"><text x="494.0" y="5733.9" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="700">명세</tspan></text>
+<text x="494.0" y="5755.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 시나리오: PLAN-01~13, CLK-04~08,</tspan></text>
+<text x="507.1" y="5776.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">CNF-01~08, RES-11</tspan></text>
+<text x="494.0" y="5797.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• ERP와 MES를 둘 다 아는 곳은 여기뿐.</tspan></text>
+<text x="507.1" y="5818.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">ERP는 위를 모름 (#154)</tspan></text></g>
 <rect x="960" y="5184" width="320" height="180" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
 <g fill="#2b2b2b"><text x="974.0" y="5241.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">용어</tspan></text>
 <text x="974.0" y="5266.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">작업지시, 일정 계획, 사이클, 설비</tspan></text>
 <text x="974.0" y="5291.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">상태, 불량 기록, 생산실적, 작업일,</tspan></text>
 <text x="974.0" y="5315.6" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">교대</tspan></text></g>
 <rect x="960" y="5388" width="320" height="260" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
-<g fill="#2b2b2b"><text x="974.0" y="5437.9" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="700">기능</tspan></text>
-<text x="974.0" y="5458.9" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 금형·설비 고르기, 지시 수량 = 필요 ÷</tspan></text>
-<text x="987.0" y="5479.9" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">수율</tspan></text>
-<text x="974.0" y="5501.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 설비별 작업지시 목록을 MQTT에 걸기</tspan></text>
-<text x="974.0" y="5522.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 수집기: 설비 + 순번으로 중복 거름</tspan></text>
-<text x="974.0" y="5543.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 매분 실적: 사이클 × 캐비티 − 불량</tspan></text>
-<text x="974.0" y="5564.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 교대·작업지시 마감, 조립은 쓴 성형품</tspan></text>
-<text x="987.0" y="5585.1" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">빼기</tspan></text>
-<text x="974.0" y="5606.1" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 공장 화면에 SSE</tspan></text></g>
+<g fill="#2b2b2b"><text x="974.0" y="5416.9" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="700">기능</tspan></text>
+<text x="974.0" y="5437.9" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 금형·설비 고르기, 지시 수량 = 필요 ÷</tspan></text>
+<text x="987.0" y="5458.9" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">수율</tspan></text>
+<text x="974.0" y="5479.9" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 설비별 작업지시 목록을 MQTT에 걸기</tspan></text>
+<text x="974.0" y="5501.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 수집기: 설비 + 순번으로 중복 거름.</tspan></text>
+<text x="987.0" y="5522.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">마감한 작업지시에 늦게 온 사이클은 바로</tspan></text>
+<text x="987.0" y="5543.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">정정</tspan></text>
+<text x="974.0" y="5564.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 매분 실적: 사이클 × 캐비티 − 불량</tspan></text>
+<text x="974.0" y="5585.1" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 교대·작업지시 마감, 조립은 쓴 성형품</tspan></text>
+<text x="987.0" y="5606.1" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">빼기</tspan></text>
+<text x="974.0" y="5627.1" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 공장 화면에 SSE</tspan></text></g>
 <rect x="960" y="5672" width="320" height="200" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
-<g fill="#2b2b2b"><text x="974.0" y="5712.9" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="700">명세</tspan></text>
-<text x="974.0" y="5733.9" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 시나리오: RES-01~10, ASM-01~05,</tspan></text>
-<text x="987.0" y="5755.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">PUB-01~06, COL-01~06, SCR-01~08</tspan></text>
-<text x="974.0" y="5776.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 계약: factory/{설비}/order 발행,</tspan></text>
-<text x="987.0" y="5797.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">events.cycle·status 수신</tspan></text>
-<text x="974.0" y="5818.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• API: /api/mes/work-orders,</tspan></text>
-<text x="987.0" y="5839.1" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">/api/stream</tspan></text></g>
+<g fill="#2b2b2b"><text x="974.0" y="5702.4" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="700">명세</tspan></text>
+<text x="974.0" y="5723.4" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 시나리오: RES-01~10, CNF-07,</tspan></text>
+<text x="987.0" y="5744.4" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">ASM-01~05, PUB-01~06, COL-01~06,</tspan></text>
+<text x="987.0" y="5765.5" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">SCR-01~08</tspan></text>
+<text x="974.0" y="5786.5" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 계약: factory/{설비}/order 발행,</tspan></text>
+<text x="987.0" y="5807.5" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">events.cycle·status 수신</tspan></text>
+<text x="974.0" y="5828.5" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• API: /api/mes/work-orders,</tspan></text>
+<text x="987.0" y="5849.6" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">/api/stream</tspan></text></g>
 <rect x="1440" y="5184" width="320" height="180" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
 <g fill="#2b2b2b"><text x="1454.0" y="5254.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">용어</tspan></text>
 <text x="1454.0" y="5278.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">설비 20대, 셋업, 사이클, 고장, 시드,</tspan></text>
@@ -106,11 +112,13 @@
 <g fill="#2b2b2b"><text x="14.0" y="6151.4" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">기준정보 (master)</tspan><tspan font-weight="400">: 품목과 BOM, 라인·설비, 금형(캐비티 수), 금형-설비(표준 사이클 타임), 작업 달력,</tspan></text>
 <text x="14.0" y="6176.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">고객·공급사. API /api/master. Flyway로 넣음</tspan></text></g>
 <rect x="900" y="6084" width="860" height="150" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
-<g fill="#2b2b2b"><text x="914.0" y="6151.4" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">게임 시계 (gameclock)</tspan><tspan font-weight="400">: core가 실제 시간 × 배속 60으로 혼자 돌림. 시뮬레이터가 꺼져도 감.</tspan></text>
-<text x="914.0" y="6176.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">factory/clock에 retained로 걸고 /api/game-clock으로 켜고 멈춤. CLK-01~09</tspan></text></g>
+<g fill="#2b2b2b"><text x="914.0" y="6139.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">게임 시계 (gameclock)</tspan><tspan font-weight="400">: core가 실제 시간 × 배속 60으로 혼자 돌림. 시뮬레이터가 꺼져도 감.</tspan></text>
+<text x="914.0" y="6163.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">factory/clock에 retained로 걸고 /api/game-clock으로 켜고 멈춤. 경계(05·06·18시)에서 멈춰 기록을</tspan></text>
+<text x="914.0" y="6188.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">기다리고, 확인 카드를 기다리는 동안 멈춤(/api/game-clock/confirmation). CLK-01~09, CNF-01~08</tspan></text></g>
 <path d="M 160.0 4984.0 L 160.0 5184.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-start="url(#head-start)" marker-end="url(#head)"/>
-<rect x="52.8" y="5070.5" width="214.4" height="27.0" rx="4" fill="#fff" opacity="0.95"/>
-<g fill="#666"><text x="160.0" y="5088.7" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">REST /api/erp, /api/master</tspan></text></g>
+<rect x="50.5" y="5060.0" width="219.1" height="48.0" rx="4" fill="#fff" opacity="0.95"/>
+<g fill="#666"><text x="160.0" y="5078.2" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">REST /api/erp, /api/master,</tspan></text>
+<text x="160.0" y="5099.2" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">/api/game-clock</tspan></text></g>
 <path d="M 1120.0 4984.0 L 1120.0 5184.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-start="url(#head-start)" marker-end="url(#head)"/>
 <rect x="1033.7" y="5060.0" width="172.7" height="48.0" rx="4" fill="#fff" opacity="0.95"/>
 <g fill="#666"><text x="1120.0" y="5078.2" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">REST /api/mes · SSE</tspan></text>
