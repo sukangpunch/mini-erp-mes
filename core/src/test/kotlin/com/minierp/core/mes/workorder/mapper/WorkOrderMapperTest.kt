@@ -28,6 +28,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.transaction.annotation.Transactional
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -637,6 +638,135 @@ class WorkOrderMapperTest {
 
                 // when & then
                 assertThat(workOrderMapper.findIdByWorkOrderNoAndEquipmentId("WO-99", eq03)).isNull()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findLastOfUnfinishedProductionOrders - 끝나지 않은 생산오더마다 마지막 작업지시를 읽는다")
+    inner class FindLastOfUnfinishedProductionOrders {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `가장 늦게 끝나는 작업지시를 수주 줄, 필요 수량, 금형의 칸 수와 수율, 그 설비의 사이클과 함께 읽는다`() {
+                // given: 11-24 에 둘을 잡았다
+                insert(workOrder(eq03, m01, 1, at(24, 6), at(24, 12)))
+                val last = workOrder(eq03, m01, 2, at(24, 12), at(24, 18), plannedQty = 104)
+                insert(last)
+
+                // when
+                val found = workOrderMapper.findLastOfUnfinishedProductionOrders(day(25))
+
+                // then
+                assertThat(found)
+                    .extracting(
+                        "productionOrderId", "orderNo", "lineNo", "requiredQty", "workOrderId", "equipmentId", "moldId", "workDate", "status",
+                        "plannedQty", "plannedStartAt", "plannedEndAt", "cavityCount", "expectedYield", "stdCycleTimeSec",
+                    )
+                    .containsExactly(
+                        tuple(
+                            productionOrderId, orderNo, 1L, 100L, last.workOrderId, eq03, m01, day(24), WorkOrderStatus.RELEASED,
+                            104L, at(24, 12), at(24, 18), 2L, BigDecimal("0.98"), BigDecimal("45"),
+                        ),
+                    )
+            }
+
+            @Test
+            fun `취소된 작업지시는 마지막으로 보지 않는다`() {
+                // given
+                val first = workOrder(eq03, m01, 1, at(24, 6), at(24, 12), status = WorkOrderStatus.CLOSED)
+                insert(first)
+                insert(workOrder(eq03, m01, 2, at(24, 12), at(24, 18), status = WorkOrderStatus.CANCELLED))
+
+                // when & then
+                assertThat(workOrderMapper.findLastOfUnfinishedProductionOrders(day(25))).extracting("workOrderId")
+                    .containsExactly(first.workOrderId)
+            }
+
+            @Test
+            fun `기준 작업일과 그 뒤에 작업지시가 있으면 읽지 않는다`() {
+                // given: 며칠짜리 생산오더의 마지막 날이 11-25 다
+                insert(workOrder(eq03, m01, 1, at(24, 6), at(24, 12)))
+                insert(workOrder(eq03, m01, 1, at(25, 6), at(25, 12), workDate = day(25)))
+
+                // when & then
+                assertThat(workOrderMapper.findLastOfUnfinishedProductionOrders(day(25))).isEmpty()
+            }
+
+            @Test
+            fun `끝난 생산오더는 읽지 않는다`() {
+                // given
+                insert(workOrder(eq03, m01, 1, at(24, 6), at(24, 12), status = WorkOrderStatus.CLOSED))
+                productionOrderMapper.updateStatus(productionOrderId, ProductionOrderStatus.PLANNED, ProductionOrderStatus.COMPLETED)
+
+                // when & then
+                assertThat(workOrderMapper.findLastOfUnfinishedProductionOrders(day(25))).isEmpty()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findReleasedOnEquipmentFrom - 설비에 그 작업일부터 잡혀 있는 작업지시를 읽는다")
+    inner class FindReleasedOnEquipmentFrom {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `그 설비의 그 작업일 이후에 내려간 것만 시작하는 시각의 순서로 금형의 칸 수와 사이클과 함께 읽는다`() {
+                // given: 앞의 작업일, 다른 설비, 취소된 것은 빠진다
+                insert(workOrder(eq03, m01, 1, at(24, 6), at(24, 12)))
+                val second = workOrder(eq03, m02, 2, at(25, 12), at(25, 18), workDate = day(25))
+                val first = workOrder(eq03, m01, 1, at(25, 6), at(25, 12), workDate = day(25), plannedQty = 200)
+                insert(second)
+                insert(first)
+                insert(workOrder(eq03, m02, 1, at(26, 6), at(26, 12), status = WorkOrderStatus.CANCELLED, workDate = day(26)))
+                insert(workOrder(eq05, m01, 1, at(26, 6), at(26, 12), workDate = day(26)))
+
+                // when
+                val found = workOrderMapper.findReleasedOnEquipmentFrom(eq03, day(25))
+
+                // then
+                assertThat(found).extracting("productionOrderId", "moldId", "plannedQty", "plannedStartAt", "cavityCount", "stdCycleTimeSec")
+                    .containsExactly(
+                        tuple(productionOrderId, m01, 200L, at(25, 6), 2L, BigDecimal("45")),
+                        tuple(productionOrderId, m02, 100L, at(25, 12), 2L, BigDecimal("45")),
+                    )
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("updateCancelledOnEquipmentFrom - 설비에 그 작업일부터 잡혀 있는 작업지시를 취소한다")
+    inner class UpdateCancelledOnEquipmentFrom {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `그 설비의 그 작업일 이후에 내려간 것만 취소하고 취소한 수를 돌려준다`() {
+                // given
+                val before = workOrder(eq03, m01, 1, at(24, 6), at(24, 12))
+                val target = workOrder(eq03, m01, 1, at(25, 6), at(25, 12), workDate = day(25))
+                val otherEquipment = workOrder(eq05, m01, 1, at(26, 6), at(26, 12), workDate = day(26))
+                listOf(before, target, otherEquipment).forEach(::insert)
+
+                // when
+                val cancelledCount = workOrderMapper.updateCancelledOnEquipmentFrom(eq03, day(25))
+
+                // then
+                assertThat(cancelledCount).isEqualTo(1)
+                assertThat(workOrderFixture.작업지시들()).extracting("workOrderNo", "status")
+                    .containsExactly(
+                        tuple(before.workOrderNo, "RELEASED"),
+                        tuple(target.workOrderNo, "CANCELLED"),
+                        tuple(otherEquipment.workOrderNo, "RELEASED"),
+                    )
             }
         }
     }

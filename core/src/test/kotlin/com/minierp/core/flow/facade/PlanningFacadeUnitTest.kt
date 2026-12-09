@@ -8,6 +8,9 @@ import com.minierp.core.master.domain.WorkingDays
 import com.minierp.core.master.service.WorkCalendarService
 import com.minierp.core.erp.planning.exception.PlanningErrorCode.ALREADY_RUNNING
 import com.minierp.core.mes.scheduling.exception.SchedulingErrorCode.NO_USABLE_MOLD
+import com.minierp.core.mes.scheduling.dto.internal.ShortfallDto
+import com.minierp.core.mes.scheduling.facade.SchedulingFacade
+import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.MOLD_BOOKED_ON_OTHER_EQUIPMENT
 import com.minierp.core.erp.planning.service.PlanningLockService
 import com.minierp.core.erp.salesorder.dto.internal.OpenSalesOrderLineDto
 import com.minierp.core.erp.salesorder.service.SalesOrderService
@@ -24,6 +27,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import java.math.BigDecimal
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -39,10 +43,13 @@ class PlanningFacadeUnitTest {
     private val salesOrderService = mockk<SalesOrderService>()
     private val workCalendarService = mockk<WorkCalendarService>()
     private val planningLockService = mockk<PlanningLockService>()
+    private val schedulingFacade = mockk<SchedulingFacade>()
+    private val shortfallPlanningFacade = mockk<ShortfallPlanningFacade>()
 
     @BeforeEach
-    fun `다른 계획이 돌고 있지 않다고 답하게 한다`() {
+    fun `다른 계획이 돌고 있지 않고 모자란 생산오더가 없다고 답하게 한다`() {
         every { planningLockService.acquire() } just runs
+        every { schedulingFacade.findShortfalls(any()) } returns emptyList()
     }
 
     @Nested
@@ -188,6 +195,27 @@ class PlanningFacadeUnitTest {
                 assertThat(result.leftOutCount).isEqualTo(3)
                 assertThat(result.planned).isEmpty()
             }
+
+            @Test
+            fun `모자란 생산오더를 새 수주 줄보다 먼저 이어 붙인다`() {
+                // given
+                val line = line(1, dueDate = NOV_27)
+                stubLines(line)
+                every { schedulingFacade.findShortfalls(NOV_23_09) } returns listOf(SHORTFALL)
+                every { shortfallPlanningFacade.append(any(), any(), any()) } just runs
+                every { linePlanningFacade.plan(any(), any(), any()) } returns readyOn(NOV_27)
+
+                // when
+                val result = facadeAt(NOV_23_09).plan()
+
+                // then: 붙인 것은 계획한 줄이 아니다. 카드의 "이어서 가는 작업지시"에 나온다
+                verifyOrder {
+                    shortfallPlanningFacade.append(SHORTFALL, NOV_23_09, WORKING_DAYS)
+                    linePlanningFacade.plan(line, NOV_23_09, WORKING_DAYS)
+                }
+                assertThat(result.planned).extracting("lineNo").containsExactly(1L)
+                assertThat(result.skipped).isEmpty()
+            }
         }
 
         @Nested
@@ -253,6 +281,23 @@ class PlanningFacadeUnitTest {
             }
 
             @Test
+            fun `이어 붙일 수 없는 생산오더는 이유와 함께 건너뛰고 수주 줄은 계획한다`() {
+                // given: 붙일 자리에 금형이 다른 설비에 잡혀 있다
+                stubLines(line(2, dueDate = NOV_27))
+                every { schedulingFacade.findShortfalls(any()) } returns listOf(SHORTFALL)
+                every { shortfallPlanningFacade.append(any(), any(), any()) } throws BusinessException(MOLD_BOOKED_ON_OTHER_EQUIPMENT)
+                every { linePlanningFacade.plan(any(), any(), any()) } returns readyOn(NOV_27)
+
+                // when
+                val result = facadeAt(NOV_23_09).plan()
+
+                // then
+                assertThat(result.skipped).extracting("orderNo", "lineNo", "reason")
+                    .containsExactly(tuple("SO-20261119-000009", 3L, MOLD_BOOKED_ON_OTHER_EQUIPMENT))
+                assertThat(result.planned).extracting("lineNo").containsExactly(2L)
+            }
+
+            @Test
             fun `업무 오류가 아닌 오류는 삼키지 않고 그대로 올린다`() {
                 // given: DB 가 죽은 것 같은 오류. 건너뛸 일이 아니라 계획 전체가 멈춰야 한다
                 stubLines(line(1, dueDate = NOV_27), line(2, dueDate = NOV_27))
@@ -267,6 +312,8 @@ class PlanningFacadeUnitTest {
 
     private fun facadeAt(now: LocalDateTime) = PlanningFacade(
         linePlanningFacade,
+        shortfallPlanningFacade,
+        schedulingFacade,
         salesOrderService,
         workCalendarService,
         planningLockService,
@@ -294,5 +341,6 @@ class PlanningFacadeUnitTest {
         private val NOV_23_09: LocalDateTime = LocalDateTime.of(2026, 11, 23, 9, 0)
         private val NOV_27: LocalDate = LocalDate.of(2026, 11, 27)
         private val WORKING_DAYS = WorkingDays(listOf(LocalDate.of(2026, 11, 24)))
+        private val SHORTFALL = ShortfallDto(12, "SO-20261119-000009", 3, 3, 1, 2, BigDecimal("45"), 8)
     }
 }

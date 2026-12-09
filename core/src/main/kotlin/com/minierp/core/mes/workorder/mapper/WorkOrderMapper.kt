@@ -4,6 +4,8 @@ import com.minierp.core.mes.workorder.domain.WorkOrder
 import com.minierp.core.mes.workorder.domain.WorkOrderStatus
 import com.minierp.core.mes.workorder.dto.internal.CurrentProgressDto
 import com.minierp.core.mes.workorder.dto.internal.LastWorkOnEquipmentDto
+import com.minierp.core.mes.workorder.dto.internal.LastWorkOrderDto
+import com.minierp.core.mes.workorder.dto.internal.QueuedWorkOrderDto
 import com.minierp.core.mes.workorder.dto.internal.UnfinishedWorkOrderDto
 import com.minierp.core.mes.workorder.dto.internal.WorkOrderSummaryDto
 import org.apache.ibatis.annotations.Mapper
@@ -71,6 +73,21 @@ interface WorkOrderMapper {
 
     /** 그 생산오더의 작업지시 가운데 설비에 내려갔거나 도는 중인 것의 수. */
     fun countOpenByProductionOrder(productionOrderId: Long): Long
+
+    /** 계획됨이나 진행 중인 생산오더마다 취소되지 않은 마지막 작업지시. 작업일이 fromWorkDate 이후인 작업지시가 있는 생산오더는 빠진다. 끝나는 시각의 순서다. */
+    fun findLastOfUnfinishedProductionOrders(fromWorkDate: LocalDate): List<LastWorkOrderDto>
+
+    /** 그 설비에 작업일이 fromWorkDate 이후로 내려간 작업지시. 시작하는 시각의 순서다. */
+    fun findReleasedOnEquipmentFrom(
+        equipmentId: Long,
+        fromWorkDate: LocalDate,
+    ): List<QueuedWorkOrderDto>
+
+    /** 그 설비에 작업일이 fromWorkDate 이후로 내려간 작업지시를 취소하고 취소한 수를 돌려준다. */
+    fun updateCancelledOnEquipmentFrom(
+        equipmentId: Long,
+        fromWorkDate: LocalDate,
+    ): Int
 
     /** 그 설비의 그 작업일에 매긴 가장 큰 순번. 없으면 null 이다. */
     fun findMaxSeqNo(

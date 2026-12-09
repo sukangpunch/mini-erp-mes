@@ -78,6 +78,25 @@ class WorkOrderServiceUnitTest {
     }
 
     @Nested
+    @DisplayName("cancelQueuedFrom - 설비에 그 작업일부터 잡혀 있는 작업지시를 취소한다")
+    inner class CancelQueuedFrom {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `취소한 수를 돌려준다`() {
+                // given
+                every { workOrderMapper.updateCancelledOnEquipmentFrom(3, LocalDate.of(2026, 11, 25)) } returns 2
+
+                // when & then
+                assertThat(workOrderService.cancelQueuedFrom(3, LocalDate.of(2026, 11, 25))).isEqualTo(2)
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("findUnfinished - 설비에 거는 끝나지 않은 작업지시를 읽는다")
     inner class FindUnfinished {
 

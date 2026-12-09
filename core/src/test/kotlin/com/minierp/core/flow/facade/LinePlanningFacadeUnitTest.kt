@@ -51,7 +51,7 @@ class LinePlanningFacadeUnitTest {
     private val workOrderService = mockk<WorkOrderService>()
     private val productionOrderService = mockk<ProductionOrderService>()
     private val linePlanningFacade = LinePlanningFacade(
-        SchedulingFacade(moldService, workOrderService, SETUP_MINUTES),
+        SchedulingFacade(moldService, workOrderService, mockk(), SETUP_MINUTES),
         salesOrderService,
         stockService,
         bomService,

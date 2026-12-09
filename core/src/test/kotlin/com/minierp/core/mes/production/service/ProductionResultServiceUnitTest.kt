@@ -171,6 +171,27 @@ class ProductionResultServiceUnitTest {
         }
     }
 
+    @Nested
+    @DisplayName("sumGoodQty - 생산오더의 양품을 마감과 관계없이 더한다")
+    inner class SumGoodQty {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `양품의 합을 돌려주고 실적이 없으면 0 이다`() {
+                // given
+                every { productionResultMapper.sumGoodQty(12) } returns 2002
+                every { productionResultMapper.sumGoodQty(13) } returns null
+
+                // when & then
+                assertThat(productionResultService.sumGoodQty(12)).isEqualTo(2002L)
+                assertThat(productionResultService.sumGoodQty(13)).isEqualTo(0L)
+            }
+        }
+    }
+
     companion object {
         private val AT_1800: LocalDateTime = LocalDateTime.of(2026, 11, 24, 18, 0)
     }

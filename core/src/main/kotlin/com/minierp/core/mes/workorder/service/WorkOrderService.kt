@@ -5,6 +5,8 @@ import com.minierp.core.mes.workorder.domain.WorkOrder
 import com.minierp.core.mes.workorder.domain.WorkOrderStatus
 import com.minierp.core.mes.workorder.dto.internal.CurrentProgressDto
 import com.minierp.core.mes.workorder.dto.internal.LastWorkOnEquipmentDto
+import com.minierp.core.mes.workorder.dto.internal.LastWorkOrderDto
+import com.minierp.core.mes.workorder.dto.internal.QueuedWorkOrderDto
 import com.minierp.core.mes.workorder.dto.internal.NewWorkOrderDto
 import com.minierp.core.mes.workorder.dto.internal.UnfinishedWorkOrderDto
 import com.minierp.core.mes.workorder.dto.response.WorkOrderPageResponse
@@ -94,6 +96,25 @@ class WorkOrderService(
     /** 생산오더의 작업지시 가운데 설비에 내려갔거나 도는 중인 것의 수. 0 이면 그 생산오더의 작업지시가 모두 끝났다. */
     @Transactional(readOnly = true)
     fun countOpen(productionOrderId: Long): Long = workOrderMapper.countOpenByProductionOrder(productionOrderId)
+
+    /** 끝나지 않은 생산오더마다 마지막 작업지시. 작업일이 fromWorkDate 이후인 작업지시가 있는 생산오더는 빠진다. 끝나는 시각의 순서다. */
+    @Transactional(readOnly = true)
+    fun findLastOfUnfinishedProductionOrders(fromWorkDate: LocalDate): List<LastWorkOrderDto> =
+        workOrderMapper.findLastOfUnfinishedProductionOrders(fromWorkDate)
+
+    /** 그 설비에 작업일이 fromWorkDate 이후로 내려간 작업지시. 시작하는 시각의 순서다. */
+    @Transactional(readOnly = true)
+    fun findQueuedFrom(
+        equipmentId: Long,
+        fromWorkDate: LocalDate,
+    ): List<QueuedWorkOrderDto> = workOrderMapper.findReleasedOnEquipmentFrom(equipmentId, fromWorkDate)
+
+    /** 그 설비에 작업일이 fromWorkDate 이후로 내려간 작업지시를 취소하고 취소한 수를 돌려준다. 뒤로 밀어 새 번호로 다시 잡을 때 쓴다. */
+    @Transactional
+    fun cancelQueuedFrom(
+        equipmentId: Long,
+        fromWorkDate: LocalDate,
+    ): Int = workOrderMapper.updateCancelledOnEquipmentFrom(equipmentId, fromWorkDate)
 
     /** 작업지시들을 만든다. 번호와 순번은 여기서 매긴다. */
     @Transactional

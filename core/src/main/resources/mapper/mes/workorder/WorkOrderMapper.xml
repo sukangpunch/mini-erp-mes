@@ -152,6 +152,50 @@
           AND wo.status IN ('RELEASED', 'RUNNING')
     </select>
 
+    <!-- 05:00 계획이 모자란 것을 이어 붙일 생산오더. 마지막 작업지시가 다음 작업일 앞에서 끝나는 것만 고른다.
+         끝나는 시각이 가장 늦은 것이 작업일도 가장 늦으므로, 그것의 작업일만 보면 뒤에 잡힌 작업지시가 없는지 알 수 있다 -->
+    <select id="findLastOfUnfinishedProductionOrders" resultType="com.minierp.core.mes.workorder.dto.internal.LastWorkOrderDto"><![CDATA[
+        SELECT lwo.production_order_id, so.order_no, sol.line_no, po.required_qty, lwo.work_order_id, lwo.equipment_id, lwo.mold_id,
+               lwo.work_date, lwo.status, lwo.planned_qty, lwo.planned_start_at, lwo.planned_end_at,
+               m.cavity_count, m.expected_yield, me.std_cycle_time_sec
+        FROM (
+            SELECT wo.work_order_id, wo.production_order_id, wo.equipment_id, wo.mold_id, wo.work_date, wo.status, wo.planned_qty,
+                   wo.planned_start_at, wo.planned_end_at,
+                   ROW_NUMBER() OVER (PARTITION BY wo.production_order_id ORDER BY wo.planned_end_at DESC, wo.work_order_id DESC) AS last_rank
+            FROM work_order wo
+            WHERE wo.status != 'CANCELLED'
+        ) lwo
+        JOIN production_order po ON po.production_order_id = lwo.production_order_id
+        JOIN sales_order_line sol ON sol.sales_order_line_id = po.sales_order_line_id
+        JOIN sales_order so ON so.sales_order_id = sol.sales_order_id
+        JOIN mold m ON m.mold_id = lwo.mold_id
+        JOIN mold_equipment me ON me.mold_id = lwo.mold_id AND me.equipment_id = lwo.equipment_id
+        WHERE lwo.last_rank = 1
+          AND lwo.work_date < #{fromWorkDate}
+          AND po.status IN ('PLANNED', 'IN_PROGRESS')
+        ORDER BY lwo.planned_end_at, lwo.work_order_id
+    ]]></select>
+
+    <!-- 이어 붙인 것 뒤로 밀 작업지시. 아직 돌지 않은 것만 옮길 수 있다 -->
+    <select id="findReleasedOnEquipmentFrom" resultType="com.minierp.core.mes.workorder.dto.internal.QueuedWorkOrderDto">
+        SELECT wo.production_order_id, wo.mold_id, wo.planned_qty, wo.planned_start_at, m.cavity_count, me.std_cycle_time_sec
+        FROM work_order wo
+        JOIN mold m ON m.mold_id = wo.mold_id
+        JOIN mold_equipment me ON me.mold_id = wo.mold_id AND me.equipment_id = wo.equipment_id
+        WHERE wo.equipment_id = #{equipmentId}
+          AND wo.work_date >= #{fromWorkDate}
+          AND wo.status = 'RELEASED'
+        ORDER BY wo.planned_start_at, wo.work_order_id
+    </select>
+
+    <update id="updateCancelledOnEquipmentFrom">
+        UPDATE work_order
+        SET status = 'CANCELLED'
+        WHERE equipment_id = #{equipmentId}
+          AND work_date >= #{fromWorkDate}
+          AND status = 'RELEASED'
+    </update>
+
     <select id="findMaxSeqNo" resultType="long">
         SELECT MAX(wo.seq_no)
         FROM work_order wo
