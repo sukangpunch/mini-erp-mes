@@ -145,6 +145,17 @@ class ScheduledJobRunMapperTest {
             }
 
             @Test
+            fun `확인을 기다리는데 끝난 시각이 없으면 넣지 못한다`() {
+                // given: 기다리는 줄은 일을 마친 뒤라 끝난 시각이 있다
+                val wrong = run(JobType.PLAN, JobRunStatus.WAITING, finishedAt = null)
+
+                // when & then: ck_scheduled_job_run_finished_at
+                assertThatThrownBy { scheduledJobRunMapper.insertScheduledJobRun(wrong) }
+                    .isInstanceOf(DataIntegrityViolationException::class.java)
+                    .hasMessageContaining("CK_SCHEDULED_JOB_RUN_FINISHED_AT")
+            }
+
+            @Test
             fun `끝났는데 끝난 시각이 없으면 넣지 못한다`() {
                 // given
                 val wrong = run(JobType.PLAN, JobRunStatus.DONE, finishedAt = null)
@@ -176,6 +187,70 @@ class ScheduledJobRunMapperTest {
                 // then
                 assertThat(scheduledJobRunMapper.findByJobTypeAndDueAt(JobType.PLAN, DUE_AT))
                     .extracting("status", "finishedAt", "message").containsExactly(JobRunStatus.DONE, real(10, 5), "계획 2줄")
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findWaiting - 사람의 확인을 기다리는 경계의 일을 읽는다")
+    inner class FindWaiting {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `확인을 기다리는 줄을 읽는다`() {
+                // given: CNF-01. 계획을 해 두고 확인을 기다린다
+                finished(JobType.SHIPMENT, DUE_AT.minusDays(1), JobRunStatus.DONE)
+                finished(JobType.PLAN, DUE_AT, JobRunStatus.WAITING)
+
+                // when & then
+                assertThat(scheduledJobRunMapper.findWaiting())
+                    .extracting("jobType", "dueAt", "status", "finishedAt").containsExactly(JobType.PLAN, DUE_AT, JobRunStatus.WAITING, real(10, 1))
+            }
+
+            @Test
+            fun `기다리는 줄이 없으면 null 이다`() {
+                // given
+                finished(JobType.PLAN, DUE_AT, JobRunStatus.DONE)
+
+                // when & then
+                assertThat(scheduledJobRunMapper.findWaiting()).isNull()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("updateConfirmed - 확인을 기다리던 줄을 끝난 것으로 고친다")
+    inner class UpdateConfirmed {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `기다리던 줄이면 끝난 것으로 고치고 1 을 돌려준다`() {
+                // given
+                finished(JobType.PLAN, DUE_AT, JobRunStatus.WAITING)
+                val id = checkNotNull(scheduledJobRunMapper.findWaiting()).scheduledJobRunId
+
+                // when
+                val updated = scheduledJobRunMapper.updateConfirmed(id)
+
+                // then: 끝난 마지막 경계로 읽혀야 작업지시 목록이 이 계획의 시각으로 걸린다
+                assertThat(updated).isEqualTo(1)
+                assertThat(scheduledJobRunMapper.findLastDoneDueAts()).containsExactly(LastDoneDueAtDto(JobType.PLAN, DUE_AT))
+            }
+
+            @Test
+            fun `이미 끝난 줄이면 고치지 않고 0 을 돌려준다`() {
+                // given: 두 곳에서 동시에 확인을 눌렀다
+                finished(JobType.PLAN, DUE_AT, JobRunStatus.DONE)
+                val id = checkNotNull(scheduledJobRunMapper.findByJobTypeAndDueAt(JobType.PLAN, DUE_AT)).scheduledJobRunId
+
+                // when & then
+                assertThat(scheduledJobRunMapper.updateConfirmed(id)).isEqualTo(0)
             }
         }
     }

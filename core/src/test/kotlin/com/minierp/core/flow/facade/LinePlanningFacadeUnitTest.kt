@@ -6,6 +6,7 @@ import com.minierp.core.erp.planning.service.ProductionOrderService
 import com.minierp.core.erp.salesorder.dto.internal.OpenSalesOrderLineDto
 import com.minierp.core.erp.salesorder.service.SalesOrderService
 import com.minierp.core.erp.stock.service.StockService
+import com.minierp.core.flow.dto.internal.LinePlanDto
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.master.domain.WorkingDays
 import com.minierp.core.master.dto.internal.MoldEquipmentOptionDto
@@ -50,7 +51,7 @@ class LinePlanningFacadeUnitTest {
     private val workOrderService = mockk<WorkOrderService>()
     private val productionOrderService = mockk<ProductionOrderService>()
     private val linePlanningFacade = LinePlanningFacade(
-        SchedulingFacade(moldService, workOrderService, SETUP_MINUTES),
+        SchedulingFacade(moldService, workOrderService, mockk(), SETUP_MINUTES),
         salesOrderService,
         stockService,
         bomService,
@@ -80,15 +81,15 @@ class LinePlanningFacadeUnitTest {
         inner class Success {
 
             @Test
-            fun `완제품 재고로 전부 채워지면 만들 것 없이 PLANNED 로 바꾸고 계획한 날을 돌려준다`() {
+            fun `완제품 재고로 전부 채워지면 만들 것 없이 PLANNED 로 바꾸고 계획한 날과 예약한 수량을 돌려준다`() {
                 // given
                 every { stockService.reserveUpTo(LINE_ID, FINISHED, 100, NOW) } returns 100
 
                 // when
-                val readyDate = linePlanningFacade.plan(LINE, NOW, WORKING_DAYS)
+                val result = linePlanningFacade.plan(LINE, NOW, WORKING_DAYS)
 
                 // then: 금형과 BOM 을 보지도 않는다
-                assertThat(readyDate).isEqualTo(day(23))
+                assertThat(result).isEqualTo(LinePlanDto(day(23), reservedQty = 100))
                 verify { salesOrderService.markPlanned(LINE_ID) }
                 verify(exactly = 0) { bomService.findSemiComponents(any()) }
                 verify(exactly = 0) { productionOrderService.create(any(), any()) }
@@ -100,7 +101,7 @@ class LinePlanningFacadeUnitTest {
                 // given: 재고도 잡힌 작업도 없다
 
                 // when
-                val readyDate = linePlanningFacade.plan(LINE, NOW, WORKING_DAYS)
+                val result = linePlanningFacade.plan(LINE, NOW, WORKING_DAYS)
 
                 // then: 조립의 생산오더를 먼저 만들어야 사출의 것이 그것을 가리킬 수 있다
                 verifyOrder {
@@ -114,7 +115,7 @@ class LinePlanningFacadeUnitTest {
                 }
                 verify { salesOrderService.markPlanned(LINE_ID) }
                 // 수요일 작업일에 조립이 끝나 목요일에 준비된다
-                assertThat(readyDate).isEqualTo(day(26))
+                assertThat(result).isEqualTo(LinePlanDto(day(26), reservedQty = 0))
             }
 
             @Test
@@ -123,12 +124,12 @@ class LinePlanningFacadeUnitTest {
                 val tuesdayDawn = LocalDateTime.of(2026, 11, 24, 3, 0)
 
                 // when
-                val readyDate = linePlanningFacade.plan(LINE, tuesdayDawn, WORKING_DAYS)
+                val result = linePlanningFacade.plan(LINE, tuesdayDawn, WORKING_DAYS)
 
                 // then: 3시간 뒤에 시작하는 화요일 작업일을 비우지 않는다. 생산오더 번호의 날짜는 달력의 날짜다
                 verify { productionOrderService.create(any(), day(24)) }
                 verify { workOrderService.create(listOf(NewWorkOrderDto(MOLDING_PO, EQ03, M01, day(24), at(24, 6, 0), at(24, 7, 39), 104))) }
-                assertThat(readyDate).isEqualTo(day(26))
+                assertThat(result.readyDate).isEqualTo(day(26))
             }
 
             @Test
@@ -137,9 +138,10 @@ class LinePlanningFacadeUnitTest {
                 every { stockService.reserveUpTo(LINE_ID, FINISHED, 100, NOW) } returns 30
 
                 // when
-                linePlanningFacade.plan(LINE, NOW, WORKING_DAYS)
+                val result = linePlanningFacade.plan(LINE, NOW, WORKING_DAYS)
 
                 // then: 70 ÷ 0.98 = 71.4 → 72개
+                assertThat(result.reservedQty).isEqualTo(30)
                 verify { stockService.reserveUpTo(LINE_ID, SEMI, 70, NOW) }
                 verify { productionOrderService.create(NewProductionOrderDto(LINE_ID, null, FINISHED, 70, 70, DUE_DATE), any()) }
                 verify { productionOrderService.create(NewProductionOrderDto(LINE_ID, ASSEMBLY_PO, SEMI, 70, 72, DUE_DATE), any()) }
@@ -151,13 +153,13 @@ class LinePlanningFacadeUnitTest {
                 every { stockService.reserveUpTo(LINE_ID, SEMI, 100, NOW) } returns 100
 
                 // when
-                val readyDate = linePlanningFacade.plan(LINE, NOW, WORKING_DAYS)
+                val result = linePlanningFacade.plan(LINE, NOW, WORKING_DAYS)
 
-                // then: 사출의 금형을 보지도 않는다
+                // then: 사출의 금형을 보지도 않는다. 성형품의 예약은 완제품의 예약 수량에 넣지 않는다
                 verify(exactly = 0) { moldService.findOptions(SEMI) }
                 verify(exactly = 1) { productionOrderService.create(any(), any()) }
                 verify { workOrderService.create(listOf(NewWorkOrderDto(ASSEMBLY_PO, AS01, J01, day(24), at(24, 6, 0), at(24, 7, 50), 100))) }
-                assertThat(readyDate).isEqualTo(day(25))
+                assertThat(result).isEqualTo(LinePlanDto(day(25), reservedQty = 0))
             }
 
             @Test
@@ -220,11 +222,11 @@ class LinePlanningFacadeUnitTest {
                 every { workOrderService.findLastOnEquipment(AS01) } returns LastWorkOnEquipmentDto(moldId = 99, plannedEndAt = at(26, 12, 0))
 
                 // when
-                val readyDate = linePlanningFacade.plan(LINE, NOW, WORKING_DAYS)
+                val result = linePlanningFacade.plan(LINE, NOW, WORKING_DAYS)
 
                 // then
                 verify { workOrderService.create(listOf(NewWorkOrderDto(ASSEMBLY_PO, AS01, J01, day(26), at(26, 12, 0), at(26, 13, 50), 100))) }
-                assertThat(readyDate).isEqualTo(day(27))
+                assertThat(result.readyDate).isEqualTo(day(27))
             }
         }
 
@@ -331,7 +333,7 @@ class LinePlanningFacadeUnitTest {
         private val NOW: LocalDateTime = LocalDateTime.of(2026, 11, 23, 9, 0)
         private val DUE_DATE: LocalDate = LocalDate.of(2026, 11, 27)
         private val WORKING_DAYS = WorkingDays(listOf(day(24), day(25), day(26), day(27), day(30)))
-        private val LINE = OpenSalesOrderLineDto(LINE_ID, "SO-20261120-000001", lineNo = 1, itemId = FINISHED, orderQty = 100, dueDate = DUE_DATE)
+        private val LINE = OpenSalesOrderLineDto(LINE_ID, "SO-20261120-000001", lineNo = 1, itemId = FINISHED, itemCode = "F-LH", orderQty = 100, dueDate = DUE_DATE)
         private val MOLD_ON_EQ03 = MoldEquipmentOptionDto(M01, "M-01", EQ03, "eq03", cavityCount = 2, BigDecimal("0.98"), BigDecimal("45"))
         private val JIG_ON_AS01 = MoldEquipmentOptionDto(J01, "J-01", AS01, "as01", cavityCount = 1, BigDecimal.ONE, BigDecimal("30"))
 

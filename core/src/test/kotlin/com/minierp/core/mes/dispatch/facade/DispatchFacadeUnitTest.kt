@@ -3,7 +3,9 @@ package com.minierp.core.mes.dispatch.facade
 import com.minierp.core.mes.dispatch.support.MqttRetainedPublisher
 import com.minierp.core.gameclock.domain.ClockChangeType
 import com.minierp.core.gameclock.domain.GameClockChange
+import com.minierp.core.gameclock.domain.JobRunStatus
 import com.minierp.core.gameclock.domain.JobType
+import com.minierp.core.gameclock.domain.ScheduledJobRun
 import com.minierp.core.gameclock.service.GameClockChangeService
 import com.minierp.core.gameclock.service.ScheduledJobRunService
 import com.minierp.core.master.domain.Equipment
@@ -17,6 +19,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -43,6 +46,11 @@ class DispatchFacadeUnitTest {
         mqttRetainedPublisher,
         jsonMapper,
     )
+
+    @BeforeEach
+    fun `확인을 기다리는 일은 없다`() {
+        every { scheduledJobRunService.findWaiting() } returns null
+    }
 
     @Nested
     @DisplayName("dispatchClock - 게임 시계를 건다")
@@ -145,6 +153,20 @@ class DispatchFacadeUnitTest {
             }
 
             @Test
+            fun `계획이 확인을 기다리면 걸지 않고 할 일을 마친 것으로 돌려준다 (CNF-02-1)`() {
+                // given: 05:00 계획 카드가 떠 있다. 새 작업지시는 확인한 뒤에 건다
+                every { scheduledJobRunService.findWaiting() } returns
+                    ScheduledJobRun(3, JobType.PLAN, at(5, 0), JobRunStatus.WAITING, 1, at(5, 0), at(5, 0), null)
+
+                // when
+                val dispatched = dispatchFacade.dispatchOrderLists()
+
+                // then
+                assertThat(dispatched).isTrue()
+                verify(exactly = 0) { mqttRetainedPublisher.publish(any(), any()) }
+            }
+
+            @Test
             fun `계획이 한 번도 끝나지 않았으면 걸지 않고 할 일을 마친 것으로 돌려준다 (PUB-05-2)`() {
                 // given
                 every { scheduledJobRunService.findJobTypeToLastDoneAt() } returns mapOf(JobType.SHIFT_CLOSE to at(6, 0))
@@ -184,7 +206,7 @@ class DispatchFacadeUnitTest {
         every { equipmentService.findAll() } returns listOf(Equipment(1, 10, "eq01", "사출기 1", 850), Equipment(2, 10, "eq02", "사출기 2", 850))
         every { workCalendarService.findWorkingDaysAfter(LocalDate.of(2026, 7, 3)) } returns WorkingDays(listOf(LocalDate.of(2026, 7, 4)))
         every { workOrderService.findUnfinished() } returns listOf(
-            UnfinishedWorkOrderDto(1, "WO-20260703-000007", "M-SM1-LH", "S-SM1-LH", 700, at(6, 0), at(16, 41)),
+            UnfinishedWorkOrderDto(1, "WO-20260703-000007", "M-SM1-LH", "S-SM1-LH", 700, at(6, 0), at(16, 41), "SO-1", 1),
         )
     }
 

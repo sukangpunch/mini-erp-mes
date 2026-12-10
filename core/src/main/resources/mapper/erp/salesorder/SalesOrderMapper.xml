@@ -91,9 +91,10 @@
          납기가 기준일까지인 OPEN 줄이다. 아래쪽 경계가 없으므로 납기가 이미 지난 줄도 들어간다.
          순서는 납기, 주문한 시각, 수주번호, 줄 번호다. 수주번호는 유일하므로 순서가 흔들리지 않는다 -->
     <select id="findOpenLinesDueBy" resultType="com.minierp.core.erp.salesorder.dto.internal.OpenSalesOrderLineDto"><![CDATA[
-        SELECT sol.sales_order_line_id, so.order_no, sol.line_no, sol.item_id, sol.order_qty, sol.due_date
+        SELECT sol.sales_order_line_id, so.order_no, sol.line_no, sol.item_id, i.item_code, sol.order_qty, sol.due_date
         FROM sales_order_line sol
         JOIN sales_order so ON so.sales_order_id = sol.sales_order_id
+        JOIN item i ON i.item_id = sol.item_id
         WHERE sol.status = 'OPEN'
           AND sol.due_date <= #{dueLimit}
         ORDER BY sol.due_date, so.ordered_at, so.order_no, sol.line_no

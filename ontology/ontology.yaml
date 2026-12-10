@@ -297,9 +297,9 @@ objects:
 
   GameClock:
     ko: 게임 시계
-    description: core 가 쥐고 실제 시간에 배속을 곱해 혼자 돌리는 공장의 시계. 기준 시각과 배속을 설비에 알리고, 계획과 실적 계산과 출하가 이 시각에 맞춰 깨어난다. 지금은 배속 60(실제 24분 = 게임 하루)으로 고정이다. 시계를 바꾼 기록과, 경계마다 한 번씩 도는 일을 어디까지 했는지를 저장해 core 가 다시 켜져도 이어 간다.
+    description: core 가 쥐고 실제 시간에 배속을 곱해 혼자 돌리는 공장의 시계. 기준 시각과 배속을 설비에 알리고, 계획과 실적 계산과 출하가 이 시각에 맞춰 깨어난다. 지금은 배속 60(실제 24분 = 게임 하루)으로 고정이다. 시계를 바꾼 기록과, 경계마다 한 번씩 도는 일을 어디까지 했는지를 저장해 core 가 다시 켜져도 이어 간다. 계획과 출하가 한 것이 있으면 시계를 멈춘 채 사람의 확인을 기다린다.
     tables: [game_clock_change, scheduled_job_run]
-    api: [GET /api/game-clock, POST /api/game-clock/start, POST /api/game-clock/stop]
+    api: [GET /api/game-clock, POST /api/game-clock/start, POST /api/game-clock/stop, GET /api/game-clock/confirmation, POST /api/game-clock/confirmation/confirm]
     mqtt: ["factory/clock"]
 
 actions:

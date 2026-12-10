@@ -1,6 +1,8 @@
 package com.minierp.core.erp.salesorder.facade
 
 import com.minierp.core.foundation.support.FixedClockConfiguration
+import com.minierp.core.gameclock.exception.GameClockErrorCode.CONFIRMATION_WAITING
+import com.minierp.core.gameclock.service.ScheduledJobRunService
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.global.exception.CommonErrorCode.INVALID_REQUEST
 import com.minierp.core.master.domain.Item
@@ -38,15 +40,17 @@ class SalesOrderFacadeUnitTest {
     private val salesOrderService = mockk<SalesOrderService>()
     private val customerService = mockk<CustomerService>()
     private val itemService = mockk<ItemService>()
+    private val scheduledJobRunService = mockk<ScheduledJobRunService>()
 
     // 통합 테스트와 같은 멈춘 시계를 쓴다. 지금은 2026-11-23 월요일 오전 9시다
     private val clock = FixedClockConfiguration().fixedClock()
-    private val salesOrderFacade = SalesOrderFacade(salesOrderService, customerService, itemService, clock)
+    private val salesOrderFacade = SalesOrderFacade(salesOrderService, customerService, itemService, scheduledJobRunService, clock)
 
     private val saved = slot<NewSalesOrderDto>()
 
     @BeforeEach
     fun `고객 1이 있고 품목 넷이 있으며 저장은 성공한다`() {
+        every { scheduledJobRunService.checkNotWaiting() } returns Unit
         every { customerService.exists(1) } returns true
         every { itemService.findByItemCodes(any()) } answers {
             firstArg<Collection<String>>().mapNotNull { code -> ITEMS[code]?.let { code to it } }.toMap()
@@ -141,6 +145,19 @@ class SalesOrderFacadeUnitTest {
         @Nested
         @DisplayName("실패")
         inner class Failure {
+
+            @Test
+            fun `계획이나 출하의 확인을 기다리는 중이면 아무것도 확인하지 않고 거절한다 (CNF-03-1)`() {
+                // given
+                every { scheduledJobRunService.checkNotWaiting() } throws BusinessException(CONFIRMATION_WAITING)
+
+                // when & then
+                assertThatThrownBy { salesOrderFacade.register(request()) }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode").isEqualTo(CONFIRMATION_WAITING)
+                verify(exactly = 0) { customerService.exists(any()) }
+                verify(exactly = 0) { salesOrderService.register(any()) }
+            }
 
             @Test
             fun `빈 줄이 있으면 몇째 줄인지 모두 알리고 고객도 확인하지 않는다`() {

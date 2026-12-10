@@ -48,6 +48,13 @@
           AND pr.status = 'CLOSED'
     </select>
 
+    <select id="sumGoodQty" resultType="long">
+        SELECT SUM(pr.good_qty)
+        FROM production_result pr
+        JOIN work_order wo ON wo.work_order_id = pr.work_order_id
+        WHERE wo.production_order_id = #{productionOrderId}
+    </select>
+
     <select id="findByWorkOrderId" resultType="com.minierp.core.mes.production.domain.ProductionResult">
         SELECT pr.work_order_id, pr.shift_id, pr.cycle_count, pr.produced_qty, pr.defect_qty, pr.good_qty, pr.status, pr.closed_at
         FROM production_result pr

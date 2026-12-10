@@ -56,4 +56,18 @@
         GROUP BY sjr.job_type
     </select>
 
+    <select id="findWaiting" resultType="com.minierp.core.gameclock.domain.ScheduledJobRun">
+        SELECT sjr.scheduled_job_run_id, sjr.job_type, sjr.due_at, sjr.status, sjr.attempt_count, sjr.started_at, sjr.finished_at, sjr.message
+        FROM scheduled_job_run sjr
+        WHERE sjr.status = 'WAITING'
+    </select>
+
+    <!-- 두 곳에서 동시에 확인해도 한 번만 끝난 것으로 고친다 -->
+    <update id="updateConfirmed">
+        UPDATE scheduled_job_run sjr
+        SET sjr.status = 'DONE'
+        WHERE sjr.scheduled_job_run_id = #{scheduledJobRunId}
+          AND sjr.status = 'WAITING'
+    </update>
+
 </mapper>

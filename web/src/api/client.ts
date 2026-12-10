@@ -32,11 +32,20 @@ async function request<T>(path: string, init?: RequestInit): Promise<{ status: n
       isErrorBody(body) ? body : { code: 'UNKNOWN', message: `요청이 실패했습니다 (${response.status})`, details: [] },
     )
   }
+  // 204 는 본문이 없다. 읽으면 실패하므로 null 로 돌려준다
+  if (response.status === NO_CONTENT) return { status: response.status, body: null as T }
   return { status: response.status, body: (await response.json()) as T }
 }
 
+const NO_CONTENT = 204
+
 export async function getJson<T>(path: string): Promise<T> {
   return (await request<T>(path)).body
+}
+
+/** 찾는 것이 없으면 core 가 204 로 답하는 API. 그때 null 이다 */
+export async function getJsonOrNull<T>(path: string): Promise<T | null> {
+  return (await request<T | null>(path)).body
 }
 
 /** 상태 코드로 결과가 갈리는 API(새로 저장한 201, 이미 있던 것의 200)를 위해 상태 코드도 함께 돌려준다 */

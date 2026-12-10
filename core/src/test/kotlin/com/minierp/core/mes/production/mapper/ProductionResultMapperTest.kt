@@ -216,6 +216,37 @@ class ProductionResultMapperTest {
     }
 
     @Nested
+    @DisplayName("sumGoodQty - 생산오더의 양품을 마감과 관계없이 더한다")
+    inner class SumGoodQty {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `그 생산오더의 작업지시들에서 마감된 것과 열린 것의 양품을 모두 더한다`() {
+                // given: 마감된 양품 58 + 40, 열린 양품 1904
+                productionResultMapper.mergeProductionResult(result(dayShiftId, 30, 60, 2, 58).copy(status = ResultStatus.CLOSED, closedAt = CLOSED_AT))
+                productionResultMapper.mergeProductionResult(result(nightShiftId, 960, 1920, 16, 1904))
+                productionResultMapper.mergeProductionResult(
+                    result(dayShiftId, 20, 40, 0, 40).copy(workOrderId = other.workOrderId, status = ResultStatus.CLOSED, closedAt = CLOSED_AT),
+                )
+
+                // when & then
+                assertThat(productionResultMapper.sumGoodQty(productionFixture.생산오더("S-LH"))).isEqualTo(2002L)
+            }
+
+            @Test
+            fun `실적이 없으면 null 이다`() {
+                // given: 실적이 없다
+
+                // when & then
+                assertThat(productionResultMapper.sumGoodQty(productionFixture.생산오더("S-LH"))).isNull()
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("findByWorkOrderId - 작업지시 하나의 실적을 읽는다")
     inner class FindByWorkOrderId {
 

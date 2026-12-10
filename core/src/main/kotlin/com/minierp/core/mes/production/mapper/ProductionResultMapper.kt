@@ -23,6 +23,9 @@ interface ProductionResultMapper {
     /** 생산오더의 작업지시들에서 마감된 실적의 양품 합. 없으면 null 이다. */
     fun sumClosedGoodQty(productionOrderId: Long): Long?
 
+    /** 생산오더의 작업지시들에서 마감된 것과 열린 것을 모두 더한 양품 합. 없으면 null 이다. */
+    fun sumGoodQty(productionOrderId: Long): Long?
+
     /** 작업지시 하나의 실적. 교대의 번호 순서다. */
     fun findByWorkOrderId(workOrderId: Long): List<ProductionResult>
 }

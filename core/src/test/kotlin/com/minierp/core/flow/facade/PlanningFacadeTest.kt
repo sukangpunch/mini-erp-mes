@@ -9,6 +9,16 @@ import com.minierp.core.mes.scheduling.exception.SchedulingErrorCode.NO_SLOT_IN_
 import com.minierp.core.mes.scheduling.exception.SchedulingErrorCode.NO_USABLE_MOLD
 import com.minierp.core.erp.planning.fixture.PlanningFixture
 import com.minierp.core.mes.workorder.fixture.WorkOrderFixture
+import com.minierp.core.erp.planning.domain.ProductionOrder
+import com.minierp.core.erp.planning.domain.ProductionOrderStatus
+import com.minierp.core.erp.planning.mapper.ProductionOrderMapper
+import com.minierp.core.mes.production.facade.WorkOrderResultFacade
+import com.minierp.core.mes.production.fixture.ProductionFixture
+import com.minierp.core.mes.production.fixture.WorkOrderRef
+import com.minierp.core.mes.workorder.domain.WorkOrder
+import com.minierp.core.mes.workorder.domain.WorkOrderStatus
+import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.MOLD_BOOKED_ON_OTHER_EQUIPMENT
+import com.minierp.core.mes.workorder.mapper.WorkOrderMapper
 import com.minierp.core.erp.salesorder.domain.OrderLineStatus
 import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderLineDto
@@ -59,6 +69,18 @@ class PlanningFacadeTest {
 
     @Autowired
     lateinit var workOrderFixture: WorkOrderFixture
+
+    @Autowired
+    lateinit var productionFixture: ProductionFixture
+
+    @Autowired
+    lateinit var workOrderResultFacade: WorkOrderResultFacade
+
+    @Autowired
+    lateinit var productionOrderMapper: ProductionOrderMapper
+
+    @Autowired
+    lateinit var workOrderMapper: WorkOrderMapper
 
     private var customerId: Long = 0
 
@@ -559,11 +581,86 @@ class PlanningFacadeTest {
                 assertThat(statusOf(orderNo)).isEqualTo(OrderLineStatus.PLANNED)
                 assertThat(result.skipped).isEmpty()
             }
+
+            @Test
+            fun `모자란 생산오더는 같은 설비와 금형으로 다음 작업일의 맨 앞에 붙이고 그 설비에 잡혀 있던 작업은 밀린다`() {
+                // given: 11-23 에 LH 100개와 RH 3,543개를 계획했다. eq03 은 11-24 에 LH(M-01) 104개를 찍고 RH(M-02)로 바꿔
+                // 11-25 07:15 까지 찍는다. LH 의 사출은 104개를 다 찍었지만 불량이 10개라 양품이 94개다
+                val eq03 = masterFixture.사출기("eq03")
+                val as01 = masterFixture.조립기("as01")
+                val lh = product("LH").withMold("M-01", eq03).withJig("J-01", as01)
+                val rh = product("RH").withMold("M-02", eq03).withJig("J-02", as01)
+                register(lh.line(100, NOV_27), rh.line(3543, day(30)))
+                planningFacade.plan()
+                finishShort(productionFixture.작업지시("S-LH", day(24)))
+
+                // when: 11-25 05:00 의 계획
+                val result = planningFacade.plan(at(25, 5, 0))
+
+                // then: 모자란 양품 6개 ÷ 0.98 을 2칸의 배수로 올려 8개를 붙인다. eq03 의 11-24 마지막 금형이 M-02 라 셋업이 있다.
+                // RH 의 11-25 작업지시는 취소되고, 붙인 것 뒤에 새 번호로 다시 잡힌다. 금형을 다시 M-02 로 바꾸므로 셋업이 있다
+                assertThat(result.skipped).isEmpty()
+                assertThat(workOrderFixture.작업지시들().filter { it.equipmentCode == "eq03" && it.workDate == day(25) })
+                    .extracting("itemCode", "seqNo", "plannedQty", "plannedStartAt", "plannedEndAt", "status")
+                    .containsExactlyInAnyOrder(
+                        tuple("S-RH", 1L, 200L, at(25, 6, 0), at(25, 7, 15), "CANCELLED"),
+                        tuple("S-LH", 2L, 8L, at(25, 6, 0), at(25, 7, 3), "RELEASED"),
+                        tuple("S-RH", 3L, 200L, at(25, 7, 3), at(25, 9, 18), "RELEASED"),
+                    )
+                // 조립은 옮기지 않는다. 마감은 성형품이 장부에 들어올 때까지 기다린다(ASM-02)
+                assertThat(workOrderFixture.작업지시들().filter { it.itemCode == "F-LH" })
+                    .extracting("workDate", "plannedStartAt", "status")
+                    .containsExactly(tuple(day(25), at(25, 6, 0), "RELEASED"))
+            }
+
+            @Test
+            fun `남은 1시간에 모자란 것을 다 찍을 수 있으면 붙이지 않는다`() {
+                // given: LH 의 사출 104개 가운데 11-25 05:00 까지 80개를 찍었다. 남은 1시간에 최대 160개를 찍을 수 있다
+                masterFixture.교대()
+                val lh = factory()
+                register(lh.line(100, NOV_27))
+                planningFacade.plan()
+                val molding = productionFixture.작업지시("S-LH", day(24))
+                productionFixture.사이클(molding, count = 40, from = at(24, 7, 0))
+                workOrderResultFacade.recalculate(molding.workOrderId, at(25, 5, 0))
+
+                // when
+                val result = planningFacade.plan(at(25, 5, 0))
+
+                // then: 80 + 남은 24개면 양품 104개로 100개를 넘는다
+                assertThat(result.skipped).isEmpty()
+                assertThat(workOrderFixture.작업지시들()).extracting("itemCode", "workDate")
+                    .containsExactly(tuple("S-LH", day(24)), tuple("F-LH", day(25)))
+            }
         }
 
         @Nested
         @DisplayName("실패")
         inner class Failure {
+
+            @Test
+            fun `모자란 것을 붙일 자리에 금형이 다른 설비에 잡혀 있으면 그 생산오더만 건너뛰고 이유를 알린다`() {
+                // given: LH 의 사출이 양품 94개로 끝났다. 금형 M-01 은 11-25 06:00 ~ 08:00 에 eq05 에 잡혀 있다
+                val eq03 = masterFixture.사출기("eq03")
+                val lh = product("LH").withJig("J-01", masterFixture.조립기("as01"))
+                val moldId = masterFixture.금형("M-01", lh.semiId)
+                masterFixture.금형을_올릴_수_있다(moldId, eq03, cycleTimeSec = "45")
+                val orderNo = register(lh.line(100, NOV_27))
+                planningFacade.plan()
+                val eq05 = masterFixture.사출기("eq05")
+                masterFixture.금형을_올릴_수_있다(moldId, eq05, cycleTimeSec = "45")
+                bookMold(orderNo, lh.semiId, moldId, eq05, at(25, 6, 0), at(25, 8, 0))
+                finishShort(productionFixture.작업지시("S-LH", day(24)))
+
+                // when
+                val result = planningFacade.plan(at(25, 5, 0))
+
+                // then: eq03 에는 아무것도 붙지 않고, 다음 날 05:00 계획이 다시 본다
+                assertThat(result.skipped).extracting("orderNo", "lineNo", "reason")
+                    .containsExactly(tuple(orderNo, 1L, MOLD_BOOKED_ON_OTHER_EQUIPMENT))
+                assertThat(workOrderFixture.작업지시들().filter { it.equipmentCode == "eq03" }).extracting("workDate")
+                    .containsExactly(day(24))
+            }
 
             @Test
             fun `쓸 수 있는 금형이 없으면 건너뛰고 그 수주 줄이 잡았던 재고를 되돌린다`() {
@@ -719,6 +816,42 @@ class PlanningFacadeTest {
         vararg lines: NewSalesOrderLineDto,
         orderedAt: LocalDateTime = NOV_20_09,
     ): String = salesOrderService.register(NewSalesOrderDto(customerId, null, orderedAt, lines.toList())).orderNo
+
+    // 사출 104개를 11-24 에 다 찍고 불량 10개가 나왔다. 11-25 05:00 에 다시 계산해 양품 94개로 마감한다
+    private fun finishShort(molding: WorkOrderRef) {
+        masterFixture.교대()
+        masterFixture.불량_유형("SILVER_STREAK")
+        productionFixture.사이클(molding, count = 52, from = at(24, 7, 0))
+        productionFixture.불량(molding, qty = 10, detectedAt = at(24, 8, 0))
+        workOrderResultFacade.recalculate(molding.workOrderId, at(25, 5, 0))
+    }
+
+    // 그 금형을 다른 설비에 잡아 둔다. 계획을 거치지 않고 생산오더와 작업지시를 직접 넣는다
+    private fun bookMold(
+        orderNo: String,
+        semiId: Long,
+        moldId: Long,
+        equipmentId: Long,
+        from: LocalDateTime,
+        to: LocalDateTime,
+    ) {
+        val productionOrderId = productionOrderMapper.findNextProductionOrderId()
+        productionOrderMapper.insertProductionOrder(
+            ProductionOrder(
+                productionOrderId, "PO-BOOKED-$productionOrderId", stockFixture.수주_줄의_번호(orderNo), null,
+                semiId, 100, 104, NOV_27, ProductionOrderStatus.PLANNED,
+            ),
+        )
+        val workOrderId = workOrderMapper.findNextWorkOrderIds(1).single()
+        workOrderMapper.insertWorkOrders(
+            listOf(
+                WorkOrder(
+                    workOrderId, "WO-BOOKED-$workOrderId", productionOrderId, equipmentId, moldId, from.toLocalDate(), seqNo = 1,
+                    plannedQty = 104, plannedStartAt = from, plannedEndAt = to, WorkOrderStatus.RELEASED,
+                ),
+            ),
+        )
+    }
 
     private fun statusOf(
         orderNo: String,

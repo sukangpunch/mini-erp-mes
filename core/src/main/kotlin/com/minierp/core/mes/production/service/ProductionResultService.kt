@@ -74,4 +74,8 @@ class ProductionResultService(
     /** 생산오더의 작업지시들에서 마감된 양품의 합. */
     @Transactional(readOnly = true)
     fun sumClosedGoodQty(productionOrderId: Long): Long = productionResultMapper.sumClosedGoodQty(productionOrderId) ?: 0
+
+    /** 생산오더의 작업지시들에서 마감된 것과 열린 것을 모두 더한 양품 합. 모자란 것을 이어 붙일 때 본다. */
+    @Transactional(readOnly = true)
+    fun sumGoodQty(productionOrderId: Long): Long = productionResultMapper.sumGoodQty(productionOrderId) ?: 0
 }

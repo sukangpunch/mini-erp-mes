@@ -2,8 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { getCustomers, getGameClock, getItems, registerSalesOrder } from '../api/endpoints'
 import { queryKeys } from '../api/queryKeys'
+import type { RegisteredSalesOrder } from '../api/types'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { addDays } from '../components/format'
+import { RegisteredMessage } from './RegisteredMessage'
 
 /** 납기를 미리 채울 때 게임 날짜에 더하는 날수. 사람이 고칠 수 있다 */
 const DEFAULT_LEAD_DAYS = 7
@@ -14,7 +16,7 @@ const fieldClass = 'rounded border px-2 py-1'
  * 수주 한 건(줄 하나)을 넣는다. 고객과 완제품은 목록에서 고르고, 주문한 시각은 보내지 않아 core 가 게임 시계로 채운다.
  * 고르지 않은 칸은 목록의 첫 값을 쓴다.
  */
-export function SalesOrderForm() {
+export function SalesOrderForm({ onRegistered }: { onRegistered?: (result: RegisteredSalesOrder) => void } = {}) {
   const queryClient = useQueryClient()
   const clock = useQuery({ queryKey: queryKeys.gameClock, queryFn: getGameClock })
   const customers = useQuery({ queryKey: queryKeys.customers, queryFn: getCustomers })
@@ -34,9 +36,10 @@ export function SalesOrderForm() {
 
   const register = useMutation({
     mutationFn: registerSalesOrder,
-    onSuccess: () => {
+    onSuccess: (result) => {
       setOrderQty('')
       setCustomerPoNo('')
+      onRegistered?.(result)
       return queryClient.invalidateQueries({ queryKey: queryKeys.allSalesOrders })
     },
   })
@@ -122,13 +125,7 @@ export function SalesOrderForm() {
         >
           수주 넣기
         </button>
-        {register.isSuccess && (
-          <span className="text-sm text-emerald-700">
-            {register.data.created
-              ? `${register.data.order.orderNo} 을 넣었습니다`
-              : `같은 발주번호의 같은 수주가 이미 있습니다 (${register.data.order.orderNo})`}
-          </span>
-        )}
+        {register.isSuccess && <RegisteredMessage result={register.data} />}
       </div>
       <ErrorMessage error={register.error ?? customers.error ?? items.error} />
     </form>

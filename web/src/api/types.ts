@@ -14,6 +14,68 @@ export type GameClock = {
   speed: number
 }
 
+/** 카드를 띄우는 것은 PLAN 과 SHIPMENT 뿐이다 */
+export type JobType = 'PLAN' | 'SHIFT_CLOSE' | 'SHIPMENT'
+
+/** 계획한 수주 줄. reservedQty 는 재고에서 잡은 것, makeQty 는 새로 만들 것이다 */
+export type PlannedLine = {
+  orderNo: string
+  lineNo: number
+  itemCode: string
+  orderQty: number
+  reservedQty: number
+  makeQty: number
+  readyDate: string
+  lateDays: number
+}
+
+/** 계획하지 못한 줄이나 보내지 못한 줄과 그 이유 */
+export type ProblemLine = {
+  orderNo: string
+  lineNo: number
+  code: string
+  message: string
+}
+
+export type ShippedLine = {
+  orderNo: string
+  lineNo: number
+  shipmentNo: string
+  qty: number
+}
+
+export type ShortLine = {
+  orderNo: string
+  lineNo: number
+  shortQty: number
+}
+
+/** 확인하면 설비로 갈 작업지시. orderNo 와 lineNo 로 계획한 줄 아래에 묶는다 */
+export type ConfirmationWorkOrder = {
+  orderNo: string
+  lineNo: number
+  equipmentCode: string
+  workOrderNo: string
+  moldCode: string
+  itemCode: string
+  plannedQty: number
+  plannedStartAt: string
+  plannedEndAt: string
+}
+
+/** 확인을 기다리는 일의 카드. core 를 다시 켜면 줄의 목록은 비고 message 와 workOrders 만 남는다 */
+export type Confirmation = {
+  jobType: JobType
+  dueAt: string
+  message: string | null
+  planned: PlannedLine[]
+  skipped: ProblemLine[]
+  shipped: ShippedLine[]
+  short: ShortLine[]
+  failed: ProblemLine[]
+  workOrders: ConfirmationWorkOrder[]
+}
+
 export type ItemType = 'RAW' | 'SEMI' | 'FINISHED'
 
 export type Item = {
@@ -60,6 +122,12 @@ export type SalesOrder = {
     dueDate: string
     status: OrderLineStatus
   }[]
+}
+
+/** created 가 거짓이면 같은 고객의 같은 발주번호가 같은 내용으로 다시 와서 core 가 이미 있는 수주를 돌려준 것이다 */
+export type RegisteredSalesOrder = {
+  order: SalesOrder
+  created: boolean
 }
 
 /** 주문한 시각(orderedAt)은 보내지 않는다. core 가 게임 시계로 채운다 */

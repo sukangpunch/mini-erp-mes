@@ -1,6 +1,7 @@
 package com.minierp.core.gameclock.controller
 
 import com.minierp.core.gameclock.dto.response.GameClockResponse
+import com.minierp.core.gameclock.service.ScheduledJobRunService
 import com.minierp.core.gameclock.support.GameClock
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
@@ -14,14 +15,20 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/api/game-clock")
 class GameClockController(
+    private val scheduledJobRunService: ScheduledJobRunService,
+
     private val gameClock: GameClock,
 ) {
 
     @GetMapping
     fun get(): GameClockResponse = GameClockResponse.from(gameClock.status())
 
+    // 계획이나 출하의 확인을 기다리는 동안에는 확인으로만 다시 간다(CNF-03-2)
     @PostMapping("/start")
-    fun start(): GameClockResponse = GameClockResponse.from(gameClock.start())
+    fun start(): GameClockResponse {
+        scheduledJobRunService.checkNotWaiting()
+        return GameClockResponse.from(gameClock.start())
+    }
 
     @PostMapping("/stop")
     fun stop(): GameClockResponse = GameClockResponse.from(gameClock.stop())

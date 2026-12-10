@@ -1,7 +1,15 @@
 package com.minierp.core.flow.facade
 
+import com.minierp.core.flow.dto.internal.ConfirmationDetailDto
+import com.minierp.core.flow.dto.internal.PlannedLineDto
+import com.minierp.core.flow.dto.internal.WakeResultDto
+import com.minierp.core.flow.support.PendingConfirmation
+import com.minierp.core.erp.shipment.dto.internal.ShortLineDto
+import com.minierp.core.gameclock.domain.JobRunStatus
 import com.minierp.core.gameclock.domain.JobType
+import com.minierp.core.gameclock.domain.ScheduledJobRun
 import com.minierp.core.gameclock.dto.internal.DueJobDto
+import com.minierp.core.gameclock.dto.internal.GameClockStatusDto
 import com.minierp.core.gameclock.event.PlanFinishedEvent
 import com.minierp.core.gameclock.service.GameClockChangeService
 import com.minierp.core.gameclock.service.ScheduledJobRunService
@@ -27,7 +35,10 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import com.minierp.core.mes.collector.support.CollectorBacklog
 import org.springframework.context.ApplicationEventPublisher
+import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 /** 경비원이 지나간 경계의 일을 차례로 돌리는지 서비스 없이 확인한다. 정말로 동작하는지는 입구의 통합 테스트(ScheduledJobFacadeTest)가 본다. */
@@ -40,6 +51,8 @@ class ScheduledJobFacadeUnitTest {
     private val gameClockChangeService = mockk<GameClockChangeService>()
     private val shiftService = mockk<ShiftService>()
     private val gameClock = mockk<GameClock>()
+    private val collectorBacklog = mockk<CollectorBacklog>()
+    private val pendingConfirmation = PendingConfirmation()
     private val applicationEventPublisher = mockk<ApplicationEventPublisher>(relaxed = true)
     private val scheduledJobFacade = ScheduledJobFacade(
         planningFacade,
@@ -49,20 +62,31 @@ class ScheduledJobFacadeUnitTest {
         gameClockChangeService,
         shiftService,
         gameClock,
+        collectorBacklog,
+        pendingConfirmation,
         applicationEventPublisher,
         PLAN_AT,
+        BOUNDARY_WAIT,
     )
 
     @BeforeEach
     fun `시계, 교대, 기록을 준비한다`() {
         every { gameClock.settleCatchUp() } returns false
+        every { gameClock.pauseIfRunning() } returns true
+        every { gameClock.resume() } just runs
+        every { gameClock.beginBoundary() } just runs
+        every { gameClock.endBoundary() } just runs
+        every { gameClock.status() } returns GameClockStatusDto(REAL, paused = true, speed = 60)
+        every { collectorBacklog.awaitDrained(BOUNDARY_WAIT) } returns true
         every { gameClock.realNow() } returns REAL
         every { gameClockChangeService.findStartedAt() } returns at(7, 1, 0, 0)
         every { shiftService.findAll() } returns listOf(Shift(1, "주간", "06:00", "18:00"), Shift(2, "야간", "18:00", "06:00"))
         every { scheduledJobRunService.start(any(), any(), any()) } returns RUN_ID
         every { scheduledJobRunService.finish(any(), any(), any()) } just runs
         every { scheduledJobRunService.fail(any(), any(), any()) } just runs
-        every { planningFacade.plan(any()) } returns PlanningResultDto(emptyList(), emptyList(), 0)
+        every { scheduledJobRunService.waitForConfirmation(any(), any(), any()) } just runs
+        every { scheduledJobRunService.findWaiting() } returns null
+        every { planningFacade.plan(any()) } returns PlanningResultDto(emptyList(), emptyList(), 0, emptyList())
         every { productionResultFacade.recalculateActive(any()) } returns RecalculationResultDto(0, emptyList())
         every { shipmentFacade.shipDue(any()) } returns ShipmentResultDto(emptyList(), emptyList(), emptyList())
     }
@@ -102,18 +126,114 @@ class ScheduledJobFacadeUnitTest {
             }
 
             @Test
-            fun `계획이 건너뛴 줄이 있어도 그 경계는 끝난 것이다`() {
+            fun `계획한 줄이 있으면 확인을 기다리는 것으로 적고 시계를 멈춘 채 뒤의 경계를 돌리지 않으며 계획이 끝났다고 알리지 않는다 (CNF-01-1)`() {
+                // given: 계획, 교대 마감, 출하가 밀려 있다
+                lastDone(plan = at(7, 2, 5, 0), shift = at(7, 2, 18, 0))
+                every { gameClock.now() } returns at(7, 3, 6, 10)
+                val plan = PlanningResultDto(listOf(PlannedLineDto("SO-1", 1, "F-LH", 100, 0, 100, LocalDate.of(2026, 7, 5), 0)), emptyList(), 0, emptyList())
+                every { planningFacade.plan(at(7, 3, 5, 0)) } returns plan
+
+                // when
+                val result = scheduledJobFacade.wake(lastRecalculatedMinute = at(7, 3, 6, 9))
+
+                // then: 작업지시는 확인한 뒤에 설비로 간다(CNF-02-1). 매분 실적도 시계가 멈춰 있으니 돌리지 않는다
+                val job = DueJobDto(JobType.PLAN, at(7, 3, 5, 0))
+                assertThat(result.ran).containsExactly(job)
+                assertThat(result.waiting).isEqualTo(job)
+                assertThat(result.recalculatedMinute).isEqualTo(at(7, 3, 6, 9))
+                assertThat(pendingConfirmation.find(job)).isEqualTo(ConfirmationDetailDto(job, plan, null))
+                verify(exactly = 1) { scheduledJobRunService.waitForConfirmation(RUN_ID, REAL, "계획 1줄, 건너뜀 0줄") }
+                verify(exactly = 0) { scheduledJobRunService.finish(any(), any(), any()) }
+                verify(exactly = 0) { shipmentFacade.shipDue(any()) }
+                verify(exactly = 0) { productionResultFacade.recalculateActive(any()) }
+                verify(exactly = 0) { applicationEventPublisher.publishEvent(any<Any>()) }
+                verify(exactly = 0) { gameClock.resume() }
+            }
+
+            @Test
+            fun `계획이 건너뛴 줄만 있어도 확인을 기다린다`() {
                 // given: 계획만 밀려 있다
                 lastDone(plan = at(7, 2, 5, 0), shift = at(7, 3, 6, 0))
                 every { gameClock.now() } returns at(7, 3, 5, 30)
-                every { planningFacade.plan(at(7, 3, 5, 0)) } returns PlanningResultDto(emptyList(), listOf(mockk(relaxed = true)), 0)
+                every { planningFacade.plan(at(7, 3, 5, 0)) } returns PlanningResultDto(emptyList(), listOf(mockk(relaxed = true)), 0, emptyList())
 
                 // when
                 val result = scheduledJobFacade.wake(lastRecalculatedMinute = null)
 
                 // then
                 assertThat(result.failed).isNull()
+                assertThat(result.waiting).isEqualTo(DueJobDto(JobType.PLAN, at(7, 3, 5, 0)))
+                verify(exactly = 1) { scheduledJobRunService.waitForConfirmation(RUN_ID, REAL, "계획 0줄, 건너뜀 1줄") }
+            }
+
+            @Test
+            fun `계획이 모자란 생산오더를 이어 붙이기만 했어도 확인을 기다린다`() {
+                // given: 새 수주 줄은 없고 붙인 것만 있다. 붙이면 그 설비의 작업지시가 다시 잡힌다
+                lastDone(plan = at(7, 2, 5, 0), shift = at(7, 3, 6, 0))
+                every { gameClock.now() } returns at(7, 3, 5, 30)
+                every { planningFacade.plan(at(7, 3, 5, 0)) } returns PlanningResultDto(emptyList(), emptyList(), 0, listOf(mockk(relaxed = true)))
+
+                // when
+                val result = scheduledJobFacade.wake(lastRecalculatedMinute = null)
+
+                // then: 사람이 보지 않은 일정이 설비로 가지 않는다(CNF-01, CNF-02)
+                assertThat(result.waiting).isEqualTo(DueJobDto(JobType.PLAN, at(7, 3, 5, 0)))
+                verify(exactly = 1) { scheduledJobRunService.waitForConfirmation(RUN_ID, REAL, "계획 0줄, 건너뜀 0줄, 이어 붙임 1건") }
+                verify(exactly = 0) { applicationEventPublisher.publishEvent(any<Any>()) }
+            }
+
+            @Test
+            fun `보내거나 못 보낸 줄이 있으면 출하도 확인을 기다린다 (CNF-01-2)`() {
+                // given: 교대 마감과 출하만 밀려 있다
+                lastDone(plan = at(7, 3, 5, 0), shift = at(7, 2, 18, 0))
+                every { gameClock.now() } returns at(7, 3, 6, 10)
+                val shipment = ShipmentResultDto(emptyList(), listOf(ShortLineDto("SO-2", 1, 20)), emptyList())
+                every { shipmentFacade.shipDue(at(7, 3, 6, 0)) } returns shipment
+
+                // when
+                val result = scheduledJobFacade.wake(lastRecalculatedMinute = null)
+
+                // then
+                val job = DueJobDto(JobType.SHIPMENT, at(7, 3, 6, 0))
+                assertThat(result.waiting).isEqualTo(job)
+                assertThat(pendingConfirmation.find(job)).isEqualTo(ConfirmationDetailDto(job, null, shipment))
+                verify(exactly = 1) { scheduledJobRunService.finish(RUN_ID, REAL, any()) }
+                verify(exactly = 1) { scheduledJobRunService.waitForConfirmation(RUN_ID, REAL, "보냄 0줄, 모자람 1줄, 실패 0줄") }
+                verify(exactly = 0) { gameClock.resume() }
+            }
+
+            @Test
+            fun `따라잡는 시계면 할 것이 있어도 기다리지 않고 끝낸다`() {
+                // given: 따라잡는 동안에는 멈출 수 없다(CLK-02-3)
+                lastDone(plan = at(7, 2, 5, 0), shift = at(7, 3, 6, 0))
+                every { gameClock.now() } returns at(7, 3, 5, 30)
+                every { gameClock.pauseIfRunning() } returns false
+                every { gameClock.status() } returns GameClockStatusDto(at(7, 3, 5, 30), paused = false, speed = 1_000)
+                every { planningFacade.plan(at(7, 3, 5, 0)) } returns PlanningResultDto(emptyList(), listOf(mockk(relaxed = true)), 0, emptyList())
+
+                // when
+                val result = scheduledJobFacade.wake(lastRecalculatedMinute = null)
+
+                // then
+                assertThat(result.waiting).isNull()
                 verify(exactly = 1) { scheduledJobRunService.finish(RUN_ID, REAL, "계획 0줄, 건너뜀 1줄") }
+                verify(exactly = 1) { applicationEventPublisher.publishEvent(PlanFinishedEvent(at(7, 3, 5, 0))) }
+            }
+
+            @Test
+            fun `확인을 기다리는 일이 있으면 아무것도 돌리지 않는다 (CNF-04-1)`() {
+                // given: 계획 카드가 떠 있다
+                every { scheduledJobRunService.findWaiting() } returns
+                    ScheduledJobRun(RUN_ID, JobType.PLAN, at(7, 3, 5, 0), JobRunStatus.WAITING, 1, REAL, REAL, "계획 1줄, 건너뜀 0줄")
+
+                // when
+                val result = scheduledJobFacade.wake(lastRecalculatedMinute = at(7, 3, 5, 0))
+
+                // then
+                assertThat(result).isEqualTo(WakeResultDto(emptyList(), null, at(7, 3, 5, 0), DueJobDto(JobType.PLAN, at(7, 3, 5, 0))))
+                verify(exactly = 0) { gameClock.pauseIfRunning() }
+                verify(exactly = 0) { scheduledJobRunService.start(any(), any(), any()) }
+                verify(exactly = 0) { productionResultFacade.recalculateActive(any()) }
             }
 
             @Test
@@ -159,6 +279,88 @@ class ScheduledJobFacadeUnitTest {
             }
 
             @Test
+            fun `경계가 있으면 시계를 멈추고 기록이 다 들어오기를 기다린 뒤 일을 돌리고 다시 켠다 (CNF-06-1)`() {
+                // given: 06:00 의 교대 마감과 출하가 밀려 있다
+                lastDone(plan = at(7, 3, 5, 0), shift = at(7, 2, 18, 0))
+                every { gameClock.now() } returns at(7, 3, 6, 0)
+
+                // when
+                scheduledJobFacade.wake(lastRecalculatedMinute = null)
+
+                // then
+                verifyOrder {
+                    gameClock.beginBoundary()
+                    gameClock.pauseIfRunning()
+                    collectorBacklog.awaitDrained(BOUNDARY_WAIT)
+                    productionResultFacade.recalculateActive(at(7, 3, 6, 0))
+                    shipmentFacade.shipDue(at(7, 3, 6, 0))
+                    gameClock.resume()
+                    gameClock.endBoundary()
+                }
+            }
+
+            @Test
+            fun `카드를 띄우고 멈춘 채 두어도 경계의 일이 끝났다고 풀어 둔다 (CNF-03-3)`() {
+                // given: 계획한 줄이 있어 확인을 기다리게 된다. 그 뒤로는 기다림(WAITING)이 사람의 조작을 막는다
+                lastDone(plan = at(7, 2, 5, 0), shift = at(7, 3, 6, 0))
+                every { gameClock.now() } returns at(7, 3, 5, 30)
+                every { planningFacade.plan(at(7, 3, 5, 0)) } returns PlanningResultDto(emptyList(), listOf(mockk(relaxed = true)), 0, emptyList())
+
+                // when
+                val result = scheduledJobFacade.wake(lastRecalculatedMinute = null)
+
+                // then
+                assertThat(result.waiting).isNotNull()
+                verify(exactly = 1) { gameClock.endBoundary() }
+                verify(exactly = 0) { gameClock.resume() }
+            }
+
+            @Test
+            fun `기다려도 다 들어오지 않으면 그대로 일을 돌린다 (CNF-06-2)`() {
+                // given: 대기열이 최대로 기다린 시간 안에 비지 않았다. 늦은 것은 수집기가 정정한다(CNF-07)
+                lastDone(plan = at(7, 3, 5, 0), shift = at(7, 2, 18, 0))
+                every { gameClock.now() } returns at(7, 3, 6, 0)
+                every { collectorBacklog.awaitDrained(BOUNDARY_WAIT) } returns false
+
+                // when
+                val result = scheduledJobFacade.wake(lastRecalculatedMinute = null)
+
+                // then
+                assertThat(result.ran).hasSize(2)
+                verify(exactly = 1) { gameClock.resume() }
+            }
+
+            @Test
+            fun `사람이 멈춰 둔 시계면 기다린 뒤 일을 돌리되 다시 켜지 않는다`() {
+                // given: 멈춘 채 다시 켠 core 가 밀린 경계를 돈다
+                lastDone(plan = at(7, 3, 5, 0), shift = at(7, 2, 18, 0))
+                every { gameClock.now() } returns at(7, 3, 6, 0)
+                every { gameClock.pauseIfRunning() } returns false
+
+                // when
+                scheduledJobFacade.wake(lastRecalculatedMinute = null)
+
+                // then
+                verify(exactly = 1) { collectorBacklog.awaitDrained(BOUNDARY_WAIT) }
+                verify(exactly = 0) { gameClock.resume() }
+            }
+
+            @Test
+            fun `밀린 경계가 없으면 시계를 멈추지도 기다리지도 않는다`() {
+                // given
+                lastDone(plan = at(7, 3, 5, 0), shift = at(7, 3, 6, 0))
+                every { gameClock.now() } returns at(7, 3, 6, 11)
+
+                // when
+                scheduledJobFacade.wake(lastRecalculatedMinute = null)
+
+                // then
+                verify(exactly = 0) { gameClock.beginBoundary() }
+                verify(exactly = 0) { gameClock.pauseIfRunning() }
+                verify(exactly = 0) { collectorBacklog.awaitDrained(any()) }
+            }
+
+            @Test
             fun `따라잡는 시계가 실제 시각에 닿았는지 먼저 본다`() {
                 // given: 밀린 경계는 없다
                 lastDone(plan = at(7, 3, 5, 0), shift = at(7, 3, 6, 0))
@@ -197,6 +399,8 @@ class ScheduledJobFacadeUnitTest {
                 verify(exactly = 0) { productionResultFacade.recalculateActive(any()) }
                 verify(exactly = 0) { shipmentFacade.shipDue(any()) }
                 verify(exactly = 0) { applicationEventPublisher.publishEvent(any<Any>()) }
+                // 멈춘 시계는 다시 켠다. 다음 깨움이 실패한 경계부터 다시 돈다
+                verify(exactly = 1) { gameClock.resume() }
             }
 
             @Test
@@ -212,6 +416,7 @@ class ScheduledJobFacadeUnitTest {
                     .hasMessage("연결이 끊겼다")
                 verify(exactly = 1) { scheduledJobRunService.fail(RUN_ID, REAL, "연결이 끊겼다") }
                 verify(exactly = 0) { shipmentFacade.shipDue(any()) }
+                verify(exactly = 1) { gameClock.resume() }
             }
         }
     }
@@ -227,6 +432,7 @@ class ScheduledJobFacadeUnitTest {
     companion object {
         private const val RUN_ID = 3L
         private const val PLAN_AT = "05:00"
+        private val BOUNDARY_WAIT: Duration = Duration.ofSeconds(10)
         private val REAL: LocalDateTime = LocalDateTime.of(2026, 12, 3, 10, 0)
 
         private fun at(

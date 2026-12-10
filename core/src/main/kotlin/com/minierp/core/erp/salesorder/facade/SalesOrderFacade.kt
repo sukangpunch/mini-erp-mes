@@ -1,5 +1,6 @@
 package com.minierp.core.erp.salesorder.facade
 
+import com.minierp.core.gameclock.service.ScheduledJobRunService
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.global.exception.CommonErrorCode.INVALID_REQUEST
 import com.minierp.core.global.stereotype.Facade
@@ -28,6 +29,8 @@ class SalesOrderFacade(
     private val salesOrderService: SalesOrderService,
     private val customerService: CustomerService,
     private val itemService: ItemService,
+    private val scheduledJobRunService: ScheduledJobRunService,
+
     private val clock: Clock,
 ) {
 
@@ -36,6 +39,9 @@ class SalesOrderFacade(
      * 주문서는 한 덩어리의 약속이라, 일부만 받으면 고객은 다 접수됐다고 믿고 우리는 일부만 만들게 된다.
      */
     fun register(request: RegisterSalesOrderRequest): RegisteredSalesOrderDto {
+        // 카드에서 본 계획이 실행된 것과 같도록 확인을 기다리는 동안에는 받지 않는다(CNF-03-1)
+        scheduledJobRunService.checkNotWaiting()
+
         // 값이 있는지는 요청의 검증이 이미 확인했다. 여기까지 왔는데 없으면 검증 애노테이션이 빠진 것이다
         val customerId = checkNotNull(request.customerId)
         val emptyLines = checkNotNull(request.lines).mapIndexedNotNull { index, line -> index.takeIf { line == null } }

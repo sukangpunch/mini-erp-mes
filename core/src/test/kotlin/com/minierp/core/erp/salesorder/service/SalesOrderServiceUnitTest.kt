@@ -513,7 +513,7 @@ class SalesOrderServiceUnitTest {
     private fun openLine(
         salesOrderLineId: Long,
         lineNo: Long,
-    ) = OpenSalesOrderLineDto(salesOrderLineId, "SO-20261123-000001", lineNo, itemId = 10, orderQty = 100, dueDate = DUE_DATE)
+    ) = OpenSalesOrderLineDto(salesOrderLineId, "SO-20261123-000001", lineNo, itemId = 10, itemCode = "F-LH", orderQty = 100, dueDate = DUE_DATE)
 
     companion object {
         private val ORDERED_AT: LocalDateTime = LocalDateTime.of(2026, 11, 23, 9, 0)

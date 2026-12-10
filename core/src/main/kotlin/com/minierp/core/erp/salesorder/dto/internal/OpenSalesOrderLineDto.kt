@@ -10,6 +10,7 @@ data class OpenSalesOrderLineDto(
     val lineNo: Long,
     /** 완제품 */
     val itemId: Long,
+    val itemCode: String,
     val orderQty: Long,
     val dueDate: LocalDate,
 )

@@ -3,6 +3,7 @@ package com.minierp.core.gameclock.support
 import com.minierp.core.foundation.support.MovableClock
 import com.minierp.core.gameclock.domain.ClockChangeType
 import com.minierp.core.gameclock.domain.GameClockChange
+import com.minierp.core.gameclock.exception.GameClockErrorCode.BOUNDARY_RUNNING
 import com.minierp.core.gameclock.exception.GameClockErrorCode.CLOCK_CATCHING_UP
 import com.minierp.core.gameclock.service.GameClockChangeService
 import com.minierp.core.global.exception.BusinessException
@@ -368,6 +369,106 @@ class GameClockUnitTest {
 
                 // then
                 assertThat(settled).isFalse()
+                verify(exactly = 0) { gameClockChangeService.record(any(), any(), any(), any()) }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("pauseIfRunning - 경계에서 기록을 기다리려고 흐르는 시계만 멈춘다")
+    inner class PauseIfRunning {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `흐르고 있으면 그 시각에 멈추고 멈췄다고 돌려준다`() {
+                // given: CNF-06. 실제 10:00 = 게임 06:00, 배속 1 로 흐른다
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.START, real(10, 0), game(6, 0), 1)
+                every { gameClockChangeService.record(ClockChangeType.PAUSE, real(10, 1), game(6, 1), 1) } returns
+                    GameClockChange(2, ClockChangeType.PAUSE, real(10, 1), game(6, 1), 1)
+                realClock.moveTo(real(10, 1))
+                val clock = clock(autoStart = false)
+
+                // when
+                val paused = clock.pauseIfRunning()
+
+                // then
+                assertThat(paused).isTrue()
+                assertThat(clock.status().paused).isTrue()
+            }
+
+            @Test
+            fun `사람이 멈춰 두었으면 바꾸지 않고 멈추지 않았다고 돌려준다`() {
+                // given: 멈춘 채 다시 켠 core 가 밀린 경계를 돈다. 다시 켜는 것은 사람의 몫이다
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.PAUSE, real(10, 0), game(6, 0), 1)
+
+                // when & then
+                assertThat(clock(autoStart = false).pauseIfRunning()).isFalse()
+                verify(exactly = 0) { gameClockChangeService.record(any(), any(), any(), any()) }
+            }
+
+            @Test
+            fun `따라잡는 동안에는 멈추지 않고 멈추지 않았다고 돌려준다`() {
+                // given: CLK-02-3. 따라잡는 동안 멈추면 다시 간 줄이 실제 시각을 넘을 수 있다
+                every { gameClockChangeService.findLatest() } returns
+                    GameClockChange(1, ClockChangeType.CATCH_UP, real(10, 0), real(10, 0).minusMonths(7), 1_000)
+
+                // when & then
+                assertThat(clock(autoStart = false).pauseIfRunning()).isFalse()
+                verify(exactly = 0) { gameClockChangeService.record(any(), any(), any(), any()) }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("beginBoundary - 경계의 일이 도는 동안 사람이 시계를 켜고 멈추지 못하게 한다")
+    inner class BeginBoundary {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `경계의 일이 끝나면 다시 켜고 멈출 수 있다`() {
+                // given: 사람이 멈춰 둔 시계다
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.PAUSE, real(10, 0), game(6, 0), 1)
+                every { gameClockChangeService.record(ClockChangeType.RESUME, real(10, 0), game(6, 0), 1) } returns
+                    GameClockChange(2, ClockChangeType.RESUME, real(10, 0), game(6, 0), 1)
+                val clock = clock(autoStart = false)
+                clock.beginBoundary()
+
+                // when
+                clock.endBoundary()
+
+                // then
+                assertThat(clock.isAtBoundary()).isFalse()
+                assertThat(clock.start().paused).isFalse()
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `도는 동안 켜거나 멈추면 409 로 거절하고 시계를 바꾸지 않는다`() {
+                // given: CNF-03-3. 경비원이 시계를 멈추고 기록을 기다리고 있다
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.PAUSE, real(10, 0), game(6, 0), 1)
+                val clock = clock(autoStart = false)
+
+                // when
+                clock.beginBoundary()
+
+                // then
+                assertThat(clock.isAtBoundary()).isTrue()
+                assertThatThrownBy { clock.start() }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode").isEqualTo(BOUNDARY_RUNNING)
+                assertThatThrownBy { clock.stop() }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode").isEqualTo(BOUNDARY_RUNNING)
                 verify(exactly = 0) { gameClockChangeService.record(any(), any(), any(), any()) }
             }
         }

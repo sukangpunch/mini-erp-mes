@@ -1,11 +1,16 @@
 package com.minierp.core.flow.facade
 
+import com.minierp.core.flow.dto.internal.LinePlanDto
+import com.minierp.core.flow.dto.internal.PlannedLineDto
 import com.minierp.core.global.config.ClockConfig
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.master.domain.WorkingDays
 import com.minierp.core.master.service.WorkCalendarService
 import com.minierp.core.erp.planning.exception.PlanningErrorCode.ALREADY_RUNNING
 import com.minierp.core.mes.scheduling.exception.SchedulingErrorCode.NO_USABLE_MOLD
+import com.minierp.core.mes.scheduling.dto.internal.ShortfallDto
+import com.minierp.core.mes.scheduling.facade.SchedulingFacade
+import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.MOLD_BOOKED_ON_OTHER_EQUIPMENT
 import com.minierp.core.erp.planning.service.PlanningLockService
 import com.minierp.core.erp.salesorder.dto.internal.OpenSalesOrderLineDto
 import com.minierp.core.erp.salesorder.service.SalesOrderService
@@ -22,6 +27,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import java.math.BigDecimal
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -37,10 +43,13 @@ class PlanningFacadeUnitTest {
     private val salesOrderService = mockk<SalesOrderService>()
     private val workCalendarService = mockk<WorkCalendarService>()
     private val planningLockService = mockk<PlanningLockService>()
+    private val schedulingFacade = mockk<SchedulingFacade>()
+    private val shortfallPlanningFacade = mockk<ShortfallPlanningFacade>()
 
     @BeforeEach
-    fun `다른 계획이 돌고 있지 않다고 답하게 한다`() {
+    fun `다른 계획이 돌고 있지 않고 모자란 생산오더가 없다고 답하게 한다`() {
         every { planningLockService.acquire() } just runs
+        every { schedulingFacade.findShortfalls(any()) } returns emptyList()
     }
 
     @Nested
@@ -71,7 +80,7 @@ class PlanningFacadeUnitTest {
                 every { salesOrderService.findOpenLinesDueBy(LocalDate.of(2027, 2, 22)) } returns listOf(line)
                 every { salesOrderService.countOpenLinesDueAfter(any()) } returns 0
                 every { workCalendarService.findWorkingDaysAfter(any()) } returns WORKING_DAYS
-                every { linePlanningFacade.plan(any(), any(), any()) } answers { secondArg<LocalDateTime>().toLocalDate() }
+                every { linePlanningFacade.plan(any(), any(), any()) } answers { readyOn(secondArg<LocalDateTime>().toLocalDate()) }
 
                 // when: 2027-02-08 에 계획한다. 그날부터 14일째는 02-22 다
                 val result = facadeAt(LocalDateTime.of(2027, 2, 8, 9, 0)).plan()
@@ -81,21 +90,21 @@ class PlanningFacadeUnitTest {
             }
 
             @Test
-            fun `계획한 줄을 계획한 시각, 그날 뒤의 근무일들과 함께 넘기고 준비되는 날을 결과에 담는다`() {
-                // given: 줄 하나를 계획했더니 목요일에 준비된다고 한다
+            fun `계획한 줄을 계획한 시각, 그날 뒤의 근무일들과 함께 넘기고 품목, 예약, 생산 수량, 준비되는 날을 결과에 담는다 (CNF-01-1)`() {
+                // given: 100개 가운데 30개를 재고에서 잡았고 목요일에 준비된다고 한다
                 val line = line(1, dueDate = NOV_27)
                 stubLines(line)
-                every { linePlanningFacade.plan(any(), any(), any()) } returns LocalDate.of(2026, 11, 26)
+                every { linePlanningFacade.plan(any(), any(), any()) } returns LinePlanDto(LocalDate.of(2026, 11, 26), reservedQty = 30)
 
                 // when
                 val result = facadeAt(NOV_23_09).plan()
 
-                // then: 근무 달력은 계획한 날의 뒤를 한 번만 읽는다
+                // then: 근무 달력은 계획한 날의 뒤를 한 번만 읽는다. 생산 수량은 주문 수량에서 예약을 뺀 것이다
                 verify { linePlanningFacade.plan(line, NOV_23_09, WORKING_DAYS) }
                 verify(exactly = 1) { workCalendarService.findWorkingDaysAfter(NOV_23_09.toLocalDate()) }
-                assertThat(result.planned)
-                    .extracting("orderNo", "lineNo", "readyDate", "lateDays")
-                    .containsExactly(tuple(ORDER_NO, 1L, LocalDate.of(2026, 11, 26), 0L))
+                assertThat(result.planned).containsExactly(
+                    PlannedLineDto(ORDER_NO, 1, "F-LH", orderQty = 100, reservedQty = 30, makeQty = 70, LocalDate.of(2026, 11, 26), lateDays = 0),
+                )
                 assertThat(result.skipped).isEmpty()
             }
 
@@ -133,7 +142,7 @@ class PlanningFacadeUnitTest {
                     line(2, dueDate = LocalDate.of(2026, 11, 23)),
                     line(3, dueDate = NOV_27),
                 )
-                every { linePlanningFacade.plan(any(), any(), any()) } answers { secondArg<LocalDateTime>().toLocalDate() }
+                every { linePlanningFacade.plan(any(), any(), any()) } answers { readyOn(secondArg<LocalDateTime>().toLocalDate()) }
 
                 // when
                 val result = facadeAt(NOV_23_09).plan()
@@ -148,7 +157,7 @@ class PlanningFacadeUnitTest {
                 val first = line(5, dueDate = NOV_27)
                 val second = line(2, dueDate = NOV_27)
                 stubLines(first, second)
-                every { linePlanningFacade.plan(any(), any(), any()) } answers { secondArg<LocalDateTime>().toLocalDate() }
+                every { linePlanningFacade.plan(any(), any(), any()) } answers { readyOn(secondArg<LocalDateTime>().toLocalDate()) }
 
                 // when
                 facadeAt(NOV_23_09).plan()
@@ -164,7 +173,7 @@ class PlanningFacadeUnitTest {
             fun `수주 줄을 계획하기 전마다 열쇠를 아직 쥐고 있는지 확인한다`() {
                 // given
                 stubLines(line(1, dueDate = NOV_27), line(2, dueDate = NOV_27))
-                every { linePlanningFacade.plan(any(), any(), any()) } returns NOV_23_09.toLocalDate()
+                every { linePlanningFacade.plan(any(), any(), any()) } returns readyOn(NOV_23_09.toLocalDate())
 
                 // when
                 facadeAt(NOV_23_09).plan()
@@ -185,6 +194,29 @@ class PlanningFacadeUnitTest {
                 // then
                 assertThat(result.leftOutCount).isEqualTo(3)
                 assertThat(result.planned).isEmpty()
+            }
+
+            @Test
+            fun `모자란 생산오더를 새 수주 줄보다 먼저 이어 붙인다`() {
+                // given
+                val line = line(1, dueDate = NOV_27)
+                stubLines(line)
+                every { schedulingFacade.findShortfalls(NOV_23_09) } returns listOf(SHORTFALL)
+                every { shortfallPlanningFacade.append(any(), any(), any()) } just runs
+                every { linePlanningFacade.plan(any(), any(), any()) } returns readyOn(NOV_27)
+
+                // when
+                val result = facadeAt(NOV_23_09).plan()
+
+                // then: 붙인 것은 계획한 줄이 아니다. 카드의 "이어서 가는 작업지시"에 나온다
+                verifyOrder {
+                    shortfallPlanningFacade.append(SHORTFALL, NOV_23_09, WORKING_DAYS)
+                    linePlanningFacade.plan(line, NOV_23_09, WORKING_DAYS)
+                }
+                assertThat(result.planned).extracting("lineNo").containsExactly(1L)
+                assertThat(result.skipped).isEmpty()
+                // 붙인 것만 있어도 카드를 띄우도록 결과에 남긴다(CNF-01)
+                assertThat(result.appended).containsExactly(SHORTFALL)
             }
         }
 
@@ -240,13 +272,31 @@ class PlanningFacadeUnitTest {
                 val second = line(2, dueDate = NOV_27)
                 stubLines(first, second)
                 every { linePlanningFacade.plan(first, any(), any()) } throws BusinessException(NO_USABLE_MOLD)
-                every { linePlanningFacade.plan(second, any(), any()) } returns NOV_23_09.toLocalDate()
+                every { linePlanningFacade.plan(second, any(), any()) } returns readyOn(NOV_23_09.toLocalDate())
 
                 // when
                 val result = facadeAt(NOV_23_09).plan()
 
                 // then
                 assertThat(result.skipped).extracting("lineNo").containsExactly(1L)
+                assertThat(result.planned).extracting("lineNo").containsExactly(2L)
+            }
+
+            @Test
+            fun `이어 붙일 수 없는 생산오더는 이유와 함께 건너뛰고 수주 줄은 계획한다`() {
+                // given: 붙일 자리에 금형이 다른 설비에 잡혀 있다
+                stubLines(line(2, dueDate = NOV_27))
+                every { schedulingFacade.findShortfalls(any()) } returns listOf(SHORTFALL)
+                every { shortfallPlanningFacade.append(any(), any(), any()) } throws BusinessException(MOLD_BOOKED_ON_OTHER_EQUIPMENT)
+                every { linePlanningFacade.plan(any(), any(), any()) } returns readyOn(NOV_27)
+
+                // when
+                val result = facadeAt(NOV_23_09).plan()
+
+                // then
+                assertThat(result.skipped).extracting("orderNo", "lineNo", "reason")
+                    .containsExactly(tuple("SO-20261119-000009", 3L, MOLD_BOOKED_ON_OTHER_EQUIPMENT))
+                assertThat(result.appended).isEmpty()
                 assertThat(result.planned).extracting("lineNo").containsExactly(2L)
             }
 
@@ -265,6 +315,8 @@ class PlanningFacadeUnitTest {
 
     private fun facadeAt(now: LocalDateTime) = PlanningFacade(
         linePlanningFacade,
+        shortfallPlanningFacade,
+        schedulingFacade,
         salesOrderService,
         workCalendarService,
         planningLockService,
@@ -281,7 +333,10 @@ class PlanningFacadeUnitTest {
     private fun line(
         salesOrderLineId: Long,
         dueDate: LocalDate,
-    ) = OpenSalesOrderLineDto(salesOrderLineId, ORDER_NO, lineNo = salesOrderLineId, itemId = 10, orderQty = 100, dueDate = dueDate)
+    ) = OpenSalesOrderLineDto(salesOrderLineId, ORDER_NO, lineNo = salesOrderLineId, itemId = 10, itemCode = "F-LH", orderQty = 100, dueDate = dueDate)
+
+    // 재고에서 잡은 것 없이 그날 준비된다
+    private fun readyOn(readyDate: LocalDate) = LinePlanDto(readyDate, reservedQty = 0)
 
     companion object {
         private const val HORIZON_DAYS = 14L
@@ -289,5 +344,6 @@ class PlanningFacadeUnitTest {
         private val NOV_23_09: LocalDateTime = LocalDateTime.of(2026, 11, 23, 9, 0)
         private val NOV_27: LocalDate = LocalDate.of(2026, 11, 27)
         private val WORKING_DAYS = WorkingDays(listOf(LocalDate.of(2026, 11, 24)))
+        private val SHORTFALL = ShortfallDto(12, "SO-20261119-000009", 3, 3, 1, 2, BigDecimal("45"), 8)
     }
 }

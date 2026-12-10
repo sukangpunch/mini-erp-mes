@@ -1,10 +1,12 @@
 GET /api/erp/sales-orders
 GET /api/erp/sales-orders/{orderNo}
 GET /api/game-clock
+GET /api/game-clock/confirmation
 GET /api/master/customers
 GET /api/master/items
 GET /api/mes/work-orders
 GET /api/stream
 POST /api/erp/sales-orders
+POST /api/game-clock/confirmation/confirm
 POST /api/game-clock/start
 POST /api/game-clock/stop
