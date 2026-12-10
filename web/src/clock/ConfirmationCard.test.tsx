@@ -111,7 +111,7 @@ describe('ConfirmationCard', () => {
     // then: 실패한 답이 화면에 닿은 뒤에도 코드만 남는다
     const table = await screen.findByRole('table', { name: 'SO-1 줄 1의 작업지시' })
     await waitFor(() => expect(calls.map((call) => call.path)).toContain('/api/master/items'))
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(await screen.findByRole('alert')).toHaveTextContent('GET /api/master/items')
     expect(cellsOf(within(table).getAllByRole('row')[1])[2]).toBe('S-LH')
     expect(within(screen.getByRole('listitem', { name: 'SO-1 줄 1' })).getByText(/· F-LH$/)).toBeInTheDocument()
   })
@@ -139,7 +139,7 @@ describe('ConfirmationCard', () => {
 
   it('core 를 다시 켜 줄의 목록이 없으면 남긴 말을 보인다', async () => {
     // given
-    mockFetch({ 'GET /api/game-clock/confirmation': { body: empty } })
+    mockFetch({ 'GET /api/game-clock/confirmation': { body: empty }, ...items })
 
     // when
     renderWithProviders(<ConfirmationCard />)
@@ -157,7 +157,7 @@ describe('ConfirmationCard', () => {
       shipped: [{ orderNo: 'SO-1', lineNo: 1, shipmentNo: 'SH-1', qty: 100 }],
       short: [{ orderNo: 'SO-4', lineNo: 1, shortQty: 20 }],
     }
-    mockFetch({ 'GET /api/game-clock/confirmation': { body: shipment } })
+    mockFetch({ 'GET /api/game-clock/confirmation': { body: shipment }, ...items })
 
     // when
     renderWithProviders(<ConfirmationCard />)
@@ -173,6 +173,7 @@ describe('ConfirmationCard', () => {
     let waiting = true
     const calls = mockFetch({
       'GET /api/game-clock/confirmation': () => (waiting ? { body: plan } : { status: 204, body: undefined }),
+      ...items,
       'POST /api/game-clock/confirmation/confirm': () => {
         waiting = false
         return { body: running }
@@ -204,6 +205,7 @@ describe('ConfirmationCard', () => {
     // given
     mockFetch({
       'GET /api/game-clock/confirmation': { body: plan },
+      ...items,
       'POST /api/game-clock/confirmation/confirm': {
         status: 404,
         body: { code: 'GAME_CLOCK_NO_CONFIRMATION_WAITING', message: '확인을 기다리는 계획이나 출하가 없습니다', details: [] },

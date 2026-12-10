@@ -114,6 +114,8 @@ export function ConfirmationCard() {
           {card.failed.length > 0 && <ProblemList label="보내지 못한 줄" lines={card.failed} />}
         </div>
 
+        {/* 이름을 찾지 못해도 코드로 보이므로 확인은 막지 않고 까닭만 알린다 */}
+        <ErrorMessage error={items.error} />
         <ErrorMessage error={confirm.error} />
         <div className="flex justify-end">
           <button
