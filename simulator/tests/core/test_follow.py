@@ -362,3 +362,72 @@ def test_계약의_작업지시_목록을_읽는다():
         valid_until=kst("2026-07-04T06:00"),
         orders=(WorkOrder("WO-20260703-0001", "eq01", "M-SM1-LH", qty=1200, start_at=kst("2026-07-03T06:00")),),
     )
+
+
+# ───────────── RST-05, RST-08 처음 상태로 되돌리기 ─────────────
+
+
+def _paused_at(game: int, clock: GameClock) -> GameClock:
+    """그 게임 시각에 멈춘 시계. 멈추고 켜기는 기준 게임 시각을 앞으로만 옮긴다."""
+    return _clock(game, base_real=_real_for(game, clock), paused=True)
+
+
+def _messages_until(follower: Follower, clock: GameClock, game: int) -> list:
+    turn = follower.step(_real_for(game, clock))
+    assert turn is not None
+    return turn.messages
+
+
+def test_시계가_뒤로_가면_같은_시드로_처음부터_다시_만들어_지난번과_똑같이_찍는다(factory):
+    # RST-05-1. 12-05 05:00의 목록으로 12-05 12:00까지 찍은 뒤 처음 상태로 되돌린다
+    first_clock = _clock()
+    follower = _follower(factory, first_clock)
+    _give(follower, _lists(factory, kst("2026-12-06T06:00"), kst("2026-12-05T05:00"), eq01=[WO1]))
+    first = _messages_until(follower, first_clock, kst("2026-12-05T12:00"))
+    follower.on_clock(_paused_at(kst("2026-12-05T12:00"), first_clock))
+
+    # core가 비우고 처음 시작 시각에서 새 시계를 건다. 실제 시각은 한 시간 뒤다
+    reset_clock = _clock(base_real=REAL + 60 * MINUTE)
+    follower.on_clock(reset_clock)
+    _give(follower, _lists(factory, kst("2026-12-06T06:00"), kst("2026-12-05T05:00"), eq01=[WO1]))
+    again = _messages_until(follower, reset_clock, kst("2026-12-05T12:00"))
+
+    assert follower.resets == 1
+    assert again == first
+
+
+def test_처음으로_되돌리면_받은_목록을_버리고_첫_목록을_기다린다(factory):
+    # RST-08. 지난 공장의 목록으로 찍으면 비운 DB에 없는 작업지시의 사이클이 들어간다
+    follower, clock = _following_with_lists(factory)
+    follower.step(_real_for(kst("2026-12-05T20:00"), clock))
+    follower.on_clock(_paused_at(kst("2026-12-05T20:00"), clock))
+
+    reset_clock = _clock(base_real=REAL + 60 * MINUTE)
+    follower.on_clock(reset_clock)
+    follower.step(_real_for(kst("2026-12-06T09:00"), reset_clock))
+
+    # 첫 계획 뒤의 06:00까지만 놀면서 따라간다(FOL-03)
+    assert _now(follower) == kst("2026-12-05T06:00")
+    assert follower.missing_lists() == []
+
+
+def test_멈춘_시계를_건너뛰고_같은_기준_시각의_시계가_와도_흐른_만큼_뒤로_갔으면_처음부터_다시_만든다(factory):
+    # RST-08. 켠 뒤 한 번도 멈추지 않고 되돌리면, core가 묶어 보낸 탓에 기준 게임 시각이 같은 시계만 올 수 있다
+    follower, clock = _following_with_lists(factory)
+    follower.step(_real_for(kst("2026-12-05T20:00"), clock))
+
+    follower.on_clock(_clock(clock.base_game, base_real=_real_for(kst("2026-12-05T20:00"), clock), paused=True))
+
+    assert follower.resets == 1
+
+
+def test_멈추고_켜는_것은_시계를_앞으로만_옮기므로_다시_만들지_않는다(factory):
+    follower, clock = _following_with_lists(factory)
+    follower.step(_real_for(kst("2026-12-05T20:00"), clock))
+    engine = follower.engine
+
+    follower.on_clock(_paused_at(kst("2026-12-05T20:00"), clock))
+    follower.on_clock(_clock(kst("2026-12-05T20:00"), base_real=REAL + 60 * MINUTE))
+
+    assert follower.engine is engine
+    assert follower.resets == 0

@@ -84,7 +84,12 @@ class MqttSink:
 
     def __init__(self, publisher: Publisher, answers_path: Path) -> None:
         self._publisher = publisher
-        self._answers: TextIO = answers_path.open("w", encoding="utf-8")
+        self._answers: TextIO = _open_answers(answers_path)
+
+    def reopen(self, answers_path: Path) -> None:
+        """처음 상태로 되돌렸으면 정답지를 새 파일에 쓴다. 앞 파일은 지난 공장의 정답으로 남긴다(RST-08)."""
+        self._answers.close()
+        self._answers = _open_answers(answers_path)
 
     def write(self, messages: list[Message], answers: list[Answer]) -> None:
         for message in messages:
@@ -97,3 +102,8 @@ class MqttSink:
 
     def close(self) -> None:
         self._answers.close()
+
+
+def _open_answers(path: Path) -> TextIO:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path.open("w", encoding="utf-8")

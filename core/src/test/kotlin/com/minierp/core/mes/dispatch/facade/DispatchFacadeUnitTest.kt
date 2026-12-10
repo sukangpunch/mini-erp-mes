@@ -201,6 +201,48 @@ class DispatchFacadeUnitTest {
         }
     }
 
+    @Nested
+    @DisplayName("clearOrderLists - 설비마다 걸어 둔 작업지시 목록을 지운다")
+    inner class ClearOrderLists {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `등록된 설비마다 빈 내용을 걸어 브로커가 쥔 목록을 지운다 (RST-08)`() {
+                // given: 초기화로 작업지시가 모두 사라졌다. 걸어 둔 옛 목록이 남으면 새로 붙는 시뮬레이터가 받는다
+                planFinished()
+                val published = capturePublished()
+
+                // when
+                val cleared = dispatchFacade.clearOrderLists()
+
+                // then: MQTT 는 내용이 빈 retained 를 받으면 쥔 것을 지운다
+                assertThat(cleared).isTrue()
+                assertThat(published.keys).containsExactly("factory/eq01/order", "factory/eq02/order")
+                assertThat(published.values).allSatisfy { assertThat(it).isEmpty() }
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `한 설비에 걸지 못하면 걸지 못했다고 돌려준다 (PUB-04)`() {
+                // given
+                planFinished()
+                every { mqttRetainedPublisher.publish("factory/eq01/order", any()) } returns false
+                every { mqttRetainedPublisher.publish("factory/eq02/order", any()) } returns true
+
+                // when & then
+                assertThat(dispatchFacade.clearOrderLists()).isFalse()
+                verify(exactly = 1) { mqttRetainedPublisher.publish("factory/eq02/order", any()) }
+            }
+        }
+    }
+
     private fun planFinished() {
         every { scheduledJobRunService.findJobTypeToLastDoneAt() } returns mapOf(JobType.PLAN to at(5, 0))
         every { equipmentService.findAll() } returns listOf(Equipment(1, 10, "eq01", "사출기 1", 850), Equipment(2, 10, "eq02", "사출기 2", 850))

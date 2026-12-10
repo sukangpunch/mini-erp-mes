@@ -81,3 +81,16 @@ def test_정답지는_보내지_않고_파일에만_남긴다(tmp_path):
     assert publisher.sent == []
     lines = (tmp_path / "answers.jsonl").read_text(encoding="utf-8").splitlines()
     assert [json.loads(line)["id"] for line in lines] == ["A-1"]
+
+
+def test_처음으로_되돌리면_정답지를_새_파일에_쓰고_앞_파일은_그대로_둔다(tmp_path):
+    # RST-08. 지난 공장의 정답과 새 공장의 정답이 한 파일에 섞이면 평가셋이 틀린 정답을 가져간다
+    sink = MqttSink(FakePublisher(), tmp_path / "first" / "answers.jsonl")
+    sink.write([], [_answer()])
+
+    sink.reopen(tmp_path / "second" / "answers.jsonl")
+    sink.write([], [_answer(), _answer()])
+    sink.close()
+
+    assert len((tmp_path / "first" / "answers.jsonl").read_text(encoding="utf-8").splitlines()) == 1
+    assert len((tmp_path / "second" / "answers.jsonl").read_text(encoding="utf-8").splitlines()) == 2

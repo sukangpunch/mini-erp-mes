@@ -70,6 +70,8 @@ services:
       RABBITMQ_AMQP_PORT: "5672"
       RABBITMQ_USER: ${RABBITMQ_USER:?infra/.env 에 RABBITMQ_USER 를 설정하세요}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?infra/.env 에 RABBITMQ_PASSWORD 를 설정하세요}
+      # 배속 60의 시험 서버라 웹의 버튼으로 처음 상태로 되돌리기를 켠다. 정상 시각 버전에서는 끈다(RST-01)
+      RESET_ENABLED: ${RESET_ENABLED:-true}
     ports:
       # API와 Swagger. 로컬에서만 연다. 서버에서는 Nginx 뒤에 둔다
       - "127.0.0.1:8080:8080"
@@ -96,8 +98,10 @@ services:
       RABBITMQ_MQTT_PORT: "1883"
       RABBITMQ_USER: ${RABBITMQ_USER:?infra/.env 에 RABBITMQ_USER 를 설정하세요}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?infra/.env 에 RABBITMQ_PASSWORD 를 설정하세요}
-    # 같은 시드면 같은 공장이다. 다시 뜨면 시계의 기준 게임 시각부터 다시 찍고, 실행마다 새 폴더에 남긴다
-    command: ["--seed", "42", "--out", "/app/out"]
+      # 같은 시드면 같은 공장이다. 바꾸려면 infra/.env 에 적고 다시 띄운다(RST-05)
+      SIMULATOR_SEED: ${SIMULATOR_SEED:-42}
+    # 다시 뜨거나 처음 상태로 되돌리면 시계의 기준 게임 시각부터 다시 찍고, 그때마다 새 폴더에 남긴다
+    command: ["--out", "/app/out"]
     volumes:
       - simulator-out:/app/out
     depends_on:

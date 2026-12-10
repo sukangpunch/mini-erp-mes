@@ -40,6 +40,10 @@ import org.springframework.context.ApplicationEventPublisher
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /** 경비원이 지나간 경계의 일을 차례로 돌리는지 서비스 없이 확인한다. 정말로 동작하는지는 입구의 통합 테스트(ScheduledJobFacadeTest)가 본다. */
 class ScheduledJobFacadeUnitTest {
@@ -417,6 +421,41 @@ class ScheduledJobFacadeUnitTest {
                 verify(exactly = 1) { scheduledJobRunService.fail(RUN_ID, REAL, "연결이 끊겼다") }
                 verify(exactly = 0) { shipmentFacade.shipDue(any()) }
                 verify(exactly = 1) { gameClock.resume() }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("whileAsleep - 경비원이 쉬는 사이에만 돈다")
+    inner class WhileAsleep {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `경비원이 경계의 일을 도는 동안에는 끝나기를 기다렸다가 돈다`() {
+                // given: RST-06. 05:00 계획이 기록을 기다리는 중에 초기화가 온다. 비우는 도중의 테이블을 계획이 읽으면 안 된다
+                every { gameClock.now() } returns at(7, 3, 5, 30)
+                lastDone(plan = at(7, 2, 5, 0), shift = at(7, 3, 6, 0).minusDays(1))
+                val waiting = CountDownLatch(1)
+                val release = CountDownLatch(1)
+                every { collectorBacklog.awaitDrained(BOUNDARY_WAIT) } answers {
+                    waiting.countDown()
+                    release.await(5, TimeUnit.SECONDS)
+                }
+                val waker = thread { scheduledJobFacade.wake(null) }
+                waiting.await(5, TimeUnit.SECONDS)
+
+                // when: 경비원이 아직 도는 중에 부른다
+                val result = CompletableFuture.supplyAsync { scheduledJobFacade.whileAsleep { "비움" } }
+                val doneBeforeRelease = runCatching { result.get(300, TimeUnit.MILLISECONDS) }.isSuccess
+                release.countDown()
+
+                // then
+                assertThat(doneBeforeRelease).isFalse()
+                assertThat(result.get(5, TimeUnit.SECONDS)).isEqualTo("비움")
+                waker.join()
             }
         }
     }

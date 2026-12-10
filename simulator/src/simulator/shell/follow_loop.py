@@ -29,12 +29,18 @@ class FollowLoop:
     now: Callable[[], int] = real_now_ms
     interval_seconds: float = 1.0
     stopped: threading.Event = field(default_factory=threading.Event)
+    # 처음 상태로 되돌렸을 때 정답지를 새 파일로 바꾼다(RST-08)
+    on_reset: Callable[[], None] = lambda: None
     _missing: list[str] = field(default_factory=list)
 
     def turn(self) -> None:
         """한 바퀴. 받은 것을 건네고, 지금 실제 시각까지 찍어 내보낸다."""
+        resets = self.follower.resets
         for item in self.drain():
             self._hand_over(item)
+        if self.follower.resets != resets:
+            log.warning("시계가 뒤로 갔다. 처음 상태로 되돌린 것으로 보고 엔진을 다시 만든다")
+            self.on_reset()
         self._warn_missing_lists()
         try:
             result = self.follower.step(self.now())
@@ -58,6 +64,9 @@ class FollowLoop:
         try:
             if item.topic == CLOCK_TOPIC:
                 problems = self.follower.on_clock(parse_clock(item.payload))
+            elif not item.payload:
+                # core가 처음 상태로 되돌리며 걸어 둔 목록을 지운 것이다. 받은 목록은 시계가 뒤로 갈 때 버린다(RST-08)
+                return
             else:
                 order_list = parse_order_list(item.payload)
                 if order_list.machine != machine_of(item.topic):

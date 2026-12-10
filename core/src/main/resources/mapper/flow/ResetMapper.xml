@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.flow.mapper.ResetMapper">
+
+    <!-- 가리키는 쪽부터 지운다. 한 번 왕복으로 보내고 부른 쪽의 트랜잭션에서 함께 커밋된다.
+         TRUNCATE 는 외래키가 가리키는 테이블에 쓸 수 없고 되돌릴 수 없어 쓰지 않는다.
+         번호(SEQUENCE)는 되돌리지 않아 수주번호가 지난번에 이어 붙는다 -->
+    <delete id="deleteTransactionTables">
+        BEGIN
+            DELETE FROM stock_movement;
+            DELETE FROM stock_reservation;
+            DELETE FROM shipment;
+            DELETE FROM material_charge;
+            DELETE FROM material_lot;
+            DELETE FROM purchase_order;
+            DELETE FROM stock_balance;
+            DELETE FROM defect_record;
+            DELETE FROM production_result;
+            DELETE FROM cycle_log;
+            DELETE FROM equipment_status_log;
+            DELETE FROM equipment_telemetry_1m;
+            DELETE FROM work_order;
+            DELETE FROM production_order;
+            DELETE FROM sales_order_line;
+            DELETE FROM sales_order;
+            DELETE FROM scheduled_job_run;
+            DELETE FROM game_clock_change;
+        END;
+    </delete>
+</mapper>

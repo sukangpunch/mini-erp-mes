@@ -8,6 +8,7 @@ import type {
   Page,
   RegisterSalesOrder,
   RegisteredSalesOrder,
+  ResetStatus,
   SalesOrder,
   SalesOrderSummary,
   WorkOrderSummary,
@@ -20,6 +21,9 @@ export const stopGameClock = () => postJson<GameClock>('/api/game-clock/stop')
 export const getConfirmation = () => getJsonOrNull<Confirmation>('/api/game-clock/confirmation')
 /** 카드를 확인한다. 계획이면 작업지시 목록이 설비로 가고 시계가 다시 간다(CNF-02) */
 export const confirmJob = () => postJson<GameClock>('/api/game-clock/confirmation/confirm')
+export const getResetStatus = () => getJson<ResetStatus>('/api/game-clock/reset')
+/** 거래와 시계를 비우고 게임 12-01 04:00 에 멈춘 시계를 돌려준다. 끈 환경이면 404 다(RST-01, RST-07) */
+export const resetFactory = () => postJson<GameClock>('/api/game-clock/reset')
 
 export const getItems = (type: ItemType) => getJson<Item[]>(`/api/master/items?type=${type}`)
 export const getCustomers = () => getJson<Customer[]>('/api/master/customers')

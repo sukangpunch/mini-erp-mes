@@ -2,6 +2,7 @@
 export const queryKeys = {
   gameClock: ['game-clock'] as const,
   confirmation: ['game-clock', 'confirmation'] as const,
+  resetStatus: ['reset'] as const,
   items: (type: string) => ['items', type] as const,
   customers: ['customers'] as const,
   salesOrders: (page: number) => ['sales-orders', page] as const,

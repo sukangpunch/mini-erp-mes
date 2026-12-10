@@ -94,3 +94,43 @@ def test_읽을_수_없는_메시지는_버리고_계속_돈다(factory):
     loop.turn()
 
     assert sink.messages
+
+
+def test_내용이_빈_목록은_core가_지운_것이라_조용히_넘긴다(factory, caplog):
+    # RST-08. core가 초기화하며 설비마다 걸어 둔 목록을 지우면 내용이 빈 메시지가 온다
+    loop, sink = _loop(factory, [Received(CLOCK_TOPIC, CLOCK), Received(order_topic("eq01"), b"")], REAL + 1_000)
+
+    loop.turn()
+
+    assert sink.messages
+    assert not [r for r in caplog.records if r.levelname == "ERROR"]
+
+
+def test_시계가_뒤로_가면_정답지를_새_파일로_바꾼다(factory):
+    # RST-08. 지난 공장의 정답과 새 공장의 정답이 한 파일에 섞이지 않게 한다
+    later = (
+        b'{"base_real": "2026-12-04T11:00:00.000", "base_game": "2026-12-01T04:00:00.000",'
+        b' "speed": 288, "paused": true}'
+    )
+    pending = [Received(CLOCK_TOPIC, CLOCK)]
+    reset_count: list[int] = []
+
+    def drain() -> list[Received]:
+        items, pending[:] = list(pending), []
+        return items
+
+    real_now = [REAL + 60_000]
+    loop = FollowLoop(
+        Follower(factory, 7, telemetry=False),
+        drain,
+        MemorySink(),
+        now=lambda: real_now[0],
+        on_reset=lambda: reset_count.append(1),
+    )
+    loop.turn()
+
+    pending.append(Received(CLOCK_TOPIC, later))
+    real_now[0] = kst("2026-12-04T11:00") + 1_000
+    loop.turn()
+
+    assert reset_count == [1]

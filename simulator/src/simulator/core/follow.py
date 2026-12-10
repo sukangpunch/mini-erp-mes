@@ -30,6 +30,10 @@ class GameClock:
         return self.base_game + max(0, real_now - self.base_real) * self.speed
 
 
+# core가 밀리초로 끊어 적은 시각의 오차를 되돌리기로 보지 않을 만큼의 게임 시간(1초)
+RESET_TOLERANCE = 1000
+
+
 @dataclass(frozen=True)
 class OrderList:
     """`factory/{설비}/order`의 한 장. 그 설비가 찍을 끝나지 않은 작업지시와 찍어도 되는 마지막 시각."""
@@ -80,6 +84,8 @@ class Follower:
         self.clock: GameClock | None = None
         self.engine: Engine | None = None
         self._plan_at = parse_time_of_day(str(factory.behavior["core_plan_at"]))
+        # 처음 상태로 되돌린 횟수. 바깥(shell)이 보고 정답지를 새 파일로 바꾼다(RST-08)
+        self.resets = 0
         self._first_bound = 0
         self._valid_until: dict[str, int] = {}
         self._published_at: dict[str, int] = {}
@@ -89,6 +95,11 @@ class Follower:
         self._waiting: list[OrderList] = []
 
     def on_clock(self, clock: GameClock) -> list[str]:
+        # core는 멈추고 켤 때 기준 게임 시각을 그 순간의 게임 시각으로 둔다.
+        # 그보다 이른 것은 처음 상태로 되돌린 것뿐이다(RST-08)
+        # 두 시각 모두 core의 실제 시계로 계산하므로 시뮬레이터의 시계가 어긋나도 잘못 보지 않는다
+        if self.clock is not None and clock.base_game < self.clock.game_at(clock.base_real) - RESET_TOLERANCE:
+            self._forget()
         self.clock = clock
         if self.engine is not None:
             return []
@@ -102,6 +113,16 @@ class Follower:
             problems.extend(self.on_order_list(order_list))
         self._waiting = []
         return problems
+
+    def _forget(self) -> None:
+        """엔진과 받은 목록을 버린다. 다음 시계에서 같은 시드로 엔진을 처음부터 다시 만든다(RST-05)."""
+        self.resets += 1
+        self.engine = None
+        self._first_bound = 0
+        self._valid_until = {}
+        self._published_at = {}
+        self._earlier = []
+        self._waiting = []
 
     def on_order_list(self, order_list: OrderList) -> list[str]:
         """목록을 받는다. 찍을 수 없어 뺀 작업지시의 까닭을 돌려준다(FOL-06)."""

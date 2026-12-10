@@ -31,7 +31,7 @@ class ClockConfigUnitTest {
                 // given: 따로 준비할 것이 없다
 
                 // when
-                val clock = clockConfig.clock(gameClockChangeService, enabled = false, speed = 288, catchUpMonths = 7, catchUpSpeed = 1_000, startPaused = false)
+                val clock = clockConfig.clock(gameClockChangeService, enabled = false, speed = 288, catchUpMonths = 7, catchUpSpeed = 1_000, startPaused = false, startAt = "")
 
                 // then
                 assertThat(clock.zone).isEqualTo(ZoneId.of("Asia/Seoul"))
@@ -45,11 +45,30 @@ class ClockConfigUnitTest {
                     GameClockChange(1, ClockChangeType.PAUSE, LocalDateTime.of(2026, 12, 3, 10, 0), paused, 1)
 
                 // when
-                val clock = clockConfig.clock(gameClockChangeService, enabled = false, speed = 288, catchUpMonths = 7, catchUpSpeed = 1_000, startPaused = false)
+                val clock = clockConfig.clock(gameClockChangeService, enabled = false, speed = 288, catchUpMonths = 7, catchUpSpeed = 1_000, startPaused = false, startAt = "")
 
                 // then
                 assertThat(LocalDateTime.now(clock)).isEqualTo(paused)
             }
+
+            @Test
+            fun `시작 시각을 적었으면 처음 켤 때 그 게임 시각에서 멈춘 채 시작한다`() {
+                // given: RST-03-2. 저장한 시계가 없다
+                every { gameClockChangeService.findLatest() } returns null
+                every { gameClockChangeService.record(ClockChangeType.PAUSE, any(), START_AT, 60) } answers {
+                    GameClockChange(1, ClockChangeType.PAUSE, secondArg(), START_AT, 60)
+                }
+
+                // when
+                val clock = clockConfig.clock(gameClockChangeService, enabled = true, speed = 60, catchUpMonths = 0, catchUpSpeed = 1_000, startPaused = true, startAt = "2026-12-01T04:00")
+
+                // then
+                assertThat(LocalDateTime.now(clock)).isEqualTo(START_AT)
+            }
         }
+    }
+
+    companion object {
+        private val START_AT: LocalDateTime = LocalDateTime.of(2026, 12, 1, 4, 0)
     }
 }
