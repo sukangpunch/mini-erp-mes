@@ -1,6 +1,7 @@
 package com.minierp.core.flow.facade
 
 import com.minierp.core.flow.exception.ResetErrorCode.RESET_DISABLED
+import com.minierp.core.flow.exception.ResetErrorCode.RESET_NOT_DRAINED
 import com.minierp.core.flow.service.ResetService
 import com.minierp.core.flow.support.PendingConfirmation
 import com.minierp.core.gameclock.dto.internal.GameClockStatusDto
@@ -31,7 +32,13 @@ class ResetFacade(
     private val applicationEventPublisher: ApplicationEventPublisher,
     @Value("\${minierp.reset.enabled}") private val enabled: Boolean,
     @Value("\${minierp.clock.boundary-wait}") private val boundaryWait: Duration,
+    @Value("\${minierp.reset.settle}") private val settle: Duration,
 ) {
+
+    init {
+        // 다 지운 뒤에야 되돌릴 시각이 없음을 알면 시계의 줄이 사라진 채 남으므로 띄울 때 막는다
+        check(!enabled || gameClock.canRestart()) { "초기화를 켜려면 minierp.clock.start-at 을 정하고 따라잡지 않아야 한다" }
+    }
 
     fun isEnabled(): Boolean = enabled
 
@@ -41,15 +48,26 @@ class ResetFacade(
         if (gameClock.isAtBoundary()) throw BusinessException(BOUNDARY_RUNNING)
 
         return scheduledJobFacade.whileAsleep {
-            // 시뮬레이터가 더 찍지 않게 멈추고, 대기열에 남은 옛 사이클이 다 들어온 뒤에 비운다(RST-06-3)
-            gameClock.pauseIfRunning()
-            collectorBacklog.awaitDrained(boundaryWait)
-            resetService.deleteTransactionTables()
-            pendingConfirmation.clear()
-
-            // 작업지시 목록을 먼저 지우고 새 시계를 건다. 시뮬레이터는 시계가 뒤로 간 것으로 초기화를 안다(RST-08)
-            applicationEventPublisher.publishEvent(FactoryResetEvent)
-            gameClock.restart()
+            // 되돌리는 동안 수주와 공장 켜기, 멈추기를 경계의 일처럼 받지 않는다(CNF-03-3)
+            gameClock.beginBoundary()
+            try {
+                resetWhileHeld()
+            } finally {
+                gameClock.endBoundary()
+            }
         }
+    }
+
+    private fun resetWhileHeld(): GameClockStatusDto {
+        // 시뮬레이터가 멈춘 시계를 받아 더 찍지 않을 때까지 두고, 대기열에 남은 옛 기록이 다 들어온 뒤에 비운다(RST-06-3)
+        gameClock.pauseIfRunning()
+        if (!settle.isZero) Thread.sleep(settle.toMillis())
+        if (!collectorBacklog.awaitDrained(boundaryWait)) throw BusinessException(RESET_NOT_DRAINED)
+        resetService.deleteTransactionTables()
+        pendingConfirmation.clear()
+
+        // 작업지시 목록을 먼저 지우고 새 시계를 건다. 시뮬레이터는 시계가 뒤로 간 것으로 초기화를 안다(RST-08)
+        applicationEventPublisher.publishEvent(FactoryResetEvent)
+        return gameClock.restart()
     }
 }

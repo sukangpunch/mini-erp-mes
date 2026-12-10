@@ -473,6 +473,16 @@ class GameClockUnitTest {
         inner class Failure {
 
             @Test
+            fun `시작 시각이 없거나 따라잡는 시계면 되돌릴 수 없다고 답한다`() {
+                // given: 정상 시각 버전처럼 시작 시각이 없거나 과거에서 따라잡는다
+
+                // when & then
+                assertThat(clock(autoStart = true, catchUpMonths = 0, startPaused = true, startAt = START_AT).canRestart()).isTrue()
+                assertThat(clock(autoStart = true, catchUpMonths = 0, startPaused = true).canRestart()).isFalse()
+                assertThat(clock(autoStart = true, catchUpMonths = 7, startAt = START_AT).canRestart()).isFalse()
+            }
+
+            @Test
             fun `시작 시각을 정하지 않았으면 다시 시작하지 않는다`() {
                 // given: 정상 시각 버전처럼 시작 시각이 없다
                 val clock = clock(autoStart = true, catchUpMonths = 0, startPaused = true)

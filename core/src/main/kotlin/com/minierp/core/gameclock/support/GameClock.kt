@@ -124,6 +124,9 @@ class GameClock(
 
     fun isAtBoundary(): Boolean = atBoundary
 
+    /** 처음 시각으로 되돌릴 수 있는가. 시작 시각을 정했고 따라잡지 않는 시계여야 한다(RST-03). 따라잡는 시계는 멈출 수 없다(CLK-02-3). */
+    fun canRestart(): Boolean = startAt != null && catchUpMonths == 0L
+
     /**
      * 시계의 줄을 비운 뒤 처음 시작 시각에서 멈춘 줄을 적고 그 줄로 센다(RST-03-1). 옛 줄은 읽지 않는다.
      * 비우는 것은 부른 쪽(ResetFacade)이 먼저 한다. 시작 시각을 정하지 않은 환경에서는 되돌릴 곳이 없다.

@@ -411,6 +411,16 @@ def test_처음으로_되돌리면_받은_목록을_버리고_첫_목록을_기�
     assert follower.missing_lists() == []
 
 
+def test_멈춘_시계를_건너뛰고_같은_기준_시각의_시계가_와도_흐른_만큼_뒤로_갔으면_처음부터_다시_만든다(factory):
+    # RST-08. 켠 뒤 한 번도 멈추지 않고 되돌리면, core가 묶어 보낸 탓에 기준 게임 시각이 같은 시계만 올 수 있다
+    follower, clock = _following_with_lists(factory)
+    follower.step(_real_for(kst("2026-12-05T20:00"), clock))
+
+    follower.on_clock(_clock(clock.base_game, base_real=_real_for(kst("2026-12-05T20:00"), clock), paused=True))
+
+    assert follower.resets == 1
+
+
 def test_멈추고_켜는_것은_시계를_앞으로만_옮기므로_다시_만들지_않는다(factory):
     follower, clock = _following_with_lists(factory)
     follower.step(_real_for(kst("2026-12-05T20:00"), clock))

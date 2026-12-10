@@ -92,7 +92,7 @@ class ResetControllerTest {
     }
 
     @Nested
-    @DisplayName("GET /api/reset - 이 환경에서 초기화를 쓸 수 있는지 본다")
+    @DisplayName("GET /api/game-clock/reset -이 환경에서 초기화를 쓸 수 있는지 본다")
     inner class Get {
 
         @Nested
@@ -117,7 +117,7 @@ class ResetControllerTest {
     }
 
     @Nested
-    @DisplayName("POST /api/reset - 거래와 시계를 비우고 처음 시각으로 되돌린다")
+    @DisplayName("POST /api/game-clock/reset -거래와 시계를 비우고 처음 시각으로 되돌린다")
     inner class Reset {
 
         @Nested
@@ -209,6 +209,7 @@ class ResetControllerTest {
             applicationEventPublisher,
             enabled,
             BOUNDARY_WAIT,
+            Duration.ZERO,
         )
         return MockMvcTester.create(
             MockMvcBuilders.standaloneSetup(ResetController(resetFacade)).setControllerAdvice(GlobalExceptionHandler()).build(),
@@ -216,7 +217,7 @@ class ResetControllerTest {
     }
 
     companion object {
-        private const val PATH = "/api/reset"
+        private const val PATH = "/api/game-clock/reset"
         private val REAL_START: LocalDateTime = LocalDateTime.of(2026, 12, 9, 10, 0)
         private val START_AT: LocalDateTime = LocalDateTime.of(2026, 12, 1, 4, 0)
         private val BOUNDARY_WAIT: Duration = Duration.ofSeconds(1)

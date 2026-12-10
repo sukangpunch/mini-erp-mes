@@ -10,10 +10,10 @@ import org.springframework.web.bind.annotation.RestController
 
 /**
  * 배속 60의 시험 서버를 처음 상태로 되돌린다(RST-01). 설정으로 켠 환경에서만 되돌리고, 끈 환경에서는 404 다.
- * 어느 모듈의 업무도 아니라 주소에 모듈의 이름을 붙이지 않는다.
+ * 게임 시계를 처음 시각으로 되돌리는 일이라 시계의 주소 아래에 두고, 시계처럼 모듈의 이름을 붙이지 않는다.
  */
 @RestController
-@RequestMapping("/api/reset")
+@RequestMapping("/api/game-clock/reset")
 class ResetController(
     private val resetFacade: ResetFacade,
 ) {

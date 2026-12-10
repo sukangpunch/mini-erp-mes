@@ -86,7 +86,10 @@ def _follow(args: argparse.Namespace) -> None:
 
     # 다시 뜨거나 처음 상태로 되돌리면 처음부터 다시 찍으므로 앞의 정답지를 덮지 않게 그때마다 폴더를 따로 둔다
     def answers_path() -> Path:
-        return Path(args.out) / time.strftime("run-%Y%m%d-%H%M%S") / "answers.jsonl"
+        # 같은 초에 두 번 되돌려도 앞의 정답지를 덮지 않게 밀리초까지 붙인다
+        now = time.time()
+        stamp = time.strftime("run-%Y%m%d-%H%M%S", time.localtime(now))
+        return Path(args.out) / f"{stamp}-{int(now * 1000) % 1000:03d}" / "answers.jsonl"
 
     # 받기와 보내기는 같은 연결(클라이언트 하나)로 한다
     sink = MqttSink(broker, answers_path())

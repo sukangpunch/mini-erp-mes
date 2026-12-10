@@ -2,6 +2,7 @@ package com.minierp.core.flow.facade
 
 import com.minierp.core.flow.dto.internal.ConfirmationDetailDto
 import com.minierp.core.flow.exception.ResetErrorCode.RESET_DISABLED
+import com.minierp.core.flow.exception.ResetErrorCode.RESET_NOT_DRAINED
 import com.minierp.core.flow.service.ResetService
 import com.minierp.core.flow.support.PendingConfirmation
 import com.minierp.core.gameclock.domain.JobType
@@ -44,6 +45,9 @@ class ResetFacadeUnitTest {
         val block = slot<() -> GameClockStatusDto>()
         every { scheduledJobFacade.whileAsleep(capture(block)) } answers { block.captured() }
         every { gameClock.isAtBoundary() } returns false
+        every { gameClock.canRestart() } returns true
+        every { gameClock.beginBoundary() } just runs
+        every { gameClock.endBoundary() } just runs
         every { gameClock.pauseIfRunning() } returns true
         every { gameClock.restart() } returns RESTARTED
         every { collectorBacklog.awaitDrained(BOUNDARY_WAIT) } returns true
@@ -68,11 +72,13 @@ class ResetFacadeUnitTest {
                 // then: 옛 사이클이 다 들어온 뒤에 비워야 새 공장에 섞이지 않는다
                 assertThat(status).isEqualTo(RESTARTED)
                 verifyOrder {
+                    gameClock.beginBoundary()
                     gameClock.pauseIfRunning()
                     collectorBacklog.awaitDrained(BOUNDARY_WAIT)
                     resetService.deleteTransactionTables()
                     applicationEventPublisher.publishEvent(FactoryResetEvent)
                     gameClock.restart()
+                    gameClock.endBoundary()
                 }
             }
 
@@ -119,6 +125,40 @@ class ResetFacadeUnitTest {
                     .extracting("errorCode").isEqualTo(BOUNDARY_RUNNING)
                 verify(exactly = 0) { resetService.deleteTransactionTables() }
             }
+
+            @Test
+            fun `남은 기록이 시간 안에 다 들어오지 않으면 409 로 거절하고 아무것도 지우지 않는다`() {
+                // given: RST-06-3. 비운 뒤에 옛 사이클이 들어오면 새 공장에 섞인다
+                every { collectorBacklog.awaitDrained(BOUNDARY_WAIT) } returns false
+
+                // when & then
+                assertThatThrownBy { facade(enabled = true).reset() }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode").isEqualTo(RESET_NOT_DRAINED)
+                verify(exactly = 0) { resetService.deleteTransactionTables() }
+                verify(exactly = 0) { gameClock.restart() }
+                verify(exactly = 1) { gameClock.endBoundary() }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("생성 - 켠 환경이면 되돌릴 시각이 있는지 띄울 때 본다")
+    inner class Create {
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `켰는데 시작 시각이 없거나 따라잡는 시계면 띄우지 않는다`() {
+                // given: 다 지운 뒤에야 되돌릴 시각이 없음을 알면 시계의 줄이 사라진 채 남는다
+                every { gameClock.canRestart() } returns false
+
+                // when & then
+                assertThatThrownBy { facade(enabled = true) }.isInstanceOf(IllegalStateException::class.java)
+                assertThat(facade(enabled = false).isEnabled()).isFalse()
+            }
         }
     }
 
@@ -150,6 +190,7 @@ class ResetFacadeUnitTest {
         applicationEventPublisher,
         enabled,
         BOUNDARY_WAIT,
+        Duration.ZERO,
     )
 
     companion object {

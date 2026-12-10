@@ -28,7 +28,7 @@
 {"id":"e35","type":"text","size":"large","x":928,"y":1286,"text":"06:00부터, 매분"},
 {"id":"e36","type":"text","size":"large","x":1272,"y":1286,"text":"06:00, 18:00 마감"},
 {"id":"e37","type":"text","size":"large","x":1616,"y":1286,"text":"출하 → 확인"},
-{"id":"e38","type":"shape","kind":"rounded","color":"white","size":"small","textAlign":"left","x":240,"y":1384,"w":280,"h":210,"text":"**수주 넣기 (ERP 화면)**\nPOST /api/erp/sales-orders\n고객, 품목: GET /api/master/customers, items\n창을 연 동안 시계를 멈춤 (CNF-08)\n위 막대: /api/game-clock 켜기, 멈추기\n처음으로: POST /api/reset (RST-01~08)"},
+{"id":"e38","type":"shape","kind":"rounded","color":"white","size":"small","textAlign":"left","x":240,"y":1384,"w":280,"h":210,"text":"**수주 넣기 (ERP 화면)**\nPOST /api/erp/sales-orders\n고객, 품목: GET /api/master/customers, items\n창을 연 동안 시계를 멈춤 (CNF-08)\n위 막대: /api/game-clock 켜기, 멈추기\n처음으로: POST /api/game-clock/reset"},
 {"id":"e39","type":"shape","kind":"rounded","color":"white","size":"body","textAlign":"left","x":928,"y":1384,"w":280,"h":210,"text":"**보기 (MES 화면)**\nGET /api/mes/work-orders 작업지시 목록\nGET /api/stream 공장 화면: 설비 색, 진척, 금형"},
 {"id":"e40","type":"shape","kind":"rounded","color":"white","size":"body","textAlign":"left","x":240,"y":1738,"w":280,"h":210,"text":"**수주 적기**\n머리 하나에 줄 여럿(품목, 수량, 납기). 줄은 OPEN(열림)"},
 {"id":"e41","type":"shape","kind":"rounded","color":"white","size":"body","textAlign":"left","x":584,"y":1738,"w":280,"h":210,"text":"**계획: ERP 몫**\n납기가 가까운 열린 줄마다 완제품 재고 예약 → BOM 전개 → 성형품 재고 예약 → 조립, 사출 생산오더. 줄은 PLANNED"},
@@ -84,7 +84,7 @@
 {"id":"e101","type":"shape","kind":"rounded","color":"white","size":"body","textAlign":"left","x":1440,"y":5184,"w":320,"h":180,"text":"**용어**\n설비 20대, 셋업, 사이클, 고장, 시드, 정답지"},
 {"id":"e102","type":"shape","kind":"rounded","color":"white","size":"small","textAlign":"left","x":1440,"y":5388,"w":320,"h":260,"text":"**기능**\n- 시계와 작업지시 목록을 받아 따라 찍음\n- 받은 목록이 유효한 시각을 넘어 찍지 않음\n- 사이클과 상태를 QoS 1로 보냄\n- 불량은 모름. DB도 모름"},
 {"id":"e103","type":"shape","kind":"rounded","color":"white","size":"small","textAlign":"left","x":1440,"y":5672,"w":320,"h":200,"text":"**명세**\n- 시나리오: FOL-01~06\n- 계약: factory/clock, factory/{설비}/order 구독. cycle, status 발행\n- 설계: simulator-design.md"},
-{"id":"e104","type":"arrow","from":"e85","fromSide":"bottom","to":"e92","toSide":"top","head":"both","label":"REST /api/erp, /api/master, /api/game-clock, /api/reset"},
+{"id":"e104","type":"arrow","from":"e85","fromSide":"bottom","to":"e92","toSide":"top","head":"both","label":"REST /api/erp, /api/master, /api/game-clock"},
 {"id":"e105","type":"arrow","from":"e86","fromSide":"bottom","to":"e98","toSide":"top","head":"both","label":"REST /api/mes · SSE /api/stream"},
 {"id":"e106","type":"arrow","from":"e96","fromSide":"left","to":"e93","toSide":"right","label":"예약·생산오더"},
 {"id":"e107","type":"arrow","from":"e96","fromSide":"right","to":"e99","toSide":"left","label":"금형·설비·작업지시"},
@@ -92,5 +92,5 @@
 {"id":"e109","type":"arrow","from":"e100","to":"e94","bends":["v",170],"label":"양품 입고·생산오더 상태 (ERP 공개 창구)"},
 {"id":"e110","type":"container","color":"white","x":-24,"y":6060,"w":1808,"h":198,"text":"모두 쓰는 것 (공통)"},
 {"id":"e111","type":"shape","kind":"rounded","color":"white","size":"body","textAlign":"left","x":0,"y":6084,"w":860,"h":150,"text":"**기준정보 (master)**: 품목과 BOM, 라인·설비, 금형(캐비티 수), 금형-설비(표준 사이클 타임), 작업 달력, 고객·공급사. API /api/master. Flyway로 넣음"},
-{"id":"e112","type":"shape","kind":"rounded","color":"white","size":"body","textAlign":"left","x":900,"y":6084,"w":860,"h":150,"text":"**게임 시계 (gameclock)**: core가 실제 시간 × 배속 60으로 혼자 돌림. 시뮬레이터가 꺼져도 감. factory/clock에 retained로 걸고 /api/game-clock으로 켜고 멈춤. 경계(05·06·18시)에서 멈춰 기록을 기다리고, 확인 카드를 기다리는 동안 멈춤(/api/game-clock/confirmation). 늘 12-01 04:00에 멈춘 채 시작하고, 시험 서버는 POST /api/reset으로 거래와 시계를 비워 처음으로 되돌림. CLK-01~09, CNF-01~08, RST-01~08"}
+{"id":"e112","type":"shape","kind":"rounded","color":"white","size":"body","textAlign":"left","x":900,"y":6084,"w":860,"h":150,"text":"**게임 시계 (gameclock)**: core가 실제 시간 × 배속 60으로 혼자 돌림. 시뮬레이터가 꺼져도 감. factory/clock에 retained로 걸고 /api/game-clock으로 켜고 멈춤. 경계(05·06·18시)에서 멈춰 기록을 기다리고, 확인 카드를 기다리는 동안 멈춤(/api/game-clock/confirmation). 늘 12-01 04:00에 멈춘 채 시작하고, 시험 서버는 POST /api/game-clock/reset으로 거래와 시계를 비워 처음으로 되돌림. CLK-01~09, CNF-01~08, RST-01~08"}
 ]

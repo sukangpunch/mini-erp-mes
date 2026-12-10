@@ -10,7 +10,7 @@ const restarted = { gameTime: '2026-12-01T04:00:00', paused: true, speed: 60 }
 describe('ResetButton', () => {
   it('초기화를 끈 환경이면 버튼을 보이지 않는다', async () => {
     // given: RST-01-2
-    const calls = mockFetch({ 'GET /api/reset': { body: { enabled: false } } })
+    const calls = mockFetch({ 'GET /api/game-clock/reset': { body: { enabled: false } } })
 
     // when
     renderWithProviders(<ResetButton />)
@@ -23,7 +23,7 @@ describe('ResetButton', () => {
 
   it('누르면 무엇이 지워지는지 확인 창을 띄우고 취소하면 아무것도 부르지 않는다', async () => {
     // given: RST-07
-    const calls = mockFetch({ 'GET /api/reset': { body: { enabled: true } } })
+    const calls = mockFetch({ 'GET /api/game-clock/reset': { body: { enabled: true } } })
     renderWithProviders(<ResetButton />)
 
     // when
@@ -41,8 +41,8 @@ describe('ResetButton', () => {
   it('확인하면 core 에 초기화를 부르고 창을 닫는다', async () => {
     // given: RST-01-1
     const calls = mockFetch({
-      'GET /api/reset': { body: { enabled: true } },
-      'POST /api/reset': { body: restarted },
+      'GET /api/game-clock/reset': { body: { enabled: true } },
+      'POST /api/game-clock/reset': { body: restarted },
     })
     renderWithProviders(<ResetButton />)
     await userEvent.click(await screen.findByRole('button', { name: '처음으로' }))
@@ -51,7 +51,7 @@ describe('ResetButton', () => {
     await userEvent.click(screen.getByRole('button', { name: '되돌리기' }))
 
     // then
-    expect(calls.map((call) => `${call.method} ${call.path}`)).toContain('POST /api/reset')
+    expect(calls.map((call) => `${call.method} ${call.path}`)).toContain('POST /api/game-clock/reset')
     expect(await screen.findByRole('button', { name: '처음으로' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
@@ -59,8 +59,8 @@ describe('ResetButton', () => {
   it('경계의 일이 도는 중이라 거절하면 core 의 메시지를 보인다', async () => {
     // given: RST-06-1
     mockFetch({
-      'GET /api/reset': { body: { enabled: true } },
-      'POST /api/reset': {
+      'GET /api/game-clock/reset': { body: { enabled: true } },
+      'POST /api/game-clock/reset': {
         status: 409,
         body: {
           code: 'GAME_CLOCK_BOUNDARY_RUNNING',
