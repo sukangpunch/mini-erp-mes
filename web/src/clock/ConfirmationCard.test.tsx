@@ -52,10 +52,25 @@ const plan: Confirmation = {
 
 const running = { gameTime: '2026-12-10T05:00:00', paused: false, speed: 60 }
 
+/** 카드가 품목 이름을 찾는 기준정보 */
+const items = {
+  'GET /api/master/items': {
+    body: [
+      { itemCode: 'F-LH', itemName: '몰딩 좌', itemType: 'FINISHED' },
+      { itemCode: 'S-LH', itemName: '몰딩 좌 성형품', itemType: 'SEMI' },
+    ],
+  },
+}
+
+/** 표의 한 줄을 칸마다의 글자로 읽는다 */
+function cellsOf(row: HTMLElement): string[] {
+  return within(row).getAllByRole('cell').map((cell) => cell.textContent ?? '')
+}
+
 describe('ConfirmationCard', () => {
-  it('기다리는 계획이 있으면 줄마다 예약과 생산 수량, 그 줄의 작업지시를 보인다 (CNF-01-1)', async () => {
+  it('기다리는 계획이 있으면 줄마다 예약과 생산 수량, 그 줄의 작업지시를 칸 이름이 있는 표로 보인다 (CNF-01-1)', async () => {
     // given
-    mockFetch({ 'GET /api/game-clock/confirmation': { body: plan } })
+    mockFetch({ 'GET /api/game-clock/confirmation': { body: plan }, ...items })
 
     // when
     renderWithProviders(<ConfirmationCard />)
@@ -63,27 +78,68 @@ describe('ConfirmationCard', () => {
     // then
     const card = await screen.findByRole('dialog', { name: '12-10 05:00 계획 확인' })
     const line = within(card).getByRole('listitem', { name: 'SO-1 줄 1' })
-    expect(line).toHaveTextContent('F-LH 300개: 예약 100, 생산 200')
-    expect(line).toHaveTextContent('2026-12-13 준비 (1일 늦음)')
-    expect(line).toHaveTextContent('eq03 M-01 S-LH 312개 2026-12-11 06:00 ~ 2026-12-11 14:20')
+    await waitFor(() => expect(line).toHaveTextContent('F-LH 몰딩 좌'))
+    expect(line).toHaveTextContent('주문 300개 = 재고에서 예약 100개 + 새로 만들 것 200개')
+    expect(line).toHaveTextContent('준비되는 날 2026-12-13 (1일 늦음)')
+    const table = within(line).getByRole('table', { name: 'SO-1 줄 1의 작업지시' })
+    expect(within(table).getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+      '설비',
+      '금형 / 받침대',
+      '만드는 것',
+      '수량',
+      '시작',
+      '끝',
+    ])
+    expect(cellsOf(within(table).getAllByRole('row')[1])).toEqual([
+      'eq03',
+      'M-01',
+      'S-LH 몰딩 좌 성형품',
+      '312개',
+      '2026-12-11 06:00',
+      '2026-12-11 14:20',
+    ])
     expect(within(card).getByText(/SO-2 줄 1: 쓸 수 있는 금형이 없습니다/)).toBeInTheDocument()
   })
 
-  it('계획한 줄에 속하지 않은 작업지시는 이어서 가는 것으로 따로 보인다', async () => {
-    // given: 어제 계획한 SO-9 의 작업지시도 끝나지 않아 함께 설비로 간다
-    mockFetch({ 'GET /api/game-clock/confirmation': { body: plan } })
+  it('품목 이름을 찾지 못하면 코드만 보인다', async () => {
+    // given: 기준정보를 묻는 요청이 500 으로 실패한다
+    const calls = mockFetch({ 'GET /api/game-clock/confirmation': { body: plan } })
 
     // when
     renderWithProviders(<ConfirmationCard />)
 
-    // then
-    const others = await screen.findByRole('list', { name: '이어서 가는 작업지시' })
-    expect(others).toHaveTextContent('SO-9 줄 2 eq05 M-02 S-RH 100개')
+    // then: 실패한 답이 화면에 닿은 뒤에도 코드만 남는다
+    const table = await screen.findByRole('table', { name: 'SO-1 줄 1의 작업지시' })
+    await waitFor(() => expect(calls.map((call) => call.path)).toContain('/api/master/items'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('GET /api/master/items')
+    expect(cellsOf(within(table).getAllByRole('row')[1])[2]).toBe('S-LH')
+    expect(within(screen.getByRole('listitem', { name: 'SO-1 줄 1' })).getByText(/· F-LH$/)).toBeInTheDocument()
+  })
+
+  it('계획한 줄에 속하지 않은 작업지시는 이어서 가는 것으로 따로 보인다', async () => {
+    // given: 어제 계획한 SO-9 의 작업지시도 끝나지 않아 함께 설비로 간다
+    mockFetch({ 'GET /api/game-clock/confirmation': { body: plan }, ...items })
+
+    // when
+    renderWithProviders(<ConfirmationCard />)
+
+    // then: 어느 주문의 것인지 칸이 하나 더 있다
+    const others = await screen.findByRole('table', { name: '이어서 가는 작업지시' })
+    expect(within(others).getAllByRole('columnheader')[0]).toHaveTextContent('주문')
+    expect(cellsOf(within(others).getAllByRole('row')[1])).toEqual([
+      'SO-9 줄 2',
+      'eq05',
+      'M-02',
+      'S-RH',
+      '100개',
+      '2026-12-10 06:00',
+      '2026-12-10 08:00',
+    ])
   })
 
   it('core 를 다시 켜 줄의 목록이 없으면 남긴 말을 보인다', async () => {
     // given
-    mockFetch({ 'GET /api/game-clock/confirmation': { body: empty } })
+    mockFetch({ 'GET /api/game-clock/confirmation': { body: empty }, ...items })
 
     // when
     renderWithProviders(<ConfirmationCard />)
@@ -101,7 +157,7 @@ describe('ConfirmationCard', () => {
       shipped: [{ orderNo: 'SO-1', lineNo: 1, shipmentNo: 'SH-1', qty: 100 }],
       short: [{ orderNo: 'SO-4', lineNo: 1, shortQty: 20 }],
     }
-    mockFetch({ 'GET /api/game-clock/confirmation': { body: shipment } })
+    mockFetch({ 'GET /api/game-clock/confirmation': { body: shipment }, ...items })
 
     // when
     renderWithProviders(<ConfirmationCard />)
@@ -117,6 +173,7 @@ describe('ConfirmationCard', () => {
     let waiting = true
     const calls = mockFetch({
       'GET /api/game-clock/confirmation': () => (waiting ? { body: plan } : { status: 204, body: undefined }),
+      ...items,
       'POST /api/game-clock/confirmation/confirm': () => {
         waiting = false
         return { body: running }
@@ -148,6 +205,7 @@ describe('ConfirmationCard', () => {
     // given
     mockFetch({
       'GET /api/game-clock/confirmation': { body: plan },
+      ...items,
       'POST /api/game-clock/confirmation/confirm': {
         status: 404,
         body: { code: 'GAME_CLOCK_NO_CONFIRMATION_WAITING', message: '확인을 기다리는 계획이나 출하가 없습니다', details: [] },

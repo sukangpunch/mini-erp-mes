@@ -25,7 +25,9 @@ export const getResetStatus = () => getJson<ResetStatus>('/api/game-clock/reset'
 /** 거래와 시계를 비우고 게임 12-01 04:00 에 멈춘 시계를 돌려준다. 끈 환경이면 404 다(RST-01, RST-07) */
 export const resetFactory = () => postJson<GameClock>('/api/game-clock/reset')
 
-export const getItems = (type: ItemType) => getJson<Item[]>(`/api/master/items?type=${type}`)
+/** type 이 없으면 모든 품목이다 */
+export const getItems = (type?: ItemType) =>
+  getJson<Item[]>(type ? `/api/master/items?type=${type}` : '/api/master/items')
 export const getCustomers = () => getJson<Customer[]>('/api/master/customers')
 
 export const getSalesOrders = (page: number, size: number) =>
