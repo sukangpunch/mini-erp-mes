@@ -112,13 +112,15 @@
 <g fill="#2b2b2b"><text x="14.0" y="6151.4" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">기준정보 (master)</tspan><tspan font-weight="400">: 품목과 BOM, 라인·설비, 금형(캐비티 수), 금형-설비(표준 사이클 타임), 작업 달력,</tspan></text>
 <text x="14.0" y="6176.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">고객·공급사. API /api/master. Flyway로 넣음</tspan></text></g>
 <rect x="900" y="6084" width="860" height="150" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
-<g fill="#2b2b2b"><text x="914.0" y="6139.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">게임 시계 (gameclock)</tspan><tspan font-weight="400">: core가 실제 시간 × 배속 60으로 혼자 돌림. 시뮬레이터가 꺼져도 감.</tspan></text>
-<text x="914.0" y="6163.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">factory/clock에 retained로 걸고 /api/game-clock으로 켜고 멈춤. 경계(05·06·18시)에서 멈춰 기록을</tspan></text>
-<text x="914.0" y="6188.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">기다리고, 확인 카드를 기다리는 동안 멈춤(/api/game-clock/confirmation). CLK-01~09, CNF-01~08</tspan></text></g>
+<g fill="#2b2b2b"><text x="914.0" y="6115.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">게임 시계 (gameclock)</tspan><tspan font-weight="400">: core가 실제 시간 × 배속 60으로 혼자 돌림. 시뮬레이터가 꺼져도 감.</tspan></text>
+<text x="914.0" y="6139.6" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">factory/clock에 retained로 걸고 /api/game-clock으로 켜고 멈춤. 경계(05·06·18시)에서 멈춰 기록을</tspan></text>
+<text x="914.0" y="6164.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">기다리고, 확인 카드를 기다리는 동안 멈춤(/api/game-clock/confirmation). 늘 12-01 04:00에 멈춘 채</tspan></text>
+<text x="914.0" y="6188.9" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">시작하고, 시험 서버는 POST /api/reset으로 거래와 시계를 비워 처음으로 되돌림. CLK-01~09,</tspan></text>
+<text x="914.0" y="6213.6" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">CNF-01~08, RST-01~08</tspan></text></g>
 <path d="M 160.0 4984.0 L 160.0 5184.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-start="url(#head-start)" marker-end="url(#head)"/>
 <rect x="50.5" y="5060.0" width="219.1" height="48.0" rx="4" fill="#fff" opacity="0.95"/>
 <g fill="#666"><text x="160.0" y="5078.2" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">REST /api/erp, /api/master,</tspan></text>
-<text x="160.0" y="5099.2" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">/api/game-clock</tspan></text></g>
+<text x="160.0" y="5099.2" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">/api/game-clock, /api/reset</tspan></text></g>
 <path d="M 1120.0 4984.0 L 1120.0 5184.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-start="url(#head-start)" marker-end="url(#head)"/>
 <rect x="1033.7" y="5060.0" width="172.7" height="48.0" rx="4" fill="#fff" opacity="0.95"/>
 <g fill="#666"><text x="1120.0" y="5078.2" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">REST /api/mes · SSE</tspan></text>

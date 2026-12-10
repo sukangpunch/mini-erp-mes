@@ -89,7 +89,7 @@ sequenceDiagram
 | MES | 작업지시, 일정 계획, 사이클, 설비 상태, 불량 기록, 생산실적, 작업일, 교대 | 금형·설비 고르기, 지시 수량 = 필요 ÷ 수율. 설비별 작업지시 목록을 MQTT에 걸기. 수집기가 설비 + 순번으로 중복 거름. 마감한 작업지시에 늦게 온 사이클은 바로 정정. 매분 실적(사이클 × 캐비티 − 불량). 교대·작업지시 마감, 조립은 쓴 성형품 빼기. 공장 화면에 SSE | 시나리오 RES-01~10, CNF-07, ASM-01~05, PUB-01~06, COL-01~06, SCR-01~08. 계약 `factory/{설비}/order` 발행, `events.cycle`·`events.status` 수신. API `/api/mes/work-orders`, `/api/stream` |
 | 시뮬레이터 | 설비 20대, 셋업, 사이클, 고장, 시드, 정답지 | 시계와 작업지시 목록을 받아 따라 찍음. 받은 목록이 유효한 시각을 넘어 찍지 않음. 사이클과 상태를 QoS 1로 보냄. 불량도 DB도 모름 | 시나리오 FOL-01~06. 계약 `factory/clock`, `factory/{설비}/order` 구독, cycle·status 발행. 설계 문서 `docs/plan/simulator-design.md` |
 | 기준정보 (master) | 품목과 BOM, 라인·설비, 금형(캐비티 수), 금형-설비(표준 사이클 타임), 작업 달력, 고객·공급사 | 모두가 읽는 기준. Flyway로 넣음 | API `/api/master` |
-| 게임 시계 (gameclock) | 게임 시각, 배속, 경계 | core가 실제 시간 × 배속 60으로 혼자 돌림. 시뮬레이터가 꺼져도 감. `factory/clock`에 retained로 걺. 켜고 멈추기. 경계에서 멈춰 기록을 기다리고, 확인 카드를 기다리는 동안 멈춤 | 시나리오 CLK-01~09, CNF-01~08. API `/api/game-clock`, `/api/game-clock/confirmation` |
+| 게임 시계 (gameclock) | 게임 시각, 배속, 경계 | core가 실제 시간 × 배속 60으로 혼자 돌림. 시뮬레이터가 꺼져도 감. `factory/clock`에 retained로 걺. 켜고 멈추기. 경계에서 멈춰 기록을 기다리고, 확인 카드를 기다리는 동안 멈춤. 늘 12-01 04:00에 멈춘 채 시작하고, 시험 서버는 버튼으로 거래와 시계를 비워 처음으로 되돌림 | 시나리오 CLK-01~09, CNF-01~08, RST-01~08. API `/api/game-clock`, `/api/game-clock/confirmation`, `/api/reset` |
 
 용어의 뜻은 [용어집](../../docs/domain/glossary.md)에, 규칙 번호의 내용은 `docs/domain/scenarios/`의 시나리오에 있습니다. 계층 사이에 오가는 것의 전체 목록은 [계층 사이 계약](../../ontology/contracts.md)에 있습니다.
 
