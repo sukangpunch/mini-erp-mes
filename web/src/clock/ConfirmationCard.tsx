@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { confirmJob, getConfirmation } from '../api/endpoints'
+import { confirmJob, getConfirmation, getItems } from '../api/endpoints'
 import { queryKeys } from '../api/queryKeys'
 import type { Confirmation, ConfirmationWorkOrder, PlannedLine } from '../api/types'
 import { ErrorMessage } from '../components/ErrorMessage'
@@ -35,8 +35,31 @@ export function ConfirmationCard() {
     },
   })
 
+  // 카드는 품목 코드만 담는다. 무엇을 만드는지 읽히도록 기준정보에서 이름을 찾아 붙인다
+  const hasCard = Boolean(confirmation.data)
+  const finishedItems = useQuery({
+    queryKey: queryKeys.items('FINISHED'),
+    queryFn: () => getItems('FINISHED'),
+    enabled: hasCard,
+    staleTime: Infinity,
+  })
+  const semiItems = useQuery({
+    queryKey: queryKeys.items('SEMI'),
+    queryFn: () => getItems('SEMI'),
+    enabled: hasCard,
+    staleTime: Infinity,
+  })
+
   const card = confirmation.data
   if (!card) return null
+
+  const itemNames = new Map(
+    [...(finishedItems.data ?? []), ...(semiItems.data ?? [])].map((item) => [item.itemCode, item.itemName]),
+  )
+  const nameItem = (itemCode: string) => {
+    const itemName = itemNames.get(itemCode)
+    return itemName ? `${itemCode} ${itemName}` : itemCode
+  }
 
   const title = `${formatDateTime(card.dueAt).slice(5)} ${JOB_NAMES[card.jobType]} 확인`
   const plannedKeys = new Set(card.planned.map(lineKey))
@@ -66,6 +89,7 @@ export function ConfirmationCard() {
                 <PlannedLineItem
                   key={lineKey(line)}
                   line={line}
+                  nameItem={nameItem}
                   workOrders={card.workOrders.filter((workOrder) => lineKey(workOrder) === lineKey(line))}
                 />
               ))}
@@ -79,13 +103,7 @@ export function ConfirmationCard() {
           {otherWorkOrders.length > 0 && (
             <div>
               <h3 className="font-medium">이어서 가는 작업지시</h3>
-              <ul aria-label="이어서 가는 작업지시" className="font-mono text-xs">
-                {otherWorkOrders.map((workOrder) => (
-                  <li key={workOrder.workOrderNo}>
-                    {`${workOrder.orderNo} 줄 ${workOrder.lineNo} ${describeWorkOrder(workOrder)}`}
-                  </li>
-                ))}
-              </ul>
+              <WorkOrderTable label="이어서 가는 작업지시" workOrders={otherWorkOrders} nameItem={nameItem} withOrder />
             </div>
           )}
 
@@ -124,23 +142,68 @@ export function ConfirmationCard() {
   )
 }
 
-function PlannedLineItem({ line, workOrders }: { line: PlannedLine; workOrders: ConfirmationWorkOrder[] }) {
+function PlannedLineItem({
+  line,
+  workOrders,
+  nameItem,
+}: {
+  line: PlannedLine
+  workOrders: ConfirmationWorkOrder[]
+  nameItem: (itemCode: string) => string
+}) {
   const name = `${line.orderNo} 줄 ${line.lineNo}`
   const lateness = line.lateDays > 0 ? ` (${line.lateDays}일 늦음)` : ' (납기 맞춤)'
   return (
-    <li aria-label={name} className="rounded border p-2">
+    <li aria-label={name} className="flex flex-col gap-1 rounded border p-2">
+      <p className="font-medium">{`${name} · ${nameItem(line.itemCode)}`}</p>
       <p>
-        {`${name} ${line.itemCode} ${formatQty(line.orderQty)}개: 예약 ${formatQty(line.reservedQty)}, 생산 ${formatQty(line.makeQty)}`}
+        {`주문 ${formatQty(line.orderQty)}개 = 재고에서 예약 ${formatQty(line.reservedQty)}개 + 새로 만들 것 ${formatQty(line.makeQty)}개`}
       </p>
-      <p className={line.lateDays > 0 ? 'text-amber-800' : 'text-slate-600'}>{`${line.readyDate} 준비${lateness}`}</p>
-      {workOrders.length > 0 && (
-        <ul className="mt-1 font-mono text-xs">
-          {workOrders.map((workOrder) => (
-            <li key={workOrder.workOrderNo}>{describeWorkOrder(workOrder)}</li>
-          ))}
-        </ul>
-      )}
+      <p className={line.lateDays > 0 ? 'text-amber-800' : 'text-slate-600'}>{`준비되는 날 ${line.readyDate}${lateness}`}</p>
+      {workOrders.length > 0 && <WorkOrderTable label={`${name}의 작업지시`} workOrders={workOrders} nameItem={nameItem} />}
     </li>
+  )
+}
+
+/** 확인하면 설비로 갈 작업지시. 사출과 조립이 시작 순서로 놓여 만드는 차례가 보인다 */
+function WorkOrderTable({
+  label,
+  workOrders,
+  nameItem,
+  withOrder = false,
+}: {
+  label: string
+  workOrders: ConfirmationWorkOrder[]
+  nameItem: (itemCode: string) => string
+  withOrder?: boolean
+}) {
+  const sorted = [...workOrders].sort((a, b) => a.plannedStartAt.localeCompare(b.plannedStartAt))
+  const headers = [...(withOrder ? ['주문'] : []), '설비', '금형 / 받침대', '만드는 것', '수량', '시작', '끝']
+  return (
+    <table aria-label={label} className="w-full text-left text-xs">
+      <thead className="text-slate-500">
+        <tr>
+          {headers.map((header) => (
+            <th key={header} scope="col" className="py-0.5 pr-2 font-normal">
+              {header}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody className="font-mono">
+        {sorted.map((workOrder) => (
+          <tr key={workOrder.workOrderNo} className="border-t">
+            {withOrder && <td className="py-0.5 pr-2">{`${workOrder.orderNo} 줄 ${workOrder.lineNo}`}</td>}
+            <td className="py-0.5 pr-2">{workOrder.equipmentCode}</td>
+            <td className="py-0.5 pr-2">{workOrder.moldCode}</td>
+            <td className="py-0.5 pr-2">{nameItem(workOrder.itemCode)}</td>
+            <td className="py-0.5 pr-2 text-right">{`${formatQty(workOrder.plannedQty)}개`}</td>
+            <td className="py-0.5 pr-2">{formatDateTime(workOrder.plannedStartAt)}</td>
+            <td className="py-0.5 pr-2">{formatDateTime(workOrder.plannedEndAt)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 
@@ -155,10 +218,6 @@ function ProblemList({ label, lines }: { label: string; lines: Confirmation['ski
       </ul>
     </div>
   )
-}
-
-function describeWorkOrder(workOrder: ConfirmationWorkOrder): string {
-  return `${workOrder.equipmentCode} ${workOrder.moldCode} ${workOrder.itemCode} ${formatQty(workOrder.plannedQty)}개 ${formatDateTime(workOrder.plannedStartAt)} ~ ${formatDateTime(workOrder.plannedEndAt)}`
 }
 
 function lineKey(line: { orderNo: string; lineNo: number }): string {
