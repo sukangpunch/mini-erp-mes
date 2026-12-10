@@ -52,10 +52,14 @@ const plan: Confirmation = {
 
 const running = { gameTime: '2026-12-10T05:00:00', paused: false, speed: 60 }
 
-/** 카드가 품목 이름을 찾는 기준정보. 완제품과 성형품을 따로 묻는다 */
+/** 카드가 품목 이름을 찾는 기준정보 */
 const items = {
-  'GET /api/master/items?type=FINISHED': { body: [{ itemCode: 'F-LH', itemName: '몰딩 좌', itemType: 'FINISHED' }] },
-  'GET /api/master/items?type=SEMI': { body: [{ itemCode: 'S-LH', itemName: '몰딩 좌 성형품', itemType: 'SEMI' }] },
+  'GET /api/master/items': {
+    body: [
+      { itemCode: 'F-LH', itemName: '몰딩 좌', itemType: 'FINISHED' },
+      { itemCode: 'S-LH', itemName: '몰딩 좌 성형품', itemType: 'SEMI' },
+    ],
+  },
 }
 
 /** 표의 한 줄을 칸마다의 글자로 읽는다 */
@@ -98,15 +102,18 @@ describe('ConfirmationCard', () => {
   })
 
   it('품목 이름을 찾지 못하면 코드만 보인다', async () => {
-    // given: 기준정보를 묻지 못했다
-    mockFetch({ 'GET /api/game-clock/confirmation': { body: plan } })
+    // given: 기준정보를 묻는 요청이 500 으로 실패한다
+    const calls = mockFetch({ 'GET /api/game-clock/confirmation': { body: plan } })
 
     // when
     renderWithProviders(<ConfirmationCard />)
 
-    // then
+    // then: 실패한 답이 화면에 닿은 뒤에도 코드만 남는다
     const table = await screen.findByRole('table', { name: 'SO-1 줄 1의 작업지시' })
+    await waitFor(() => expect(calls.map((call) => call.path)).toContain('/api/master/items'))
+    await new Promise((resolve) => setTimeout(resolve, 50))
     expect(cellsOf(within(table).getAllByRole('row')[1])[2]).toBe('S-LH')
+    expect(within(screen.getByRole('listitem', { name: 'SO-1 줄 1' })).getByText(/· F-LH$/)).toBeInTheDocument()
   })
 
   it('계획한 줄에 속하지 않은 작업지시는 이어서 가는 것으로 따로 보인다', async () => {

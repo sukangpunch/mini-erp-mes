@@ -37,25 +37,13 @@ export function ConfirmationCard() {
 
   // 카드는 품목 코드만 담는다. 무엇을 만드는지 읽히도록 기준정보에서 이름을 찾아 붙인다
   const hasCard = Boolean(confirmation.data)
-  const finishedItems = useQuery({
-    queryKey: queryKeys.items('FINISHED'),
-    queryFn: () => getItems('FINISHED'),
-    enabled: hasCard,
-    staleTime: Infinity,
-  })
-  const semiItems = useQuery({
-    queryKey: queryKeys.items('SEMI'),
-    queryFn: () => getItems('SEMI'),
-    enabled: hasCard,
-    staleTime: Infinity,
-  })
+  // 완제품과 성형품이 함께 나오므로 종류를 나누지 않고 한 번에 묻는다
+  const items = useQuery({ queryKey: queryKeys.items('ALL'), queryFn: () => getItems(), enabled: hasCard })
 
   const card = confirmation.data
   if (!card) return null
 
-  const itemNames = new Map(
-    [...(finishedItems.data ?? []), ...(semiItems.data ?? [])].map((item) => [item.itemCode, item.itemName]),
-  )
+  const itemNames = new Map((items.data ?? []).map((item) => [item.itemCode, item.itemName]))
   const nameItem = (itemCode: string) => {
     const itemName = itemNames.get(itemCode)
     return itemName ? `${itemCode} ${itemName}` : itemCode
