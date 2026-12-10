@@ -53,10 +53,16 @@ class DispatchFacade(
             .all { it }
     }
 
+    /** 설비마다 걸어 둔 작업지시 목록을 지운다. 내용이 빈 retained 를 걸면 브로커가 쥔 것을 버린다(RST-08). */
+    fun clearOrderLists(): Boolean = equipmentService.findAll()
+        .map { mqttRetainedPublisher.publish(orderTopic(it.equipmentCode), EMPTY_PAYLOAD) }
+        .all { it }
+
     private fun orderTopic(equipmentCode: String): String = ORDER_TOPIC.format(equipmentCode)
 
     companion object {
         private const val CLOCK_TOPIC = "factory/clock"
         private const val ORDER_TOPIC = "factory/%s/order"
+        private val EMPTY_PAYLOAD = ByteArray(0)
     }
 }

@@ -1,6 +1,7 @@
 package com.minierp.core.mes.dispatch.listener
 
 import com.minierp.core.mes.dispatch.support.DispatchWorker
+import com.minierp.core.gameclock.event.FactoryResetEvent
 import com.minierp.core.gameclock.event.GameClockChangedEvent
 import com.minierp.core.gameclock.event.PlanFinishedEvent
 import org.springframework.context.event.EventListener
@@ -20,4 +21,8 @@ class DispatchEventListener(
     // 경비원은 계획을 끝낸 것으로 커밋한 뒤에 알린다
     @EventListener
     fun onPlanFinished(event: PlanFinishedEvent) = dispatchWorker.requestOrderLists()
+
+    // 초기화는 새 시계보다 먼저 알린다. 직원은 목록을 지운 뒤에 시계를 건다(RST-08)
+    @EventListener
+    fun onFactoryReset(event: FactoryResetEvent) = dispatchWorker.requestClearOrderLists()
 }

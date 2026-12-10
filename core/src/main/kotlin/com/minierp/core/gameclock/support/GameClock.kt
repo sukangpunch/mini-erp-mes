@@ -28,6 +28,8 @@ class GameClock(
     private val catchUpMonths: Long,
     private val catchUpSpeed: Long,
     private val startPaused: Boolean,
+    // 처음 시작하는 게임 시각. 없으면 켤 때의 실제 시각에서 시작한다. 시험 서버는 늘 같은 시각에서 시작한다(RST-03)
+    private val startAt: LocalDateTime? = null,
 ) : Clock() {
 
     @Volatile
@@ -122,6 +124,17 @@ class GameClock(
 
     fun isAtBoundary(): Boolean = atBoundary
 
+    /**
+     * 시계의 줄을 비운 뒤 처음 시작 시각에서 멈춘 줄을 적고 그 줄로 센다(RST-03-1). 옛 줄은 읽지 않는다.
+     * 비우는 것은 부른 쪽(ResetFacade)이 먼저 한다. 시작 시각을 정하지 않은 환경에서는 되돌릴 곳이 없다.
+     */
+    @Synchronized
+    fun restart(): GameClockStatusDto {
+        val baseGame = checkNotNull(startAt) { "시작 시각을 정하지 않아 처음으로 되돌릴 수 없다" }
+        latest = gameClockChangeService.record(ClockChangeType.PAUSE, realNow(), baseGame, speed)
+        return status()
+    }
+
     private fun checkNotAtBoundary() {
         if (atBoundary) throw BusinessException(BOUNDARY_RUNNING)
     }
@@ -150,7 +163,7 @@ class GameClock(
         latest ?: (gameClockChangeService.findLatest() ?: startFirstTime()).also { latest = it }
     }
 
-    // 한 번도 시작하지 않았으면 켤 때의 시각에서 정한 배속으로 시작한다. 과거에서 따라잡게 했으면 따라잡으며 시작한다(CLK-02).
+    // 한 번도 시작하지 않았으면 정한 시작 시각(없으면 켤 때의 시각)에서 정한 배속으로 시작한다. 과거에서 따라잡게 했으면 따라잡으며 시작한다(CLK-02).
     // 멈춘 채 시작하게 했으면 같은 순간에 멈춘 줄을 이어 적고 사람이 켜기를 기다린다(CLK-09). 시계를 끈 환경(테스트)에서는 시작하지 않는다
     private fun startFirstTime(): GameClockChange {
         check(autoStart) { "게임 시계가 아직 시작되지 않았다. 시계를 끈 환경에서는 멈춘 시계를 끼운다" }
@@ -161,6 +174,6 @@ class GameClock(
 
         // 멈춘 채 시작하면 멈춘 줄 하나만 적는다. 두 줄로 나눠 적으면 그 사이에 죽었을 때 흐르는 시계로 다시 뜬다
         val changeType = if (startPaused) ClockChangeType.PAUSE else ClockChangeType.START
-        return gameClockChangeService.record(changeType, realNow, realNow, speed)
+        return gameClockChangeService.record(changeType, realNow, startAt ?: realNow, speed)
     }
 }

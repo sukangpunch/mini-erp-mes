@@ -4,6 +4,7 @@ import { getGameClock, startGameClock, stopGameClock } from '../api/endpoints'
 import { queryKeys } from '../api/queryKeys'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { formatDateTime } from '../components/format'
+import { ResetButton } from './ResetButton'
 
 /** 배속 288 이면 실제 2초에 게임 약 10분이 흐른다. 분 단위로 보이므로 2초마다 읽으면 충분하다 */
 const CLOCK_REFRESH_MS = 2_000
@@ -48,6 +49,7 @@ export function TopBar() {
               >
                 {clock.data.paused ? '공장 켜기' : '공장 멈추기'}
               </button>
+              <ResetButton />
             </>
           )}
         </div>

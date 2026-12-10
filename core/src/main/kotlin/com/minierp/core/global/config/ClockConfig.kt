@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import java.time.Clock
+import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
@@ -25,6 +26,7 @@ class ClockConfig {
         @Value("\${minierp.clock.catch-up-months}") catchUpMonths: Long,
         @Value("\${minierp.clock.catch-up-speed}") catchUpSpeed: Long,
         @Value("\${minierp.clock.start-paused}") startPaused: Boolean,
+        @Value("\${minierp.clock.start-at:}") startAt: String,
     ): GameClock = GameClock(
         gameClockChangeService,
         Clock.system(ZONE),
@@ -33,6 +35,8 @@ class ClockConfig {
         catchUpMonths,
         catchUpSpeed,
         startPaused,
+        // 비워 두면 켤 때의 실제 시각에서 시작한다
+        startAt.takeIf { it.isNotBlank() }?.let { LocalDateTime.parse(it) },
     )
 
     companion object {

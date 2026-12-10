@@ -25,6 +25,8 @@ import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /**
  * 경비원. 게임 시계를 보고 지나간 경계의 일(계획, 교대 마감, 출하)을 시각 순으로 한 번씩 돌리고, 끝으로 매분 실적을 돌린다(CLK-04 ~ CLK-08).
@@ -52,8 +54,16 @@ class ScheduledJobFacade(
 
     private val planAt: LocalTime = LocalTime.parse(planAt)
 
+    // 깨움과 초기화가 겹치지 않게 한다. 비우는 도중의 테이블을 경계의 일이 읽으면 안 된다(RST-06)
+    private val wakeLock = ReentrantLock()
+
+    /** 경비원이 쉬는 사이에 block 을 돌린다. 깨어 있으면 그 깨움이 끝나기를 기다린다. */
+    fun <T> whileAsleep(block: () -> T): T = wakeLock.withLock(block)
+
     /** lastRecalculatedMinute 는 앞의 깨움이 돌려준 recalculatedMinute 다. 처음이면 null 이다. */
-    fun wake(lastRecalculatedMinute: LocalDateTime?): WakeResultDto {
+    fun wake(lastRecalculatedMinute: LocalDateTime?): WakeResultDto = wakeLock.withLock { wakeOnce(lastRecalculatedMinute) }
+
+    private fun wakeOnce(lastRecalculatedMinute: LocalDateTime?): WakeResultDto {
         // 사람이 확인할 때까지 멈춰 있다. 저절로 넘어가지 않는다(CNF-04)
         scheduledJobRunService.findWaiting()?.let {
             return WakeResultDto(emptyList(), failed = null, recalculatedMinute = lastRecalculatedMinute, waiting = DueJobDto(it.jobType, it.dueAt))

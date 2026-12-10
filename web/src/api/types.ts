@@ -14,6 +14,11 @@ export type GameClock = {
   speed: number
 }
 
+/** 이 환경에서 처음 상태로 되돌리기를 쓸 수 있는가. 배속 60의 시험 서버에서만 켠다(RST-01) */
+export type ResetStatus = {
+  enabled: boolean
+}
+
 /** 카드를 띄우는 것은 PLAN 과 SHIPMENT 뿐이다 */
 export type JobType = 'PLAN' | 'SHIFT_CLOSE' | 'SHIPMENT'
 

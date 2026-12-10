@@ -15,6 +15,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import java.time.Duration
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -96,6 +97,23 @@ class DispatchWorkerUnitTest {
 
                 // then: 나중에 건 것이 나중에 읽은 것이라 옛 목록이 새 목록을 덮지 않는다
                 await().atMost(WAIT).untilAsserted { assertThat(calls.get()).isEqualTo(2) }
+            }
+
+            @Test
+            fun `목록을 지울 것과 시계가 함께 표시되면 목록을 먼저 지우고 시계를 건다 (RST-08)`() {
+                // given: 시뮬레이터가 새 시계를 받은 뒤에 옛 목록을 받으면 지난 공장의 작업지시를 찍는다
+                val order = CopyOnWriteArrayList<String>()
+                every { dispatchFacade.clearOrderLists() } answers { order += "목록 지움"; true }
+                every { dispatchFacade.dispatchClock() } answers { order += "시계"; true }
+                every { mqttRetainedPublisher.isConnected() } returns false
+                dispatchWorker.requestClearOrderLists()
+                dispatchWorker.requestClock()
+
+                // when: 브로커에 붙는다
+                every { mqttRetainedPublisher.isConnected() } returns true
+
+                // then
+                await().atMost(WAIT).untilAsserted { assertThat(order).containsExactly("목록 지움", "시계") }
             }
 
             @Test

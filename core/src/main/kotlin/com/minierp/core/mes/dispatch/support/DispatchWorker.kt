@@ -24,6 +24,7 @@ class DispatchWorker(
     @Value("\${minierp.mqtt.retry-millis}") private val retryMillis: Long,
 ) {
 
+    private val clearOrderListsPending = AtomicBoolean(false)
     private val clockPending = AtomicBoolean(false)
     private val orderListsPending = AtomicBoolean(false)
     private val retryScheduled = AtomicBoolean(false)
@@ -42,6 +43,8 @@ class DispatchWorker(
 
     fun requestAll() = request(clockPending, orderListsPending)
 
+    fun requestClearOrderLists() = request(clearOrderListsPending)
+
     private fun request(vararg pendings: AtomicBoolean) {
         // 붙을 일이 없으면 표시해 두어도 영영 걸지 못하고 다시 해 보기만 되풀이한다
         if (!mqttRetainedPublisher.isEnabled()) return
@@ -59,11 +62,13 @@ class DispatchWorker(
         executor.shutdownNow()
     }
 
-    // 표시를 지운 뒤에 읽는다. 거는 동안 새 표시가 오면 끝난 뒤에 DB 를 다시 읽어 한 번 더 건다
+    // 표시를 지운 뒤에 읽는다. 거는 동안 새 표시가 오면 끝난 뒤에 DB 를 다시 읽어 한 번 더 건다.
+    // 옛 목록을 지우는 것은 시계보다 먼저다. 새 시계를 받은 시뮬레이터가 옛 목록을 받으면 안 된다(RST-08)
     private fun drain() {
         val done = mqttRetainedPublisher.isConnected() &&
-            dispatch(clockPending, dispatchFacade::dispatchClock) and dispatch(orderListsPending, dispatchFacade::dispatchOrderLists)
-        if (done || !(clockPending.get() || orderListsPending.get())) return
+            dispatch(clearOrderListsPending, dispatchFacade::clearOrderLists) &&
+            (dispatch(clockPending, dispatchFacade::dispatchClock) and dispatch(orderListsPending, dispatchFacade::dispatchOrderLists))
+        if (done || !(clearOrderListsPending.get() || clockPending.get() || orderListsPending.get())) return
         // 끊긴 동안 신호가 여러 번 와도 다시 해 보는 예약은 하나만 둔다
         if (retryScheduled.compareAndSet(false, true)) executor.schedule(::retry, retryMillis, TimeUnit.MILLISECONDS)
     }

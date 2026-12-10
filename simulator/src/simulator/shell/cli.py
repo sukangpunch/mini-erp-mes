@@ -83,12 +83,19 @@ def _follow(args: argparse.Namespace) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     factory = load_factory()
     broker = _broker(args.client_id, topics([m.code for m in factory.machines]))
-    # 다시 뜨면 처음부터 다시 찍으므로(이어 갈 상태는 3번) 앞 실행의 정답지를 덮지 않게 실행마다 폴더를 따로 둔다
-    out = Path(args.out) / time.strftime("run-%Y%m%d-%H%M%S")
-    out.mkdir(parents=True, exist_ok=True)
+
+    # 다시 뜨거나 처음 상태로 되돌리면 처음부터 다시 찍으므로 앞의 정답지를 덮지 않게 그때마다 폴더를 따로 둔다
+    def answers_path() -> Path:
+        return Path(args.out) / time.strftime("run-%Y%m%d-%H%M%S") / "answers.jsonl"
+
     # 받기와 보내기는 같은 연결(클라이언트 하나)로 한다
-    sink = MqttSink(broker, out / "answers.jsonl")
-    loop = FollowLoop(Follower(factory, args.seed, telemetry=args.telemetry), broker.drain, sink)
+    sink = MqttSink(broker, answers_path())
+    loop = FollowLoop(
+        Follower(factory, args.seed, telemetry=args.telemetry),
+        broker.drain,
+        sink,
+        on_reset=lambda: sink.reopen(answers_path()),
+    )
     # 컨테이너를 멈출 때(SIGTERM)도 Ctrl+C처럼 바퀴를 끝내고 닫는다
     signal.signal(signal.SIGTERM, lambda *_: loop.stopped.set())
     broker.start()
@@ -131,7 +138,9 @@ def main() -> None:
     run.add_argument("--no-telemetry", action="store_true", help="계측값을 만들지 않는다. 사건은 그대로다")
     run.set_defaults(func=_run)
     follow = commands.add_parser("follow", help="core가 건 시계와 작업지시 목록을 받아 따라 찍고 MQTT로 보낸다")
-    follow.add_argument("--seed", type=int, default=42)
+    # 시드는 서버 설정으로만 바꾼다. 같은 시드면 처음으로 되돌린 뒤 같은 수주에 똑같이 돈다
+    # (RST-05, 2026-12-09에 사용자가 정함)
+    follow.add_argument("--seed", type=int, default=int(os.environ.get("SIMULATOR_SEED", "42")))
     follow.add_argument("--out", default="out")
     follow.add_argument("--client-id", default="simulator")
     # 배속 60에서 계측값은 1초에 약 120개다. core가 아직 받지 않으므로 기본으로 끈다. 사건은 그대로다

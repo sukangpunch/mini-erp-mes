@@ -1,6 +1,7 @@
 package com.minierp.core.mes.dispatch.listener
 
 import com.minierp.core.mes.dispatch.support.DispatchWorker
+import com.minierp.core.gameclock.event.FactoryResetEvent
 import com.minierp.core.gameclock.event.GameClockChangedEvent
 import com.minierp.core.gameclock.event.PlanFinishedEvent
 import io.mockk.just
@@ -59,6 +60,28 @@ class DispatchEventListenerUnitTest {
 
                 // then
                 verify(exactly = 1) { dispatchWorker.requestOrderLists() }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("onFactoryReset - 시험 서버를 처음으로 되돌렸다는 신호를 받는다")
+    inner class OnFactoryReset {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `걸어 둔 작업지시 목록을 지울 것으로 표시한다 (RST-08)`() {
+                // given
+                every { dispatchWorker.requestClearOrderLists() } just runs
+
+                // when
+                dispatchEventListener.onFactoryReset(FactoryResetEvent)
+
+                // then
+                verify(exactly = 1) { dispatchWorker.requestClearOrderLists() }
             }
         }
     }

@@ -107,6 +107,23 @@ class GameClockUnitTest {
                 assertThat(clock.status().paused).isTrue()
                 verify(exactly = 0) { gameClockChangeService.record(ClockChangeType.START, any(), any(), any()) }
             }
+
+            @Test
+            fun `시작 시각을 정했으면 켤 때의 실제 시각과 상관없이 그 게임 시각에서 멈춘 채 시작한다`() {
+                // given: RST-03-2. 실제 12-03 10:00 에 배포했다. 시작 시각은 게임 12-01 04:00 이다
+                every { gameClockChangeService.findLatest() } returns null
+                every { gameClockChangeService.record(ClockChangeType.PAUSE, real(10, 0), START_AT, 288) } returns
+                    GameClockChange(1, ClockChangeType.PAUSE, real(10, 0), START_AT, 288)
+
+                // when
+                val clock = clock(autoStart = true, catchUpMonths = 0, startPaused = true, startAt = START_AT)
+                clock.now()
+                realClock.moveTo(real(10, 5))
+
+                // then
+                assertThat(clock.status().gameTime).isEqualTo(START_AT)
+                assertThat(clock.status().paused).isTrue()
+            }
         }
 
         @Nested
@@ -423,6 +440,51 @@ class GameClockUnitTest {
     }
 
     @Nested
+    @DisplayName("restart - 비운 뒤 시계를 처음 시각으로 되돌린다")
+    inner class Restart {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `흐르던 시계도 정한 게임 시각에서 멈춘 줄로 다시 시작한다`() {
+                // given: RST-03-1. 게임 12-03 14:20 에 흐르던 시계를 비웠다. 실제 10:20 이다
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.RESUME, real(10, 0), game(6, 0), 288)
+                every { gameClockChangeService.record(ClockChangeType.PAUSE, real(10, 20), START_AT, 288) } returns
+                    GameClockChange(9, ClockChangeType.PAUSE, real(10, 20), START_AT, 288)
+                val clock = clock(autoStart = true, catchUpMonths = 0, startPaused = true, startAt = START_AT)
+                clock.now()
+                realClock.moveTo(real(10, 20))
+
+                // when
+                val status = clock.restart()
+                realClock.moveTo(real(10, 30))
+
+                // then: 옛 줄을 읽지 않고 새 줄로 센다
+                assertThat(status.gameTime).isEqualTo(START_AT)
+                assertThat(clock.status().gameTime).isEqualTo(START_AT)
+                assertThat(clock.status().paused).isTrue()
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `시작 시각을 정하지 않았으면 다시 시작하지 않는다`() {
+                // given: 정상 시각 버전처럼 시작 시각이 없다
+                val clock = clock(autoStart = true, catchUpMonths = 0, startPaused = true)
+
+                // when & then
+                assertThatThrownBy { clock.restart() }.isInstanceOf(IllegalStateException::class.java)
+                verify(exactly = 0) { gameClockChangeService.record(any(), any(), any(), any()) }
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("beginBoundary - 경계의 일이 도는 동안 사람이 시계를 켜고 멈추지 못하게 한다")
     inner class BeginBoundary {
 
@@ -478,9 +540,12 @@ class GameClockUnitTest {
         autoStart: Boolean,
         catchUpMonths: Long = 7,
         startPaused: Boolean = false,
-    ) = GameClock(gameClockChangeService, realClock, autoStart, speed = 288, catchUpMonths, catchUpSpeed = 1_000, startPaused)
+        startAt: LocalDateTime? = null,
+    ) = GameClock(gameClockChangeService, realClock, autoStart, speed = 288, catchUpMonths, catchUpSpeed = 1_000, startPaused, startAt)
 
     companion object {
+        private val START_AT: LocalDateTime = LocalDateTime.of(2026, 12, 1, 4, 0)
+
         private fun real(
             hour: Int,
             minute: Int,
