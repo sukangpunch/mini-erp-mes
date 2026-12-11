@@ -7,11 +7,14 @@ import com.minierp.core.erp.stock.domain.ReservationStatus
 import com.minierp.core.erp.stock.domain.StockMovement
 import com.minierp.core.erp.stock.domain.StockReservation
 import com.minierp.core.erp.stock.dto.internal.OverReservationDto
+import com.minierp.core.erp.stock.dto.internal.ProductStockDto
+import com.minierp.core.erp.stock.dto.response.ProductStockResponse
 import com.minierp.core.erp.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
 import com.minierp.core.erp.stock.exception.StockErrorCode.RESERVATION_CONTENDED
 import com.minierp.core.erp.stock.exception.StockErrorCode.SEMI_STOCK_SHORT
 import com.minierp.core.erp.stock.exception.StockErrorCode.SHIPMENT_EXCEEDS_STOCK
 import com.minierp.core.erp.stock.mapper.StockMapper
+import com.minierp.core.master.domain.ItemType
 import io.mockk.CapturingSlot
 import io.mockk.andThenJust
 import io.mockk.every
@@ -668,6 +671,34 @@ class StockServiceUnitTest {
 
                 // when & then
                 assertThat(stockService.findOverReservations()).containsExactly(OverReservationDto(ITEM_ID, 2))
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("getProductStocks - 완제품과 성형품의 재고를 장부 그대로 읽는다")
+    inner class GetProductStocks {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `품목마다 현재고와 예약에 쓸 수 있는 수를 더해 매퍼가 준 순서대로 돌려준다`() {
+                // given: INV-02-2. 성형품 103개 가운데 100개가 수주 줄 몫으로 잡혔고, 완제품은 아직 없다
+                every { stockMapper.findProductStocks() } returns listOf(
+                    ProductStockDto("F-BM1-LH", "벨트라인 몰딩 LH", ItemType.FINISHED, onHandQty = 0, reservedQty = 0),
+                    ProductStockDto("S-BM1-LH", "벨트라인 몰딩 LH 성형품", ItemType.SEMI, onHandQty = 103, reservedQty = 100),
+                )
+
+                // when
+                val stocks = stockService.getProductStocks()
+
+                // then: 쓸 수 있는 수 = 현재고 - 예약
+                assertThat(stocks).containsExactly(
+                    ProductStockResponse("F-BM1-LH", "벨트라인 몰딩 LH", ItemType.FINISHED, onHandQty = 0, reservedQty = 0, availableQty = 0),
+                    ProductStockResponse("S-BM1-LH", "벨트라인 몰딩 LH 성형품", ItemType.SEMI, onHandQty = 103, reservedQty = 100, availableQty = 3),
+                )
             }
         }
     }

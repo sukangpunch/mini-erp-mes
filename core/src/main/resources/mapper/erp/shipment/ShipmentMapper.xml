@@ -13,4 +13,27 @@
         VALUES (#{shipmentId}, #{shipmentNo}, #{salesOrderLineId}, #{qty}, #{shippedAt})
     </insert>
 
+    <!-- 출하 목록의 한 쪽. 최근에 보낸 것부터(INV-04).
+         같은 시각에 보낸 것이 여럿이면 쪽 사이에서 순서가 흔들리므로 유일한 칸(shipment_id)을 정렬 기준에 더한다 -->
+    <select id="findShipmentSummaries" resultType="com.minierp.core.erp.shipment.dto.internal.ShipmentSummaryDto">
+        SELECT sh.shipment_no,
+               so.order_no,
+               sol.line_no,
+               i.item_code,
+               i.item_name,
+               sh.qty,
+               sh.shipped_at
+        FROM shipment sh
+        JOIN sales_order_line sol ON sol.sales_order_line_id = sh.sales_order_line_id
+        JOIN sales_order so ON so.sales_order_id = sol.sales_order_id
+        JOIN item i ON i.item_id = sol.item_id
+        ORDER BY sh.shipped_at DESC, sh.shipment_id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countShipments" resultType="long">
+        SELECT COUNT(*)
+        FROM shipment
+    </select>
+
 </mapper>

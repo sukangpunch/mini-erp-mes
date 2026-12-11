@@ -1,6 +1,9 @@
 package com.minierp.core.erp.shipment.service
 
 import com.minierp.core.erp.shipment.domain.Shipment
+import com.minierp.core.erp.shipment.dto.internal.ShipmentSummaryDto
+import com.minierp.core.erp.shipment.dto.response.ShipmentPageResponse
+import com.minierp.core.erp.shipment.dto.response.ShipmentSummaryResponse
 import com.minierp.core.erp.shipment.mapper.ShipmentMapper
 import io.mockk.every
 import io.mockk.just
@@ -40,6 +43,39 @@ class ShipmentServiceUnitTest {
                 val expected = Shipment(31, "SH-20261204-000031", 7, 100, SHIPPED_AT)
                 assertThat(shipment).isEqualTo(expected)
                 verify(exactly = 1) { shipmentMapper.insertShipment(expected) }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("getPage - 출하 목록의 한 쪽을 읽는다")
+    inner class GetPage {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `쪽 번호와 크기로 건너뛸 수를 정해 읽고 전체 수와 함께 돌려준다`() {
+                // given: INV-04-1. 셋째 쪽(0 부터 2)을 20건씩
+                val summary = ShipmentSummaryDto("SH-20261203-000001", "SO-20261201-000001", 1, "F-BM1-LH", "벨트라인 몰딩 LH", 100, SHIPPED_AT)
+                every { shipmentMapper.findShipmentSummaries(40, 20) } returns listOf(summary)
+                every { shipmentMapper.countShipments() } returns 41
+
+                // when
+                val page = shipmentService.getPage(page = 2, size = 20)
+
+                // then
+                assertThat(page).isEqualTo(
+                    ShipmentPageResponse(
+                        items = listOf(
+                            ShipmentSummaryResponse("SH-20261203-000001", "SO-20261201-000001", 1, "F-BM1-LH", "벨트라인 몰딩 LH", 100, SHIPPED_AT),
+                        ),
+                        page = 2,
+                        size = 20,
+                        total = 41,
+                    ),
+                )
             }
         }
     }

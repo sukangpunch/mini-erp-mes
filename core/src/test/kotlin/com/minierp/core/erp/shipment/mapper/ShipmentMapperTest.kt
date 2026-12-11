@@ -6,6 +6,7 @@ import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderLineDto
 import com.minierp.core.erp.salesorder.service.SalesOrderService
 import com.minierp.core.erp.shipment.domain.Shipment
+import com.minierp.core.erp.shipment.dto.internal.ShipmentSummaryDto
 import com.minierp.core.erp.shipment.fixture.ShipmentFixture
 import com.minierp.core.erp.stock.fixture.StockFixture
 import org.assertj.core.api.Assertions.assertThat
@@ -115,6 +116,45 @@ class ShipmentMapperTest {
         }
     }
 
+    @Nested
+    @DisplayName("findShipmentSummaries - 출하 목록의 한 쪽을 읽는다")
+    inner class FindShipmentSummaries {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `최근에 보낸 것부터 수주 줄과 품목을 붙여 읽고 건너뛸 수와 크기를 지킨다`() {
+                // given: INV-04-1. 같은 수주 줄을 12-03, 12-04, 12-05 에 나눠 보냈다
+                val orderNo = registerOrder()
+                shipmentMapper.insertShipment(shipment(orderNo, "SH-20261203-000001", SHIPPED_AT.minusDays(1)))
+                shipmentMapper.insertShipment(shipment(orderNo, "SH-20261205-000003", SHIPPED_AT.plusDays(1)))
+                shipmentMapper.insertShipment(shipment(orderNo, "SH-20261204-000002", SHIPPED_AT))
+
+                // when: 한 쪽 2건씩, 둘째 쪽
+                val first = shipmentMapper.findShipmentSummaries(offset = 0, size = 2)
+                val second = shipmentMapper.findShipmentSummaries(offset = 2, size = 2)
+
+                // then
+                assertThat(first).extracting("shipmentNo").containsExactly("SH-20261205-000003", "SH-20261204-000002")
+                assertThat(second).containsExactly(
+                    ShipmentSummaryDto("SH-20261203-000001", orderNo, 1, "F-LH", "사이드 몰딩 LH", 100, SHIPPED_AT.minusDays(1)),
+                )
+                assertThat(shipmentMapper.countShipments()).isEqualTo(3)
+            }
+
+            @Test
+            fun `보낸 것이 없으면 빈 목록과 0 을 돌려준다`() {
+                // given: INV-04-2. 따로 준비할 것이 없다. 다른 테스트의 출하는 되돌아갔다
+
+                // when & then
+                assertThat(shipmentMapper.findShipmentSummaries(offset = 0, size = 20)).isEmpty()
+                assertThat(shipmentMapper.countShipments()).isZero()
+            }
+        }
+    }
+
     private fun registerOrder(): String {
         val line = NewSalesOrderLineDto(masterFixture.완제품("F-LH"), "F-LH", 100, LocalDate.of(2026, 12, 4))
         return salesOrderService.register(NewSalesOrderDto(masterFixture.고객("A사"), null, LocalDateTime.of(2026, 11, 20, 9, 0), listOf(line))).orderNo
@@ -123,7 +163,8 @@ class ShipmentMapperTest {
     private fun shipment(
         orderNo: String,
         shipmentNo: String,
-    ) = Shipment(shipmentMapper.findNextShipmentId(), shipmentNo, stockFixture.수주_줄의_번호(orderNo), 100, SHIPPED_AT)
+        shippedAt: LocalDateTime = SHIPPED_AT,
+    ) = Shipment(shipmentMapper.findNextShipmentId(), shipmentNo, stockFixture.수주_줄의_번호(orderNo), 100, shippedAt)
 
     companion object {
         private val SHIPPED_AT: LocalDateTime = LocalDateTime.of(2026, 12, 4, 10, 0)

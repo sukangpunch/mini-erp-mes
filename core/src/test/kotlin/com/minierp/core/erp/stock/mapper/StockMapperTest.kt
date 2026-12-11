@@ -1,6 +1,7 @@
 package com.minierp.core.erp.stock.mapper
 
 import com.minierp.core.foundation.support.TestcontainersConfiguration
+import com.minierp.core.master.domain.ItemType
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.mes.production.fixture.WorkOrderSeed
 import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderDto
@@ -61,6 +62,35 @@ class StockMapperTest {
     @BeforeEach
     fun `완제품 하나를 넣는다`() {
         itemId = masterFixture.완제품("F-RH")
+    }
+
+    @Nested
+    @DisplayName("findProductStocks - 완제품과 성형품의 재고를 모두 읽는다")
+    inner class FindProductStocks {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `재고가 없는 품목은 0 으로 넣고 원자재는 빼며 완제품 먼저 품목 코드 순으로 읽는다`() {
+                // given: INV-02. 완제품 F-RH 는 @BeforeEach 에서 넣었고 재고 줄이 없다
+                masterFixture.완제품("F-AA", "앞 몰딩")
+                val semiId = masterFixture.반제품("S-LH", "사이드 몰딩 LH 성형품")
+                masterFixture.원자재("R-RESIN")
+                stockFixture.재고(semiId, onHandQty = 103, reservedQty = 100)
+
+                // when
+                val stocks = stockMapper.findProductStocks().filter { it.itemCode in CODES }
+
+                // then
+                assertThat(stocks).extracting("itemCode", "itemName", "itemType", "onHandQty", "reservedQty").containsExactly(
+                    tuple("F-AA", "앞 몰딩", ItemType.FINISHED, 0L, 0L),
+                    tuple("F-RH", "사이드 몰딩 LH", ItemType.FINISHED, 0L, 0L),
+                    tuple("S-LH", "사이드 몰딩 LH 성형품", ItemType.SEMI, 103L, 100L),
+                )
+            }
+        }
     }
 
     @Nested
@@ -661,5 +691,8 @@ class StockMapperTest {
 
     companion object {
         private val RESERVED_AT: LocalDateTime = LocalDateTime.of(2026, 11, 23, 9, 0)
+
+        // 다른 테스트가 남긴 품목이 있어도 이 테스트가 넣은 것만 본다
+        private val CODES = setOf("F-AA", "F-RH", "S-LH", "R-RESIN")
     }
 }

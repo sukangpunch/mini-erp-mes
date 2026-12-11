@@ -1,6 +1,8 @@
 package com.minierp.core.erp.shipment.service
 
 import com.minierp.core.erp.shipment.domain.Shipment
+import com.minierp.core.erp.shipment.dto.response.ShipmentPageResponse
+import com.minierp.core.erp.shipment.dto.response.ShipmentSummaryResponse
 import com.minierp.core.erp.shipment.mapper.ShipmentMapper
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -24,6 +26,17 @@ class ShipmentService(
         shipmentMapper.insertShipment(shipment)
         return shipment
     }
+
+    @Transactional(readOnly = true)
+    fun getPage(
+        page: Int,
+        size: Int,
+    ): ShipmentPageResponse = ShipmentPageResponse(
+        items = shipmentMapper.findShipmentSummaries(page.toLong() * size, size).map(ShipmentSummaryResponse::from),
+        page = page,
+        size = size,
+        total = shipmentMapper.countShipments(),
+    )
 
     // 출하 번호 = SH-보낸 날-순번
     private fun shipmentNoOf(
