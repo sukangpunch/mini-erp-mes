@@ -1,4 +1,4 @@
-"""core 의 네 층(Controller, Facade, Service, Mapper)의 파일을 쓰기 전에 그 클래스의 테스트 파일이 있는지 본다.
+"""core 의 다섯 층(Controller, Facade, Service, Mapper, Tools)의 파일을 쓰기 전에 그 클래스의 테스트 파일이 있는지 본다.
 
 Claude Code 의 PreToolUse 훅이다(.claude/settings.json). 테스트를 먼저 쓴다는 순서(core/.claude/rules/test-convention.md)를
 파일을 쓰는 순간에 지키게 한다. 테스트 파일이 없으면 쓰기를 막고 먼저 만들 파일의 경로를 알려 준다.
@@ -8,7 +8,7 @@ Claude Code 의 PreToolUse 훅이다(.claude/settings.json). 테스트를 먼저
 
 보는 것은 테스트 파일이 있는가까지다. 그 안에 테스트가 들어 있는지, 실패하는 것을 확인했는지는 보지 못한다.
 
-네 층의 파일을 볼 때마다 막았는지 통과시켰는지를 한 줄씩 남긴다(harness_log.py).
+다섯 층의 파일을 볼 때마다 막았는지 통과시켰는지를 한 줄씩 남긴다(harness_log.py).
 """
 
 from __future__ import annotations
@@ -34,15 +34,26 @@ REQUIRED_SUFFIXES = {
     "Facade": ["UnitTest", "Test"],
     "Service": ["UnitTest"],
     "Mapper": ["Test"],
+    # MCP 도구는 에이전트의 입구라 컨트롤러처럼 실제 /mcp 로 부르는 통합 테스트를 먼저 쓴다
+    "Tools": ["Test"],
+}
+
+# 패키지 이름과 클래스 이름의 꼬리말. 도구만 패키지(tool)와 꼬리말(Tools)이 다르다
+PACKAGE_TO_LAYER = {
+    "controller": "Controller",
+    "facade": "Facade",
+    "service": "Service",
+    "mapper": "Mapper",
+    "tool": "Tools",
 }
 
 TARGET = re.compile(
-    r"^(?P<dir>.*/(?P<layer>controller|facade|service|mapper))/(?P<name>\w+)\.kt$"
+    r"^(?P<dir>.*/(?P<layer>controller|facade|service|mapper|tool))/(?P<name>\w+)\.kt$"
 )
 
 
 def find_required_tests(relative: str) -> list[str] | None:
-    """쓰려는 파일이 네 층의 클래스면 있어야 하는 테스트 파일의 후보를, 아니면 None 을 돌려준다."""
+    """쓰려는 파일이 다섯 층의 클래스면 있어야 하는 테스트 파일의 후보를, 아니면 None 을 돌려준다."""
     if not relative.startswith(MAIN_ROOT):
         return None
 
@@ -51,7 +62,7 @@ def find_required_tests(relative: str) -> list[str] | None:
         return None
 
     name = match.group("name")
-    layer = match.group("layer").capitalize()
+    layer = PACKAGE_TO_LAYER[match.group("layer")]
     if not name.endswith(layer):
         return None
 
