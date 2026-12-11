@@ -63,7 +63,7 @@ class SalesOrderToolsTest {
         inner class Success {
 
             @Test
-            fun `목록을 받으면 수주 도구가 설명과 꼭 받아야 하는 수주번호와 함께 보인다`() {
+            fun `목록을 받으면 수주 도구가 설명, 꼭 받아야 하는 수주번호, 읽기만 한다는 표시와 함께 보인다`() {
                 // given: 따로 준비할 것이 없다. 목록은 데이터와 관계없다
 
                 // when
@@ -75,6 +75,12 @@ class SalesOrderToolsTest {
                 val schema = tool.inputSchema()
                 assertThat((schema["properties"] as Map<*, *>).keys).containsExactly("orderNo")
                 assertThat(schema["required"] as List<*>).containsExactly("orderNo")
+                // 표시를 빼면 MCP 의 기본값은 "지우거나 바꿀 수 있는 도구"다. 조회 도구가 그렇게 보이면 안 된다
+                val hints = tool.annotations()
+                assertThat(hints.readOnlyHint()).isTrue()
+                assertThat(hints.destructiveHint()).isFalse()
+                assertThat(hints.idempotentHint()).isTrue()
+                assertThat(hints.openWorldHint()).isFalse()
             }
         }
     }
@@ -126,7 +132,8 @@ class SalesOrderToolsTest {
 
                 // then: 에이전트가 무엇이 틀렸는지 읽고 사람에게 다시 물을 수 있어야 한다
                 assertThat(result.isError()).isTrue()
-                assertThat(textOf(result)).contains("SALES_ORDER_NOT_FOUND").contains("SO-NOPE")
+                // 둘째 줄부터는 Spring AI 가 원인의 메시지를 덧붙인 것이다
+                assertThat(textOf(result).lines().first()).isEqualTo("SALES_ORDER_NOT_FOUND: 수주를 찾을 수 없습니다 (SO-NOPE)")
             }
         }
     }

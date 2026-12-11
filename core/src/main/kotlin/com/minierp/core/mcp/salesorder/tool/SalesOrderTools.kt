@@ -20,6 +20,13 @@ class SalesOrderTools(
         name = "get_sales_order",
         description = "수주번호로 수주 한 건을 본다. 고객, 고객의 발주번호, 주문 시각과 줄마다의 품목, 주문 수량, 납기, " +
             "상태(OPEN 계획 전, PLANNED 계획됨, SHIPPED 출하됨, CANCELLED 취소)를 돌려준다.",
+        // 표시를 빼면 MCP 의 기본값은 바꾸는 도구다. 우리 DB 만 읽고 몇 번 불러도 같다
+        annotations = McpTool.McpAnnotations(
+            readOnlyHint = true,
+            destructiveHint = false,
+            idempotentHint = true,
+            openWorldHint = false,
+        ),
     )
     fun getSalesOrder(
         @McpToolParam(description = "수주번호. 예: SO-20261203-000021", required = true) orderNo: String,
