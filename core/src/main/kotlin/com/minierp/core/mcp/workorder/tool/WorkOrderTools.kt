@@ -6,7 +6,6 @@ import com.minierp.core.master.service.EquipmentService
 import com.minierp.core.mcp.support.parseDate
 import com.minierp.core.mcp.support.toolCall
 import com.minierp.core.mcp.workorder.dto.response.WorkOrderListToolResponse
-import com.minierp.core.mcp.workorder.dto.response.WorkOrderToolResponse
 import com.minierp.core.mes.workorder.service.WorkOrderService
 import org.springframework.ai.mcp.annotation.McpTool
 import org.springframework.ai.mcp.annotation.McpToolParam
@@ -38,6 +37,6 @@ class WorkOrderTools(
             equipmentService.findIdByCode(it) ?: throw BusinessException(EQUIPMENT_NOT_FOUND, listOf(it))
         }
 
-        WorkOrderListToolResponse(date, workOrderService.findProgressByWorkDate(date, equipmentId).map(WorkOrderToolResponse::from))
+        WorkOrderListToolResponse.of(date, workOrderService.findProgressByWorkDate(date, equipmentId))
     }
 }

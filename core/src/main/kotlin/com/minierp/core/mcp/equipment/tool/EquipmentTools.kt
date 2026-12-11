@@ -9,7 +9,6 @@ import com.minierp.core.master.service.LineService
 import com.minierp.core.mcp.equipment.dto.response.EquipmentListToolResponse
 import com.minierp.core.mcp.equipment.dto.response.EquipmentToolResponse
 import com.minierp.core.mcp.equipment.dto.response.LineToolResponse
-import com.minierp.core.mcp.equipment.dto.response.StatusChangeToolResponse
 import com.minierp.core.mcp.equipment.dto.response.StatusHistoryToolResponse
 import com.minierp.core.mcp.support.parseDateTime
 import com.minierp.core.mcp.support.toolCall
@@ -52,19 +51,15 @@ class EquipmentTools(
         val equipmentIdToProgress = workOrderService.findCurrentProgress(workDate).associateBy { it.equipmentId }
         val lineIdToEquipment = equipmentService.findAll().groupBy { it.lineId }
 
-        EquipmentListToolResponse(
-            at = at,
-            workDate = workDate,
-            lines = lineService.findAll().map { line ->
-                LineToolResponse(
-                    line.lineName,
-                    line.lineType,
-                    lineIdToEquipment[line.lineId].orEmpty().map {
-                        EquipmentToolResponse.of(it, equipmentIdToCurrent[it.equipmentId], equipmentIdToProgress[it.equipmentId])
-                    },
-                )
-            },
-        )
+        val lines = lineService.findAll().map { line ->
+            LineToolResponse.of(
+                line,
+                lineIdToEquipment[line.lineId].orEmpty().map {
+                    EquipmentToolResponse.of(it, equipmentIdToCurrent[it.equipmentId], equipmentIdToProgress[it.equipmentId])
+                },
+            )
+        }
+        EquipmentListToolResponse.of(at, workDate, lines)
     }
 
     @McpTool(
@@ -83,12 +78,7 @@ class EquipmentTools(
         validateRange(fromAt, toAt)
         val equipmentId = equipmentService.findIdByCode(equipmentCode) ?: throw BusinessException(EQUIPMENT_NOT_FOUND, listOf(equipmentCode))
 
-        StatusHistoryToolResponse(
-            equipmentCode = equipmentCode,
-            from = fromAt,
-            to = toAt,
-            changes = equipmentStatusLogService.findBetween(equipmentId, fromAt, toAt).map(StatusChangeToolResponse::from),
-        )
+        StatusHistoryToolResponse.of(equipmentCode, fromAt, toAt, equipmentStatusLogService.findBetween(equipmentId, fromAt, toAt))
     }
 
     // 한 번에 많은 줄을 돌려주지 않는다. 더 긴 기간은 나눠 부르게 한다

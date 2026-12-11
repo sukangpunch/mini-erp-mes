@@ -8,4 +8,16 @@ data class EquipmentListToolResponse(
     val at: LocalDateTime,
     val workDate: LocalDate,
     val lines: List<LineToolResponse>,
-)
+) {
+    companion object {
+        fun of(
+            at: LocalDateTime,
+            workDate: LocalDate,
+            lines: List<LineToolResponse>,
+        ) = EquipmentListToolResponse(
+            at = at,
+            workDate = workDate,
+            lines = lines,
+        )
+    }
+}
