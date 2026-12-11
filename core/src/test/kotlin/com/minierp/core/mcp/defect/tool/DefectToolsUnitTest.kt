@@ -66,7 +66,7 @@ class DefectToolsUnitTest {
                 // when & then
                 assertThatThrownBy { defectTools.getDefectSummary("2026-11-25", "2026-11-24", "LINE", null, null) }
                     .isInstanceOf(ToolCallException::class.java)
-                    .hasMessage("INVALID_REQUEST: 요청의 값이 올바르지 않습니다 (toDate 는 fromDate 보다 앞설 수 없습니다)")
+                    .hasMessage("INVALID_REQUEST: 요청의 값이 올바르지 않습니다 (toDate 는 fromDate 보다 앞설 수 없습니다: 2026-11-25 ~ 2026-11-24)")
                 verify(exactly = 0) { defectRecordService.summarize(any(), any(), any(), any(), any()) }
             }
 

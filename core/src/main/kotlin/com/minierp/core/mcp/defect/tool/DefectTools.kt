@@ -44,25 +44,38 @@ class DefectTools(
         @McpToolParam(description = "이 설비의 것만 본다. 예: eq05", required = false) equipmentCode: String?,
         @McpToolParam(description = "이 품목의 것만 본다. 예: S-WA1-RH", required = false) itemCode: String?,
     ): DefectSummaryToolResponse = toolCall {
-        val from = parseDate("fromDate", fromDate)
-        val to = parseDate("toDate", toDate)
-        validateRange(from, to)
-        val group = parseGroupBy(groupBy)
+        // 틀린 입력을 모두 모아 한 번에 알린다. 하나를 고쳐 다시 불러야 다음 것을 알게 되지 않게 한다
+        val errors = mutableListOf<String>()
+        val from = collect(errors) { parseDate("fromDate", fromDate) }
+        val to = collect(errors) { parseDate("toDate", toDate) }
+        val group = collect(errors) { parseGroupBy(groupBy) }
+        if (from != null && to != null) errors += rangeErrors(from, to)
+        if (errors.isNotEmpty() || from == null || to == null || group == null) throw BusinessException(INVALID_REQUEST, errors)
+
         val equipmentId = equipmentCode?.let { equipmentService.findIdByCode(it) ?: throw BusinessException(EQUIPMENT_NOT_FOUND, listOf(it)) }
         val itemId = itemCode?.let { itemService.findByItemCodes(listOf(it))[it]?.itemId ?: throw BusinessException(ITEM_NOT_FOUND, listOf(it)) }
 
         DefectSummaryToolResponse.of(from, to, group, defectRecordService.summarize(from, to, group, equipmentId, itemId))
     }
 
+    private fun <T> collect(
+        errors: MutableList<String>,
+        read: () -> T,
+    ): T? = try {
+        read()
+    } catch (e: BusinessException) {
+        errors += e.details
+        null
+    }
+
     // 한 번에 한 달까지만 모은다. 더 긴 기간은 나눠 부르게 한다
-    private fun validateRange(
+    private fun rangeErrors(
         from: LocalDate,
         to: LocalDate,
-    ) {
-        if (to.isBefore(from)) throw BusinessException(INVALID_REQUEST, listOf("toDate 는 fromDate 보다 앞설 수 없습니다"))
-        if (ChronoUnit.DAYS.between(from, to) + 1 > MAX_WORK_DAYS) {
-            throw BusinessException(INVALID_REQUEST, listOf("기간은 ${MAX_WORK_DAYS} 작업일을 넘을 수 없습니다"))
-        }
+    ): List<String> = when {
+        to.isBefore(from) -> listOf("toDate 는 fromDate 보다 앞설 수 없습니다: $from ~ $to")
+        ChronoUnit.DAYS.between(from, to) + 1 > MAX_WORK_DAYS -> listOf("기간은 ${MAX_WORK_DAYS} 작업일을 넘을 수 없습니다: $from ~ $to")
+        else -> emptyList()
     }
 
     private fun parseGroupBy(value: String): DefectGroupBy =

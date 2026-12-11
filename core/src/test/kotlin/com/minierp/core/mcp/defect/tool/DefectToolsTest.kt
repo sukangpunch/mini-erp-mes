@@ -142,7 +142,51 @@ class DefectToolsTest {
 
                 // then
                 assertThat(result.isError()).isTrue()
-                assertThat(client.errorOf(result)).isEqualTo("INVALID_REQUEST: 요청의 값이 올바르지 않습니다 (기간은 31 작업일을 넘을 수 없습니다)")
+                assertThat(client.errorOf(result))
+                    .isEqualTo("INVALID_REQUEST: 요청의 값이 올바르지 않습니다 (기간은 31 작업일을 넘을 수 없습니다: 2026-11-01 ~ 2026-12-02)")
+            }
+
+            @Test
+            fun `끝 작업일이 시작보다 앞이면 INVALID_REQUEST 에 두 날짜를 담는다`() {
+                // given: 따로 준비할 것이 없다
+
+                // when
+                val result = client.call("get_defect_summary", mapOf("fromDate" to "2026-11-25", "toDate" to "2026-11-24", "groupBy" to "LINE"))
+
+                // then
+                assertThat(result.isError()).isTrue()
+                assertThat(client.errorOf(result))
+                    .isEqualTo("INVALID_REQUEST: 요청의 값이 올바르지 않습니다 (toDate 는 fromDate 보다 앞설 수 없습니다: 2026-11-25 ~ 2026-11-24)")
+            }
+
+            @Test
+            fun `날짜와 기준이 함께 틀리면 틀린 것을 모두 한 번에 담는다`() {
+                // given: 따로 준비할 것이 없다
+
+                // when
+                val result = client.call("get_defect_summary", mapOf("fromDate" to "bad", "toDate" to "2026-11-24", "groupBy" to "SHIFT"))
+
+                // then: 하나를 고치고 다시 불러 다음 것을 알게 되지 않게 한다
+                assertThat(result.isError()).isTrue()
+                assertThat(client.errorOf(result)).isEqualTo(
+                    "INVALID_REQUEST: 요청의 값이 올바르지 않습니다 (fromDate 는 2026-12-04 모양이어야 합니다: bad, " +
+                        "groupBy 는 LINE, EQUIPMENT, ITEM, DEFECT_TYPE 가운데 하나여야 합니다: SHIFT)",
+                )
+            }
+
+            @Test
+            fun `없는 품목으로 거르면 ITEM_NOT_FOUND 와 그 품목 코드를 담는다`() {
+                // given: 따로 준비할 것이 없다
+
+                // when
+                val result = client.call(
+                    "get_defect_summary",
+                    mapOf("fromDate" to "2026-11-24", "toDate" to "2026-11-24", "groupBy" to "LINE", "itemCode" to "X-NOPE"),
+                )
+
+                // then
+                assertThat(result.isError()).isTrue()
+                assertThat(client.errorOf(result)).isEqualTo("ITEM_NOT_FOUND: 품목을 찾을 수 없습니다 (X-NOPE)")
             }
 
             @Test

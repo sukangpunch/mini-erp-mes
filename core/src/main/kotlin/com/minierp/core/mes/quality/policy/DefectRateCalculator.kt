@@ -21,7 +21,8 @@ object DefectRateCalculator {
             producedQty = row.producedQty,
             defectQty = row.defectQty,
             defectRate = produced?.let { rateOf(BigDecimal.valueOf(row.defectQty), it) },
-            expectedDefectQty = expected?.setScale(QTY_SCALE, RoundingMode.HALF_UP),
+            // 만든 수량이 0 이면 예상도 견줄 수 없어 비율과 함께 비운다
+            expectedDefectQty = produced?.let { expected?.setScale(QTY_SCALE, RoundingMode.HALF_UP) },
             expectedDefectRate = produced?.let { p -> expected?.let { rateOf(it, p) } },
             // 반올림한 두 비율을 빼면 끝자리가 어긋나므로 수량의 차를 한 번만 나눈다
             rateGap = produced?.let { p -> expected?.let { rateOf(BigDecimal.valueOf(row.defectQty).subtract(it), p) } },

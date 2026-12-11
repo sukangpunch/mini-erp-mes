@@ -69,6 +69,7 @@ class DefectRateCalculatorUnitTest {
                 // then
                 assertThat(line.defectQty).isEqualTo(5)
                 assertThat(line.defectRate).isNull()
+                assertThat(line.expectedDefectQty).isNull()
                 assertThat(line.expectedDefectRate).isNull()
                 assertThat(line.rateGap).isNull()
             }
