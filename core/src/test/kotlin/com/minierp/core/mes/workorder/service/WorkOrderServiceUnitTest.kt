@@ -153,7 +153,7 @@ class WorkOrderServiceUnitTest {
             @Test
             fun `매퍼가 읽은 것을 그대로 돌려준다`() {
                 // given
-                val progress = listOf(CurrentProgressDto(1, "WO-20261124-000001", "S-SM1-LH", 500, 312, 312))
+                val progress = listOf(CurrentProgressDto(1, "WO-20261124-000001", WorkOrderStatus.RUNNING, "S-SM1-LH", 500, 312, 312))
                 every { workOrderMapper.findCurrentProgress(day(24)) } returns progress
 
                 // when & then

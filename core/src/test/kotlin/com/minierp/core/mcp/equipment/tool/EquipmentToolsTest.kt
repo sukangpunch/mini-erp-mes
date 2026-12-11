@@ -94,6 +94,7 @@ class EquipmentToolsTest {
                 assertThat(equipment[0]["statusSince"].asString()).isEqualTo("2026-11-23T08:40:00")
                 assertThat(equipment[0]["reason"].asString()).isEqualTo("히터 단선")
                 assertThat(equipment[0]["currentWorkOrder"]["workOrderNo"].asString()).isEqualTo("WO-20261124-${workOrder.workOrderId}")
+                assertThat(equipment[0]["currentWorkOrder"]["status"].asString()).isEqualTo("RUNNING")
                 assertThat(equipment[0]["currentWorkOrder"]["itemCode"].asString()).isEqualTo("S-LH")
                 assertThat(equipment[0]["currentWorkOrder"]["plannedQty"].asLong()).isEqualTo(104)
                 assertThat(equipment[0]["currentWorkOrder"]["producedQty"].asLong()).isEqualTo(0)

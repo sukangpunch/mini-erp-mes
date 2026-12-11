@@ -367,8 +367,8 @@ class WorkOrderMapperTest {
 
                 // when & then: eq05 는 작업지시가 없어 오지 않는다
                 assertThat(workOrderMapper.findCurrentProgress(day(24)))
-                    .extracting("equipmentId", "workOrderNo", "itemCode", "plannedQty", "producedQty", "cycleCount")
-                    .containsExactly(tuple(eq03, running.workOrderNo, "S-LH", 100L, 30L, 15L))
+                    .extracting("equipmentId", "workOrderNo", "status", "itemCode", "plannedQty", "producedQty", "cycleCount")
+                    .containsExactly(tuple(eq03, running.workOrderNo, WorkOrderStatus.RUNNING, "S-LH", 100L, 30L, 15L))
             }
 
             @Test
@@ -381,8 +381,8 @@ class WorkOrderMapperTest {
 
                 // when & then
                 assertThat(workOrderMapper.findCurrentProgress(day(24)))
-                    .extracting("equipmentId", "workOrderNo", "plannedQty", "producedQty", "cycleCount")
-                    .containsExactly(tuple(eq03, next.workOrderNo, 800L, 0L, 0L))
+                    .extracting("equipmentId", "workOrderNo", "status", "plannedQty", "producedQty", "cycleCount")
+                    .containsExactly(tuple(eq03, next.workOrderNo, WorkOrderStatus.RELEASED, 800L, 0L, 0L))
             }
 
             @Test

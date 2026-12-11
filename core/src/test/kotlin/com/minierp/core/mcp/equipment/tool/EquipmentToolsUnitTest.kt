@@ -9,6 +9,7 @@ import com.minierp.core.mcp.support.ToolCallException
 import com.minierp.core.mes.production.domain.EquipmentStatus
 import com.minierp.core.mes.production.domain.EquipmentStatusLog
 import com.minierp.core.mes.production.service.EquipmentStatusLogService
+import com.minierp.core.mes.workorder.domain.WorkOrderStatus
 import com.minierp.core.mes.workorder.dto.internal.CurrentProgressDto
 import com.minierp.core.mes.workorder.service.WorkOrderService
 import io.mockk.every
@@ -50,7 +51,8 @@ class EquipmentToolsUnitTest {
                     EquipmentStatusLog(10, 3, 2, EquipmentStatus.RUNNING, NOW.minusHours(1), null, null, null),
                 )
                 every { workOrderService.findCurrentProgress(LocalDate.of(2026, 11, 23)) } returns listOf(
-                    CurrentProgressDto(3, "WO-1", "S-LH", 104, 40, 20),
+                    CurrentProgressDto(3, "WO-1", WorkOrderStatus.RUNNING, "S-LH", 104, 40, 20),
+                    CurrentProgressDto(4, "WO-2", WorkOrderStatus.RELEASED, "S-LH", 104, 0, 0),
                 )
 
                 // when
@@ -63,8 +65,10 @@ class EquipmentToolsUnitTest {
                 assertThat(equipment.map { it.equipmentCode }).containsExactly("eq03", "eq04")
                 assertThat(equipment[0].status).isEqualTo(EquipmentStatus.RUNNING)
                 assertThat(equipment[0].currentWorkOrder?.producedQty).isEqualTo(40)
+                assertThat(equipment[0].currentWorkOrder?.status).isEqualTo(WorkOrderStatus.RUNNING)
+                // 도는 것이 없어 다음에 할 것을 고른 설비는 그 작업지시가 아직 내려간 상태라고 알린다
                 assertThat(equipment[1].status).isNull()
-                assertThat(equipment[1].currentWorkOrder).isNull()
+                assertThat(equipment[1].currentWorkOrder?.status).isEqualTo(WorkOrderStatus.RELEASED)
             }
         }
     }

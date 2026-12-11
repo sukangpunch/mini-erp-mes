@@ -39,7 +39,8 @@ class EquipmentTools(
     @McpTool(
         name = "list_equipment",
         description = "공장의 라인과 설비를 모두 본다. 설비마다 지금 상태(RUNNING 가동, IDLE 대기, SETUP 금형 교체, DOWN 고장, OFF 꺼짐), " +
-            "그 상태가 시작된 게임 시각, 멈춘 까닭, 진행 중인 작업지시(번호, 품목, 지시 수량, 만든 수량)를 돌려준다. " +
+            "그 상태가 시작된 게임 시각, 멈춘 까닭, 걸린 작업지시(번호, 상태, 품목, 지시 수량, 만든 수량)를 돌려준다. " +
+            "작업지시의 상태가 RUNNING 이면 도는 중이고, RELEASED 면 도는 것이 없어 그 작업일에 다음으로 할 것이며 아직 시작 전이다. " +
             "상태 기록이 없는 설비는 상태가 비어 있다.",
         annotations = McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false),
     )
