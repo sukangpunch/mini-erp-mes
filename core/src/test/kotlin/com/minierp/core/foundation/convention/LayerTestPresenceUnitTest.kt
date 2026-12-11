@@ -7,8 +7,8 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver
 /**
  * 층마다 정해진 이름의 테스트 클래스가 있는지 본다.
  *
- * "Controller, Facade, Service, Mapper 마다 테스트를 둔다"는 규격(test-convention.md)은 빠뜨려도 컴파일과 다른 테스트가 알려 주지 않는다.
- * 그래서 네 층의 클래스를 모두 찾아, 같은 패키지에 정해진 이름의 테스트 클래스가 있는지 견준다.
+ * "Controller, Facade, Service, Mapper, Tools 마다 테스트를 둔다"는 규격(test-convention.md)은 빠뜨려도 컴파일과 다른 테스트가 알려 주지 않는다.
+ * 그래서 다섯 층의 클래스를 모두 찾아, 같은 패키지에 정해진 이름의 테스트 클래스가 있는지 견준다.
  * 클래스를 만들고 테스트를 쓰지 않으면 이 테스트가 실패한다.
  *
  * 보는 것은 테스트 클래스가 있는가까지다. 그 안의 테스트가 갈래를 모두 다루는지는 보지 못한다.
@@ -19,8 +19,8 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver
 class LayerTestPresenceUnitTest {
 
     @Test
-    fun `네 층의 클래스마다 정해진 이름의 테스트 클래스가 있다`() {
-        // given: main 과 test 의 클래스를 모두 찾고, 그 가운데 네 층의 클래스를 고른다
+    fun `다섯 층의 클래스마다 정해진 이름의 테스트 클래스가 있다`() {
+        // given: main 과 test 의 클래스를 모두 찾고, 그 가운데 다섯 층의 클래스를 고른다
         val classNames = findClassNames()
         val targets = classNames.filter { layerOf(it) != null }
         val innerFacades = findInnerFacades(targets)
@@ -34,7 +34,10 @@ class LayerTestPresenceUnitTest {
 
         // then
         // 찾는 방법이 틀려 아무것도 찾지 못한 채 통과하는 일을 막는다
-        assertThat(targets).contains("com.minierp.core.erp.salesorder.service.SalesOrderService")
+        assertThat(targets).contains(
+            "com.minierp.core.erp.salesorder.service.SalesOrderService",
+            "com.minierp.core.mcp.salesorder.tool.SalesOrderTools",
+        )
         assertThat(missing).isEmpty()
     }
 
@@ -43,6 +46,8 @@ class LayerTestPresenceUnitTest {
             Layer.CONTROLLER -> listOf("${target}Test")
             Layer.SERVICE -> listOf("${target}UnitTest")
             Layer.MAPPER -> listOf("${target}Test")
+            // 도구는 에이전트의 입구다. 컨트롤러처럼 실제 /mcp 로 부르는 통합 테스트를 둔다
+            Layer.TOOLS -> listOf("${target}Test")
             // 아무도 부르지 않는 파사드는 API 가 없는 기능의 입구다. 컨트롤러의 자리를 대신하는 통합 테스트를 함께 둔다
             Layer.FACADE -> if (target in innerFacades) listOf("${target}UnitTest") else listOf("${target}UnitTest", "${target}Test")
             null -> emptyList()
@@ -79,6 +84,7 @@ class LayerTestPresenceUnitTest {
         FACADE("facade", "Facade"),
         SERVICE("service", "Service"),
         MAPPER("mapper", "Mapper"),
+        TOOLS("tool", "Tools"),
     }
 
     companion object {

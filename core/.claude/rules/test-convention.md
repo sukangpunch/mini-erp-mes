@@ -22,6 +22,7 @@ paths:
 
 (위 표는 2026-11-26에 사용자가 정함)
 
+- MCP 도구(`mcp/{업무}/tool/{Name}Tools`)는 에이전트의 입구라 컨트롤러처럼 실제 `/mcp`로 부르는 통합 테스트(`{Name}ToolsTest`)를 둔다. 도구 목록, 입력의 모양, 읽기 표시, 업무 오류의 글을 본다. 응답으로 바꾸는 것과 오류를 감싸는 것은 단위 테스트(`{Name}ToolsUnitTest`)에서 본다(2026-12-11에 사용자가 정함).
 - API가 없는 기능(배치, 수집기)은 그 기능을 시작하는 클래스가 입구다. 입구에는 컨트롤러의 자리를 대신하는 통합 테스트(`PlanningFacadeTest`)를 단위 테스트(`PlanningFacadeUnitTest`)와 함께 둔다.
 - 입구의 통합 테스트와 파사드의 단위 테스트가 같은 갈래를 보는 것은 일부러 겹친 것이다. 통합 테스트는 정말로 동작한다는 증거이고, 단위 테스트는 빨리 돌려 보는 것과 깨졌을 때 어느 층인지 알려 주는 것이다. 규칙이 바뀌면 두 곳을 함께 고친다(2026-11-26에 사용자가 정함).
 - 갈래와 값의 경우를 구분한다. 조건에 따라 결과의 종류가 달라지는 것(재고가 있으면 예약한다, 없으면 전부 만든다)은 갈래이고 통합 테스트에서도 모두 본다. 같은 갈래에서 숫자만 달라지는 것(올림의 여러 경우)은 단위 테스트에서만 보고, 통합 테스트에서는 대표로 하나를 본다(2026-11-26에 사용자가 짚음).
@@ -34,8 +35,8 @@ paths:
 
   (위 표는 2026-11-26에 사용자가 정함)
 
-- 네 층(Controller, Facade, Service, Mapper)의 테스트가 빠지면 `LayerTestPresenceUnitTest`가 실패한다. 패키지의 마지막 이름이 층이고 클래스 이름이 그 층의 말로 끝나는 클래스마다, 같은 패키지에 위 표의 이름으로 된 테스트 클래스가 있는지 본다. 컨트롤러도 다른 파사드도 생성자로 받지 않는 파사드는 API가 없는 기능의 입구로 보고 통합 테스트(`{대상}Test`)도 요구한다. 다른 파사드가 쓰는 파사드(`LinePlanningFacade`)는 단위 테스트만 요구하고, 정말로 동작하는지는 그것을 쓰는 입구의 통합 테스트가 본다. 계산만 하는 클래스와 그 밖의 빈, 그리고 테스트가 갈래를 모두 다루는지는 이 검사가 보지 못하므로 리뷰에서 본다(2026-11-26에 사용자가 짚음).
-- 테스트를 먼저 쓰는 순서는 훅이 지키게 한다(`.claude/hooks/require_test_first.py`, 루트의 `.claude/settings.json`). Claude가 네 층의 파일을 쓰려는 순간에 그 클래스의 테스트 파일이 없으면 쓰기가 막힌다. 위의 검사는 빌드할 때 빠진 것을 잡고, 훅은 쓰는 순간에 순서를 잡는다. 훅은 Claude가 쓰는 파일만 보므로 사람이 편집기에서 쓴 것은 검사가 맡는다. 층과 테스트 이름의 대응을 바꾸면 두 곳을 함께 고친다. 훅도 테스트 파일이 있는지만 보고, 실패하는 것을 확인했는지는 보지 못한다(2026-11-26에 사용자가 정함).
+- 다섯 층(Controller, Facade, Service, Mapper, Tools)의 테스트가 빠지면 `LayerTestPresenceUnitTest`가 실패한다. 패키지의 마지막 이름이 층이고 클래스 이름이 그 층의 말로 끝나는 클래스마다, 같은 패키지에 위 표의 이름으로 된 테스트 클래스가 있는지 본다. 컨트롤러도 다른 파사드도 생성자로 받지 않는 파사드는 API가 없는 기능의 입구로 보고 통합 테스트(`{대상}Test`)도 요구한다. 다른 파사드가 쓰는 파사드(`LinePlanningFacade`)는 단위 테스트만 요구하고, 정말로 동작하는지는 그것을 쓰는 입구의 통합 테스트가 본다. 계산만 하는 클래스와 그 밖의 빈, 그리고 테스트가 갈래를 모두 다루는지는 이 검사가 보지 못하므로 리뷰에서 본다(2026-11-26에 사용자가 짚음).
+- 테스트를 먼저 쓰는 순서는 훅이 지키게 한다(`.claude/hooks/require_test_first.py`, 루트의 `.claude/settings.json`). Claude가 다섯 층의 파일을 쓰려는 순간에 그 클래스의 테스트 파일이 없으면 쓰기가 막힌다. 위의 검사는 빌드할 때 빠진 것을 잡고, 훅은 쓰는 순간에 순서를 잡는다. 훅은 Claude가 쓰는 파일만 보므로 사람이 편집기에서 쓴 것은 검사가 맡는다. 층과 테스트 이름의 대응을 바꾸면 두 곳을 함께 고친다. 훅도 테스트 파일이 있는지만 보고, 실패하는 것을 확인했는지는 보지 못한다(2026-11-26에 사용자가 정함).
 - 통합 테스트는 `@SpringBootTest`에 `TestcontainersConfiguration`을 가져와 실제 Oracle에서 돌린다. 테스트 전체가 Oracle 컨테이너 하나를 함께 쓴다. 스프링은 설정이 다른 테스트마다 컨텍스트를 따로 만들므로, 컨테이너를 컨텍스트마다 만들면 Oracle이 여러 개 뜬다. 다른 테스트가 커밋한 줄이 같은 DB에 남을 수 있으니, 커밋하는 테스트는 끝난 뒤 반드시 지운다. H2 같은 다른 DB로 대신하지 않는다. 파티션, `MERGE`, 시퀀스의 동작이 다르다.
 - 단위 테스트는 스프링을 띄우지 않고 클래스를 생성자로 직접 만든다.
 - 목은 MockK로 만든다(`mockk<T>()`, `every { } returns`, `verify { }`). 목으로 바꾸는 것은 파사드의 단위 테스트에서 서비스, 서비스의 단위 테스트에서 매퍼, 그리고 core 밖의 것(브로커, LLM 호출)이다. 매퍼의 테스트와 통합 테스트에서는 core 안의 것을 목으로 바꾸지 않는다. SQL이 틀린 것은 가짜 매퍼로 잡을 수 없다(2026-11-26에 사용자가 정함).
@@ -67,13 +68,14 @@ BDD의 순서로 쓴다(2026-11-25에 사용자가 정함). 도구는 JUnit 그�
 | `foundation/schema/` | DB의 모습을 검사하는 테스트. `SchemaTest`, `DomainMirrorTest` |
 | `foundation/mybatis/` | MyBatis의 설정이 기대대로 동작하는지 확인하는 테스트 |
 | `foundation/openapi/` | API 목록의 스냅샷 |
-| `foundation/convention/` | 규칙 문서의 규격을 지켰는지 검사하는 테스트. `LayerTestPresenceUnitTest`(층마다의 테스트), `LayerDependencyUnitTest`(계층과 패키지), `ModuleDependencyUnitTest`(모듈 사이의 방향), `MapperSqlRuleUnitTest`(매퍼 XML), `ImportRuleUnitTest`(import) |
+| `foundation/mcp/` | 띄운 서버의 MCP 도구 목록을 계약 문서의 도구 표와 맞춰 보는 테스트. `McpToolContractTest` |
+| `foundation/convention/` | 규칙 문서의 규격을 지켰는지 검사하는 테스트. `LayerTestPresenceUnitTest`(층마다의 테스트), `LayerDependencyUnitTest`(계층과 패키지), `ModuleDependencyUnitTest`(모듈 사이의 방향), `McpToolRuleUnitTest`(MCP 도구의 자리와 오류 감싸기), `MapperSqlRuleUnitTest`(매퍼 XML), `ImportRuleUnitTest`(import) |
 | `foundation/e2e/` | 여러 업무를 지나는 흐름을 처음부터 끝까지 돌리는 통합 테스트. 중간의 상태를 준비 데이터로 넣지 않는다. `OrderToShipmentTest`(수주에서 출하까지) |
 
 (위 표의 `{업무}/`, `{업무}/fixture/` 줄은 2026-11-24에 사용자가 정함)
 (위 표의 `foundation/`, `foundation/support/`, `foundation/schema/`, `foundation/mybatis/`, `foundation/openapi/`, `foundation/convention/` 줄은 2026-11-29에 사용자가 정함)
 
-`com/minierp/core/` 바로 아래에는 구현 쪽과 같은 모듈과 공통의 폴더(`erp/`, `mes/`, `flow/`, `master/`, `gameclock/`, `global/`)와 `foundation/`, 그리고 `CoreApplicationTests`와 `TestCoreApplication`만 둔다. 구현 쪽과 견주어 `foundation/`만 다르다. 업무에 속하지 않는 테스트나 도우미가 생기면 `foundation/` 아래에 목적을 이름으로 한 폴더를 만든다.
+`com/minierp/core/` 바로 아래에는 구현 쪽과 같은 모듈과 공통의 폴더(`erp/`, `mes/`, `flow/`, `mcp/`, `master/`, `gameclock/`, `global/`)와 `foundation/`, 그리고 `CoreApplicationTests`와 `TestCoreApplication`만 둔다. 구현 쪽과 견주어 `foundation/`만 다르다. 업무에 속하지 않는 테스트나 도우미가 생기면 `foundation/` 아래에 목적을 이름으로 한 폴더를 만든다.
 
 ## 이름과 모양
 
