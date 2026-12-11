@@ -7,6 +7,7 @@ import com.minierp.core.mes.workorder.dto.internal.CurrentProgressDto
 import com.minierp.core.mes.workorder.dto.internal.LastWorkOnEquipmentDto
 import com.minierp.core.mes.workorder.dto.internal.NewWorkOrderDto
 import com.minierp.core.mes.workorder.dto.internal.UnfinishedWorkOrderDto
+import com.minierp.core.mes.workorder.dto.internal.WorkOrderProgressDto
 import com.minierp.core.mes.workorder.dto.internal.WorkOrderSummaryDto
 import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.MOLD_BOOKED_ON_OTHER_EQUIPMENT
 import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.MOLD_NOT_FOR_ITEM
@@ -114,6 +115,29 @@ class WorkOrderServiceUnitTest {
 
                 // when & then
                 assertThat(workOrderService.findUnfinished()).isEqualTo(unfinished)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findProgressByWorkDate - 작업일 하나의 작업지시와 그 실적의 합을 읽는다")
+    inner class FindProgressByWorkDate {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `매퍼가 읽은 작업지시와 진척을 그대로 돌려준다`() {
+                // given
+                val day = LocalDate.of(2026, 11, 24)
+                val row = WorkOrderProgressDto(
+                    "WO-1", "eq03", "M-01", "S-LH", 100, day.atTime(6, 0), day.atTime(12, 0), WorkOrderStatus.RUNNING, 15, 30, 2, 28,
+                )
+                every { workOrderMapper.findProgressByWorkDate(day, 3) } returns listOf(row)
+
+                // when & then
+                assertThat(workOrderService.findProgressByWorkDate(day, 3)).containsExactly(row)
             }
         }
     }

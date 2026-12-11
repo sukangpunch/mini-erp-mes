@@ -7,6 +7,7 @@ import com.minierp.core.mes.workorder.dto.internal.LastWorkOnEquipmentDto
 import com.minierp.core.mes.workorder.dto.internal.LastWorkOrderDto
 import com.minierp.core.mes.workorder.dto.internal.QueuedWorkOrderDto
 import com.minierp.core.mes.workorder.dto.internal.UnfinishedWorkOrderDto
+import com.minierp.core.mes.workorder.dto.internal.WorkOrderProgressDto
 import com.minierp.core.mes.workorder.dto.internal.WorkOrderSummaryDto
 import org.apache.ibatis.annotations.Mapper
 import java.time.LocalDate
@@ -22,6 +23,12 @@ interface WorkOrderMapper {
     ): List<WorkOrderSummaryDto>
 
     fun countWorkOrders(): Long
+
+    /** 그 작업일의 작업지시와 교대별 실적의 합. 설비를 주면 그 설비의 것만이다. 설비 코드, 시작의 순서다. */
+    fun findProgressByWorkDate(
+        workDate: LocalDate,
+        equipmentId: Long?,
+    ): List<WorkOrderProgressDto>
 
     /** 그 설비에 잡힌 작업지시 번호(WO-20261124-17)의 줄 번호. 없거나 다른 설비에 잡혀 있으면 null 이다. */
     fun findIdByWorkOrderNoAndEquipmentId(

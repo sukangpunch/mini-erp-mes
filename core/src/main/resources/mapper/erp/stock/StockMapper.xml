@@ -37,6 +37,23 @@
         FOR UPDATE
     </select>
 
+    <select id="findStockBalance" resultType="com.minierp.core.erp.stock.domain.StockBalance">
+        SELECT sb.item_id, sb.on_hand_qty, sb.reserved_qty
+        FROM stock_balance sb
+        WHERE sb.item_id = #{itemId}
+    </select>
+
+    <!-- 같은 시각의 이동은 나중에 적힌 것부터. 원인이 아닌 쪽의 번호는 비어 있다 -->
+    <select id="findRecentMovements" resultType="com.minierp.core.erp.stock.dto.internal.RecentMovementDto">
+        SELECT sm.movement_type, sm.qty, sm.occurred_at, wo.work_order_no, sh.shipment_no
+        FROM stock_movement sm
+        LEFT JOIN work_order wo ON wo.work_order_id = sm.work_order_id
+        LEFT JOIN shipment sh ON sh.shipment_id = sm.shipment_id
+        WHERE sm.item_id = #{itemId}
+        ORDER BY sm.occurred_at DESC, sm.movement_id DESC
+        FETCH FIRST #{limit} ROWS ONLY
+    </select>
+
     <!-- 쓸 수 있는 재고가 충분할 때만 예약된 수를 늘린다. 고친 줄 수(1 또는 0)가 돌아간다.
          확인과 고치기를 한 문장에 둬야 동시에 온 예약이 둘 다 통과하지 않는다 -->
     <update id="updateReservedQtyIfAvailable">

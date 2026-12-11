@@ -6,6 +6,7 @@ import com.minierp.core.erp.stock.domain.ReservationSource
 import com.minierp.core.erp.stock.domain.ReservationStatus
 import com.minierp.core.erp.stock.domain.StockMovement
 import com.minierp.core.erp.stock.domain.StockReservation
+import com.minierp.core.erp.stock.dto.internal.ItemStockDto
 import com.minierp.core.erp.stock.dto.internal.OverReservationDto
 import com.minierp.core.erp.stock.dto.response.ProductStockResponse
 import com.minierp.core.erp.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
@@ -29,6 +30,17 @@ class StockService(
     /** 재고 표. 완제품 먼저 품목 코드 순이고, 순서는 SQL 이 정한다(INV-02). */
     @Transactional(readOnly = true)
     fun getProductStocks(): List<ProductStockResponse> = stockMapper.findProductStocks().map(ProductStockResponse::from)
+
+    /** 품목 하나의 재고와 최근 이동. 재고의 줄이 없으면 창고에 있는 수와 예약된 수가 0 이다. */
+    @Transactional(readOnly = true)
+    fun getItemStock(itemId: Long): ItemStockDto {
+        val balance = stockMapper.findStockBalance(itemId)
+        return ItemStockDto(
+            onHandQty = balance?.onHandQty ?: BigDecimal.ZERO,
+            reservedQty = balance?.reservedQty ?: BigDecimal.ZERO,
+            recentMovements = stockMapper.findRecentMovements(itemId, RECENT_MOVEMENT_LIMIT),
+        )
+    }
 
     /**
      * 창고에 있는 재고에서 wantedQty 까지, 있는 만큼을 이 수주 줄 몫으로 잡는다. 잡은 수량을 돌려준다.
@@ -343,5 +355,8 @@ class StockService(
 
     companion object {
         private const val MAX_ATTEMPTS = 3
+
+        // 에이전트가 한 번에 읽기 좋은 수. 더 오래된 이동은 기간을 정한 조회로 본다
+        private const val RECENT_MOVEMENT_LIMIT = 20
     }
 }

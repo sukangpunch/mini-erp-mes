@@ -50,6 +50,14 @@ class EquipmentStatusLogService(
     @Transactional(readOnly = true)
     fun findCurrent(): List<EquipmentStatusLog> = equipmentStatusLogMapper.findCurrentStatuses()
 
+    /** 그 설비의 상태 가운데 [from, to) 에 걸친 것. 순번의 순서다. */
+    @Transactional(readOnly = true)
+    fun findBetween(
+        equipmentId: Long,
+        from: LocalDateTime,
+        to: LocalDateTime,
+    ): List<EquipmentStatusLog> = equipmentStatusLogMapper.findBetween(equipmentId, from, to)
+
     // 이미 있는 줄의 끝은 메시지에 없는 값이라 견주지 않는다. 이웃도 고치지 않는다(처음 넣을 때 이미 고쳤다)
     private fun compareWithExisting(incoming: EquipmentStatusLog): RecordOutcome {
         val existing = checkNotNull(equipmentStatusLogMapper.findByStatusSeq(incoming.equipmentId, incoming.statusSeq)) {

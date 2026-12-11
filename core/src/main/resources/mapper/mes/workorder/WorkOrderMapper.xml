@@ -23,6 +23,41 @@
         OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
     </select>
 
+    <!-- 작업지시마다 교대별 실적을 먼저 더해 붙인다. 실적이 없는 작업지시는 0 이다 -->
+    <select id="findProgressByWorkDate" resultType="com.minierp.core.mes.workorder.dto.internal.WorkOrderProgressDto">
+        SELECT wo.work_order_no,
+               e.equipment_code,
+               m.mold_code,
+               i.item_code,
+               wo.planned_qty,
+               wo.planned_start_at,
+               wo.planned_end_at,
+               wo.status,
+               NVL(pr.cycle_count, 0) AS cycle_count,
+               NVL(pr.produced_qty, 0) AS produced_qty,
+               NVL(pr.defect_qty, 0) AS defect_qty,
+               NVL(pr.good_qty, 0) AS good_qty
+        FROM work_order wo
+        JOIN equipment e ON e.equipment_id = wo.equipment_id
+        JOIN mold m ON m.mold_id = wo.mold_id
+        JOIN production_order po ON po.production_order_id = wo.production_order_id
+        JOIN item i ON i.item_id = po.item_id
+        LEFT JOIN (
+            SELECT r.work_order_id,
+                   SUM(r.cycle_count) AS cycle_count,
+                   SUM(r.produced_qty) AS produced_qty,
+                   SUM(r.defect_qty) AS defect_qty,
+                   SUM(r.good_qty) AS good_qty
+            FROM production_result r
+            GROUP BY r.work_order_id
+        ) pr ON pr.work_order_id = wo.work_order_id
+        WHERE wo.work_date = #{workDate}
+        <if test="equipmentId != null">
+          AND wo.equipment_id = #{equipmentId}
+        </if>
+        ORDER BY e.equipment_code, wo.planned_start_at, wo.work_order_id
+    </select>
+
     <select id="countWorkOrders" resultType="long">
         SELECT COUNT(*)
         FROM work_order wo

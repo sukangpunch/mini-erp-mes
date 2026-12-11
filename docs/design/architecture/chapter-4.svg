@@ -25,8 +25,8 @@
 <rect x="1440" y="4824" width="320" height="160" rx="10" fill="none" stroke="#2b2b2b" stroke-width="1.4" stroke-dasharray="6 5"/>
 <g fill="#2b2b2b"><text x="1454.0" y="4871.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">에이전트</tspan><tspan font-weight="400"> (나중)</tspan></text>
 <text x="1454.0" y="4896.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">core의 mcp 모듈의 도구만 부름(지금</tspan></text>
-<text x="1454.0" y="4921.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">get_sales_order 하나). 바꾸는 일은</tspan></text>
-<text x="1454.0" y="4945.6" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">변경안 → 사람 승인 → 실행</tspan></text></g>
+<text x="1454.0" y="4921.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">조회 도구 다섯). 바꾸는 일은 변경안</tspan></text>
+<text x="1454.0" y="4945.6" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">→ 사람 승인 → 실행</tspan></text></g>
 <rect x="0" y="5184" width="320" height="180" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
 <g fill="#2b2b2b"><text x="14.0" y="5254.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">용어</tspan></text>
 <text x="14.0" y="5278.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">수주(머리·줄), 예약, 생산오더,</tspan></text>

@@ -4,6 +4,7 @@ import com.minierp.core.erp.stock.domain.StockBalance
 import com.minierp.core.erp.stock.domain.StockMovement
 import com.minierp.core.erp.stock.dto.internal.OverReservationDto
 import com.minierp.core.erp.stock.dto.internal.ProductStockDto
+import com.minierp.core.erp.stock.dto.internal.RecentMovementDto
 import com.minierp.core.erp.stock.domain.StockReservation
 import org.apache.ibatis.annotations.Mapper
 import java.math.BigDecimal
@@ -23,6 +24,15 @@ interface StockMapper {
 
     /** 품목의 재고 줄을 잠그고 읽는다. 재고가 등록되지 않은 품목이면 null 이다. */
     fun findStockBalanceForUpdate(itemId: Long): StockBalance?
+
+    /** 품목의 재고 줄을 잠그지 않고 읽는다. 재고가 등록되지 않은 품목이면 null 이다. */
+    fun findStockBalance(itemId: Long): StockBalance?
+
+    /** 품목의 재고 이동 가운데 늦은 것부터 limit 건. 원인은 작업지시 번호와 출하 번호로 붙인다. */
+    fun findRecentMovements(
+        itemId: Long,
+        limit: Int,
+    ): List<RecentMovementDto>
 
     /** 쓸 수 있는 재고가 qty 이상일 때만 예약된 수를 늘린다. 고친 줄 수(1 또는 0)를 돌려준다. 있는 만큼만 잡지는 않는다. */
     fun updateReservedQtyIfAvailable(

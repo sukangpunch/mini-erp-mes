@@ -52,4 +52,14 @@
         WHERE esl.ended_at IS NULL
     </select>
 
+    <select id="findBetween" resultType="com.minierp.core.mes.production.domain.EquipmentStatusLog"><![CDATA[
+        SELECT esl.equipment_status_log_id, esl.equipment_id, esl.status_seq, esl.status, esl.started_at, esl.ended_at,
+               esl.work_order_id, esl.reason
+        FROM equipment_status_log esl
+        WHERE esl.equipment_id = #{equipmentId}
+          AND esl.started_at < #{to}
+          AND (esl.ended_at IS NULL OR esl.ended_at > #{from})
+        ORDER BY esl.status_seq
+    ]]></select>
+
 </mapper>
