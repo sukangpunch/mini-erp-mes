@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test
 /**
  * 모듈 사이의 방향(docs/plan/erp-mes-modules.md 의 방향 규칙)을 컴파일된 클래스에서 검사한다.
  *
- * flow 는 erp 와 mes 를, mes 는 erp 의 공개 창구만, erp 는 공통만, 공통은 공통끼리만 쓴다.
+ * flow 는 erp 와 mes 를, mes 는 erp 의 공개 창구만, mcp 는 erp 와 mes 의 공개 창구만, erp 는 공통만, 공통은 공통끼리만 쓴다.
  * 화살표가 한 방향이어야 서로가 서로를 부르는 고리가 생기지 않는다. src/main 의 클래스만 본다.
  * 검사할 패키지에 클래스가 하나도 없으면 ArchUnit 이 실패하므로, 모듈이 비거나 이름이 바뀌면 여기서 알 수 있다.
  */
@@ -51,6 +51,28 @@ class ModuleDependencyUnitTest {
     }
 
     @Test
+    fun `mcp 는 erp 와 mes 의 공개 창구만 쓰고 flow 를 모른다`() {
+        // given: mcp 는 에이전트에게 여는 창구다. 공개 창구만 쓰면 나중에 별도 서버로 떼어 낼 때 서비스 호출만 바꾸면 된다
+        // (2026-12-11에 사용자가 정함)
+        val outsideWindow = resideInAnyPackage(ERP, MES).and(not(resideInAnyPackage(*ERP_WINDOW, *MES_WINDOW)))
+        val rule = noClasses().that().resideInAPackage(MCP)
+            .should().dependOnClassesThat(outsideWindow.or(resideInAPackage(FLOW)))
+
+        // when & then
+        rule.check(MAIN_CLASSES)
+    }
+
+    @Test
+    fun `mcp 밖의 누구도 mcp 를 모른다`() {
+        // given: 업무는 에이전트의 창구가 있는지 몰라야 창구를 떼어 내도 업무가 그대로다
+        val rule = noClasses().that().resideInAnyPackage(ERP, MES, FLOW, GLOBAL, MASTER, GAMECLOCK)
+            .should().dependOnClassesThat().resideInAPackage(MCP)
+
+        // when & then
+        rule.check(MAIN_CLASSES)
+    }
+
+    @Test
     fun `공통은 erp 와 mes 와 flow 를 모른다`() {
         // given: 공통(global, master, gameclock)은 모두가 쓰는 바닥이라 위의 모듈을 알면 고리가 생긴다
         val rule = noClasses().that().resideInAnyPackage(GLOBAL, MASTER, GAMECLOCK)
@@ -65,6 +87,7 @@ class ModuleDependencyUnitTest {
         private const val ERP = "$BASE_PACKAGE.erp.."
         private const val MES = "$BASE_PACKAGE.mes.."
         private const val FLOW = "$BASE_PACKAGE.flow.."
+        private const val MCP = "$BASE_PACKAGE.mcp.."
         private const val GLOBAL = "$BASE_PACKAGE.global.."
         private const val MASTER = "$BASE_PACKAGE.master.."
         private const val GAMECLOCK = "$BASE_PACKAGE.gameclock.."
@@ -73,6 +96,12 @@ class ModuleDependencyUnitTest {
             "$BASE_PACKAGE.erp.*.domain..",
             "$BASE_PACKAGE.erp.*.dto.internal..",
             "$BASE_PACKAGE.erp.*.exception..",
+        )
+        private val MES_WINDOW = arrayOf(
+            "$BASE_PACKAGE.mes.*.service..",
+            "$BASE_PACKAGE.mes.*.domain..",
+            "$BASE_PACKAGE.mes.*.dto.internal..",
+            "$BASE_PACKAGE.mes.*.exception..",
         )
 
         // 클래스를 읽는 데 시간이 걸려 한 번만 읽는다

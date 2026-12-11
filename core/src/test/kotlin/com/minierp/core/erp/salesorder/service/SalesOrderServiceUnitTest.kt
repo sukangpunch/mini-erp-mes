@@ -261,6 +261,51 @@ class SalesOrderServiceUnitTest {
     }
 
     @Nested
+    @DisplayName("getDetail - 다른 모듈이 쓰도록 수주 한 건을 내부의 모양으로 읽는다")
+    inner class GetDetail {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `수주번호로 찾으면 머리와 줄을 그대로 묶어 돌려준다`() {
+                // given
+                val head = SalesOrderHeadDto("SO-1", 1, "A사", "PO-100", ORDERED_AT)
+                val lines = listOf(savedLine(1, "F-LH", 2000), savedLine(2, "F-RH", 1500))
+                every { salesOrderMapper.findHeadByOrderNo("SO-1") } returns head
+                every { salesOrderMapper.findLinesByOrderNo("SO-1") } returns lines
+
+                // when
+                val found = salesOrderService.getDetail("SO-1")
+
+                // then
+                assertThat(found.head).isEqualTo(head)
+                assertThat(found.lines).isEqualTo(lines)
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `없는 수주번호로 찾으면 찾을 수 없다고 알리고 줄은 읽지 않는다`() {
+                // given
+                every { salesOrderMapper.findHeadByOrderNo("SO-NOPE") } returns null
+
+                // when & then
+                assertThatThrownBy { salesOrderService.getDetail("SO-NOPE") }
+                    .isInstanceOfSatisfying(BusinessException::class.java) {
+                        assertThat(it.errorCode).isEqualTo(SALES_ORDER_NOT_FOUND)
+                        assertThat(it.details).containsExactly("SO-NOPE")
+                    }
+                verify(exactly = 0) { salesOrderMapper.findLinesByOrderNo(any()) }
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("getPage - 수주의 목록을 쪽으로 읽는다")
     inner class GetPage {
 

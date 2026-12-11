@@ -48,7 +48,7 @@
 - 조립 설비도 사출과 같은 경로(사이클 메시지 → 수집기 → 1분 재집계)를 탄다. 조립만을 위한 별도 수집 경로를 만들지 않는다.
 - 자재는 재주문점 방식으로 입고한다. 호퍼 잔량은 추적하지 않는다.
 - 수집기는 멱등이어야 한다. 설비가 보내는 메시지는 사이클, 상태 변화, 검사 결과, 자재 투입 네 종류이고, 모두 설비 ID + 그 종류의 순번으로 중복을 걸러 낸다.
-- core 안은 공통(`global`, `master`, `gameclock`), `erp`, `mes`, `flow`로 나눈다. ERP는 생산오더까지, MES는 작업지시부터다. 방향은 flow → erp와 mes, mes → erp의 공개 창구(서비스, 도메인, 내부 DTO, 오류 코드), erp → 공통뿐이고 `ModuleDependencyUnitTest`가 검사한다(2026-12-07에 사용자가 정함).
+- core 안은 공통(`global`, `master`, `gameclock`), `erp`, `mes`, `flow`로 나눈다. ERP는 생산오더까지, MES는 작업지시부터다. 방향은 flow → erp와 mes, mes → erp의 공개 창구(서비스, 도메인, 내부 DTO, 오류 코드), erp → 공통뿐이고 `ModuleDependencyUnitTest`가 검사한다(2026-12-07에 사용자가 정함). 에이전트의 창구인 MCP 도구는 따로 `mcp` 모듈에 모으고, mcp → erp와 mes의 공개 창구만 쓰며 아무도 mcp를 모른다. 나중에 별도 서버로 떼어 낼 수 있게 하기 위해서다(2026-12-11에 사용자가 정함).
 - 업무 API의 주소에는 주인 모듈의 이름을 붙인다(`/api/erp`, `/api/mes`, `/api/master`). 로그인, 시계, 스트림에는 붙이지 않는다(2026-12-07에 사용자가 정함).
 - 영속성은 MyBatis로 작성한다. JPA를 쓰지 않는다 (MyBatis와 Oracle SQL 경험 확보가 프로젝트 목적).
 - DB는 Oracle Free 하나만 쓴다. 문서 검색도 Oracle의 VECTOR 타입을 쓴다.

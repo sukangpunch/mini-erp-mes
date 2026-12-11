@@ -26,12 +26,13 @@ com.minierp.core/
 │   ├── collector/   # MQTT 수집
 │   ├── dispatch/    # 설비에 작업지시 목록과 시계를 내려보냄
 │   └── sse/         # 화면에 흘려보냄
-└── flow/            # 흐름 조정: ERP와 MES를 번갈아 부른다. 05:00 계획, 경계의 일
+├── flow/            # 흐름 조정: ERP와 MES를 번갈아 부른다. 05:00 계획, 경계의 일
+└── mcp/             # 에이전트의 창구: MCP 도구. {업무}/tool/{Name}Tools, 공통 장치는 support/
 ```
 
 업무는 모듈(`erp`, `mes`) 아래에 두고, 공통(`global`, `master`, `gameclock`)과 `flow`는 바로 아래에 둔다(2026-12-07에 사용자가 정함). 모듈 사이의 방향은 루트 `CLAUDE.md`의 설계 규칙에 있고 `ModuleDependencyUnitTest`가 검사한다.
 
-패키지는 그 업무의 코드를 처음 쓸 때 만든다. 빈 패키지를 미리 만들지 않는다. 이후 단계에서 `mcp/`, `change/`(변경안과 승인), `auth/`가 바로 아래에 더해진다. 자재(발주는 ERP, 투입은 MES)를 어느 모듈에 둘지는 그 코드를 쓸 때 정한다.
+패키지는 그 업무의 코드를 처음 쓸 때 만든다. 빈 패키지를 미리 만들지 않는다. `mcp/`는 erp와 mes에 섞지 않고 따로 모은다. erp와 mes의 공개 창구만 쓰고 아무도 mcp를 모른다(2026-12-11에 사용자가 정함). 이후 단계에서 `change/`(변경안과 승인), `auth/`가 바로 아래에 더해진다. 자재(발주는 ERP, 투입은 MES)를 어느 모듈에 둘지는 그 코드를 쓸 때 정한다.
 
 이름은 `ontology/ontology.yaml`의 객체 이름과 `docs/domain/glossary.md`의 영어 이름을 따른다. 새 패키지나 클래스 이름이 용어집에 없으면 용어집부터 고친다.
 
