@@ -39,10 +39,11 @@ com.minierp.core/
 | --- | --- |
 | `flow` | `erp`, `mes`, 공통 |
 | `mes` | 공통, 그리고 `erp`의 공개 창구 |
+| `mcp` | 공통, 그리고 `erp`와 `mes`의 공개 창구. 아무도 `mcp`를 import하지 않는다 |
 | `erp` | 공통 |
 | 공통 | 공통끼리 |
 
-(위 표는 2026-12-07에 사용자가 정함)
+(위 표는 2026-12-07에 사용자가 정함. `mcp` 줄은 2026-12-11에 사용자가 정함)
 
 `erp`의 공개 창구는 `erp`의 서비스와, 서비스가 주고받는 `domain`, `dto.internal`, 오류 코드다. MES는 `erp`의 매퍼, 파사드, 컨트롤러를 쓰지 못한다. 지금 이 창구를 쓰는 곳은 `production`의 두 파사드뿐이고, 쓰는 서비스는 `ProductionOrderService`와 `StockService`다. 창구를 이 넓이로 정한 것은 Claude가 정한 기본값이다.
 

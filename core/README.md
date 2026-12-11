@@ -27,6 +27,7 @@ DB에 닿는 것은 core뿐입니다. agent, simulator, web은 DB에 직접 접�
 | MockK | 1.14.12 | 단위 테스트의 목. Kotlin 2.2에 맞춰 나온 판이고, Kotlin 2.3.21과 JDK 21에서 인터페이스와 클래스를 목으로 바꾸는 것을 돌려서 확인함(2026-11-26) |
 | kotest-property | 6.2.7 | 속성 기반 테스트. Kotest의 테스트 틀은 쓰지 않고 JUnit 테스트 안에서 `checkAll`만 부름. JUnit의 엔진으로 등록되지 않는 것을 jar에서 확인함. Spring Boot의 버전 관리 밖이라 직접 고정. 끌고 오는 kotlinx-coroutines 1.10.2는 Spring Boot가 관리하는 판과 같음(2026-11-30) |
 | HiveMQ MQTT Client | 1.4.2 | 게임 시계와 작업지시 목록을 retained로 거는 MQTT 클라이언트(2026-12-03에 사용자가 정함, `docs/plan/simulator-design.md`의 8번). 2026-11-03에 나온 판. Spring Boot의 버전 관리 밖이라 직접 고정. 끌고 오는 Netty 4.1은 Spring Boot가 4.2로 올리며, 실제 RabbitMQ에 붙어 거는 테스트로 확인함(2026-12-04) |
+| Spring AI (MCP 서버) | 2.0.3 | 에이전트가 부르는 MCP 서버를 `spring-ai-starter-mcp-server-webmvc`로 엶. 2.0.3은 Spring Boot 4.1.3에 맞춰 나온 판이고 2.1.0은 4.2.0에 맞춘 것이라 쓰지 않음(Maven Central의 POM에서 확인). 끌고 오는 MCP Java SDK는 2.1.0. Spring Boot의 버전 관리 밖이라 직접 고정. 실제 포트로 MCP 클라이언트가 붙어 도구를 부르는 테스트로 확인함(2026-12-11) |
 | kotlinx-coroutines | 1.10.2 | 공장 화면에 SSE로 흘려보내는 것을 `Flow`로 씀(2026-11-25에 사용자가 정함). Spring MVC가 `Flow`를 SSE로 내보내려면 `kotlinx-coroutines-reactor`가 있어야 함. 버전은 Spring Boot가 정함. 실제 포트로 붙어 받는 테스트로 확인함(2026-12-06) |
 | Spring AMQP | 4.1.3 | 수집기가 설비의 사건을 대기열에서 꺼내 받음. `spring-boot-starter-amqp`로 붙이고 버전은 Spring Boot가 정함. 실제 RabbitMQ에 MQTT로 보내 DB에 쌓이는 테스트로 확인함(2026-12-06) |
 | Gradle | 9.9.2 | 래퍼로 고정. 따로 설치하지 않음 |

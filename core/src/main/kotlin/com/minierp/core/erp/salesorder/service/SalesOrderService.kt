@@ -8,6 +8,7 @@ import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.erp.salesorder.dto.internal.OpenSalesOrderLineDto
 import com.minierp.core.erp.salesorder.dto.internal.PlannedSalesOrderLineDto
 import com.minierp.core.erp.salesorder.dto.internal.RegisteredSalesOrderDto
+import com.minierp.core.erp.salesorder.dto.internal.SalesOrderDetailDto
 import com.minierp.core.erp.salesorder.dto.response.SalesOrderPageResponse
 import com.minierp.core.erp.salesorder.dto.response.SalesOrderResponse
 import com.minierp.core.erp.salesorder.dto.response.SalesOrderSummaryResponse
@@ -121,10 +122,18 @@ class SalesOrderService(
 
     @Transactional(readOnly = true)
     fun get(orderNo: String): SalesOrderResponse {
+        val detail = getDetail(orderNo)
+
+        return SalesOrderResponse.of(detail.head, detail.lines)
+    }
+
+    /** 다른 모듈(mcp)이 쓰는 공개 창구. API 의 응답 모양 대신 내부의 모양으로 돌려준다. */
+    @Transactional(readOnly = true)
+    fun getDetail(orderNo: String): SalesOrderDetailDto {
         val head = salesOrderMapper.findHeadByOrderNo(orderNo)
             ?: throw BusinessException(SALES_ORDER_NOT_FOUND, listOf(orderNo))
 
-        return SalesOrderResponse.of(head, salesOrderMapper.findLinesByOrderNo(orderNo))
+        return SalesOrderDetailDto(head, salesOrderMapper.findLinesByOrderNo(orderNo))
     }
 
     @Transactional(readOnly = true)
