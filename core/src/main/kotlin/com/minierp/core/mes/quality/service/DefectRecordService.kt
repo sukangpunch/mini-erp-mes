@@ -8,6 +8,7 @@ import com.minierp.core.mes.quality.dto.internal.ShiftDefectQtyDto
 import com.minierp.core.mes.quality.mapper.DefectRecordMapper
 import com.minierp.core.mes.quality.policy.DefectRateCalculator
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -27,7 +28,8 @@ class DefectRecordService(
         defectRecordMapper.findDefectQtyByShift(workOrderId, WorkDay.startOf(workDate), WorkDay.endOf(workDate))
 
     /** 작업일이 fromDate 부터 toDate 까지인 작업지시의 불량을 groupBy 로 묶고, 같은 범위의 합계를 함께 준다(DEF-07). */
-    @Transactional(readOnly = true)
+    // 묶음과 합계를 두 번에 읽으므로 그 사이에 1분 재계산이 커밋돼도 둘이 같은 시점을 보게 한다. Oracle 의 읽기는 이 수준에서도 잠그지 않는다
+    @Transactional(readOnly = true, isolation = Isolation.SERIALIZABLE)
     fun summarize(
         fromDate: LocalDate,
         toDate: LocalDate,
@@ -44,11 +46,11 @@ class DefectRecordService(
         return DefectSummaryDto(lines, total)
     }
 
-    // 에이전트가 맨 위부터 읽으면 가장 나쁜 것을 보게 한다
+    // 에이전트가 맨 위부터 읽으면 가장 나쁜 것을 보게 한다. 불량률이 빈 묶음(실적 재계산 전)은 견줄 수 없어 맨 아래다(DEF-09)
     private fun orderOf(groupBy: DefectGroupBy): Comparator<DefectSummaryLineDto> =
         when (groupBy) {
             DefectGroupBy.DEFECT_TYPE -> compareByDescending<DefectSummaryLineDto> { it.defectQty }
             DefectGroupBy.LINE, DefectGroupBy.EQUIPMENT, DefectGroupBy.ITEM ->
-                compareByDescending<DefectSummaryLineDto, BigDecimal?>(nullsFirst()) { it.defectRate }
+                compareBy<DefectSummaryLineDto, BigDecimal?>(nullsLast(reverseOrder())) { it.defectRate }
         }.thenBy { it.groupKey }
 }
