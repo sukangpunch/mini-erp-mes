@@ -6,11 +6,13 @@ import type {
   Item,
   ItemType,
   Page,
+  ProductStock,
   RegisterSalesOrder,
   RegisteredSalesOrder,
   ResetStatus,
   SalesOrder,
   SalesOrderSummary,
+  ShipmentSummary,
   WorkOrderSummary,
 } from './types'
 
@@ -33,6 +35,11 @@ export const getCustomers = () => getJson<Customer[]>('/api/master/customers')
 export const getSalesOrders = (page: number, size: number) =>
   getJson<Page<SalesOrderSummary>>(`/api/erp/sales-orders?page=${page}&size=${size}`)
 /** created 가 거짓이면 같은 고객의 같은 발주번호가 같은 내용으로 다시 와서 core 가 이미 있는 수주를 돌려준 것이다(200) */
+export const getStock = () => getJson<ProductStock[]>('/api/erp/stock')
+
+export const getShipments = (page: number, size: number) =>
+  getJson<Page<ShipmentSummary>>(`/api/erp/shipments?page=${page}&size=${size}`)
+
 export async function registerSalesOrder(order: RegisterSalesOrder): Promise<RegisteredSalesOrder> {
   const { status, body } = await postJsonWithStatus<SalesOrder>('/api/erp/sales-orders', order)
   return { order: body, created: status === 201 }

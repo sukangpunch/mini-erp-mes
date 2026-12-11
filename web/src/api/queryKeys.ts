@@ -7,5 +7,7 @@ export const queryKeys = {
   customers: ['customers'] as const,
   salesOrders: (page: number) => ['sales-orders', page] as const,
   allSalesOrders: ['sales-orders'] as const,
+  stock: ['stock'] as const,
+  shipments: (page: number) => ['shipments', page] as const,
   workOrders: (page: number) => ['work-orders', page] as const,
 }

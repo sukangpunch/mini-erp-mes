@@ -89,6 +89,26 @@ export type Item = {
   itemType: ItemType
 }
 
+/** 재고 표의 한 줄. 장부 그대로이고 쓸 수 있는 수 = 현재고 - 예약 */
+export type ProductStock = {
+  itemCode: string
+  itemName: string
+  itemType: ItemType
+  onHandQty: number
+  reservedQty: number
+  availableQty: number
+}
+
+export type ShipmentSummary = {
+  shipmentNo: string
+  orderNo: string
+  lineNo: number
+  itemCode: string
+  itemName: string
+  qty: number
+  shippedAt: string
+}
+
 export type Customer = {
   customerId: number
   customerName: string

@@ -1,5 +1,7 @@
 GET /api/erp/sales-orders
 GET /api/erp/sales-orders/{orderNo}
+GET /api/erp/shipments
+GET /api/erp/stock
 GET /api/game-clock
 GET /api/game-clock/confirmation
 GET /api/game-clock/reset

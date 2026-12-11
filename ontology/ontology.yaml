@@ -260,6 +260,7 @@ objects:
     ko: 출하
     description: 완제품을 고객에게 보낸 기록. 수주 줄 하나를 여러 번에 나눠 보낼 수 있다.
     tables: [shipment]
+    api: [GET /api/erp/shipments]
     mcp_tools: [get_sales_order]
     links:
       for: { to: SalesOrder }

@@ -3,6 +3,7 @@ package com.minierp.core.erp.stock.mapper
 import com.minierp.core.erp.stock.domain.StockBalance
 import com.minierp.core.erp.stock.domain.StockMovement
 import com.minierp.core.erp.stock.dto.internal.OverReservationDto
+import com.minierp.core.erp.stock.dto.internal.ProductStockDto
 import com.minierp.core.erp.stock.domain.StockReservation
 import org.apache.ibatis.annotations.Mapper
 import java.math.BigDecimal
@@ -10,6 +11,9 @@ import java.time.LocalDateTime
 
 @Mapper
 interface StockMapper {
+
+    /** 완제품과 성형품의 모든 품목과 그 재고. 재고의 줄이 없으면 0 이다. 완제품 먼저 품목 코드 순이다. */
+    fun findProductStocks(): List<ProductStockDto>
 
     /** 쓸 수 있는 재고 = 현재고 - 예약. 재고가 등록되지 않은 품목이면 null 이다. */
     fun findAvailableQty(itemId: Long): BigDecimal?

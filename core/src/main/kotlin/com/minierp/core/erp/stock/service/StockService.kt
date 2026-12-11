@@ -7,6 +7,7 @@ import com.minierp.core.erp.stock.domain.ReservationStatus
 import com.minierp.core.erp.stock.domain.StockMovement
 import com.minierp.core.erp.stock.domain.StockReservation
 import com.minierp.core.erp.stock.dto.internal.OverReservationDto
+import com.minierp.core.erp.stock.dto.response.ProductStockResponse
 import com.minierp.core.erp.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
 import com.minierp.core.erp.stock.exception.StockErrorCode.RESERVATION_CONTENDED
 import com.minierp.core.erp.stock.exception.StockErrorCode.SEMI_STOCK_SHORT
@@ -24,6 +25,10 @@ import java.time.LocalDateTime
 class StockService(
     private val stockMapper: StockMapper,
 ) {
+
+    /** 재고 표. 완제품 먼저 품목 코드 순이고, 순서는 SQL 이 정한다(INV-02). */
+    @Transactional(readOnly = true)
+    fun getProductStocks(): List<ProductStockResponse> = stockMapper.findProductStocks().map(ProductStockResponse::from)
 
     /**
      * 창고에 있는 재고에서 wantedQty 까지, 있는 만큼을 이 수주 줄 몫으로 잡는다. 잡은 수량을 돌려준다.

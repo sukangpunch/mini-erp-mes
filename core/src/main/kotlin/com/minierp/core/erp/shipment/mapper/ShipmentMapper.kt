@@ -1,6 +1,7 @@
 package com.minierp.core.erp.shipment.mapper
 
 import com.minierp.core.erp.shipment.domain.Shipment
+import com.minierp.core.erp.shipment.dto.internal.ShipmentSummaryDto
 import org.apache.ibatis.annotations.Mapper
 
 @Mapper
@@ -10,4 +11,12 @@ interface ShipmentMapper {
     fun findNextShipmentId(): Long
 
     fun insertShipment(shipment: Shipment)
+
+    /** 출하 목록의 한 쪽. 최근에 보낸 것부터다. */
+    fun findShipmentSummaries(
+        offset: Long,
+        size: Int,
+    ): List<ShipmentSummaryDto>
+
+    fun countShipments(): Long
 }
