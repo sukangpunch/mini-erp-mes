@@ -33,4 +33,11 @@ interface EquipmentStatusLogMapper {
 
     /** 설비마다의 지금 상태. 끝이 비어 있는 상태가 지금이다(COL-03). 상태 기록이 없는 설비는 빠진다. */
     fun findCurrentStatuses(): List<EquipmentStatusLog>
+
+    /** 그 설비의 상태 가운데 [from, to) 에 조금이라도 걸친 것. 순번의 순서다. 끝이 비어 있는 지금 상태도 걸친다. */
+    fun findBetween(
+        equipmentId: Long,
+        from: LocalDateTime,
+        to: LocalDateTime,
+    ): List<EquipmentStatusLog>
 }

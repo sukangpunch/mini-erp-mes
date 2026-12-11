@@ -20,6 +20,7 @@ import com.minierp.core.mes.sse.dto.response.LineSnapshotResponse
 import com.minierp.core.mes.sse.dto.response.ProgressSummaryResponse
 import com.minierp.core.mes.sse.dto.response.WorkProgressResponse
 import com.minierp.core.mes.sse.support.StreamBroadcaster
+import com.minierp.core.mes.workorder.domain.WorkOrderStatus
 import com.minierp.core.mes.workorder.dto.internal.CurrentProgressDto
 import com.minierp.core.mes.workorder.service.WorkOrderService
 import io.mockk.every
@@ -238,7 +239,7 @@ class StreamFacadeUnitTest {
         private val WEDNESDAY_0300: LocalDateTime = LocalDateTime.of(2026, 11, 25, 3, 0)
 
         // 한 번에 하나를 찍는 금형이라 만든 수량과 사이클 수가 같다
-        private val EQ01_PROGRESS = CurrentProgressDto(EQ01, "WO-20261124-000001", "S-SM1-LH", 500, 312, 312)
+        private val EQ01_PROGRESS = CurrentProgressDto(EQ01, "WO-20261124-000001", WorkOrderStatus.RUNNING, "S-SM1-LH", 500, 312, 312)
         private val AT_14_00: LocalDateTime = LocalDateTime.of(2026, 11, 24, 14, 0)
         private val AT_14_20: LocalDateTime = LocalDateTime.of(2026, 11, 24, 14, 20)
     }

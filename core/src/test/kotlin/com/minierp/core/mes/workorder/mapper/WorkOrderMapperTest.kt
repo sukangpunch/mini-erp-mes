@@ -302,6 +302,52 @@ class WorkOrderMapperTest {
     }
 
     @Nested
+    @DisplayName("findProgressByWorkDate - 작업일 하나의 작업지시와 그 실적의 합을 읽는다")
+    inner class FindProgressByWorkDate {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `그 작업일의 작업지시를 설비 코드와 시작의 순서로 교대별 실적을 더해 돌려준다`() {
+                // given: 11-24 에 eq05 의 것 하나, eq03 의 것 둘(12시 것이 주간 10번, 야간 5번 찍음). 11-25 의 것 하나
+                val (dayShift, nightShift) = masterFixture.교대()
+                val eq05First = workOrder(eq05, m01, 1, at(24, 6), at(24, 12))
+                val eq03Second = workOrder(eq03, m02, 2, at(24, 12), at(24, 18), WorkOrderStatus.RUNNING)
+                val eq03First = workOrder(eq03, m02, 1, at(24, 6), at(24, 12), WorkOrderStatus.CLOSED)
+                val tomorrow = workOrder(eq03, m02, 3, at(25, 6), at(25, 9), workDate = day(25))
+                listOf(eq05First, eq03Second, eq03First, tomorrow).forEach { insert(it) }
+                result(eq03Second.workOrderId, dayShift, cycleCount = 10)
+                result(eq03Second.workOrderId, nightShift, cycleCount = 5)
+
+                // when
+                val rows = workOrderMapper.findProgressByWorkDate(day(24), null)
+
+                // then: 실적이 없는 작업지시는 0 이다
+                assertThat(rows)
+                    .extracting("workOrderNo", "equipmentCode", "moldCode", "itemCode", "status", "cycleCount", "producedQty", "goodQty")
+                    .containsExactly(
+                        tuple(eq03First.workOrderNo, "eq03", "M-02", "S-LH", WorkOrderStatus.CLOSED, 0L, 0L, 0L),
+                        tuple(eq03Second.workOrderNo, "eq03", "M-02", "S-LH", WorkOrderStatus.RUNNING, 15L, 30L, 30L),
+                        tuple(eq05First.workOrderNo, "eq05", "M-01", "S-LH", WorkOrderStatus.RELEASED, 0L, 0L, 0L),
+                    )
+            }
+
+            @Test
+            fun `설비를 주면 그 설비의 것만 돌려준다`() {
+                // given
+                val eq05First = workOrder(eq05, m01, 1, at(24, 6), at(24, 12))
+                listOf(eq05First, workOrder(eq03, m02, 1, at(24, 6), at(24, 12))).forEach { insert(it) }
+
+                // when & then
+                assertThat(workOrderMapper.findProgressByWorkDate(day(24), eq05).map { it.workOrderNo })
+                    .containsExactly(eq05First.workOrderNo)
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("findCurrentProgress - 설비마다 지금의 작업지시와 그 실적의 합을 읽는다")
     inner class FindCurrentProgress {
 
@@ -321,8 +367,8 @@ class WorkOrderMapperTest {
 
                 // when & then: eq05 는 작업지시가 없어 오지 않는다
                 assertThat(workOrderMapper.findCurrentProgress(day(24)))
-                    .extracting("equipmentId", "workOrderNo", "itemCode", "plannedQty", "producedQty", "cycleCount")
-                    .containsExactly(tuple(eq03, running.workOrderNo, "S-LH", 100L, 30L, 15L))
+                    .extracting("equipmentId", "workOrderNo", "status", "itemCode", "plannedQty", "producedQty", "cycleCount")
+                    .containsExactly(tuple(eq03, running.workOrderNo, WorkOrderStatus.RUNNING, "S-LH", 100L, 30L, 15L))
             }
 
             @Test
@@ -335,8 +381,8 @@ class WorkOrderMapperTest {
 
                 // when & then
                 assertThat(workOrderMapper.findCurrentProgress(day(24)))
-                    .extracting("equipmentId", "workOrderNo", "plannedQty", "producedQty", "cycleCount")
-                    .containsExactly(tuple(eq03, next.workOrderNo, 800L, 0L, 0L))
+                    .extracting("equipmentId", "workOrderNo", "status", "plannedQty", "producedQty", "cycleCount")
+                    .containsExactly(tuple(eq03, next.workOrderNo, WorkOrderStatus.RELEASED, 800L, 0L, 0L))
             }
 
             @Test

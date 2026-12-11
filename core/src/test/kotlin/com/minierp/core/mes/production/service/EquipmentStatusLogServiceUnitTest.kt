@@ -145,6 +145,26 @@ class EquipmentStatusLogServiceUnitTest {
         }
     }
 
+    @Nested
+    @DisplayName("findBetween - 설비 하나의 상태 가운데 구간에 걸친 것을 읽는다")
+    inner class FindBetween {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `매퍼가 읽은 구간의 상태를 그대로 돌려준다`() {
+                // given
+                val logs = listOf(EquipmentStatusLog(400, 3, 88, EquipmentStatus.DOWN, AT_88, AT_89, null, "히터 단선"))
+                every { equipmentStatusLogMapper.findBetween(3, AT_88, AT_89) } returns logs
+
+                // when & then
+                assertThat(equipmentStatusLogService.findBetween(3, AT_88, AT_89)).isEqualTo(logs)
+            }
+        }
+    }
+
     companion object {
         private val AT_88: LocalDateTime = LocalDateTime.of(2026, 11, 24, 14, 20)
         private val AT_89: LocalDateTime = LocalDateTime.of(2026, 11, 24, 14, 35)

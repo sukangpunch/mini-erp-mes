@@ -9,6 +9,7 @@ import com.minierp.core.mes.workorder.dto.internal.LastWorkOrderDto
 import com.minierp.core.mes.workorder.dto.internal.QueuedWorkOrderDto
 import com.minierp.core.mes.workorder.dto.internal.NewWorkOrderDto
 import com.minierp.core.mes.workorder.dto.internal.UnfinishedWorkOrderDto
+import com.minierp.core.mes.workorder.dto.internal.WorkOrderProgressDto
 import com.minierp.core.mes.workorder.dto.response.WorkOrderPageResponse
 import com.minierp.core.mes.workorder.dto.response.WorkOrderSummaryResponse
 import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.MOLD_BOOKED_ON_OTHER_EQUIPMENT
@@ -78,6 +79,13 @@ class WorkOrderService(
     /** 설비마다 지금의 작업지시와 그 실적의 합(SCR-07). 작업일은 지금의 작업일이다. */
     @Transactional(readOnly = true)
     fun findCurrentProgress(workDate: LocalDate): List<CurrentProgressDto> = workOrderMapper.findCurrentProgress(workDate)
+
+    /** 그 작업일의 작업지시와 교대별 실적의 합. 설비를 주면 그 설비의 것만이다. */
+    @Transactional(readOnly = true)
+    fun findProgressByWorkDate(
+        workDate: LocalDate,
+        equipmentId: Long?,
+    ): List<WorkOrderProgressDto> = workOrderMapper.findProgressByWorkDate(workDate, equipmentId)
 
     /** 설비에 내려간 작업지시를 도는 중으로 바꾼다. 이미 도는 중이면 아무것도 하지 않는다. */
     @Transactional

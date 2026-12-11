@@ -23,6 +23,41 @@
         OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
     </select>
 
+    <!-- 작업지시마다 교대별 실적을 먼저 더해 붙인다. 실적이 없는 작업지시는 0 이다 -->
+    <select id="findProgressByWorkDate" resultType="com.minierp.core.mes.workorder.dto.internal.WorkOrderProgressDto">
+        SELECT wo.work_order_no,
+               e.equipment_code,
+               m.mold_code,
+               i.item_code,
+               wo.planned_qty,
+               wo.planned_start_at,
+               wo.planned_end_at,
+               wo.status,
+               NVL(pr.cycle_count, 0) AS cycle_count,
+               NVL(pr.produced_qty, 0) AS produced_qty,
+               NVL(pr.defect_qty, 0) AS defect_qty,
+               NVL(pr.good_qty, 0) AS good_qty
+        FROM work_order wo
+        JOIN equipment e ON e.equipment_id = wo.equipment_id
+        JOIN mold m ON m.mold_id = wo.mold_id
+        JOIN production_order po ON po.production_order_id = wo.production_order_id
+        JOIN item i ON i.item_id = po.item_id
+        LEFT JOIN (
+            SELECT r.work_order_id,
+                   SUM(r.cycle_count) AS cycle_count,
+                   SUM(r.produced_qty) AS produced_qty,
+                   SUM(r.defect_qty) AS defect_qty,
+                   SUM(r.good_qty) AS good_qty
+            FROM production_result r
+            GROUP BY r.work_order_id
+        ) pr ON pr.work_order_id = wo.work_order_id
+        WHERE wo.work_date = #{workDate}
+        <if test="equipmentId != null">
+          AND wo.equipment_id = #{equipmentId}
+        </if>
+        ORDER BY e.equipment_code, wo.planned_start_at, wo.work_order_id
+    </select>
+
     <select id="countWorkOrders" resultType="long">
         SELECT COUNT(*)
         FROM work_order wo
@@ -122,11 +157,11 @@
          도는 것은 작업일이 넘어간 뒤 마감되기 전에도 고르도록 작업일을 보지 않는다.
          도는 것이 둘이면 마감을 기다리는 지난 것보다 지금 만드는 늦은 것을 고른다(SCR-07-4) -->
     <select id="findCurrentProgress" resultType="com.minierp.core.mes.workorder.dto.internal.CurrentProgressDto">
-        SELECT cur.equipment_id, cur.work_order_no, i.item_code, cur.planned_qty,
+        SELECT cur.equipment_id, cur.work_order_no, cur.status, i.item_code, cur.planned_qty,
                NVL(SUM(pr.produced_qty), 0) AS produced_qty,
                NVL(SUM(pr.cycle_count), 0) AS cycle_count
         FROM (
-            SELECT wo.work_order_id, wo.equipment_id, wo.work_order_no, wo.production_order_id, wo.planned_qty,
+            SELECT wo.work_order_id, wo.equipment_id, wo.work_order_no, wo.status, wo.production_order_id, wo.planned_qty,
                    ROW_NUMBER() OVER (
                        PARTITION BY wo.equipment_id
                        ORDER BY CASE wo.status WHEN 'RUNNING' THEN 0 ELSE 1 END,
@@ -141,7 +176,7 @@
         JOIN item i ON i.item_id = po.item_id
         LEFT JOIN production_result pr ON pr.work_order_id = cur.work_order_id
         WHERE cur.pick_rank = 1
-        GROUP BY cur.equipment_id, cur.work_order_no, i.item_code, cur.planned_qty
+        GROUP BY cur.equipment_id, cur.work_order_no, cur.status, i.item_code, cur.planned_qty
         ORDER BY cur.equipment_id
     </select>
 

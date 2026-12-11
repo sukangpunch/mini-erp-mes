@@ -655,6 +655,75 @@ class StockMapperTest {
         }
     }
 
+    @Nested
+    @DisplayName("findStockBalance - 품목 하나의 현재고를 읽는다")
+    inner class FindStockBalance {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `재고의 줄이 있으면 창고에 있는 수와 예약된 수를 돌려준다`() {
+                // given
+                stockFixture.재고(itemId, onHandQty = 120, reservedQty = 50)
+
+                // when
+                val balance = stockMapper.findStockBalance(itemId)
+
+                // then
+                assertThat(balance?.onHandQty).isEqualByComparingTo("120")
+                assertThat(balance?.reservedQty).isEqualByComparingTo("50")
+            }
+
+            @Test
+            fun `재고의 줄이 없으면 null 이다`() {
+                // given: 품목만 있다
+                // when & then
+                assertThat(stockMapper.findStockBalance(itemId)).isNull()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findRecentMovements - 품목 하나의 최근 이동을 읽는다")
+    inner class FindRecentMovements {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `늦은 것부터 정한 수만큼 작업지시 번호와 함께 돌려주고 다른 품목의 것은 뺀다`() {
+                // given: 같은 품목의 생산 입고 셋이 한 시간 간격이고, 다른 품목의 이동이 하나 있다
+                val (workOrder, _) = workOrderSeed.사출_작업지시_둘()
+                stockMapper.insertStockMovement(productionMovement(workOrder.workOrderId, 10).copy(occurredAt = RESERVED_AT))
+                stockMapper.insertStockMovement(productionMovement(workOrder.workOrderId, 20).copy(occurredAt = RESERVED_AT.plusHours(1)))
+                stockMapper.insertStockMovement(productionMovement(workOrder.workOrderId, 30).copy(occurredAt = RESERVED_AT.plusHours(2)))
+                val otherId = masterFixture.완제품("F-AA")
+                stockMapper.insertStockMovement(productionMovement(workOrder.workOrderId, 99).copy(itemId = otherId))
+
+                // when
+                val movements = stockMapper.findRecentMovements(itemId, 2)
+
+                // then
+                assertThat(movements).extracting("movementType", "occurredAt", "shipmentNo").containsExactly(
+                    tuple(MovementType.PRODUCTION, RESERVED_AT.plusHours(2), null),
+                    tuple(MovementType.PRODUCTION, RESERVED_AT.plusHours(1), null),
+                )
+                assertThat(movements.map { it.qty.toLong() }).containsExactly(30L, 20L)
+                assertThat(movements.map { it.workOrderNo }).allMatch { it != null && it.startsWith("WO-") }
+            }
+
+            @Test
+            fun `이동이 없으면 빈 목록이다`() {
+                // given: 품목만 있다
+                // when & then
+                assertThat(stockMapper.findRecentMovements(itemId, 20)).isEmpty()
+            }
+        }
+    }
+
     private fun registerOrder(): String {
         val customerId = masterFixture.고객("A사")
         val line = NewSalesOrderLineDto(itemId, "F-RH", 100, LocalDate.of(2026, 11, 27))

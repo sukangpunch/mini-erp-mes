@@ -4,10 +4,13 @@ import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.erp.stock.domain.MovementType
 import com.minierp.core.erp.stock.domain.ReservationSource
 import com.minierp.core.erp.stock.domain.ReservationStatus
+import com.minierp.core.erp.stock.domain.StockBalance
 import com.minierp.core.erp.stock.domain.StockMovement
 import com.minierp.core.erp.stock.domain.StockReservation
+import com.minierp.core.erp.stock.dto.internal.ItemStockDto
 import com.minierp.core.erp.stock.dto.internal.OverReservationDto
 import com.minierp.core.erp.stock.dto.internal.ProductStockDto
+import com.minierp.core.erp.stock.dto.internal.RecentMovementDto
 import com.minierp.core.erp.stock.dto.response.ProductStockResponse
 import com.minierp.core.erp.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
 import com.minierp.core.erp.stock.exception.StockErrorCode.RESERVATION_CONTENDED
@@ -41,6 +44,40 @@ class StockServiceUnitTest {
 
     private val stockMapper = mockk<StockMapper>()
     private val stockService = StockService(stockMapper)
+
+    @Nested
+    @DisplayName("getItemStock - 품목 하나의 재고와 최근 이동을 읽는다")
+    inner class GetItemStock {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `재고의 줄이 있으면 창고에 있는 수, 예약된 수와 최근 이동 20 건을 돌려준다`() {
+                // given
+                val movement = RecentMovementDto(MovementType.PRODUCTION, BigDecimal(30), LocalDateTime.of(2026, 11, 24, 18, 0), "WO-1", null)
+                every { stockMapper.findStockBalance(7) } returns StockBalance(7, BigDecimal(120), BigDecimal(50))
+                every { stockMapper.findRecentMovements(7, 20) } returns listOf(movement)
+
+                // when
+                val stock = stockService.getItemStock(7)
+
+                // then
+                assertThat(stock).isEqualTo(ItemStockDto(BigDecimal(120), BigDecimal(50), listOf(movement)))
+            }
+
+            @Test
+            fun `재고의 줄이 없으면 둘 다 0 이다`() {
+                // given: 한 번도 들어온 적 없는 품목
+                every { stockMapper.findStockBalance(7) } returns null
+                every { stockMapper.findRecentMovements(7, 20) } returns emptyList()
+
+                // when & then
+                assertThat(stockService.getItemStock(7)).isEqualTo(ItemStockDto(BigDecimal.ZERO, BigDecimal.ZERO, emptyList()))
+            }
+        }
+    }
 
     @Nested
     @DisplayName("reserveUpTo - 창고의 재고를 있는 만큼 수주 줄 몫으로 잡는다")
