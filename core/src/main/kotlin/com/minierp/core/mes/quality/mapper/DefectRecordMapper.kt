@@ -1,7 +1,10 @@
 package com.minierp.core.mes.quality.mapper
 
+import com.minierp.core.mes.quality.domain.DefectGroupBy
+import com.minierp.core.mes.quality.dto.internal.DefectSummaryRowDto
 import com.minierp.core.mes.quality.dto.internal.ShiftDefectQtyDto
 import org.apache.ibatis.annotations.Mapper
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 @Mapper
@@ -16,4 +19,16 @@ interface DefectRecordMapper {
         from: LocalDateTime,
         to: LocalDateTime,
     ): List<ShiftDefectQtyDto>
+
+    /**
+     * 작업일이 fromDate 부터 toDate 까지인 작업지시의 만든 수량, 불량, 초기허용불량, 예상 불량 수를 groupBy 의 묶음마다 더한다.
+     * groupBy 가 비면 범위 전체를 키 TOTAL 의 한 줄로 더하고, 작업지시가 없어도 0 인 한 줄을 돌려준다.
+     */
+    fun findDefectSummary(
+        fromDate: LocalDate,
+        toDate: LocalDate,
+        groupBy: DefectGroupBy?,
+        equipmentId: Long?,
+        itemId: Long?,
+    ): List<DefectSummaryRowDto>
 }

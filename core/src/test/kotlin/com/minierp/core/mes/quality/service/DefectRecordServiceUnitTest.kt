@@ -1,5 +1,7 @@
 package com.minierp.core.mes.quality.service
 
+import com.minierp.core.mes.quality.domain.DefectGroupBy
+import com.minierp.core.mes.quality.dto.internal.DefectSummaryRowDto
 import com.minierp.core.mes.quality.dto.internal.ShiftDefectQtyDto
 import com.minierp.core.mes.quality.mapper.DefectRecordMapper
 import io.mockk.every
@@ -8,6 +10,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -16,6 +19,54 @@ class DefectRecordServiceUnitTest {
 
     private val defectRecordMapper = mockk<DefectRecordMapper>()
     private val defectRecordService = DefectRecordService(defectRecordMapper)
+
+    @Nested
+    @DisplayName("summarize - 작업일의 범위에서 묶음마다의 불량률과 합계를 낸다")
+    inner class Summarize {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `설비로 묶으면 불량률이 높은 순서로 놓고 같은 범위의 합계를 함께 준다`() {
+                // given: eq03 은 7%, eq05 는 20%, 아직 실적이 없는 eq07 은 불량률이 비어 있다
+                every { defectRecordMapper.findDefectSummary(DAY_24, DAY_24, DefectGroupBy.EQUIPMENT, 3, null) } returns listOf(
+                    DefectSummaryRowDto("eq03", "3호기", 1000, 70, 20, BigDecimal("50")),
+                    DefectSummaryRowDto("eq07", "7호기", 0, 2, 0, BigDecimal.ZERO),
+                    DefectSummaryRowDto("eq05", "5호기", 200, 40, 0, BigDecimal("20")),
+                )
+                every { defectRecordMapper.findDefectSummary(DAY_24, DAY_24, null, 3, null) } returns listOf(
+                    DefectSummaryRowDto("TOTAL", "합계", 1200, 112, 20, BigDecimal("70")),
+                )
+
+                // when
+                val summary = defectRecordService.summarize(DAY_24, DAY_24, DefectGroupBy.EQUIPMENT, 3, null)
+
+                // then
+                assertThat(summary.lines.map { it.groupKey }).containsExactly("eq05", "eq03", "eq07")
+                assertThat(summary.lines[0].rateGap).isEqualByComparingTo("0.1000")
+                assertThat(summary.total.defectRate).isEqualByComparingTo("0.0933")
+            }
+
+            @Test
+            fun `불량 유형으로 묶으면 불량 수량이 많은 순서로 놓는다`() {
+                // given
+                every { defectRecordMapper.findDefectSummary(DAY_24, DAY_24, DefectGroupBy.DEFECT_TYPE, null, null) } returns listOf(
+                    DefectSummaryRowDto("STARTUP", "초기허용불량", 1200, 20, 20, null),
+                    DefectSummaryRowDto("SHORT", "미성형", 1200, 60, 0, null),
+                    DefectSummaryRowDto("BURR", "버", 1200, 30, 0, null),
+                )
+                every { defectRecordMapper.findDefectSummary(DAY_24, DAY_24, null, null, null) } returns listOf(
+                    DefectSummaryRowDto("TOTAL", "합계", 1200, 110, 20, BigDecimal("70")),
+                )
+
+                // when & then
+                assertThat(defectRecordService.summarize(DAY_24, DAY_24, DefectGroupBy.DEFECT_TYPE, null, null).lines.map { it.groupKey })
+                    .containsExactly("SHORT", "BURR", "STARTUP")
+            }
+        }
+    }
 
     @Nested
     @DisplayName("findDefectQtyByShift - 작업지시 하나의 불량 수량을 교대별로 더한다")
@@ -37,5 +88,9 @@ class DefectRecordServiceUnitTest {
                 assertThat(defectRecordService.findDefectQtyByShift(7, LocalDate.of(2026, 11, 24))).isEqualTo(defects)
             }
         }
+    }
+
+    companion object {
+        private val DAY_24: LocalDate = LocalDate.of(2026, 11, 24)
     }
 }

@@ -22,4 +22,90 @@
         ORDER BY d.shift_id NULLS LAST
     ]]></select>
 
+    <!-- 불량 요약(docs/domain/scenarios/defect-summary.md). 작업일이 범위에 드는 작업지시를 먼저 고르고(scope),
+         만든 수량은 생산실적에서, 불량과 그 유형은 불량 기록에서 작업지시마다 더한 뒤 묶음으로 올린다.
+         예상 불량 수를 작업지시마다 만든 수량 x (1 - 금형의 예상 수율)로 내고 더하므로 금형이 섞인 묶음은 만든 수량으로 가중된다(DEF-03).
+         불량 유형으로 묶으면 분모는 거른 범위 전체의 만든 수량이고 예상은 비운다(DEF-04).
+         만든 수량도 불량도 없는 묶음(아직 시작하지 않은 작업지시뿐인 설비)은 내지 않는다 -->
+    <select id="findDefectSummary" resultType="com.minierp.core.mes.quality.dto.internal.DefectSummaryRowDto">
+        WITH scope AS (
+            SELECT wo.work_order_id, wo.equipment_id, po.item_id, m.expected_yield
+            FROM work_order wo
+            JOIN production_order po ON po.production_order_id = wo.production_order_id
+            JOIN mold m ON m.mold_id = wo.mold_id
+            WHERE wo.work_date BETWEEN #{fromDate} AND #{toDate}
+            <if test="equipmentId != null">
+              AND wo.equipment_id = #{equipmentId}
+            </if>
+            <if test="itemId != null">
+              AND po.item_id = #{itemId}
+            </if>
+        ),
+        produced AS (
+            SELECT s.work_order_id, s.equipment_id, s.item_id,
+                   NVL(SUM(pr.produced_qty), 0) AS produced_qty,
+                   NVL(SUM(pr.produced_qty), 0) * (1 - s.expected_yield) AS expected_defect_qty
+            FROM scope s
+            LEFT JOIN production_result pr ON pr.work_order_id = s.work_order_id
+            GROUP BY s.work_order_id, s.equipment_id, s.item_id, s.expected_yield
+        ),
+        defects AS (
+            SELECT dr.work_order_id, dr.defect_type_code, dt.defect_type_name, dr.qty,
+                   CASE WHEN dt.is_startup_scrap = TRUE THEN dr.qty ELSE 0 END AS startup_scrap_qty
+            FROM defect_record dr
+            JOIN scope s ON s.work_order_id = dr.work_order_id
+            JOIN defect_type dt ON dt.defect_type_code = dr.defect_type_code
+        ),
+        defect_by_work_order AS (
+            SELECT d.work_order_id, SUM(d.qty) AS defect_qty, SUM(d.startup_scrap_qty) AS startup_scrap_qty
+            FROM defects d
+            GROUP BY d.work_order_id
+        )
+        <choose>
+            <when test="groupBy == null">
+                SELECT 'TOTAL' AS group_key, '합계' AS group_name,
+                       NVL(SUM(p.produced_qty), 0) AS produced_qty,
+                       NVL(SUM(dw.defect_qty), 0) AS defect_qty,
+                       NVL(SUM(dw.startup_scrap_qty), 0) AS startup_scrap_qty,
+                       NVL(SUM(p.expected_defect_qty), 0) AS expected_defect_qty
+                FROM produced p
+                LEFT JOIN defect_by_work_order dw ON dw.work_order_id = p.work_order_id
+            </when>
+            <when test="groupBy.name() == 'DEFECT_TYPE'">
+                SELECT d.defect_type_code AS group_key, d.defect_type_name AS group_name,
+                       t.produced_qty,
+                       SUM(d.qty) AS defect_qty,
+                       SUM(d.startup_scrap_qty) AS startup_scrap_qty,
+                       NULL AS expected_defect_qty
+                FROM defects d
+                CROSS JOIN (SELECT NVL(SUM(p.produced_qty), 0) AS produced_qty FROM produced p) t
+                GROUP BY d.defect_type_code, d.defect_type_name, t.produced_qty
+            </when>
+            <otherwise>
+                SELECT
+                <choose>
+                    <when test="groupBy.name() == 'LINE'">l.line_name AS group_key, l.line_name AS group_name,</when>
+                    <when test="groupBy.name() == 'EQUIPMENT'">e.equipment_code AS group_key, e.equipment_name AS group_name,</when>
+                    <otherwise>i.item_code AS group_key, i.item_name AS group_name,</otherwise>
+                </choose>
+                       SUM(p.produced_qty) AS produced_qty,
+                       NVL(SUM(dw.defect_qty), 0) AS defect_qty,
+                       NVL(SUM(dw.startup_scrap_qty), 0) AS startup_scrap_qty,
+                       SUM(p.expected_defect_qty) AS expected_defect_qty
+                FROM produced p
+                JOIN equipment e ON e.equipment_id = p.equipment_id
+                JOIN line l ON l.line_id = e.line_id
+                JOIN item i ON i.item_id = p.item_id
+                LEFT JOIN defect_by_work_order dw ON dw.work_order_id = p.work_order_id
+                GROUP BY
+                <choose>
+                    <when test="groupBy.name() == 'LINE'">l.line_id, l.line_name</when>
+                    <when test="groupBy.name() == 'EQUIPMENT'">e.equipment_code, e.equipment_name</when>
+                    <otherwise>i.item_code, i.item_name</otherwise>
+                </choose>
+                HAVING SUM(p.produced_qty) > 0 OR NVL(SUM(dw.defect_qty), 0) > 0
+            </otherwise>
+        </choose>
+    </select>
+
 </mapper>
