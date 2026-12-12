@@ -8,7 +8,11 @@ import com.minierp.core.master.service.EquipmentService
 import com.minierp.core.master.service.ItemService
 import com.minierp.core.mcp.defect.dto.response.DefectSummaryToolResponse
 import com.minierp.core.mcp.defect.dto.response.DefectTimelineToolResponse
+import com.minierp.core.mcp.support.collectErrors
+import com.minierp.core.mcp.support.parseBucket
 import com.minierp.core.mcp.support.parseDate
+import com.minierp.core.mcp.support.rangeErrors
+import com.minierp.core.mcp.support.targetErrors
 import com.minierp.core.mcp.support.toolCall
 import com.minierp.core.mes.quality.domain.DefectBucket
 import com.minierp.core.mes.quality.domain.DefectGroupBy
@@ -19,7 +23,6 @@ import org.springframework.ai.mcp.annotation.McpTool
 import org.springframework.ai.mcp.annotation.McpToolParam
 import org.springframework.stereotype.Component
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 
 /**
  * 불량을 보는 MCP 도구. 집계는 MES 의 품질 업무가 DB 에서 하고, 여기서는 입력을 읽고 에이전트에게 줄 모양으로만 바꾼다.
@@ -51,9 +54,9 @@ class DefectTools(
     ): DefectSummaryToolResponse = toolCall {
         // 틀린 입력을 모두 모아 한 번에 알린다. 하나를 고쳐 다시 불러야 다음 것을 알게 되지 않게 한다
         val errors = mutableListOf<String>()
-        val from = collect(errors) { parseDate("fromDate", fromDate) }
-        val to = collect(errors) { parseDate("toDate", toDate) }
-        val group = collect(errors) { parseGroupBy(groupBy) }
+        val from = collectErrors(errors) { parseDate("fromDate", fromDate) }
+        val to = collectErrors(errors) { parseDate("toDate", toDate) }
+        val group = collectErrors(errors) { parseGroupBy(groupBy) }
         if (from != null && to != null) errors += rangeErrors(from, to, MAX_WORK_DAYS, "")
         if (errors.isNotEmpty() || from == null || to == null || group == null) throw BusinessException(INVALID_REQUEST, errors)
 
@@ -84,9 +87,9 @@ class DefectTools(
         @McpToolParam(description = "설비로 볼 때 끝 작업일(포함). 예: 2026-11-24", required = false) toDate: String?,
     ): DefectTimelineToolResponse = toolCall {
         val errors = mutableListOf<String>()
-        val size = collect(errors) { parseBucket(bucket) }
-        val from = fromDate?.let { collect(errors) { parseDate("fromDate", it) } }
-        val to = toDate?.let { collect(errors) { parseDate("toDate", it) } }
+        val size = collectErrors(errors) { parseBucket(bucket) }
+        val from = fromDate?.let { collectErrors(errors) { parseDate("fromDate", it) } }
+        val to = toDate?.let { collectErrors(errors) { parseDate("toDate", it) } }
         errors += targetErrors(equipmentCode, workOrderNo, fromDate, toDate)
         // 칸의 크기가 틀려도 거꾸로 된 기간은 함께 알린다. 상한만 칸의 크기를 안다
         if (equipmentCode != null && from != null && to != null) errors += rangeErrors(from, to, size?.maxWorkDays, "$size 칸의 ")
@@ -99,34 +102,6 @@ class DefectTools(
             else -> throw BusinessException(INVALID_REQUEST, targetErrors(equipmentCode, workOrderNo, fromDate, toDate))
         }
     }
-
-    private fun parseBucket(value: String): DefectBucket =
-        DefectBucket.entries.firstOrNull { it.name == value }
-            ?: throw BusinessException(INVALID_REQUEST, listOf("bucket 은 ${DefectBucket.entries.joinToString(", ")} 가운데 하나여야 합니다: $value"))
-
-    // 대상은 설비와 작업지시 가운데 하나다(DTL-01). 작업지시의 기간은 그 작업일이라 받지 않는다(DTL-03)
-    private fun targetErrors(
-        equipmentCode: String?,
-        workOrderNo: String?,
-        fromDate: String?,
-        toDate: String?,
-    ): List<String> {
-        val targets = "${valueOf("equipmentCode", equipmentCode)}, ${valueOf("workOrderNo", workOrderNo)}"
-        val dates = "${valueOf("fromDate", fromDate)}, ${valueOf("toDate", toDate)}"
-
-        return when {
-            (equipmentCode == null) == (workOrderNo == null) -> listOf("equipmentCode 와 workOrderNo 가운데 하나만 주어야 합니다: $targets")
-            equipmentCode != null && (fromDate == null || toDate == null) -> listOf("설비로 볼 때는 fromDate 와 toDate 가 필요합니다: $dates")
-            workOrderNo != null && (fromDate != null || toDate != null) -> listOf("작업지시로 볼 때는 fromDate 와 toDate 를 주지 않습니다: $dates")
-            else -> emptyList()
-        }
-    }
-
-    // 오류 글에 받은 값을 담는다. 빠진 값은 없음으로 적는다
-    private fun valueOf(
-        name: String,
-        value: String?,
-    ): String = "$name=${value ?: ABSENT}"
 
     private fun timelineOfWorkOrder(
         workOrderNo: String,
@@ -150,35 +125,11 @@ class DefectTools(
         return DefectTimelineToolResponse.of(equipmentCode, null, from, to, bucket, timeline)
     }
 
-    private fun <T> collect(
-        errors: MutableList<String>,
-        read: () -> T,
-    ): T? = try {
-        read()
-    } catch (e: BusinessException) {
-        errors += e.details
-        null
-    }
-
-    // 한 번에 모으는 작업일의 수를 묶는다. 더 긴 기간은 나눠 부르게 한다. label 은 어느 칸의 상한인지를 앞에 붙이고, 상한을 모르면 순서만 본다
-    private fun rangeErrors(
-        from: LocalDate,
-        to: LocalDate,
-        maxWorkDays: Int?,
-        label: String,
-    ): List<String> = when {
-        to.isBefore(from) -> listOf("toDate 는 fromDate 보다 앞설 수 없습니다: $from ~ $to")
-        maxWorkDays != null && ChronoUnit.DAYS.between(from, to) + 1 > maxWorkDays ->
-            listOf("${label}기간은 $maxWorkDays 작업일을 넘을 수 없습니다: $from ~ $to")
-        else -> emptyList()
-    }
-
     private fun parseGroupBy(value: String): DefectGroupBy =
         DefectGroupBy.entries.firstOrNull { it.name == value }
             ?: throw BusinessException(INVALID_REQUEST, listOf("groupBy 는 ${DefectGroupBy.entries.joinToString(", ")} 가운데 하나여야 합니다: $value"))
 
     companion object {
         private const val MAX_WORK_DAYS = 31
-        private const val ABSENT = "없음"
     }
 }

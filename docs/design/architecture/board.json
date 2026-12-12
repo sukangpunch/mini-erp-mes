@@ -67,7 +67,7 @@
 {"id":"e84","type":"container","color":"white","x":-24,"y":4800,"w":1328,"h":208,"text":"웹 (React)"},
 {"id":"e85","type":"shape","kind":"rounded","color":"white","size":"body","textAlign":"left","x":0,"y":4824,"w":320,"h":160,"text":"**ERP 화면**\n수주 넣기(창을 연 동안 시계 멈춤), 고객·품목 고르기, 공장 켜기·멈추기, 확인 카드"},
 {"id":"e86","type":"shape","kind":"rounded","color":"white","size":"body","textAlign":"left","x":960,"y":4824,"w":320,"h":160,"text":"**MES 화면 · 공장 화면**\n작업지시 목록, 설비 색·진척·금형 움직임"},
-{"id":"e87","type":"shape","kind":"rounded","color":"white","size":"body","textAlign":"left","hollow":true,"x":1440,"y":4824,"w":320,"h":160,"text":"**에이전트** (나중)\ncore의 mcp 모듈의 도구만 부름(지금 조회 도구 일곱). 바꾸는 일은 변경안 → 사람 승인 → 실행"},
+{"id":"e87","type":"shape","kind":"rounded","color":"white","size":"body","textAlign":"left","hollow":true,"x":1440,"y":4824,"w":320,"h":160,"text":"**에이전트** (나중)\ncore의 mcp 모듈의 도구만 부름(지금 조회 도구 여덟). 바꾸는 일은 변경안 → 사람 승인 → 실행"},
 {"id":"e88","type":"container","color":"blue","x":-24,"y":5160,"w":368,"h":736,"text":"ERP"},
 {"id":"e89","type":"container","color":"white","x":456,"y":5160,"w":368,"h":736,"text":"flow"},
 {"id":"e90","type":"container","color":"yellow","x":936,"y":5160,"w":368,"h":736,"text":"MES"},

@@ -21,6 +21,45 @@
         ORDER BY s.shift_id NULLS LAST
     ]]></select>
 
+    <!-- 공정값 추이(PTR-01 ~ PTR-06). 사용자가 조각마다 고른 것을 모았다(2026-12-12).
+         칸 번호는 기간(INTERVAL)에서 날과 시를 꺼내 구한다. DATE 로 바꾸면 밀리초가 반올림돼 06:00 직전의 사이클이 다음 칸으로 넘어간다.
+         설비와 작업지시는 SQL 을 둘로 나눠 각자의 실행계획을 갖게 한다. ROLLUP 으로 사이클 로그를 한 번만 읽고 기간 전체의 줄을 더한다 -->
+    <select id="findProcessTrend" resultType="com.minierp.core.mes.production.dto.internal.ProcessTrendRowDto">
+        SELECT #{from} + NUMTODSINTERVAL(b.bucket_no * #{bucketHours}, 'HOUR') AS bucket_start,
+               COUNT(*) AS cycle_count,
+               ROUND(AVG(b.cycle_time_sec), 2) AS cycle_time_sec_avg, MIN(b.cycle_time_sec) AS cycle_time_sec_min, MAX(b.cycle_time_sec) AS cycle_time_sec_max,
+               ROUND(AVG(b.barrel_temp), 2) AS barrel_temp_avg, MIN(b.barrel_temp) AS barrel_temp_min, MAX(b.barrel_temp) AS barrel_temp_max,
+               ROUND(AVG(b.mold_temp), 2) AS mold_temp_avg, MIN(b.mold_temp) AS mold_temp_min, MAX(b.mold_temp) AS mold_temp_max,
+               ROUND(AVG(b.hopper_temp), 2) AS hopper_temp_avg, MIN(b.hopper_temp) AS hopper_temp_min, MAX(b.hopper_temp) AS hopper_temp_max,
+               ROUND(AVG(b.injection_pressure), 2) AS injection_pressure_avg, MIN(b.injection_pressure) AS injection_pressure_min,
+               MAX(b.injection_pressure) AS injection_pressure_max,
+               ROUND(AVG(b.injection_speed), 2) AS injection_speed_avg, MIN(b.injection_speed) AS injection_speed_min, MAX(b.injection_speed) AS injection_speed_max,
+               ROUND(AVG(b.filling_time_sec), 2) AS filling_time_sec_avg, MIN(b.filling_time_sec) AS filling_time_sec_min,
+               MAX(b.filling_time_sec) AS filling_time_sec_max,
+               ROUND(AVG(b.cushion), 2) AS cushion_avg, MIN(b.cushion) AS cushion_min, MAX(b.cushion) AS cushion_max
+        FROM (
+            SELECT FLOOR(
+                       (EXTRACT(DAY FROM (cl.occurred_at - #{from})) * 24 + EXTRACT(HOUR FROM (cl.occurred_at - #{from})))
+                       / #{bucketHours}
+                   ) AS bucket_no,
+                   cl.cycle_time_sec, cl.barrel_temp, cl.mold_temp, cl.hopper_temp,
+                   cl.injection_pressure, cl.injection_speed, cl.filling_time_sec, cl.cushion
+            FROM cycle_log cl
+            WHERE cl.occurred_at >= #{from}
+              AND #{to} > cl.occurred_at
+            <choose>
+                <when test="workOrderId != null">
+              AND cl.work_order_id = #{workOrderId}
+                </when>
+                <otherwise>
+              AND cl.equipment_id = #{equipmentId}
+                </otherwise>
+            </choose>
+        ) b
+        GROUP BY ROLLUP(b.bucket_no)
+        ORDER BY b.bucket_no NULLS LAST
+    </select>
+
     <!-- 같은 설비, 같은 순번이 없을 때만 넣는다. 있으면 아무것도 하지 않아 0 줄이 된다 -->
     <insert id="mergeCycleLog">
         MERGE INTO cycle_log cl
