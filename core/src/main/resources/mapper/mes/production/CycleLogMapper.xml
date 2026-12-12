@@ -21,6 +21,13 @@
         ORDER BY s.shift_id NULLS LAST
     ]]></select>
 
+    <!-- 공정값 추이(PTR-01 ~ PTR-06). 사용자가 쓸 자리다. 지금은 줄을 내지 않아 CycleLogMapperTest 의 FindProcessTrend 가 실패한다 -->
+    <select id="findProcessTrend" resultType="com.minierp.core.mes.production.dto.internal.ProcessTrendRowDto">
+        SELECT NULL AS bucket_start
+        FROM dual
+        WHERE 1 = 0
+    </select>
+
     <!-- 같은 설비, 같은 순번이 없을 때만 넣는다. 있으면 아무것도 하지 않아 0 줄이 된다 -->
     <insert id="mergeCycleLog">
         MERGE INTO cycle_log cl
