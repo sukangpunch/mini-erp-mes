@@ -1,12 +1,15 @@
 package com.minierp.core.mes.quality.service
 
 import com.minierp.core.master.domain.WorkDay
+import com.minierp.core.mes.quality.domain.DefectBucket
 import com.minierp.core.mes.quality.domain.DefectGroupBy
 import com.minierp.core.mes.quality.dto.internal.DefectSummaryDto
 import com.minierp.core.mes.quality.dto.internal.DefectSummaryLineDto
+import com.minierp.core.mes.quality.dto.internal.DefectTimelineDto
 import com.minierp.core.mes.quality.dto.internal.ShiftDefectQtyDto
 import com.minierp.core.mes.quality.mapper.DefectRecordMapper
 import com.minierp.core.mes.quality.policy.DefectRateCalculator
+import com.minierp.core.mes.quality.policy.DefectTimelineAssembler
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
@@ -45,6 +48,31 @@ class DefectRecordService(
 
         return DefectSummaryDto(lines, total)
     }
+
+    /** 설비 하나의 불량을 작업일 범위의 칸마다 찾은 시각으로 센다(DTL-03, DTL-04). */
+    @Transactional(readOnly = true)
+    fun timelineOfEquipment(
+        equipmentId: Long,
+        fromDate: LocalDate,
+        toDate: LocalDate,
+        bucket: DefectBucket,
+    ): DefectTimelineDto =
+        DefectTimelineAssembler.assemble(
+            defectRecordMapper.findDefectTimeline(WorkDay.startOf(fromDate), WorkDay.endOf(toDate), bucket.hours, bucket.maxBucketCount, equipmentId, null),
+            bucket,
+        )
+
+    /** 작업지시 하나의 불량을 그 작업일의 칸마다 센다. 작업일이 끝난 뒤 찾은 불량이 있으면 칸의 상한까지 그 칸으로 늘어난다(DTL-04). */
+    @Transactional(readOnly = true)
+    fun timelineOfWorkOrder(
+        workOrderId: Long,
+        workDate: LocalDate,
+        bucket: DefectBucket,
+    ): DefectTimelineDto =
+        DefectTimelineAssembler.assemble(
+            defectRecordMapper.findDefectTimeline(WorkDay.startOf(workDate), WorkDay.endOf(workDate), bucket.hours, bucket.maxBucketCount, null, workOrderId),
+            bucket,
+        )
 
     // 에이전트가 맨 위부터 읽으면 가장 나쁜 것을 보게 한다. 불량률이 빈 묶음(실적 재계산 전)은 견줄 수 없어 맨 아래다(DEF-09)
     private fun orderOf(groupBy: DefectGroupBy): Comparator<DefectSummaryLineDto> =

@@ -1,7 +1,9 @@
 package com.minierp.core.mes.quality.service
 
+import com.minierp.core.mes.quality.domain.DefectBucket
 import com.minierp.core.mes.quality.domain.DefectGroupBy
 import com.minierp.core.mes.quality.dto.internal.DefectSummaryRowDto
+import com.minierp.core.mes.quality.dto.internal.DefectTimelineRowDto
 import com.minierp.core.mes.quality.dto.internal.ShiftDefectQtyDto
 import com.minierp.core.mes.quality.mapper.DefectRecordMapper
 import io.mockk.every
@@ -86,6 +88,55 @@ class DefectRecordServiceUnitTest {
 
                 // when & then
                 assertThat(defectRecordService.findDefectQtyByShift(7, LocalDate.of(2026, 11, 24))).isEqualTo(defects)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("timelineOfEquipment - 설비 하나의 작업일 범위를 칸으로 나눠 불량을 센다")
+    inner class TimelineOfEquipment {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `시작 작업일의 06시부터 끝 작업일 다음 날의 06시까지를 칸 크기의 시간씩 나눠 읽는다`() {
+                // given: 11-24 부터 11-25 까지를 교대 칸으로 본다
+                every {
+                    defectRecordMapper.findDefectTimeline(LocalDateTime.of(2026, 11, 24, 6, 0), LocalDateTime.of(2026, 11, 26, 6, 0), 12, 62, 5, null)
+                } returns listOf(DefectTimelineRowDto(LocalDateTime.of(2026, 11, 24, 18, 0), "SHORT", 4, 0))
+
+                // when
+                val timeline = defectRecordService.timelineOfEquipment(5, DAY_24, DAY_24.plusDays(1), DefectBucket.SHIFT)
+
+                // then
+                assertThat(timeline.buckets.single().shift).isEqualTo("NIGHT")
+                assertThat(timeline.total.defectQty).isEqualTo(4)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("timelineOfWorkOrder - 작업지시 하나의 불량을 칸으로 나눠 센다")
+    inner class TimelineOfWorkOrder {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `그 작업지시의 작업일을 범위로 읽는다`() {
+                // given: 작업지시 9 의 작업일은 11-24 다. 1시간 칸은 7 작업일(168칸)까지만 늘어난다
+                every {
+                    defectRecordMapper.findDefectTimeline(LocalDateTime.of(2026, 11, 24, 6, 0), LocalDateTime.of(2026, 11, 25, 6, 0), 1, 168, null, 9)
+                } returns listOf(DefectTimelineRowDto(LocalDateTime.of(2026, 11, 25, 6, 0), "SHORT", 5, 0))
+
+                // when
+                val timeline = defectRecordService.timelineOfWorkOrder(9, DAY_24, DefectBucket.HOUR)
+
+                // then: 작업일이 끝난 뒤 찾은 불량의 칸도 매퍼가 준 그대로 남는다
+                assertThat(timeline.buckets.single().end).isEqualTo(LocalDateTime.of(2026, 11, 25, 7, 0))
             }
         }
     }

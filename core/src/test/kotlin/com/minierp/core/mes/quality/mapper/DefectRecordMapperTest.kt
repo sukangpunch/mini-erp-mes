@@ -8,7 +8,10 @@ import com.minierp.core.mes.production.fixture.WorkOrderSeed
 import com.minierp.core.mes.quality.domain.DefectGroupBy
 import com.minierp.core.mes.quality.dto.internal.DefectSummaryRowDto
 import com.minierp.core.mes.quality.fixture.DefectSummaryRefs
+import com.minierp.core.mes.quality.dto.internal.DefectTimelineRowDto
 import com.minierp.core.mes.quality.fixture.DefectSummarySeed
+import com.minierp.core.mes.quality.fixture.DefectTimelineRefs
+import com.minierp.core.mes.quality.fixture.DefectTimelineSeed
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.groups.Tuple
 import org.junit.jupiter.api.BeforeEach
@@ -43,6 +46,9 @@ class DefectRecordMapperTest {
 
     @Autowired
     lateinit var defectSummarySeed: DefectSummarySeed
+
+    @Autowired
+    lateinit var defectTimelineSeed: DefectTimelineSeed
 
     @Nested
     @DisplayName("findDefectQtyByShift - 작업지시 하나의 불량 수량을 발견한 교대별로 더한다")
@@ -237,6 +243,121 @@ class DefectRecordMapperTest {
         }
     }
 
+    @Nested
+    @DisplayName("findDefectTimeline - 시각의 범위를 칸으로 나눠 칸과 유형마다 불량을 더한다")
+    inner class FindDefectTimeline {
+
+        private lateinit var refs: DefectTimelineRefs
+
+        @BeforeEach
+        fun `시나리오의 공장을 넣는다`() {
+            refs = defectTimelineSeed.시나리오_공장()
+        }
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `설비를 1시간 칸으로 보면 찾은 시각의 칸과 유형마다 더하고 불량이 없는 칸도 0 으로 낸다`() {
+                // given: 시나리오의 공장은 @BeforeEach 에서 넣는다
+
+                // when
+                val rows = defectRecordMapper.findDefectTimeline(DAY_START, DAY_END, 1, 168, refs.eq05, null)
+
+                // then: DTL-01, DTL-04, DTL-06. eq03 의 SHORT 7 과 11-25 06:03 의 SHORT 5 는 들지 않는다
+                assertThat(rows.map { it.bucketStart }.distinct()).hasSize(24).startsWith(DAY_START).endsWith(LocalDateTime.of(2026, 11, 25, 5, 0))
+                assertThat(rows.filter { it.defectTypeCode != null }.map(::timelineRowOf)).containsExactlyInAnyOrder(
+                    tuple(at(8, 0), "STARTUP", 2L, 2L),
+                    tuple(at(10, 0), "BURR", 20L, 0L),
+                    tuple(at(10, 0), "SHORT", 3L, 0L),
+                    tuple(at(13, 0), "BURR", 1L, 0L),
+                    tuple(at(19, 0), "SHORT", 4L, 0L),
+                    tuple(LocalDateTime.of(2026, 11, 25, 5, 0), "BURR", 2L, 0L),
+                )
+                assertThat(rows.filter { it.defectTypeCode == null }.map(::timelineRowOf))
+                    .hasSize(19)
+                    .allSatisfy { assertThat(it.toList().drop(1)).containsExactly(null, 0L, 0L) }
+            }
+
+            @Test
+            fun `교대 칸이면 06시와 18시에 나눠 더한다`() {
+                // given: 시나리오의 공장은 @BeforeEach 에서 넣는다
+
+                // when
+                val rows = defectRecordMapper.findDefectTimeline(DAY_START, DAY_END, 12, 62, refs.eq05, null)
+
+                // then: DTL-02
+                assertThat(rows.map(::timelineRowOf)).containsExactlyInAnyOrder(
+                    tuple(at(6, 0), "STARTUP", 2L, 2L),
+                    tuple(at(6, 0), "BURR", 21L, 0L),
+                    tuple(at(6, 0), "SHORT", 3L, 0L),
+                    tuple(at(18, 0), "SHORT", 4L, 0L),
+                    tuple(at(18, 0), "BURR", 2L, 0L),
+                )
+            }
+
+            @Test
+            fun `작업일 이틀을 보면 늦게 찾은 불량은 다음 작업일의 칸에 든다`() {
+                // given: 시나리오의 공장은 @BeforeEach 에서 넣는다
+
+                // when
+                val rows = defectRecordMapper.findDefectTimeline(DAY_START, DAY_END.plusDays(1), 1, 168, refs.eq05, null)
+
+                // then: DTL-04
+                assertThat(rows.map { it.bucketStart }.distinct()).hasSize(48)
+                assertThat(rows.filter { it.bucketStart?.isBefore(DAY_END) == false && it.defectTypeCode != null }.map(::timelineRowOf)).containsExactlyInAnyOrder(
+                    tuple(DAY_END, "SHORT", 5L, 0L),
+                    tuple(DAY_END.plusHours(1), "BURR", 1L, 0L),
+                )
+            }
+
+            @Test
+            fun `작업지시로 보면 그 작업지시의 불량만 세고 작업일이 끝난 뒤 찾은 불량의 칸까지 늘린다`() {
+                // given: 작업지시 D 는 11-25 06:03 에 SHORT 5 를 늦게 찾았다
+
+                // when
+                val rows = defectRecordMapper.findDefectTimeline(DAY_START, DAY_END, 1, 168, null, refs.workOrderD)
+
+                // then: DTL-03, DTL-04. 같은 설비의 작업지시 B 와 E 의 불량은 들지 않는다
+                assertThat(rows.map { it.bucketStart }.distinct()).hasSize(25).endsWith(DAY_END)
+                assertThat(rows.filter { it.defectTypeCode != null }.map(::timelineRowOf)).containsExactlyInAnyOrder(
+                    tuple(at(19, 0), "SHORT", 4L, 0L),
+                    tuple(LocalDateTime.of(2026, 11, 25, 5, 0), "BURR", 2L, 0L),
+                    tuple(DAY_END, "SHORT", 5L, 0L),
+                )
+            }
+
+            @Test
+            fun `작업지시로 볼 때 칸의 상한을 넘겨 찾은 불량은 칸을 늘리지 않고 칸이 빈 줄로 따로 낸다`() {
+                // given: 작업지시 D 의 불량 하나를 한 달 뒤에 찾았다
+                productionFixture.불량(WorkOrderRef(refs.workOrderD, refs.eq05), 3, LocalDateTime.of(2026, 12, 24, 8, 0), "BURR")
+
+                // when
+                val rows = defectRecordMapper.findDefectTimeline(DAY_START, DAY_END, 1, 168, null, refs.workOrderD)
+
+                // then: DTL-04. 칸은 7 작업일(168칸)에서 멈춘다
+                assertThat(rows.mapNotNull { it.bucketStart }.distinct()).hasSize(168).endsWith(DAY_START.plusHours(167))
+                assertThat(rows.filter { it.bucketStart == null }.map(::timelineRowOf)).containsExactly(tuple(null, "BURR", 3L, 0L))
+            }
+
+            @Test
+            fun `불량이 하나도 없는 범위면 모든 칸을 0 으로 낸다`() {
+                // given: 11-30 에는 불량이 없다
+                val from = LocalDateTime.of(2026, 11, 30, 6, 0)
+
+                // when
+                val rows = defectRecordMapper.findDefectTimeline(from, from.plusDays(1), 12, 62, refs.eq05, null)
+
+                // then
+                assertThat(rows.map(::timelineRowOf)).containsExactly(
+                    tuple(from, null, 0L, 0L),
+                    tuple(from.plusHours(12), null, 0L, 0L),
+                )
+            }
+        }
+    }
+
     companion object {
         private val DAY_24: LocalDate = DefectSummarySeed.DAY_24
         private val DAY_25: LocalDate = DefectSummarySeed.DAY_25
@@ -246,6 +367,8 @@ class DefectRecordMapperTest {
         private fun rowOf(row: DefectSummaryRowDto): Tuple =
             tuple(row.groupKey, row.producedQty, row.defectQty, row.startupScrapQty, row.expectedDefectQty?.stripTrailingZeros()?.toPlainString())
         private val DAY_END: LocalDateTime = LocalDateTime.of(2026, 11, 25, 6, 0)
+
+        private fun timelineRowOf(row: DefectTimelineRowDto): Tuple = tuple(row.bucketStart, row.defectTypeCode, row.defectQty, row.startupScrapQty)
 
         private fun at(
             hour: Int,
