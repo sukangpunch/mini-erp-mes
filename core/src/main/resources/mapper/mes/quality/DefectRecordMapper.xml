@@ -22,6 +22,50 @@
         ORDER BY d.shift_id NULLS LAST
     ]]></select>
 
+    <!-- 불량 시간대(docs/domain/scenarios/defect-timeline.md). 찾은 시각이 from 에서 몇 번째 칸인지를 시간의 수로 내고(hits),
+         from 과 to 사이의 칸 수와 가장 늦은 불량의 칸 가운데 큰 쪽까지 칸 번호를 만든 뒤(buckets) 불량을 붙인다.
+         칸을 먼저 만들고 붙이므로 불량이 없는 칸도 유형이 빈 0 의 한 줄로 남는다(DTL-06). 작업지시로 보면 to 뒤에 늦게 찾은 불량의 칸까지 늘어난다(DTL-04).
+         시각을 DATE 로 바꾸면 밀리초가 반올림될 수 있어 간격의 일과 시만 꺼내 센다. XML 을 감싸지 않으려고 비교를 > 쪽으로 적었다 -->
+    <select id="findDefectTimeline" resultType="com.minierp.core.mes.quality.dto.internal.DefectTimelineRowDto">
+        WITH hits AS (
+            SELECT FLOOR((EXTRACT(DAY FROM (dr.detected_at - #{from})) * 24 + EXTRACT(HOUR FROM (dr.detected_at - #{from}))) / #{bucketHours}) AS bucket_no,
+                   dr.defect_type_code, dr.qty,
+                   CASE WHEN dt.is_startup_scrap = TRUE THEN dr.qty ELSE 0 END AS startup_scrap_qty
+            FROM defect_record dr
+            JOIN defect_type dt ON dt.defect_type_code = dr.defect_type_code
+            WHERE dr.detected_at >= #{from}
+            <choose>
+                <when test="workOrderId != null">
+                  AND dr.work_order_id = #{workOrderId}
+                </when>
+                <otherwise>
+                  AND dr.equipment_id = #{equipmentId}
+                  AND #{to} > dr.detected_at
+                </otherwise>
+            </choose>
+        ),
+        bucket_count AS (
+            SELECT GREATEST(
+                       (EXTRACT(DAY FROM (#{to} - #{from})) * 24 + EXTRACT(HOUR FROM (#{to} - #{from}))) / #{bucketHours},
+                       NVL(MAX(h.bucket_no) + 1, 0)
+                   ) AS n
+            FROM hits h
+        ),
+        buckets AS (
+            SELECT LEVEL - 1 AS bucket_no
+            FROM bucket_count
+            CONNECT BY n >= LEVEL
+        )
+        SELECT #{from} + NUMTODSINTERVAL(b.bucket_no * #{bucketHours}, 'HOUR') AS bucket_start,
+               h.defect_type_code,
+               NVL(SUM(h.qty), 0) AS defect_qty,
+               NVL(SUM(h.startup_scrap_qty), 0) AS startup_scrap_qty
+        FROM buckets b
+        LEFT JOIN hits h ON h.bucket_no = b.bucket_no
+        GROUP BY b.bucket_no, h.defect_type_code
+        ORDER BY b.bucket_no, defect_qty DESC, h.defect_type_code
+    </select>
+
     <!-- 불량 요약(docs/domain/scenarios/defect-summary.md). 작업일이 범위에 드는 작업지시를 먼저 고르고(scope),
          만든 수량은 생산실적에서, 불량과 그 유형은 불량 기록에서 작업지시마다 더한 뒤 묶음으로 올린다.
          예상 불량 수를 작업지시마다 만든 수량 x (1 - 금형의 예상 수율)로 내고 더하므로 금형이 섞인 묶음은 만든 수량으로 가중된다(DEF-03).

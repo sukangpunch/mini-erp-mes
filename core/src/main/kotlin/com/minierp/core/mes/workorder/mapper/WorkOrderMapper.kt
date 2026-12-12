@@ -7,6 +7,7 @@ import com.minierp.core.mes.workorder.dto.internal.LastWorkOnEquipmentDto
 import com.minierp.core.mes.workorder.dto.internal.LastWorkOrderDto
 import com.minierp.core.mes.workorder.dto.internal.QueuedWorkOrderDto
 import com.minierp.core.mes.workorder.dto.internal.UnfinishedWorkOrderDto
+import com.minierp.core.mes.workorder.dto.internal.WorkOrderKeyDto
 import com.minierp.core.mes.workorder.dto.internal.WorkOrderProgressDto
 import com.minierp.core.mes.workorder.dto.internal.WorkOrderSummaryDto
 import org.apache.ibatis.annotations.Mapper
@@ -35,6 +36,9 @@ interface WorkOrderMapper {
         workOrderNo: String,
         equipmentId: Long,
     ): Long?
+
+    /** 작업지시 번호(WO-20261124-17)의 줄 번호와 작업일. 없으면 null 이다. */
+    fun findKeyByWorkOrderNo(workOrderNo: String): WorkOrderKeyDto?
 
     /** 그 설비에 잡힌 작업지시 가운데 가장 늦게 끝나는 것. 취소된 것은 보지 않는다. 없으면 null 이다. */
     fun findLastOnEquipment(equipmentId: Long): LastWorkOnEquipmentDto?

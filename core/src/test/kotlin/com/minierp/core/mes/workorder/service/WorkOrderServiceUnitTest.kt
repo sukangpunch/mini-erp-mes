@@ -7,6 +7,7 @@ import com.minierp.core.mes.workorder.dto.internal.CurrentProgressDto
 import com.minierp.core.mes.workorder.dto.internal.LastWorkOnEquipmentDto
 import com.minierp.core.mes.workorder.dto.internal.NewWorkOrderDto
 import com.minierp.core.mes.workorder.dto.internal.UnfinishedWorkOrderDto
+import com.minierp.core.mes.workorder.dto.internal.WorkOrderKeyDto
 import com.minierp.core.mes.workorder.dto.internal.WorkOrderProgressDto
 import com.minierp.core.mes.workorder.dto.internal.WorkOrderSummaryDto
 import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.MOLD_BOOKED_ON_OTHER_EQUIPMENT
@@ -179,6 +180,28 @@ class WorkOrderServiceUnitTest {
                 // when & then
                 assertThat(workOrderService.findIdOnEquipment("WO-20261124-17", 3)).isEqualTo(17)
                 assertThat(workOrderService.findIdOnEquipment("WO-99", 3)).isNull()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findKeyByNo - 작업지시 번호로 줄 번호와 작업일을 읽는다")
+    inner class FindKeyByNo {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `매퍼가 읽은 것을 그대로 돌려주고 없으면 null 을 돌려준다`() {
+                // given
+                val key = WorkOrderKeyDto(17, LocalDate.of(2026, 11, 24))
+                every { workOrderMapper.findKeyByWorkOrderNo("WO-20261124-17") } returns key
+                every { workOrderMapper.findKeyByWorkOrderNo("WO-99") } returns null
+
+                // when & then
+                assertThat(workOrderService.findKeyByNo("WO-20261124-17")).isEqualTo(key)
+                assertThat(workOrderService.findKeyByNo("WO-99")).isNull()
             }
         }
     }

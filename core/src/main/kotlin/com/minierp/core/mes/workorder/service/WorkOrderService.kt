@@ -9,6 +9,7 @@ import com.minierp.core.mes.workorder.dto.internal.LastWorkOrderDto
 import com.minierp.core.mes.workorder.dto.internal.QueuedWorkOrderDto
 import com.minierp.core.mes.workorder.dto.internal.NewWorkOrderDto
 import com.minierp.core.mes.workorder.dto.internal.UnfinishedWorkOrderDto
+import com.minierp.core.mes.workorder.dto.internal.WorkOrderKeyDto
 import com.minierp.core.mes.workorder.dto.internal.WorkOrderProgressDto
 import com.minierp.core.mes.workorder.dto.response.WorkOrderPageResponse
 import com.minierp.core.mes.workorder.dto.response.WorkOrderSummaryResponse
@@ -46,6 +47,10 @@ class WorkOrderService(
         workOrderNo: String,
         equipmentId: Long,
     ): Long? = workOrderMapper.findIdByWorkOrderNoAndEquipmentId(workOrderNo, equipmentId)
+
+    /** 작업지시 번호로 찾은 줄 번호와 작업일. 없으면 null 이다. */
+    @Transactional(readOnly = true)
+    fun findKeyByNo(workOrderNo: String): WorkOrderKeyDto? = workOrderMapper.findKeyByWorkOrderNo(workOrderNo)
 
     /** 설비에 잡힌 마지막 작업지시. 설비가 언제 비는지와 어떤 금형이 올라가 있는지를 알려 준다. 없으면 null 이다. */
     @Transactional(readOnly = true)

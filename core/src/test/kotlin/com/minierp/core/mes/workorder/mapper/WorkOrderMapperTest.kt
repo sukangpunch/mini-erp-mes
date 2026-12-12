@@ -689,6 +689,38 @@ class WorkOrderMapperTest {
     }
 
     @Nested
+    @DisplayName("findKeyByWorkOrderNo - 작업지시 번호로 줄 번호와 작업일을 읽는다")
+    inner class FindKeyByWorkOrderNo {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `번호가 있으면 그 작업지시의 줄 번호와 작업일을 돌려준다`() {
+                // given
+                val onDay25 = workOrder(eq03, m01, 1, at(25, 6), at(25, 18), workDate = day(25))
+                insert(onDay25)
+
+                // when
+                val key = workOrderMapper.findKeyByWorkOrderNo(onDay25.workOrderNo)
+
+                // then
+                assertThat(key?.workOrderId).isEqualTo(onDay25.workOrderId)
+                assertThat(key?.workDate).isEqualTo(day(25))
+            }
+
+            @Test
+            fun `없으면 null 을 돌려준다`() {
+                // given: 작업지시가 없다
+
+                // when & then
+                assertThat(workOrderMapper.findKeyByWorkOrderNo("WO-99")).isNull()
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("findLastOfUnfinishedProductionOrders - 끝나지 않은 생산오더마다 마지막 작업지시를 읽는다")
     inner class FindLastOfUnfinishedProductionOrders {
 
