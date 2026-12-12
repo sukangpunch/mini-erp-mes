@@ -3,6 +3,8 @@ package com.minierp.core.mcp.defect.tool
 import com.minierp.core.foundation.support.McpTestClient
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.master.fixture.MasterFixture
+import com.minierp.core.mes.production.fixture.ProductionFixture
+import com.minierp.core.mes.production.fixture.WorkOrderRef
 import com.minierp.core.mes.quality.fixture.DefectSummarySeed
 import com.minierp.core.mes.quality.fixture.DefectTimelineSeed
 import org.assertj.core.api.Assertions.assertThat
@@ -16,6 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.context.annotation.Import
 import tools.jackson.databind.json.JsonMapper
+import java.time.LocalDateTime
 
 /**
  * MCP 클라이언트로 실제 포트의 /mcp 에 붙어 불량 요약과 불량 시간대 도구를 부른다(docs/domain/scenarios/defect-summary.md, defect-timeline.md).
@@ -33,6 +36,9 @@ class DefectToolsTest {
 
     @Autowired
     lateinit var defectTimelineSeed: DefectTimelineSeed
+
+    @Autowired
+    lateinit var productionFixture: ProductionFixture
 
     @Autowired
     lateinit var jsonMapper: JsonMapper
@@ -287,6 +293,22 @@ class DefectToolsTest {
             }
 
             @Test
+            fun `작업지시의 불량을 칸의 상한보다 늦게 찾았으면 칸은 상한에서 멈추고 그 수를 전체와 칸 밖의 수에 담는다`() {
+                // given: 작업지시 D 의 불량 BURR 3 을 한 달 뒤에 더 찾았다
+                val refs = defectTimelineSeed.시나리오_공장()
+                productionFixture.불량(WorkOrderRef(refs.workOrderD, refs.eq05), 3, LocalDateTime.of(2026, 12, 24, 8, 0), "BURR")
+
+                // when
+                val result = client.call("get_defect_timeline", mapOf("bucket" to "HOUR", "workOrderNo" to refs.workOrderDNo))
+
+                // then: DTL-04, DTL-08
+                val body = client.bodyOf(result)
+                assertThat(body["buckets"].size()).isEqualTo(168)
+                assertThat(body["total"]["defectQty"].asLong()).isEqualTo(14)
+                assertThat(body["total"]["beyondBucketsDefectQty"].asLong()).isEqualTo(3)
+            }
+
+            @Test
             fun `목록에서 불량 시간대 도구는 읽기만 한다고 보이고 칸의 크기만 꼭 받는다`() {
                 // given: 따로 준비할 것이 없다
 
@@ -316,7 +338,7 @@ class DefectToolsTest {
                 // then
                 assertThat(result.isError()).isTrue()
                 assertThat(client.errorOf(result))
-                    .isEqualTo("INVALID_REQUEST: 요청의 값이 올바르지 않습니다 (equipmentCode 와 workOrderNo 가운데 하나만 주어야 합니다)")
+                    .isEqualTo("INVALID_REQUEST: 요청의 값이 올바르지 않습니다 (equipmentCode 와 workOrderNo 가운데 하나만 주어야 합니다: equipmentCode=eq05, workOrderNo=WO-1)")
             }
 
             @Test
@@ -329,7 +351,7 @@ class DefectToolsTest {
                 // then
                 assertThat(result.isError()).isTrue()
                 assertThat(client.errorOf(result))
-                    .isEqualTo("INVALID_REQUEST: 요청의 값이 올바르지 않습니다 (작업지시로 볼 때는 fromDate 와 toDate 를 주지 않습니다)")
+                    .isEqualTo("INVALID_REQUEST: 요청의 값이 올바르지 않습니다 (작업지시로 볼 때는 fromDate 와 toDate 를 주지 않습니다: fromDate=2026-11-24, toDate=없음)")
             }
 
             @Test
@@ -359,7 +381,7 @@ class DefectToolsTest {
                 assertThat(result.isError()).isTrue()
                 assertThat(client.errorOf(result)).isEqualTo(
                     "INVALID_REQUEST: 요청의 값이 올바르지 않습니다 (bucket 은 HOUR, SHIFT 가운데 하나여야 합니다: DAY, " +
-                        "equipmentCode 와 workOrderNo 가운데 하나만 주어야 합니다)",
+                        "equipmentCode 와 workOrderNo 가운데 하나만 주어야 합니다: equipmentCode=없음, workOrderNo=없음)",
                 )
             }
 

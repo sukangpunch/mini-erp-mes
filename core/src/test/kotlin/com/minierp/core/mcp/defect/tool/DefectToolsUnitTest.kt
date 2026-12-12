@@ -151,8 +151,20 @@ class DefectToolsUnitTest {
                 // when & then
                 assertThatThrownBy { defectTools.getDefectTimeline("HOUR", "eq05", null, "2026-11-24", null) }
                     .isInstanceOf(ToolCallException::class.java)
-                    .hasMessage("INVALID_REQUEST: 요청의 값이 올바르지 않습니다 (설비로 볼 때는 fromDate 와 toDate 가 필요합니다)")
+                    .hasMessage("INVALID_REQUEST: 요청의 값이 올바르지 않습니다 (설비로 볼 때는 fromDate 와 toDate 가 필요합니다: fromDate=2026-11-24, toDate=없음)")
                 verify(exactly = 0) { defectRecordService.timelineOfEquipment(any(), any(), any(), any()) }
+            }
+
+            @Test
+            fun `칸의 크기가 틀려도 거꾸로 된 기간을 함께 알린다`() {
+                // given: 따로 준비할 것이 없다
+
+                // when & then: 칸의 크기를 고쳐 다시 불러야 기간의 오류를 알게 되지 않게 한다
+                assertThatThrownBy { defectTools.getDefectTimeline("DAY", "eq05", null, "2026-11-25", "2026-11-24") }
+                    .hasMessage(
+                        "INVALID_REQUEST: 요청의 값이 올바르지 않습니다 (bucket 은 HOUR, SHIFT 가운데 하나여야 합니다: DAY, " +
+                            "toDate 는 fromDate 보다 앞설 수 없습니다: 2026-11-25 ~ 2026-11-24)",
+                    )
             }
 
             @Test

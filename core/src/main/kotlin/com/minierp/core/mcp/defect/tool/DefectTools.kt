@@ -88,14 +88,15 @@ class DefectTools(
         val from = fromDate?.let { collect(errors) { parseDate("fromDate", it) } }
         val to = toDate?.let { collect(errors) { parseDate("toDate", it) } }
         errors += targetErrors(equipmentCode, workOrderNo, fromDate, toDate)
-        if (equipmentCode != null && from != null && to != null && size != null) errors += rangeErrors(from, to, size.maxWorkDays, "$size 칸의 ")
+        // 칸의 크기가 틀려도 거꾸로 된 기간은 함께 알린다. 상한만 칸의 크기를 안다
+        if (equipmentCode != null && from != null && to != null) errors += rangeErrors(from, to, size?.maxWorkDays, "$size 칸의 ")
         if (errors.isNotEmpty() || size == null) throw BusinessException(INVALID_REQUEST, errors)
 
         when {
             workOrderNo != null -> timelineOfWorkOrder(workOrderNo, size)
             equipmentCode != null && from != null && to != null -> timelineOfEquipment(equipmentCode, from, to, size)
             // targetErrors 가 이미 막았으므로 오지 않는다
-            else -> throw BusinessException(INVALID_REQUEST, listOf(ONE_TARGET))
+            else -> throw BusinessException(INVALID_REQUEST, targetErrors(equipmentCode, workOrderNo, fromDate, toDate))
         }
     }
 
@@ -109,12 +110,23 @@ class DefectTools(
         workOrderNo: String?,
         fromDate: String?,
         toDate: String?,
-    ): List<String> = when {
-        (equipmentCode == null) == (workOrderNo == null) -> listOf(ONE_TARGET)
-        equipmentCode != null && (fromDate == null || toDate == null) -> listOf("설비로 볼 때는 fromDate 와 toDate 가 필요합니다")
-        workOrderNo != null && (fromDate != null || toDate != null) -> listOf("작업지시로 볼 때는 fromDate 와 toDate 를 주지 않습니다")
-        else -> emptyList()
+    ): List<String> {
+        val targets = "${valueOf("equipmentCode", equipmentCode)}, ${valueOf("workOrderNo", workOrderNo)}"
+        val dates = "${valueOf("fromDate", fromDate)}, ${valueOf("toDate", toDate)}"
+
+        return when {
+            (equipmentCode == null) == (workOrderNo == null) -> listOf("equipmentCode 와 workOrderNo 가운데 하나만 주어야 합니다: $targets")
+            equipmentCode != null && (fromDate == null || toDate == null) -> listOf("설비로 볼 때는 fromDate 와 toDate 가 필요합니다: $dates")
+            workOrderNo != null && (fromDate != null || toDate != null) -> listOf("작업지시로 볼 때는 fromDate 와 toDate 를 주지 않습니다: $dates")
+            else -> emptyList()
+        }
     }
+
+    // 오류 글에 받은 값을 담는다. 빠진 값은 없음으로 적는다
+    private fun valueOf(
+        name: String,
+        value: String?,
+    ): String = "$name=${value ?: ABSENT}"
 
     private fun timelineOfWorkOrder(
         workOrderNo: String,
@@ -148,15 +160,16 @@ class DefectTools(
         null
     }
 
-    // 한 번에 모으는 작업일의 수를 묶는다. 더 긴 기간은 나눠 부르게 한다. label 은 어느 칸의 상한인지를 앞에 붙인다
+    // 한 번에 모으는 작업일의 수를 묶는다. 더 긴 기간은 나눠 부르게 한다. label 은 어느 칸의 상한인지를 앞에 붙이고, 상한을 모르면 순서만 본다
     private fun rangeErrors(
         from: LocalDate,
         to: LocalDate,
-        maxWorkDays: Int,
+        maxWorkDays: Int?,
         label: String,
     ): List<String> = when {
         to.isBefore(from) -> listOf("toDate 는 fromDate 보다 앞설 수 없습니다: $from ~ $to")
-        ChronoUnit.DAYS.between(from, to) + 1 > maxWorkDays -> listOf("${label}기간은 $maxWorkDays 작업일을 넘을 수 없습니다: $from ~ $to")
+        maxWorkDays != null && ChronoUnit.DAYS.between(from, to) + 1 > maxWorkDays ->
+            listOf("${label}기간은 $maxWorkDays 작업일을 넘을 수 없습니다: $from ~ $to")
         else -> emptyList()
     }
 
@@ -166,6 +179,6 @@ class DefectTools(
 
     companion object {
         private const val MAX_WORK_DAYS = 31
-        private const val ONE_TARGET = "equipmentCode 와 workOrderNo 가운데 하나만 주어야 합니다"
+        private const val ABSENT = "없음"
     }
 }
