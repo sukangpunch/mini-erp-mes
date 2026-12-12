@@ -69,7 +69,8 @@ class DefectTools(
             "불량은 검사에서 찾은 시각의 칸에 센다. 칸마다 불량 수, 그 가운데 초기허용불량의 수, 유형별 수(많은 순서)를 주고 불량이 없는 칸도 0 으로 준다. " +
             "설비로 보면 작업일의 범위(06시부터 다음 날 06시까지가 하루)를 받고, 작업일이 끝난 뒤 늦게 찾은 불량은 다음 작업일의 칸에 든다. " +
             "작업지시로 보면 그 작업일이 기간이고 늦게 찾은 불량의 칸까지 늘어난다. 칸마다 불량률은 없으니 비율은 get_defect_summary 로 본다. " +
-            "기간은 HOUR 면 7 작업일, SHIFT 면 31 작업일까지다.",
+            "기간과 칸은 HOUR 면 7 작업일(168칸), SHIFT 면 31 작업일(62칸)까지이고, 작업지시의 불량을 그보다 늦게 찾았으면 칸에 넣지 않고 " +
+            "total 에 더하며 그 수를 total.beyondBucketsDefectQty 로 준다.",
         annotations = McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false),
     )
     fun getDefectTimeline(

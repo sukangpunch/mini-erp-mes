@@ -19,7 +19,9 @@ object DefectTimelineAssembler {
         rows: List<DefectTimelineRowDto>,
         bucket: DefectBucket,
     ): DefectTimelineDto {
-        val buckets = rows.groupBy { it.bucketStart }.map { (start, inBucket) ->
+        // 칸이 빈 줄은 칸의 상한을 넘겨 찾은 불량이다. 칸에는 넣지 않고 전체에만 더한다
+        val (inRange, beyond) = rows.partition { it.bucketStart != null }
+        val buckets = inRange.mapNotNull { row -> row.bucketStart?.let { it to row } }.groupBy({ it.first }, { it.second }).map { (start, inBucket) ->
             DefectTimelineBucketDto(
                 start = start,
                 end = start.plusHours(bucket.hours.toLong()),
@@ -33,6 +35,7 @@ object DefectTimelineAssembler {
             defectQty = rows.sumOf { it.defectQty },
             startupScrapQty = rows.sumOf { it.startupScrapQty },
             byType = byTypeOf(rows),
+            beyondBucketsDefectQty = beyond.sumOf { it.defectQty },
         )
 
         return DefectTimelineDto(buckets, total)

@@ -10,4 +10,12 @@ enum class DefectBucket(
 ) {
     HOUR(1, 7),
     SHIFT(12, 31),
+    ;
+
+    /** 한 번에 내는 칸 수의 상한. 작업지시로 볼 때 늦게 찾은 불량이 있어도 칸은 여기까지만 늘어난다(DTL-04). */
+    val maxBucketCount: Int get() = maxWorkDays * HOURS_PER_DAY / hours
+
+    companion object {
+        private const val HOURS_PER_DAY = 24
+    }
 }

@@ -24,7 +24,8 @@
 
     <!-- 불량 시간대(docs/domain/scenarios/defect-timeline.md). 찾은 시각이 from 에서 몇 번째 칸인지를 시간의 수로 내고(hits),
          from 과 to 사이의 칸 수와 가장 늦은 불량의 칸 가운데 큰 쪽까지 칸 번호를 만든 뒤(buckets) 불량을 붙인다.
-         칸을 먼저 만들고 붙이므로 불량이 없는 칸도 유형이 빈 0 의 한 줄로 남는다(DTL-06). 작업지시로 보면 to 뒤에 늦게 찾은 불량의 칸까지 늘어난다(DTL-04).
+         칸을 먼저 만들고 붙이므로 불량이 없는 칸도 유형이 빈 0 의 한 줄로 남는다(DTL-06). 작업지시로 보면 to 뒤에 늦게 찾은 불량의 칸까지 늘어나되
+         maxBucketCount 에서 멈추고, 그 뒤의 불량은 칸이 없으므로 FULL JOIN 으로 칸이 빈 줄이 되어 따로 남는다(DTL-04).
          시각을 DATE 로 바꾸면 밀리초가 반올림될 수 있어 간격의 일과 시만 꺼내 센다. XML 을 감싸지 않으려고 비교를 > 쪽으로 적었다 -->
     <select id="findDefectTimeline" resultType="com.minierp.core.mes.quality.dto.internal.DefectTimelineRowDto">
         WITH hits AS (
@@ -45,9 +46,12 @@
             </choose>
         ),
         bucket_count AS (
-            SELECT GREATEST(
-                       (EXTRACT(DAY FROM (#{to} - #{from})) * 24 + EXTRACT(HOUR FROM (#{to} - #{from}))) / #{bucketHours},
-                       NVL(MAX(h.bucket_no) + 1, 0)
+            SELECT LEAST(
+                       GREATEST(
+                           (EXTRACT(DAY FROM (#{to} - #{from})) * 24 + EXTRACT(HOUR FROM (#{to} - #{from}))) / #{bucketHours},
+                           NVL(MAX(h.bucket_no) + 1, 0)
+                       ),
+                       #{maxBucketCount}
                    ) AS n
             FROM hits h
         ),
@@ -61,9 +65,9 @@
                NVL(SUM(h.qty), 0) AS defect_qty,
                NVL(SUM(h.startup_scrap_qty), 0) AS startup_scrap_qty
         FROM buckets b
-        LEFT JOIN hits h ON h.bucket_no = b.bucket_no
+        FULL JOIN hits h ON h.bucket_no = b.bucket_no
         GROUP BY b.bucket_no, h.defect_type_code
-        ORDER BY b.bucket_no, defect_qty DESC, h.defect_type_code
+        ORDER BY b.bucket_no NULLS LAST, defect_qty DESC, h.defect_type_code
     </select>
 
     <!-- 불량 요약(docs/domain/scenarios/defect-summary.md). 작업일이 범위에 드는 작업지시를 먼저 고르고(scope),

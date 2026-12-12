@@ -179,7 +179,7 @@ class DefectToolsUnitTest {
     private fun timeline(): DefectTimelineDto {
         val byType = listOf(DefectTypeQtyDto("BURR", 20))
         val bucket = DefectTimelineBucketDto(NOV_24.atTime(6, 0), NOV_24.atTime(18, 0), "DAY", 20, 0, byType)
-        return DefectTimelineDto(listOf(bucket), DefectTimelineTotalDto(20, 0, byType))
+        return DefectTimelineDto(listOf(bucket), DefectTimelineTotalDto(20, 0, byType, 0))
     }
 
     private fun summary(): DefectSummaryDto {

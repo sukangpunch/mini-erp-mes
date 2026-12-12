@@ -58,11 +58,11 @@ class DefectRecordService(
         bucket: DefectBucket,
     ): DefectTimelineDto =
         DefectTimelineAssembler.assemble(
-            defectRecordMapper.findDefectTimeline(WorkDay.startOf(fromDate), WorkDay.endOf(toDate), bucket.hours, equipmentId, null),
+            defectRecordMapper.findDefectTimeline(WorkDay.startOf(fromDate), WorkDay.endOf(toDate), bucket.hours, bucket.maxBucketCount, equipmentId, null),
             bucket,
         )
 
-    /** 작업지시 하나의 불량을 그 작업일의 칸마다 센다. 작업일이 끝난 뒤 찾은 불량이 있으면 그 칸까지 늘어난다(DTL-04). */
+    /** 작업지시 하나의 불량을 그 작업일의 칸마다 센다. 작업일이 끝난 뒤 찾은 불량이 있으면 칸의 상한까지 그 칸으로 늘어난다(DTL-04). */
     @Transactional(readOnly = true)
     fun timelineOfWorkOrder(
         workOrderId: Long,
@@ -70,7 +70,7 @@ class DefectRecordService(
         bucket: DefectBucket,
     ): DefectTimelineDto =
         DefectTimelineAssembler.assemble(
-            defectRecordMapper.findDefectTimeline(WorkDay.startOf(workDate), WorkDay.endOf(workDate), bucket.hours, null, workOrderId),
+            defectRecordMapper.findDefectTimeline(WorkDay.startOf(workDate), WorkDay.endOf(workDate), bucket.hours, bucket.maxBucketCount, null, workOrderId),
             bucket,
         )
 

@@ -283,6 +283,7 @@ class DefectToolsTest {
                 assertThat(buckets[24]["start"].asString()).isEqualTo("2026-11-25T06:00:00")
                 assertThat(buckets[24]["defectQty"].asLong()).isEqualTo(5)
                 assertThat(body["total"]["defectQty"].asLong()).isEqualTo(11)
+                assertThat(body["total"]["beyondBucketsDefectQty"].asLong()).isZero()
             }
 
             @Test

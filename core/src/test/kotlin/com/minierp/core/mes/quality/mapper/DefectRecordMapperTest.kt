@@ -263,7 +263,7 @@ class DefectRecordMapperTest {
                 // given: 시나리오의 공장은 @BeforeEach 에서 넣는다
 
                 // when
-                val rows = defectRecordMapper.findDefectTimeline(DAY_START, DAY_END, 1, refs.eq05, null)
+                val rows = defectRecordMapper.findDefectTimeline(DAY_START, DAY_END, 1, 168, refs.eq05, null)
 
                 // then: DTL-01, DTL-04, DTL-06. eq03 의 SHORT 7 과 11-25 06:03 의 SHORT 5 는 들지 않는다
                 assertThat(rows.map { it.bucketStart }.distinct()).hasSize(24).startsWith(DAY_START).endsWith(LocalDateTime.of(2026, 11, 25, 5, 0))
@@ -285,7 +285,7 @@ class DefectRecordMapperTest {
                 // given: 시나리오의 공장은 @BeforeEach 에서 넣는다
 
                 // when
-                val rows = defectRecordMapper.findDefectTimeline(DAY_START, DAY_END, 12, refs.eq05, null)
+                val rows = defectRecordMapper.findDefectTimeline(DAY_START, DAY_END, 12, 62, refs.eq05, null)
 
                 // then: DTL-02
                 assertThat(rows.map(::timelineRowOf)).containsExactlyInAnyOrder(
@@ -302,11 +302,11 @@ class DefectRecordMapperTest {
                 // given: 시나리오의 공장은 @BeforeEach 에서 넣는다
 
                 // when
-                val rows = defectRecordMapper.findDefectTimeline(DAY_START, DAY_END.plusDays(1), 1, refs.eq05, null)
+                val rows = defectRecordMapper.findDefectTimeline(DAY_START, DAY_END.plusDays(1), 1, 168, refs.eq05, null)
 
                 // then: DTL-04
                 assertThat(rows.map { it.bucketStart }.distinct()).hasSize(48)
-                assertThat(rows.filter { !it.bucketStart.isBefore(DAY_END) && it.defectTypeCode != null }.map(::timelineRowOf)).containsExactlyInAnyOrder(
+                assertThat(rows.filter { it.bucketStart?.isBefore(DAY_END) == false && it.defectTypeCode != null }.map(::timelineRowOf)).containsExactlyInAnyOrder(
                     tuple(DAY_END, "SHORT", 5L, 0L),
                     tuple(DAY_END.plusHours(1), "BURR", 1L, 0L),
                 )
@@ -317,7 +317,7 @@ class DefectRecordMapperTest {
                 // given: 작업지시 D 는 11-25 06:03 에 SHORT 5 를 늦게 찾았다
 
                 // when
-                val rows = defectRecordMapper.findDefectTimeline(DAY_START, DAY_END, 1, null, refs.workOrderD)
+                val rows = defectRecordMapper.findDefectTimeline(DAY_START, DAY_END, 1, 168, null, refs.workOrderD)
 
                 // then: DTL-03, DTL-04. 같은 설비의 작업지시 B 와 E 의 불량은 들지 않는다
                 assertThat(rows.map { it.bucketStart }.distinct()).hasSize(25).endsWith(DAY_END)
@@ -329,12 +329,25 @@ class DefectRecordMapperTest {
             }
 
             @Test
+            fun `작업지시로 볼 때 칸의 상한을 넘겨 찾은 불량은 칸을 늘리지 않고 칸이 빈 줄로 따로 낸다`() {
+                // given: 작업지시 D 의 불량 하나를 한 달 뒤에 찾았다
+                productionFixture.불량(WorkOrderRef(refs.workOrderD, refs.eq05), 3, LocalDateTime.of(2026, 12, 24, 8, 0), "BURR")
+
+                // when
+                val rows = defectRecordMapper.findDefectTimeline(DAY_START, DAY_END, 1, 168, null, refs.workOrderD)
+
+                // then: DTL-04. 칸은 7 작업일(168칸)에서 멈춘다
+                assertThat(rows.mapNotNull { it.bucketStart }.distinct()).hasSize(168).endsWith(DAY_START.plusHours(167))
+                assertThat(rows.filter { it.bucketStart == null }.map(::timelineRowOf)).containsExactly(tuple(null, "BURR", 3L, 0L))
+            }
+
+            @Test
             fun `불량이 하나도 없는 범위면 모든 칸을 0 으로 낸다`() {
                 // given: 11-30 에는 불량이 없다
                 val from = LocalDateTime.of(2026, 11, 30, 6, 0)
 
                 // when
-                val rows = defectRecordMapper.findDefectTimeline(from, from.plusDays(1), 12, refs.eq05, null)
+                val rows = defectRecordMapper.findDefectTimeline(from, from.plusDays(1), 12, 62, refs.eq05, null)
 
                 // then
                 assertThat(rows.map(::timelineRowOf)).containsExactly(

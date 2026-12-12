@@ -86,6 +86,24 @@ class DefectTimelineAssemblerUnitTest {
             }
 
             @Test
+            fun `칸이 빈 줄은 칸의 상한을 넘겨 찾은 불량이라 칸에 넣지 않고 전체와 칸 밖의 불량 수에 더한다`() {
+                // given: 10시 칸에 SHORT 3, 상한을 넘겨 찾은 BURR 4
+                val rows = listOf(
+                    DefectTimelineRowDto(at(10), "SHORT", 3, 0),
+                    DefectTimelineRowDto(null, "BURR", 4, 0),
+                )
+
+                // when
+                val timeline = DefectTimelineAssembler.assemble(rows, DefectBucket.HOUR)
+
+                // then: DTL-04
+                assertThat(timeline.buckets.map { it.start }).containsExactly(at(10))
+                assertThat(timeline.total.defectQty).isEqualTo(7)
+                assertThat(timeline.total.beyondBucketsDefectQty).isEqualTo(4)
+                assertThat(timeline.total.byType).containsExactly(DefectTypeQtyDto("BURR", 4), DefectTypeQtyDto("SHORT", 3))
+            }
+
+            @Test
             fun `줄이 없으면 칸도 없고 전체는 0 이다`() {
                 // given: 따로 준비할 것이 없다
 

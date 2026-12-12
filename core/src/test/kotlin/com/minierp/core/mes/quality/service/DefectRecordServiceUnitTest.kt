@@ -104,7 +104,7 @@ class DefectRecordServiceUnitTest {
             fun `시작 작업일의 06시부터 끝 작업일 다음 날의 06시까지를 칸 크기의 시간씩 나눠 읽는다`() {
                 // given: 11-24 부터 11-25 까지를 교대 칸으로 본다
                 every {
-                    defectRecordMapper.findDefectTimeline(LocalDateTime.of(2026, 11, 24, 6, 0), LocalDateTime.of(2026, 11, 26, 6, 0), 12, 5, null)
+                    defectRecordMapper.findDefectTimeline(LocalDateTime.of(2026, 11, 24, 6, 0), LocalDateTime.of(2026, 11, 26, 6, 0), 12, 62, 5, null)
                 } returns listOf(DefectTimelineRowDto(LocalDateTime.of(2026, 11, 24, 18, 0), "SHORT", 4, 0))
 
                 // when
@@ -127,9 +127,9 @@ class DefectRecordServiceUnitTest {
 
             @Test
             fun `그 작업지시의 작업일을 범위로 읽는다`() {
-                // given: 작업지시 9 의 작업일은 11-24 다
+                // given: 작업지시 9 의 작업일은 11-24 다. 1시간 칸은 7 작업일(168칸)까지만 늘어난다
                 every {
-                    defectRecordMapper.findDefectTimeline(LocalDateTime.of(2026, 11, 24, 6, 0), LocalDateTime.of(2026, 11, 25, 6, 0), 1, null, 9)
+                    defectRecordMapper.findDefectTimeline(LocalDateTime.of(2026, 11, 24, 6, 0), LocalDateTime.of(2026, 11, 25, 6, 0), 1, 168, null, 9)
                 } returns listOf(DefectTimelineRowDto(LocalDateTime.of(2026, 11, 25, 6, 0), "SHORT", 5, 0))
 
                 // when
