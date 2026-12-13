@@ -88,6 +88,8 @@ class DeliveryRiskSeed(
     ) {
         val equipmentId = masterFixture.조립기("eq-dr")
         val moldId = masterFixture.받침대("J-DR", itemId)
+        masterFixture.금형을_올릴_수_있다(moldId, equipmentId)
+        masterFixture.근무_달력(LocalDate.of(2026, 11, 24), LocalDate.of(2026, 11, 24))
         val productionOrderId = productionOrderMapper.findNextProductionOrderId()
         productionOrderMapper.insertProductionOrder(
             ProductionOrder(
