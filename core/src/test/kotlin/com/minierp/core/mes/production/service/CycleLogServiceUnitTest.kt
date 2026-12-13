@@ -1,9 +1,11 @@
 package com.minierp.core.mes.production.service
 
 import com.minierp.core.mes.production.domain.CycleLog
+import com.minierp.core.mes.production.domain.ProcessValue
 import com.minierp.core.mes.production.domain.RecordOutcome
 import com.minierp.core.mes.production.dto.internal.ShiftCycleCountDto
 import com.minierp.core.mes.production.mapper.CycleLogMapper
+import com.minierp.core.mes.quality.domain.DefectBucket
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -54,6 +56,56 @@ class CycleLogServiceUnitTest {
 
                 // when & then: 세지 못한 것을 빼고 실적을 적지 않는다. 기준정보가 틀린 것이라 업무 오류가 아니다
                 assertThatThrownBy { cycleLogService.countByShift(7, LocalDate.of(2026, 11, 24)) }.isInstanceOf(IllegalStateException::class.java)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("trendOfEquipment - 설비의 공정값을 작업일의 범위에서 칸마다 본다")
+    inner class TrendOfEquipment {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `시작 작업일의 06시부터 끝 작업일 다음 날의 06시 전까지를 칸 크기의 시간으로 읽고 모든 칸을 채운다`() {
+                // given: 12-01 부터 12-02 까지의 교대 칸
+                every {
+                    cycleLogMapper.findProcessTrend(LocalDateTime.of(2026, 12, 1, 6, 0), LocalDateTime.of(2026, 12, 3, 6, 0), 12, 5, null)
+                } returns emptyList()
+
+                // when
+                val trend = cycleLogService.trendOfEquipment(5, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 2), DefectBucket.SHIFT, emptyList())
+
+                // then: 이틀의 주간과 야간
+                assertThat(trend.buckets).hasSize(4)
+                assertThat(trend.buckets.last().start).isEqualTo(LocalDateTime.of(2026, 12, 2, 18, 0))
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("trendOfWorkOrder - 작업지시 하나의 공정값을 그 작업일의 칸마다 본다")
+    inner class TrendOfWorkOrder {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `그 작업일의 06시부터 다음 날 06시 전까지를 작업지시로 걸러 읽고 고른 공정값만 담는다`() {
+                // given: 작업일은 12-01 이다
+                every {
+                    cycleLogMapper.findProcessTrend(LocalDateTime.of(2026, 12, 1, 6, 0), LocalDateTime.of(2026, 12, 2, 6, 0), 1, null, 9)
+                } returns emptyList()
+
+                // when
+                val trend = cycleLogService.trendOfWorkOrder(9, LocalDate.of(2026, 12, 1), DefectBucket.HOUR, listOf(ProcessValue.MOLD_TEMP))
+
+                // then
+                assertThat(trend.buckets).hasSize(24)
+                assertThat(trend.total.values.keys).containsExactly(ProcessValue.MOLD_TEMP)
             }
         }
     }
