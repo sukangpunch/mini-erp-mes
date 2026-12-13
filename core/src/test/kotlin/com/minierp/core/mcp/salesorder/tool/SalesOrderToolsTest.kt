@@ -170,10 +170,10 @@ class SalesOrderToolsTest {
                 assertThat(body["totalLineCount"].asLong()).isEqualTo(3)
                 assertThat(body["riskyLineCount"].asLong()).isEqualTo(2)
                 val lines = body["lines"]
-                assertThat(lines.toList().map { it["orderNo"].asString() }).containsExactly("SO-C", "SO-A")
+                assertThat(lines.toList().map { it["orderNo"].asString() }).containsExactly("SO-DR-C", "SO-DR-A")
                 assertThat(lines[0]["shortageQty"].asLong()).isEqualTo(20)
                 val a = lines[1]
-                assertThat(a["itemCode"].asString()).isEqualTo("F-LH")
+                assertThat(a["itemCode"].asString()).isEqualTo("F-DR")
                 assertThat(a["dueDate"].asString()).isEqualTo("2026-11-25")
                 assertThat(a["orderQty"].asLong()).isEqualTo(100)
                 assertThat(a["reservedQty"].asLong()).isEqualTo(60)
@@ -197,7 +197,7 @@ class SalesOrderToolsTest {
                 val body = bodyOf(result)
                 assertThat(body["totalLineCount"].asLong()).isEqualTo(4)
                 assertThat(body["riskyLineCount"].asLong()).isEqualTo(3)
-                assertThat(body["lines"].toList().map { it["orderNo"].asString() }).containsExactly("SO-C", "SO-A", "SO-D")
+                assertThat(body["lines"].toList().map { it["orderNo"].asString() }).containsExactly("SO-DR-C", "SO-DR-A", "SO-DR-D")
             }
         }
 

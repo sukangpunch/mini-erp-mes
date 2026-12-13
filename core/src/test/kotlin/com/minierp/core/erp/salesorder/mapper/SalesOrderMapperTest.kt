@@ -761,15 +761,15 @@ class SalesOrderMapperTest {
                 val lines = salesOrderMapper.findDeliveryRiskLines(LocalDate.of(2026, 11, 29))
 
                 // then: DLR-02, DLR-05, DLR-06. D는 기간 밖이고 E는 출하되어 없다
-                assertThat(lines.map { it.orderNo }).containsExactly("SO-C", "SO-B", "SO-A")
+                assertThat(lines.map { it.orderNo }).containsExactly("SO-DR-C", "SO-DR-B", "SO-DR-A")
                 assertThat(lines.map { it.shortageQty }).containsExactly(20L, 0L, 40L)
-                val a = lines.single { it.orderNo == "SO-A" }
-                assertThat(a.itemCode).isEqualTo("F-LH")
+                val a = lines.single { it.orderNo == "SO-DR-A" }
+                assertThat(a.itemCode).isEqualTo("F-DR")
                 assertThat(a.orderQty).isEqualTo(100)
                 assertThat(a.reservedQty).isEqualTo(60)
                 assertThat(a.remainingWorkOrderCount).isEqualTo(1)
                 assertThat(a.remainingPlannedQty).isEqualTo(40)
-                val c = lines.single { it.orderNo == "SO-C" }
+                val c = lines.single { it.orderNo == "SO-DR-C" }
                 assertThat(c.remainingWorkOrderCount).isZero()
                 assertThat(c.remainingPlannedQty).isZero()
             }
@@ -784,8 +784,8 @@ class SalesOrderMapperTest {
                 val lines = salesOrderMapper.findDeliveryRiskLines(LocalDate.of(2026, 12, 23))
 
                 // then: DLR-02
-                assertThat(lines.map { it.orderNo }).containsExactly("SO-C", "SO-B", "SO-A", "SO-D")
-                assertThat(lines.single { it.orderNo == "SO-D" }.shortageQty).isEqualTo(100)
+                assertThat(lines.map { it.orderNo }).containsExactly("SO-DR-C", "SO-DR-B", "SO-DR-A", "SO-DR-D")
+                assertThat(lines.single { it.orderNo == "SO-DR-D" }.shortageQty).isEqualTo(100)
             }
         }
     }

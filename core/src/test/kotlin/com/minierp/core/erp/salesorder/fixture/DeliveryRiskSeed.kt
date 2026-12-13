@@ -35,14 +35,14 @@ class DeliveryRiskSeed(
 ) {
 
     fun 시나리오_공장(): DeliveryRiskRefs {
-        val customerId = masterFixture.고객("A사")
-        val itemId = masterFixture.완제품("F-LH", "사이드 몰딩 LH")
+        val customerId = masterFixture.고객("납기위험사")
+        val itemId = masterFixture.완제품("F-DR", "납기 위험 완제품")
 
-        val a = 줄(customerId, itemId, "SO-A", LocalDate.of(2026, 11, 25), 100, OrderLineStatus.PLANNED)
-        val b = 줄(customerId, itemId, "SO-B", LocalDate.of(2026, 11, 24), 50, OrderLineStatus.PLANNED)
-        val c = 줄(customerId, itemId, "SO-C", LocalDate.of(2026, 11, 22), 30, OrderLineStatus.PLANNED)
-        줄(customerId, itemId, "SO-D", LocalDate.of(2026, 12, 12), 100, OrderLineStatus.OPEN)
-        val e = 줄(customerId, itemId, "SO-E", LocalDate.of(2026, 11, 24), 20, OrderLineStatus.SHIPPED)
+        val a = 줄(customerId, itemId, "SO-DR-A", LocalDate.of(2026, 11, 25), 100, OrderLineStatus.PLANNED)
+        val b = 줄(customerId, itemId, "SO-DR-B", LocalDate.of(2026, 11, 24), 50, OrderLineStatus.PLANNED)
+        val c = 줄(customerId, itemId, "SO-DR-C", LocalDate.of(2026, 11, 22), 30, OrderLineStatus.PLANNED)
+        줄(customerId, itemId, "SO-DR-D", LocalDate.of(2026, 12, 12), 100, OrderLineStatus.OPEN)
+        val e = 줄(customerId, itemId, "SO-DR-E", LocalDate.of(2026, 11, 24), 20, OrderLineStatus.SHIPPED)
 
         예약(a, itemId, 60)
         예약(b, itemId, 50)
@@ -86,8 +86,8 @@ class DeliveryRiskSeed(
         salesOrderLineId: Long,
         itemId: Long,
     ) {
-        val equipmentId = masterFixture.조립기("eq18")
-        val moldId = masterFixture.받침대("J-LH", itemId)
+        val equipmentId = masterFixture.조립기("eq-dr")
+        val moldId = masterFixture.받침대("J-DR", itemId)
         val productionOrderId = productionOrderMapper.findNextProductionOrderId()
         productionOrderMapper.insertProductionOrder(
             ProductionOrder(
