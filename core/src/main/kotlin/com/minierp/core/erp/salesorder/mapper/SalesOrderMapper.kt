@@ -3,6 +3,7 @@ package com.minierp.core.erp.salesorder.mapper
 import com.minierp.core.erp.salesorder.domain.OrderLineStatus
 import com.minierp.core.erp.salesorder.domain.SalesOrder
 import com.minierp.core.erp.salesorder.domain.SalesOrderLine
+import com.minierp.core.erp.salesorder.dto.internal.DeliveryRiskLineDto
 import com.minierp.core.erp.salesorder.dto.internal.OpenSalesOrderLineDto
 import com.minierp.core.erp.salesorder.dto.internal.PlannedSalesOrderLineDto
 import com.minierp.core.erp.salesorder.dto.internal.SalesOrderHeadDto
@@ -53,6 +54,12 @@ interface SalesOrderMapper {
 
     /** 보낼 줄을 보내는 순서로 읽는다. 납기가 dueLimit 까지인 PLANNED 줄이고, 납기가 지난 줄도 들어간다(SHIP-02-2). */
     fun findPlannedLinesDueBy(dueLimit: LocalDate): List<PlannedSalesOrderLineDto>
+
+    /**
+     * 납기가 dueLimit 까지인 OPEN, PLANNED 줄을 예약된 양품과 남은 작업지시와 함께 읽는다(DLR-01, DLR-05, DLR-07).
+     * 아래쪽 경계가 없으므로 납기가 이미 지난 줄도 들어간다. 순서는 납기, 수주번호, 줄 번호다(DLR-06).
+     */
+    fun findDeliveryRiskLines(dueLimit: LocalDate): List<DeliveryRiskLineDto>
 
     /** 줄 하나를 잠그고 읽는다. 없으면 null 이다. */
     fun findLineByIdForUpdate(salesOrderLineId: Long): SalesOrderLine?

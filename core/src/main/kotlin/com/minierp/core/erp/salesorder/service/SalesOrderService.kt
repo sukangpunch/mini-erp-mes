@@ -1,9 +1,12 @@
 package com.minierp.core.erp.salesorder.service
 
 import com.minierp.core.global.exception.BusinessException
+import com.minierp.core.global.exception.CommonErrorCode.INVALID_REQUEST
+import com.minierp.core.master.domain.WorkDay
 import com.minierp.core.erp.salesorder.domain.OrderLineStatus
 import com.minierp.core.erp.salesorder.domain.SalesOrder
 import com.minierp.core.erp.salesorder.domain.SalesOrderLine
+import com.minierp.core.erp.salesorder.dto.internal.DeliveryRiskDto
 import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.erp.salesorder.dto.internal.OpenSalesOrderLineDto
 import com.minierp.core.erp.salesorder.dto.internal.PlannedSalesOrderLineDto
@@ -22,12 +25,16 @@ import org.springframework.dao.DuplicateKeyException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 @Service
 class SalesOrderService(
     private val salesOrderMapper: SalesOrderMapper,
+
+    private val clock: Clock,
 ) {
 
     /**
@@ -136,6 +143,31 @@ class SalesOrderService(
         return SalesOrderDetailDto(head, salesOrderMapper.findLinesByOrderNo(orderNo))
     }
 
+    /**
+     * 납기가 가까운 수주 줄 중 예약된 양품이 필요 수량에 모자란 줄만 돌려준다(DLR-01, DLR-03).
+     * 기간은 게임 시각의 오늘(작업일)부터 withinDays 일이고, 지난 납기는 항상 들어간다(DLR-02).
+     */
+    @Transactional(readOnly = true)
+    fun getDeliveryRisk(withinDays: Int): DeliveryRiskDto {
+        if (withinDays !in 1..MAX_WITHIN_DAYS) {
+            throw BusinessException(INVALID_REQUEST, listOf("withinDays 는 1부터 $MAX_WITHIN_DAYS 사이여야 합니다: $withinDays"))
+        }
+
+        val baseDate = WorkDay.dateOf(LocalDateTime.now(clock))
+        val dueLimit = baseDate.plusDays(withinDays - 1L)
+        val lines = salesOrderMapper.findDeliveryRiskLines(dueLimit)
+        val riskyLines = lines.filter { it.shortageQty > 0 }
+
+        return DeliveryRiskDto(
+            withinDays = withinDays,
+            baseDate = baseDate,
+            dueLimit = dueLimit,
+            totalLineCount = lines.size.toLong(),
+            riskyLineCount = riskyLines.size.toLong(),
+            lines = riskyLines,
+        )
+    }
+
     @Transactional(readOnly = true)
     fun getPage(
         page: Int,
@@ -181,6 +213,7 @@ class SalesOrderService(
     }
 
     companion object {
+        private const val MAX_WITHIN_DAYS = 31
         private const val ORDER_NO_PREFIX = "SO"
         private const val ORDER_NO_SEQ_LENGTH = 6
         private const val CUSTOMER_PO_NO_INDEX = "UK_SALES_ORDER_CUSTOMER_PO_NO"

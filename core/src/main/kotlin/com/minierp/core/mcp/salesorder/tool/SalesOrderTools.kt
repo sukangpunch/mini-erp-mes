@@ -1,6 +1,7 @@
 package com.minierp.core.mcp.salesorder.tool
 
 import com.minierp.core.erp.salesorder.service.SalesOrderService
+import com.minierp.core.mcp.salesorder.dto.response.DeliveryRiskToolResponse
 import com.minierp.core.mcp.salesorder.dto.response.SalesOrderToolResponse
 import com.minierp.core.mcp.support.toolCall
 import org.springframework.ai.mcp.annotation.McpTool
@@ -32,5 +33,29 @@ class SalesOrderTools(
         @McpToolParam(description = "수주번호. 예: SO-20261203-000021", required = true) orderNo: String,
     ): SalesOrderToolResponse = toolCall {
         SalesOrderToolResponse.from(salesOrderService.getDetail(orderNo))
+    }
+
+    @McpTool(
+        name = "get_delivery_risk",
+        description = "납기가 가까운 수주 줄 중 위험한 것을 본다. 위험은 예약된 양품이 필요 수량에 모자란 것이고, " +
+            "남은 작업지시의 예정 수량은 확보로 세지 않는다. 기간은 오늘부터 며칠로 받으며 안 주면 7일, 가장 길게 31일이고 " +
+            "이미 지난 납기는 항상 포함한다. 위험한 줄만 돌려주고 기간 안 전체 줄 수와 위험한 줄 수를 함께 준다. " +
+            "줄마다 수주번호, 줄 번호, 품목, 납기, 필요 수량, 예약된 양품, 부족한 수량, 남은 작업지시의 개수와 예정 수량을 준다. " +
+            "규칙은 docs/domain/scenarios/delivery-risk.md 다.",
+        annotations = McpTool.McpAnnotations(
+            readOnlyHint = true,
+            destructiveHint = false,
+            idempotentHint = true,
+            openWorldHint = false,
+        ),
+    )
+    fun getDeliveryRisk(
+        @McpToolParam(description = "오늘부터 며칠 안의 납기를 볼지. 안 주면 7일, 1부터 31까지. 예: 7", required = false) withinDays: Int?,
+    ): DeliveryRiskToolResponse = toolCall {
+        DeliveryRiskToolResponse.from(salesOrderService.getDeliveryRisk(withinDays ?: DEFAULT_WITHIN_DAYS))
+    }
+
+    companion object {
+        private const val DEFAULT_WITHIN_DAYS = 7
     }
 }
