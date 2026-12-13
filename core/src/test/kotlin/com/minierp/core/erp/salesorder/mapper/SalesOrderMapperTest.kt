@@ -775,6 +775,36 @@ class SalesOrderMapperTest {
             }
 
             @Test
+            fun `남은 작업지시는 RELEASED 와 RUNNING 만 세고 마감과 취소는 세지 않는다`() {
+                // given: A에 상태가 다른 작업지시를 더한다
+                masterFixture.계획과_기준정보를_지운다()
+                deliveryRiskSeed.시나리오_공장()
+                deliveryRiskSeed.상태별_작업지시를_더한다()
+
+                // when
+                val lines = salesOrderMapper.findDeliveryRiskLines(LocalDate.of(2026, 11, 29))
+
+                // then: DLR-07. RELEASED 40과 RUNNING 10만 남는다
+                val a = lines.single { it.orderNo == "SO-DR-A" }
+                assertThat(a.remainingWorkOrderCount).isEqualTo(2)
+                assertThat(a.remainingPlannedQty).isEqualTo(50)
+            }
+
+            @Test
+            fun `납기가 같으면 수주번호 순서로 읽는다`() {
+                // given: B와 납기가 같고 수주번호가 앞서는 줄을 나중에 넣는다
+                masterFixture.계획과_기준정보를_지운다()
+                deliveryRiskSeed.시나리오_공장()
+                deliveryRiskSeed.같은_납기_줄을_더한다()
+
+                // when
+                val lines = salesOrderMapper.findDeliveryRiskLines(LocalDate.of(2026, 11, 29))
+
+                // then: DLR-06
+                assertThat(lines.map { it.orderNo }).containsExactly("SO-DR-C", "SO-DR-AA", "SO-DR-B", "SO-DR-A")
+            }
+
+            @Test
             fun `기준일을 늘리면 먼 납기의 줄도 읽는다`() {
                 // given: 시나리오 공장. 기준일은 31일째인 12-23이다
                 masterFixture.계획과_기준정보를_지운다()

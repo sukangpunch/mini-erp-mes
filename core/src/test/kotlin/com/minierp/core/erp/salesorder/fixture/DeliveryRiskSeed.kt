@@ -34,9 +34,15 @@ class DeliveryRiskSeed(
     private val workOrderMapper: WorkOrderMapper,
 ) {
 
+    private var customerId: Long = 0
+    private var itemId: Long = 0
+    private var productionOrderId: Long = 0
+    private var equipmentId: Long = 0
+    private var moldId: Long = 0
+
     fun 시나리오_공장(): DeliveryRiskRefs {
-        val customerId = masterFixture.고객("납기위험사")
-        val itemId = masterFixture.완제품("F-DR", "납기 위험 완제품")
+        customerId = masterFixture.고객("납기위험사")
+        itemId = masterFixture.완제품("F-DR", "납기 위험 완제품")
 
         val a = 줄(customerId, itemId, "SO-DR-A", LocalDate.of(2026, 11, 25), 100, OrderLineStatus.PLANNED)
         val b = 줄(customerId, itemId, "SO-DR-B", LocalDate.of(2026, 11, 24), 50, OrderLineStatus.PLANNED)
@@ -51,6 +57,31 @@ class DeliveryRiskSeed(
 
         남은_작업지시(a, itemId)
         return DeliveryRiskRefs(itemId, a, b, c)
+    }
+
+    /** A의 생산오더에 RUNNING, CLOSED, CANCELLED 작업지시를 더한다. 남은 것은 RUNNING만 세어야 한다(DLR-07). */
+    fun 상태별_작업지시를_더한다() {
+        val ids = workOrderMapper.findNextWorkOrderIds(3)
+        val rows = listOf(
+            Triple(2L, 10L, WorkOrderStatus.RUNNING),
+            Triple(3L, 20L, WorkOrderStatus.CLOSED),
+            Triple(4L, 30L, WorkOrderStatus.CANCELLED),
+        )
+        workOrderMapper.insertWorkOrders(
+            ids.zip(rows).map { (id, row) ->
+                WorkOrder(
+                    id, "WO-$id", productionOrderId, equipmentId, moldId,
+                    LocalDate.of(2026, 11, 24), row.first, row.second,
+                    LocalDateTime.of(2026, 11, 24, 6, 0), LocalDateTime.of(2026, 11, 24, 18, 0),
+                    row.third,
+                )
+            },
+        )
+    }
+
+    /** B와 납기가 같고 수주번호가 앞서는 줄을 나중에 넣는다. 정렬이 넣은 순서가 아님을 본다(DLR-06). */
+    fun 같은_납기_줄을_더한다() {
+        줄(customerId, itemId, "SO-DR-AA", LocalDate.of(2026, 11, 24), 10, OrderLineStatus.PLANNED)
     }
 
     private fun 줄(
@@ -86,11 +117,11 @@ class DeliveryRiskSeed(
         salesOrderLineId: Long,
         itemId: Long,
     ) {
-        val equipmentId = masterFixture.조립기("eq-dr")
-        val moldId = masterFixture.받침대("J-DR", itemId)
+        equipmentId = masterFixture.조립기("eq-dr")
+        moldId = masterFixture.받침대("J-DR", itemId)
         masterFixture.금형을_올릴_수_있다(moldId, equipmentId)
         masterFixture.근무_달력(LocalDate.of(2026, 11, 24), LocalDate.of(2026, 11, 24))
-        val productionOrderId = productionOrderMapper.findNextProductionOrderId()
+        productionOrderId = productionOrderMapper.findNextProductionOrderId()
         productionOrderMapper.insertProductionOrder(
             ProductionOrder(
                 productionOrderId, "PO-$productionOrderId", salesOrderLineId, null,
