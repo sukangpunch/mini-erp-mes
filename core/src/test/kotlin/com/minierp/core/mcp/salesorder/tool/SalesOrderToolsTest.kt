@@ -3,7 +3,9 @@ package com.minierp.core.mcp.salesorder.tool
 import com.minierp.core.erp.salesorder.dto.request.RegisterSalesOrderLineRequest
 import com.minierp.core.erp.salesorder.dto.request.RegisterSalesOrderRequest
 import com.minierp.core.erp.salesorder.facade.SalesOrderFacade
+import com.minierp.core.erp.salesorder.fixture.DeliveryRiskSeed
 import com.minierp.core.foundation.support.FixedClockConfiguration
+import com.minierp.core.foundation.support.McpTestClient
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.master.fixture.MasterFixture
 import io.modelcontextprotocol.client.McpClient
@@ -41,6 +43,9 @@ class SalesOrderToolsTest {
     lateinit var salesOrderFacade: SalesOrderFacade
 
     @Autowired
+    lateinit var deliveryRiskSeed: DeliveryRiskSeed
+
+    @Autowired
     lateinit var jsonMapper: JsonMapper
 
     @LocalServerPort
@@ -51,7 +56,7 @@ class SalesOrderToolsTest {
     @AfterEach
     fun `붙은 것을 끊고 넣은 것을 지운다`() {
         clients.forEach { it.closeGracefully() }
-        masterFixture.수주와_기준정보를_지운다()
+        masterFixture.계획과_기준정보를_지운다()
     }
 
     @Nested
@@ -134,6 +139,88 @@ class SalesOrderToolsTest {
                 assertThat(result.isError()).isTrue()
                 // 둘째 줄부터는 Spring AI 가 원인의 메시지를 덧붙인 것이다
                 assertThat(textOf(result).lines().first()).isEqualTo("SALES_ORDER_NOT_FOUND: 수주를 찾을 수 없습니다 (SO-NOPE)")
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("get_delivery_risk - 납기가 가까운 줄 중 위험한 것을 본다")
+    inner class GetDeliveryRisk {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `며칠을 주지 않으면 기본 일곱 날로 보고 위험한 줄만 납기 순서로 준다`() {
+                // given: 시나리오 공장. 고정 시계의 오늘은 2026-11-23이다
+                masterFixture.계획과_기준정보를_지운다()
+                deliveryRiskSeed.시나리오_공장()
+                val client = McpTestClient(port, jsonMapper)
+
+                // when
+                val result = client.use { it.call("get_delivery_risk") }
+
+                // then: DLR-01, DLR-02, DLR-03, DLR-05
+                assertThat(result.isError()).isNotEqualTo(true)
+                val body = bodyOf(result)
+                assertThat(body["withinDays"].asInt()).isEqualTo(7)
+                assertThat(body["baseDate"].asString()).isEqualTo("2026-11-23")
+                assertThat(body["dueLimit"].asString()).isEqualTo("2026-11-29")
+                assertThat(body["totalLineCount"].asLong()).isEqualTo(3)
+                assertThat(body["riskyLineCount"].asLong()).isEqualTo(2)
+                val lines = body["lines"]
+                assertThat(lines.toList().map { it["orderNo"].asString() }).containsExactly("SO-C", "SO-A")
+                assertThat(lines[0]["shortageQty"].asLong()).isEqualTo(20)
+                val a = lines[1]
+                assertThat(a["itemCode"].asString()).isEqualTo("F-LH")
+                assertThat(a["dueDate"].asString()).isEqualTo("2026-11-25")
+                assertThat(a["orderQty"].asLong()).isEqualTo(100)
+                assertThat(a["reservedQty"].asLong()).isEqualTo(60)
+                assertThat(a["shortageQty"].asLong()).isEqualTo(40)
+                assertThat(a["remainingWorkOrderCount"].asLong()).isEqualTo(1)
+                assertThat(a["remainingPlannedQty"].asLong()).isEqualTo(40)
+            }
+
+            @Test
+            fun `서른한 날로 보면 먼 납기의 부족한 줄도 위험으로 준다`() {
+                // given: 시나리오 공장
+                masterFixture.계획과_기준정보를_지운다()
+                deliveryRiskSeed.시나리오_공장()
+                val client = McpTestClient(port, jsonMapper)
+
+                // when
+                val result = client.use { it.call("get_delivery_risk", mapOf("withinDays" to 31)) }
+
+                // then: DLR-02
+                assertThat(result.isError()).isNotEqualTo(true)
+                val body = bodyOf(result)
+                assertThat(body["totalLineCount"].asLong()).isEqualTo(4)
+                assertThat(body["riskyLineCount"].asLong()).isEqualTo(3)
+                assertThat(body["lines"].toList().map { it["orderNo"].asString() }).containsExactly("SO-C", "SO-A", "SO-D")
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `며칠이 0이나 32면 isError 와 받은 값을 담은 INVALID_REQUEST 다`() {
+                // given: 따로 준비할 것이 없다
+                val client = McpTestClient(port, jsonMapper)
+
+                // when
+                val zero = client.use { it.call("get_delivery_risk", mapOf("withinDays" to 0)) }
+                val over = McpTestClient(port, jsonMapper).use { it.call("get_delivery_risk", mapOf("withinDays" to 32)) }
+
+                // then: DLR-08
+                assertThat(zero.isError()).isTrue()
+                assertThat(textOf(zero).lines().first())
+                    .isEqualTo("INVALID_REQUEST: 요청의 값이 올바르지 않습니다 (withinDays 는 1부터 31 사이여야 합니다: 0)")
+                assertThat(over.isError()).isTrue()
+                assertThat(textOf(over).lines().first())
+                    .isEqualTo("INVALID_REQUEST: 요청의 값이 올바르지 않습니다 (withinDays 는 1부터 31 사이여야 합니다: 32)")
             }
         }
     }

@@ -1,9 +1,12 @@
 package com.minierp.core.erp.salesorder.service
 
+import com.minierp.core.global.config.ClockConfig
 import com.minierp.core.global.exception.BusinessException
+import com.minierp.core.global.exception.CommonErrorCode.INVALID_REQUEST
 import com.minierp.core.erp.salesorder.domain.OrderLineStatus
 import com.minierp.core.erp.salesorder.domain.SalesOrder
 import com.minierp.core.erp.salesorder.domain.SalesOrderLine
+import com.minierp.core.erp.salesorder.dto.internal.DeliveryRiskLineDto
 import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderLineDto
 import com.minierp.core.erp.salesorder.dto.internal.OpenSalesOrderLineDto
@@ -30,6 +33,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.dao.DuplicateKeyException
+import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -41,7 +45,8 @@ import java.time.LocalDateTime
 class SalesOrderServiceUnitTest {
 
     private val salesOrderMapper = mockk<SalesOrderMapper>()
-    private val salesOrderService = SalesOrderService(salesOrderMapper)
+    private val clock = Clock.fixed(ORDERED_AT.atZone(ClockConfig.ZONE).toInstant(), ClockConfig.ZONE)
+    private val salesOrderService = SalesOrderService(salesOrderMapper, clock)
 
     @Nested
     @DisplayName("register - 수주를 저장한다")
@@ -526,6 +531,76 @@ class SalesOrderServiceUnitTest {
                     .isEqualTo(LINE_NOT_PLANNED)
             }
         }
+    }
+
+    @Nested
+    @DisplayName("getDeliveryRisk - 납기가 가까운 줄 중 위험한 것을 본다")
+    inner class GetDeliveryRisk {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `오늘부터 일곱 날 안에 부족한 줄만 위험으로 돌려주고 전체 줄 수를 함께 준다`() {
+                // given: 오늘은 2026-11-23이고 매퍼는 기간 안 세 줄을 납기 순서로 준다
+                every { salesOrderMapper.findDeliveryRiskLines(LocalDate.of(2026, 11, 29)) } returns listOf(
+                    riskLine("SO-C", LocalDate.of(2026, 11, 22), 30, 10, 20, 0, 0),
+                    riskLine("SO-B", LocalDate.of(2026, 11, 24), 50, 50, 0, 0, 0),
+                    riskLine("SO-A", LocalDate.of(2026, 11, 25), 100, 60, 40, 1, 40),
+                )
+
+                // when
+                val risk = salesOrderService.getDeliveryRisk(7)
+
+                // then: DLR-01, DLR-02, DLR-03. A는 만들 예정이 있어도 예약이 모자라 위험하다
+                assertThat(risk.withinDays).isEqualTo(7)
+                assertThat(risk.baseDate).isEqualTo(LocalDate.of(2026, 11, 23))
+                assertThat(risk.dueLimit).isEqualTo(LocalDate.of(2026, 11, 29))
+                assertThat(risk.totalLineCount).isEqualTo(3)
+                assertThat(risk.riskyLineCount).isEqualTo(2)
+                assertThat(risk.lines.map { it.orderNo }).containsExactly("SO-C", "SO-A")
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `며칠이 1보다 작거나 31보다 크면 받은 값을 담아 INVALID_REQUEST 다`() {
+                // given: 따로 준비할 것이 없다
+
+                // when & then: DLR-08
+                assertThatThrownBy { salesOrderService.getDeliveryRisk(0) }
+                    .isInstanceOf(BusinessException::class.java)
+                    .satisfies({
+                        val exception = it as BusinessException
+                        assertThat(exception.errorCode).isEqualTo(INVALID_REQUEST)
+                        assertThat(exception.details).containsExactly("withinDays 는 1부터 31 사이여야 합니다: 0")
+                    })
+                assertThatThrownBy { salesOrderService.getDeliveryRisk(32) }
+                    .isInstanceOf(BusinessException::class.java)
+                    .satisfies({
+                        val exception = it as BusinessException
+                        assertThat(exception.errorCode).isEqualTo(INVALID_REQUEST)
+                        assertThat(exception.details).containsExactly("withinDays 는 1부터 31 사이여야 합니다: 32")
+                    })
+            }
+        }
+
+        private fun riskLine(
+            orderNo: String,
+            dueDate: LocalDate,
+            orderQty: Long,
+            reservedQty: Long,
+            shortageQty: Long,
+            remainingWorkOrderCount: Long,
+            remainingPlannedQty: Long,
+        ) = DeliveryRiskLineDto(
+            orderNo, 1, "F-LH", "사이드 몰딩 LH", dueDate, orderQty, reservedQty, shortageQty,
+            remainingWorkOrderCount, remainingPlannedQty,
+        )
     }
 
     private fun stubNewOrder(

@@ -1,5 +1,6 @@
 package com.minierp.core.erp.salesorder.mapper
 
+import com.minierp.core.erp.salesorder.fixture.DeliveryRiskSeed
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.erp.salesorder.domain.OrderLineStatus
@@ -34,6 +35,9 @@ class SalesOrderMapperTest {
 
     @Autowired
     lateinit var masterFixture: MasterFixture
+
+    @Autowired
+    lateinit var deliveryRiskSeed: DeliveryRiskSeed
 
     var customerId: Long = 0
     var lhItemId: Long = 0
@@ -735,6 +739,53 @@ class SalesOrderMapperTest {
 
                 // then
                 assertThat(updated).isZero()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findDeliveryRiskLines - 납기 위험을 판단할 줄을 예약과 남은 작업지시와 함께 읽는다")
+    inner class FindDeliveryRiskLines {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `기준일까지의 OPEN 과 PLANNED 줄을 납기 순서로 읽고 지난 납기도 포함한다`() {
+                // given: 시나리오 공장. 오늘은 2026-11-23이고 기준일은 7일째인 11-29다
+                masterFixture.계획과_기준정보를_지운다()
+                deliveryRiskSeed.시나리오_공장()
+
+                // when
+                val lines = salesOrderMapper.findDeliveryRiskLines(LocalDate.of(2026, 11, 29))
+
+                // then: DLR-02, DLR-05, DLR-06. D는 기간 밖이고 E는 출하되어 없다
+                assertThat(lines.map { it.orderNo }).containsExactly("SO-C", "SO-B", "SO-A")
+                assertThat(lines.map { it.shortageQty }).containsExactly(20L, 0L, 40L)
+                val a = lines.single { it.orderNo == "SO-A" }
+                assertThat(a.itemCode).isEqualTo("F-LH")
+                assertThat(a.orderQty).isEqualTo(100)
+                assertThat(a.reservedQty).isEqualTo(60)
+                assertThat(a.remainingWorkOrderCount).isEqualTo(1)
+                assertThat(a.remainingPlannedQty).isEqualTo(40)
+                val c = lines.single { it.orderNo == "SO-C" }
+                assertThat(c.remainingWorkOrderCount).isZero()
+                assertThat(c.remainingPlannedQty).isZero()
+            }
+
+            @Test
+            fun `기준일을 늘리면 먼 납기의 줄도 읽는다`() {
+                // given: 시나리오 공장. 기준일은 31일째인 12-23이다
+                masterFixture.계획과_기준정보를_지운다()
+                deliveryRiskSeed.시나리오_공장()
+
+                // when
+                val lines = salesOrderMapper.findDeliveryRiskLines(LocalDate.of(2026, 12, 23))
+
+                // then: DLR-02
+                assertThat(lines.map { it.orderNo }).containsExactly("SO-C", "SO-B", "SO-A", "SO-D")
+                assertThat(lines.single { it.orderNo == "SO-D" }.shortageQty).isEqualTo(100)
             }
         }
     }
