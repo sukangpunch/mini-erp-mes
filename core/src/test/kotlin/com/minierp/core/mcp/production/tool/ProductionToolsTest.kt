@@ -195,6 +195,7 @@ class ProductionToolsTest {
                 )
 
                 // then: PTR-08
+                assertThat(result.isError()).isTrue()
                 assertThat(client.errorOf(result))
                     .isEqualTo("INVALID_REQUEST: 요청의 값이 올바르지 않습니다 (HOUR 칸의 기간은 7 작업일을 넘을 수 없습니다: 2026-12-01 ~ 2026-12-08)")
             }
@@ -207,6 +208,7 @@ class ProductionToolsTest {
                 val result = client.call("get_process_trend", mapOf("bucket" to "HOUR", "workOrderNo" to "WO-1", "fromDate" to "2026-12-01"))
 
                 // then: PTR-01
+                assertThat(result.isError()).isTrue()
                 assertThat(client.errorOf(result)).isEqualTo(
                     "INVALID_REQUEST: 요청의 값이 올바르지 않습니다 (작업지시로 볼 때는 fromDate 와 toDate 를 주지 않습니다: fromDate=2026-12-01, toDate=없음)",
                 )
@@ -223,6 +225,7 @@ class ProductionToolsTest {
                 )
 
                 // then
+                assertThat(result.isError()).isTrue()
                 assertThat(client.errorOf(result)).isEqualTo("EQUIPMENT_NOT_FOUND: 설비를 찾을 수 없습니다 (eq99)")
             }
 
@@ -234,6 +237,7 @@ class ProductionToolsTest {
                 val result = client.call("get_process_trend", mapOf("bucket" to "HOUR", "workOrderNo" to "WO-0"))
 
                 // then
+                assertThat(result.isError()).isTrue()
                 assertThat(client.errorOf(result)).isEqualTo("WORK_ORDER_NOT_FOUND: 작업지시를 찾을 수 없습니다 (WO-0)")
             }
         }
