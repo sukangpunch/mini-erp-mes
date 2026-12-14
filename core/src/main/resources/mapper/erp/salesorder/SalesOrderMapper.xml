@@ -118,6 +118,45 @@
         ORDER BY sol.due_date, so.ordered_at, so.order_no, sol.line_no
     ]]></select>
 
+    <!-- 납기 위험을 판단할 줄을 한 번에 읽는다(DLR-01, DLR-05, DLR-07).
+         예약과 작업지시는 줄마다 따로 모아 붙인다. 그대로 조인하면 예약 수와 작업지시 수만큼 줄이 불어난다.
+         예약된 양품은 그 줄의 품목과 같은 ACTIVE 예약만 센다. 성형품 예약은 완제품 양품이 아니다 -->
+    <select id="findDeliveryRiskLines" resultType="com.minierp.core.erp.salesorder.dto.internal.DeliveryRiskLineDto"><![CDATA[
+        SELECT so.order_no,
+               sol.line_no,
+               i.item_code,
+               i.item_name,
+               sol.due_date,
+               sol.order_qty,
+               NVL(r.reserved_qty, 0) AS reserved_qty,
+               GREATEST(sol.order_qty - NVL(r.reserved_qty, 0), 0) AS shortage_qty,
+               NVL(w.remaining_work_order_count, 0) AS remaining_work_order_count,
+               NVL(w.remaining_planned_qty, 0) AS remaining_planned_qty
+        FROM sales_order_line sol
+        JOIN sales_order so ON so.sales_order_id = sol.sales_order_id
+        JOIN item i ON i.item_id = sol.item_id
+        LEFT JOIN (
+            SELECT sr.sales_order_line_id, SUM(sr.qty) AS reserved_qty
+            FROM stock_reservation sr
+            JOIN sales_order_line l ON l.sales_order_line_id = sr.sales_order_line_id
+            WHERE sr.status = 'ACTIVE'
+              AND sr.item_id = l.item_id
+            GROUP BY sr.sales_order_line_id
+        ) r ON r.sales_order_line_id = sol.sales_order_line_id
+        LEFT JOIN (
+            SELECT po.sales_order_line_id,
+                   COUNT(*) AS remaining_work_order_count,
+                   SUM(wo.planned_qty) AS remaining_planned_qty
+            FROM production_order po
+            JOIN work_order wo ON wo.production_order_id = po.production_order_id
+            WHERE wo.status IN ('RELEASED', 'RUNNING')
+            GROUP BY po.sales_order_line_id
+        ) w ON w.sales_order_line_id = sol.sales_order_line_id
+        WHERE sol.status IN ('OPEN', 'PLANNED')
+          AND sol.due_date <= #{dueLimit}
+        ORDER BY sol.due_date, so.order_no, sol.line_no
+    ]]></select>
+
     <!-- 두 곳이 같은 줄을 동시에 보내지 못하게 잠근다 -->
     <select id="findLineByIdForUpdate" resultType="com.minierp.core.erp.salesorder.domain.SalesOrderLine" flushCache="true">
         SELECT sol.sales_order_line_id, sol.sales_order_id, sol.line_no, sol.item_id, sol.order_qty, sol.due_date, sol.status
