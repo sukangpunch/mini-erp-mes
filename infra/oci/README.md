@@ -29,7 +29,11 @@ infra/oci/scripts/push-images.sh               # 3. 맥에서 ARM 이미지를 �
 infra/oci/scripts/deploy.sh                    # 5. 서버가 .env 를 만들고 이미지를 받아 띄운다
 ```
 
-무료 ARM 서버는 자리가 모자라 `Out of host capacity`로 실패할 때가 있습니다. 잠시 뒤 다시 하거나, `ocpus`와 `memory_gb`를 낮춰 만든 뒤 나중에 올립니다.
+무료 ARM 서버는 자리가 모자라 `Out of host capacity`로 실패할 때가 있습니다. 이때는 서버만 빠지고 나머지는 만들어진 채로 남으므로, 다시 `apply`하면 서버만 다시 요청합니다. 2026-12-16에는 오사카에서 4 OCPU, 24GB도 2 OCPU, 12GB도 저녁 내내 잡히지 않았습니다.
+
+- 크기를 낮춥니다. `terraform.tfvars`에 `ocpus = 2`, `memory_gb = 12`를 적어 먼저 만들고, 자리가 나면 두 줄을 지우고 `apply`해 키웁니다. 키우면 같은 서버가 재부팅만 합니다(Oracle 문서). 키울 자리가 없을 때 어떻게 되는지는 문서에 없으므로, 키우기 전에 자리가 있는지(Compute Capacity Report) 먼저 봅니다.
+- 장애 도메인을 바꿔 가며 다시 시도합니다. 오사카는 가용 영역이 하나라 `fault_domain`(`FAULT-DOMAIN-1`~`3`)만 바꿀 수 있습니다. 서버를 잡은 뒤에는 그 값을 `terraform.tfvars`에 적어 둡니다. 값이 바뀌면 서버를 새로 만들자고 합니다.
+- 무료 A1은 홈 리전에서만 무료입니다. 다른 리전으로 옮기면 정가를 냅니다.
 
 **다시 배포하기**
 

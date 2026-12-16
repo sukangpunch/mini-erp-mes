@@ -49,6 +49,15 @@ variable "boot_volume_gb" {
   default     = 100
 }
 
+variable "fault_domain" {
+  description = <<-EOT
+    서버를 둘 장애 도메인(FAULT-DOMAIN-1~3). 비우면 Oracle 이 고른다.
+    오사카는 가용 영역이 하나라, 자리가 없을 때 장애 도메인을 바꿔 가며 시도한다. 서버를 만든 뒤 바꾸면 서버를 새로 만든다
+  EOT
+  type        = string
+  default     = null
+}
+
 variable "vcn_cidr" {
   description = "이 프로젝트만의 VCN"
   type        = string

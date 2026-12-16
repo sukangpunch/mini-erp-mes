@@ -8,6 +8,7 @@ data "oci_identity_availability_domains" "all" {
 resource "oci_core_instance" "server" {
   compartment_id      = oci_identity_compartment.main.id
   availability_domain = data.oci_identity_availability_domains.all.availability_domains[0].name
+  fault_domain        = var.fault_domain
   display_name        = var.project
   shape               = "VM.Standard.A1.Flex"
 
