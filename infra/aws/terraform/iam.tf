@@ -29,7 +29,7 @@ resource "aws_iam_role_policy_attachment" "ssm_core" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
-# 비밀번호는 Terraform 이 만들지 않는다. 상태 파일에 남지 않게 infra/scripts/create-secrets.sh 가 넣는다
+# 비밀번호는 Terraform 이 만들지 않는다. 상태 파일에 남지 않게 infra/aws/scripts/create-secrets.sh 가 넣는다
 data "aws_iam_policy_document" "read_parameters" {
   statement {
     actions   = ["ssm:GetParametersByPath", "ssm:GetParameter", "ssm:GetParameters"]

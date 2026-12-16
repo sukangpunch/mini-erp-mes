@@ -8,7 +8,7 @@ resource "aws_instance" "server" {
   vpc_security_group_ids = [aws_security_group.server.id]
   iam_instance_profile   = aws_iam_instance_profile.server.name
 
-  # 처음 켤 때만 돈다. Docker 를 설치하고 저장소를 받아 infra/server/start.sh 를 돌린다.
+  # 처음 켤 때만 돈다. Docker 를 설치하고 저장소를 받아 infra/server/up.sh aws 를 돌린다.
   # 바꾸면 서버를 새로 만든다. 새로 만들지 않으면 서버를 멈췄다 켜기만 하고 이 스크립트는 다시 돌지 않는다
   user_data_replace_on_change = true
   user_data = templatefile("${path.module}/user_data.sh.tftpl", {

@@ -1,8 +1,8 @@
 #!/bin/bash
 # 내 컴퓨터에서 서버의 공장을 켜고 멈춘다. 게임 시계만 멈추고 core 와 시뮬레이터는 켜 둔다(CLK-09, 2026-12-05에 사용자가 정함).
-#   infra/scripts/factory.sh status   # 지금 게임 시각과 멈췄는지
-#   infra/scripts/factory.sh start    # 켠다. 이미 흐르면 그대로
-#   infra/scripts/factory.sh stop     # 멈춘다. 이미 멈췄으면 그대로
+#   infra/aws/scripts/factory.sh status   # 지금 게임 시각과 멈췄는지
+#   infra/aws/scripts/factory.sh start    # 켠다. 이미 흐르면 그대로
+#   infra/aws/scripts/factory.sh stop     # 멈춘다. 이미 멈췄으면 그대로
 # 배포한 뒤의 서버는 멈춘 채로 뜬다. core 의 포트를 열지 않으므로 SSM 으로 서버 안에서 core 를 부른다
 set -euo pipefail
 
@@ -17,8 +17,8 @@ case "$ACTION" in
     ;;
 esac
 
-ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-TF="$ROOT/infra/terraform"
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+TF="$ROOT/infra/aws/terraform"
 INSTANCE="$(terraform -chdir="$TF" output -raw instance_id)"
 REGION="$(terraform -chdir="$TF" output -raw region)"
 

@@ -1,23 +1,23 @@
 #!/bin/bash
-# 서버에서 infra/server/start.sh 를 돌려 저장소, .env, 이미지를 새로 맞추고 다시 띄운다. SSM 으로 보내므로 포트가 필요 없다.
+# 서버에서 infra/server/up.sh aws 를 돌려 저장소, .env, 이미지를 새로 맞추고 다시 띄운다. SSM 으로 보내므로 포트가 필요 없다.
 # 볼륨까지 지우고 띄우므로 서버의 DB 와 게임 시계가 처음부터 다시 시작한다(2026-12-05에 사용자가 정함)
-#   infra/scripts/deploy.sh          # 서버의 저장소를 지금 로컬의 브랜치로 맞춰서
-#   infra/scripts/deploy.sh <브랜치>  # 다른 브랜치로
+#   infra/aws/scripts/deploy.sh          # 서버의 저장소를 지금 로컬의 브랜치로 맞춰서
+#   infra/aws/scripts/deploy.sh <브랜치>  # 다른 브랜치로
 # push-images.sh 를 돌린 브랜치에서 그대로 돌린다. 그래야 이미지와 Compose 설정이 같은 커밋에서 나온다.
 # 끝날 때까지 기다리고, 서버에서 실패하면 0 이 아닌 값으로 끝난다
 set -euo pipefail
 
 PROJECT="${PROJECT:-mini-erp-mes}"
-ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 REF="${1:-$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)}"
-TF="$ROOT/infra/terraform"
+TF="$ROOT/infra/aws/terraform"
 INSTANCE="$(terraform -chdir="$TF" output -raw instance_id)"
 # 서버를 만든 리전을 Terraform 에서 읽는다. 환경 변수의 리전과 어긋나면 서버를 찾지 못한다
 REGION="$(terraform -chdir="$TF" output -raw region)"
 
 command_id="$(aws ssm send-command --region "$REGION" --instance-ids "$INSTANCE" \
   --document-name AWS-RunShellScript --comment "$PROJECT deploy $REF" \
-  --parameters "commands=[\"PROJECT=$PROJECT AWS_REGION=$REGION /opt/$PROJECT/infra/server/start.sh $REF\"],executionTimeout=[\"1200\"]" \
+  --parameters "commands=[\"PROJECT=$PROJECT AWS_REGION=$REGION /opt/$PROJECT/infra/server/up.sh aws $REF\"],executionTimeout=[\"1200\"]" \
   --query 'Command.CommandId' --output text)"
 echo "보냄: $command_id ($INSTANCE, $REGION, $REF)"
 
