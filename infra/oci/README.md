@@ -1,0 +1,98 @@
+# 서버 (Oracle Cloud)
+
+지금 쓰는 곳입니다(2026-12-16부터). 두 클라우드가 함께 쓰는 Compose 와 띄우는 순서(`infra/server/up.sh`)는 `infra/`에 있고, 이 폴더에는 Oracle Cloud 에 묶인 것(Terraform, 금고에서 `.env` 만들기, 서버에 닿는 스크립트)만 있습니다.
+
+오사카 리전(홈 리전)의 무료 ARM 서버 한 대(VM.Standard.A1.Flex, OCPU 4, 메모리 24GB, 디스크 100GB)에서 같은 Compose로 넷을 띄웁니다. 인터넷에서 들어오는 포트는 없습니다. 들어가기와 터널은 OCI Bastion을 거치고, 배포와 공장 켜기, 멈추기는 Run Command로 보냅니다. 서버는 이미지를 빌드하지 않고 GHCR에서 받기만 합니다. 정한 것과 이유는 `infra/CLAUDE.md`의 "서버의 구성"에 있습니다. 2026-12-16에 AWS에서 옮겼습니다.
+
+준비할 것:
+- OCI CLI(`brew install oci-cli`)와 API 키. `~/.oci/config`의 `DEFAULT` 프로필로 붙습니다(`oci setup config`, 또는 콘솔의 "API 키 추가"가 보여 주는 설정을 붙여 넣음)
+- Terraform 1.15
+- SSH 키(`~/.ssh/id_ed25519`). 서버의 opc 계정과 Bastion 세션에 씁니다. 다른 키면 `terraform.tfvars`의 `ssh_public_key_path`와 `SSH_KEY` 환경 변수를 바꿉니다
+- GHCR에 올릴 권한(`gh auth refresh -h github.com -s write:packages`)
+
+**처음 띄우기**
+
+금고도 Terraform이 만들므로 서버와 금고를 한 번에 만든 뒤 비밀과 이미지를 채우고 배포합니다. 서버가 처음 켜질 때는 금고가 비어 있어 컨테이너 없이 멈춰 있고(cloud-init 기록에 그 까닭이 남음), 마지막의 `deploy.sh`가 띄웁니다.
+
+```bash
+cd infra/oci/terraform
+cp terraform.tfvars.example terraform.tfvars   # 테넌시 OCID, 예산 알림 메일 (선택)
+terraform init
+terraform plan -out=tfplan                 # 1. 구획, 네트워크, Bastion, 금고, 권한, 서버
+terraform apply tfplan
+cd ../../..                                # 아래 명령은 저장소의 맨 위에서 돌린다
+
+infra/oci/scripts/create-secrets.sh            # 2. 무작위 비밀번호를 Vault 에 (처음 한 번)
+gh auth token | docker login ghcr.io -u <GitHub 사용자> --password-stdin
+infra/oci/scripts/push-images.sh               # 3. 맥에서 ARM 이미지를 빌드해 GHCR에 올리고 이름을 Vault 에. 태그는 커밋 해시
+# 4. GHCR의 새 패키지는 비공개로 만들어진다. GitHub의 패키지 설정에서 둘 다 공개로 바꾼다(서버는 로그인 없이 받는다)
+infra/oci/scripts/deploy.sh                    # 5. 서버가 .env 를 만들고 이미지를 받아 띄운다
+```
+
+무료 ARM 서버는 자리가 모자라 `Out of host capacity`로 실패할 때가 있습니다. 이때는 서버만 빠지고 나머지는 만들어진 채로 남으므로, 다시 `apply`하면 서버만 다시 요청합니다. 2026-12-16에는 오사카에서 4 OCPU, 24GB도 2 OCPU, 12GB도 저녁 내내 잡히지 않았습니다.
+
+- 크기를 낮춥니다. `terraform.tfvars`에 `ocpus = 2`, `memory_gb = 12`를 적어 먼저 만들고, 자리가 나면 두 줄을 지우고 `apply`해 키웁니다. 키우면 같은 서버가 재부팅만 합니다(Oracle 문서). 키울 자리가 없을 때 어떻게 되는지는 문서에 없으므로, 키우기 전에 자리가 있는지(Compute Capacity Report) 먼저 봅니다.
+- 장애 도메인을 바꿔 가며 다시 시도합니다. 오사카는 가용 영역이 하나라 `fault_domain`(`FAULT-DOMAIN-1`~`3`)만 바꿀 수 있습니다. 서버를 잡은 뒤에는 그 값을 `terraform.tfvars`에 적어 둡니다. 값이 바뀌면 서버를 새로 만들자고 합니다.
+- 무료 A1은 홈 리전에서만 무료입니다. 다른 리전으로 옮기면 정가를 냅니다.
+
+**다시 배포하기**
+
+```bash
+infra/oci/scripts/push-images.sh               # 새 이미지를 올리고 금고의 이미지 이름을 바꿈
+infra/oci/scripts/deploy.sh                    # 서버가 지금 브랜치를 받아 .env를 다시 만들고, 볼륨까지 지운 뒤 처음부터 띄움
+```
+
+두 명령은 같은 브랜치에서 돌립니다. 그래야 이미지와 서버의 Compose 설정이 같은 커밋에서 나옵니다. 평소에는 main에서 돌립니다. Run Command는 결과의 끝 1KB만 돌려주므로, 전체 기록은 서버의 `/tmp/deploy.log`에 있습니다.
+
+배포할 때마다 서버의 DB, 게임 시계, 브로커가 처음부터 다시 시작합니다(2026-12-05에 사용자가 정함). 시뮬레이터가 이어 갈 상태를 저장하기 전에는 다시 뜬 시뮬레이터의 순번이 앞 실행과 겹쳐, 수집기가 새 사건을 중복으로 버리기 때문입니다. 배포가 아닌데 시뮬레이터가 혼자 다시 뜨는 경우(엔진이 멈춰 컨테이너가 다시 띄움, 서버를 다시 켬)는 이것으로 막지 못합니다.
+
+**공장을 켜고 멈추기**
+
+배포한 뒤의 공장은 게임 시계가 멈춘 채로 뜹니다. 켜야 흐릅니다(2026-12-05에 사용자가 정함). 멈춰도 core와 시뮬레이터는 켜져 있고 게임 시각만 머뭅니다.
+
+```bash
+infra/oci/scripts/factory.sh status            # 지금 게임 시각과 멈췄는지
+infra/oci/scripts/factory.sh start             # 켠다. 이미 흐르면 그대로
+infra/oci/scripts/factory.sh stop              # 멈춘다. 이미 멈췄으면 그대로
+```
+
+**공장 화면으로 보기**
+
+서버에는 웹을 띄우지 않고 문도 열지 않습니다. Bastion을 거친 터널로 서버의 core를 내 컴퓨터에 잇고, 로컬의 웹 개발 서버가 그쪽을 보게 합니다(2026-12-06에 사용자가 정함).
+
+처음이면 웹의 의존성부터 받습니다(`web/README.md`의 "띄우기").
+
+```bash
+infra/oci/scripts/tunnel.sh                                # 1. 서버의 core 를 http://localhost:18080 으로 이음. 이어 둔 채로 둔다
+cd web && CORE_URL=http://localhost:18080 npm run dev  # 2. 다른 창에서. http://localhost:5173/mes 의 공장
+```
+
+공장이 무엇을 하는지는 서버의 셸(아래 "들어가기와 보기")에서 `cd /opt/mini-erp-mes/infra && sudo docker compose exec simulator simulator watch`로 봅니다.
+
+**들어가기와 보기**
+
+```bash
+infra/oci/scripts/ssh.sh                       # Bastion 세션을 열고(1분쯤) 서버의 셸로. 나오면 세션을 지운다
+infra/oci/scripts/run-on-server.sh 60 "sudo docker compose -f /opt/mini-erp-mes/infra/docker-compose.yml ps"   # 명령 하나만
+```
+
+처음 켤 때의 기록은 서버의 `/var/log/cloud-init-output.log`에 있습니다.
+
+**멈추기와 지우기**
+
+```bash
+terraform -chdir=infra/oci/terraform destroy   # 서버, 네트워크, Bastion, 권한, 금고를 지움. 데이터도 사라짐
+```
+
+금고는 바로 지워지지 않고 7일 넘게 기다린 뒤 지워집니다. 그동안은 같은 이름의 금고를 다시 만들 수 있지만 비밀은 함께 사라집니다. 서버를 꺼 두어도 게임 시계는 흐르므로 끄지 않고 늘 켜 둡니다.
+
+**비용**
+
+| 무엇 | 월 |
+| --- | ---: |
+| Ampere A1 (OCPU 4, 메모리 24GB) | 0원 (Always Free) |
+| 부트 볼륨 100GB | 0원 (Always Free, 합쳐서 200GB까지) |
+| Vault 비밀, SOFTWARE 키, Bastion | 0원 |
+| 합계 | 0원 |
+
+무료 한도를 넘으면 1달러 예산 알림이 메일로 옵니다(`budget_email`을 적었을 때). 계정은 유료(Pay As You Go)로 바꿔 두었고, 그 계정의 무료 한도(OCPU 4, 메모리 24GB)는 사용자가 확인했습니다(2026-12-16). 무료 계정만 쓰는 문서의 한도(OCPU 2, 메모리 12GB)와 다릅니다.

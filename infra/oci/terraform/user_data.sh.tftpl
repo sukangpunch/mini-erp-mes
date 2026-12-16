@@ -1,0 +1,41 @@
+#!/bin/bash
+# 서버를 처음 켤 때 한 번 돈다(cloud-init). 기록은 서버의 /var/log/cloud-init-output.log 에 남는다.
+# Docker, Compose, OCI CLI 를 설치하고, 저장소를 받아 infra/server/up.sh oci 로 띄운다
+set -euxo pipefail
+
+# 로그의 시각을 core 와 같게 한국 시간으로 맞춘다
+timedatectl set-timezone Asia/Seoul
+
+# 서버가 어느 구획과 금고를 읽을지. 비밀이 아니라 OCID 다. 배포 때마다 env-from-vault.sh 가 읽는다
+mkdir -p /etc/${project}
+cat > /etc/${project}/server.env <<ENV
+PROJECT=${project}
+OCI_REGION=${region}
+OCI_COMPARTMENT_ID=${compartment_id}
+OCI_VAULT_ID=${vault_id}
+ENV
+
+# Run Command 는 ocarun 계정으로 돈다. 배포는 Docker 와 /opt 를 다루므로 root 로 넘어갈 수 있게 한다
+echo 'ocarun ALL=(ALL) NOPASSWD:ALL' > /tmp/101-oracle-cloud-agent-run-command
+visudo -cf /tmp/101-oracle-cloud-agent-run-command
+install -m 440 /tmp/101-oracle-cloud-agent-run-command /etc/sudoers.d/
+
+dnf install -y dnf-plugins-core git
+# Oracle Linux 의 저장소에는 Docker 가 없어 Docker 의 저장소에서 받는다
+dnf config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
+dnf install -y docker-ce docker-ce-cli containerd.io
+systemctl enable --now docker
+
+# Compose 는 버전을 고정하려고 릴리스에서 받는다. 버전과 체크섬은 2026-12-05에 GitHub 릴리스에서 확인했다
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL -o /usr/local/lib/docker/cli-plugins/docker-compose \
+  https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-aarch64
+echo "e169103deb35aa6633a78eca0a2a0658275d573dd689a33c839c71badfa00cce  /usr/local/lib/docker/cli-plugins/docker-compose" | sha256sum -c -
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+# 서버가 금고를 읽을 OCI CLI. 서버 자신의 신분증(instance principal)으로 붙어 키를 두지 않는다
+dnf install -y oraclelinux-developer-release-el9
+dnf install -y python39-oci-cli
+
+git clone --depth 1 --branch "${repo_ref}" "${repo_url}" /opt/${project}
+/opt/${project}/infra/server/up.sh oci

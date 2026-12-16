@@ -22,7 +22,7 @@
 
 버전은 `package.json`에 `^` 없이 고정한다. 올릴 때는 npm의 최신과 공식 문서를 확인하고 `npm install`로 잠금 파일을 함께 고친다. Node는 `.nvmrc`의 버전을 쓴다.
 
-서버의 core를 볼 때는 SSM 터널(`infra/scripts/tunnel.sh`)을 열고 `CORE_URL=http://localhost:18080 npm run dev`로 띄운다. Vite가 `/api`를 그쪽으로 넘긴다(2026-12-06에 사용자가 정함).
+서버의 core를 볼 때는 Bastion 터널(`infra/oci/scripts/tunnel.sh`)을 열고 `CORE_URL=http://localhost:18080 npm run dev`로 띄운다. Vite가 `/api`를 그쪽으로 넘긴다(2026-12-06에 사용자가 정함).
 
 ## 명령
 

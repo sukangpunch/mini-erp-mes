@@ -4,7 +4,7 @@
 <rect x="0" y="3360" width="340" height="200" rx="14" fill="#fafafa" stroke="#b8b8b8" stroke-width="1.4"/>
 <text x="6" y="3351" font-size="17" font-weight="700" fill="#666">내 컴퓨터</text>
 <rect x="380" y="3360" width="1540" height="700" rx="14" fill="#fafafa" stroke="#b8b8b8" stroke-width="1.4"/>
-<text x="386" y="3351" font-size="17" font-weight="700" fill="#666">AWS 서버 (서울, t4g.large): Docker Compose</text>
+<text x="386" y="3351" font-size="17" font-weight="700" fill="#666">Oracle Cloud 서버 (오사카, 무료 ARM A1): Docker Compose</text>
 <rect x="30" y="3384" width="280" height="150" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
 <g fill="#2b2b2b"><text x="44.0" y="3451.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">웹</tspan><tspan font-weight="400"> (React, Canvas)</tspan></text>
 <text x="44.0" y="3476.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">ERP 화면, MES 화면, 공장 화면</tspan></text></g>
@@ -31,8 +31,8 @@
 <g fill="#2b2b2b"><text x="1010.0" y="3964.3" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="700">Oracle Free</tspan></text>
 <text x="1010.0" y="3989.0" font-size="17" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">스키마는 core의 Flyway가 만듦</tspan></text></g>
 <path d="M 310.0 3459.0 L 1010.0 3459.0 L 1010.0 3520.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-end="url(#head)"/>
-<rect x="576.3" y="3445.5" width="167.4" height="27.0" rx="4" fill="#fff" opacity="0.95"/>
-<g fill="#666"><text x="660.0" y="3463.7" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">REST, SSE (SSM 터널)</tspan></text></g>
+<rect x="563.5" y="3445.5" width="193.0" height="27.0" rx="4" fill="#fff" opacity="0.95"/>
+<g fill="#666"><text x="660.0" y="3463.7" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">REST, SSE (Bastion 터널)</tspan></text></g>
 <path d="M 660.0 3635.0 L 820.0 3635.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" stroke-dasharray="7 6" marker-end="url(#head)"/>
 <rect x="675.4" y="3621.5" width="129.2" height="27.0" rx="4" fill="#fff" opacity="0.95"/>
 <g fill="#666"><text x="740.0" y="3639.7" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">MCP, POST /mcp</tspan></text></g>
