@@ -19,7 +19,8 @@ put() {
     echo "이미 있음: $name"
   else
     oci vault secret create-base64 --region "$REGION" --compartment-id "$COMPARTMENT" --vault-id "$VAULT" --key-id "$KEY" \
-      --secret-name "$name" --secret-content-content "$(printf '%s' "$value" | base64)" >/dev/null
+      --secret-name "$name" --secret-content-content "$(printf '%s' "$value" | base64)" \
+      --wait-for-state ACTIVE --wait-for-state FAILED >/dev/null
     echo "넣음: $name"
   fi
 }

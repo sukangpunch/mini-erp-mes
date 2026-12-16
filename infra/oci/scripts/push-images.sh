@@ -44,10 +44,12 @@ for part in core simulator; do
   secret="$(oci vault secret list --region "$REGION" --compartment-id "$COMPARTMENT" --vault-id "$VAULT" \
     --name "$variable" --lifecycle-state ACTIVE --query 'data[0].id' --raw-output 2>/dev/null || true)"
   if [ -n "$secret" ]; then
-    oci vault secret update-base64 --region "$REGION" --secret-id "$secret" --secret-content-content "$content" >/dev/null
+    oci vault secret update-base64 --region "$REGION" --secret-id "$secret" --secret-content-content "$content" \
+      --wait-for-state ACTIVE --wait-for-state FAILED >/dev/null
   else
     oci vault secret create-base64 --region "$REGION" --compartment-id "$COMPARTMENT" --vault-id "$VAULT" --key-id "$KEY" \
-      --secret-name "$variable" --secret-content-content "$content" >/dev/null
+      --secret-name "$variable" --secret-content-content "$content" \
+      --wait-for-state ACTIVE --wait-for-state FAILED >/dev/null
   fi
   echo "올림: $image → Vault 의 $variable"
 done

@@ -52,7 +52,10 @@ case "$state" in
     ;;
 esac
 
-oci instance-agent command-execution get --region "$REGION" --command-id "$command_id" --instance-id "$INSTANCE" \
-  --query 'data.content.text' --raw-output || true
-echo "결과: $state"
-[ "$state" = "SUCCEEDED" ]
+result="$(oci instance-agent command-execution get --region "$REGION" --command-id "$command_id" --instance-id "$INSTANCE" \
+  --query 'data.content' 2>/dev/null || true)"
+printf '%s' "$result" | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("text") or "")' 2>/dev/null || true
+# SUCCEEDED 는 에이전트가 명령을 끝까지 돌렸다는 뜻이다. 명령 자체의 성공은 종료 코드로 본다
+exit_code="$(printf '%s' "$result" | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("exit-code"))' 2>/dev/null || echo None)"
+echo "결과: $state, 종료 코드 $exit_code"
+[ "$state" = "SUCCEEDED" ] && [ "$exit_code" = "0" ]
