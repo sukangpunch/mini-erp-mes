@@ -50,6 +50,7 @@ if exists JWT_PRIVATE_KEY; then
   exists JWT_PUBLIC_KEY || { echo "JWT_PRIVATE_KEY 는 있는데 JWT_PUBLIC_KEY 가 없습니다. 둘 다 지우고 다시 돌리세요" >&2; exit 1; }
   echo "이미 있음: JWT_PUBLIC_KEY"
 else
+  ! exists JWT_PUBLIC_KEY || { echo "JWT_PUBLIC_KEY 는 있는데 JWT_PRIVATE_KEY 가 없습니다. 둘 다 지우고 다시 돌리세요" >&2; exit 1; }
   jwt_private="$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -outform DER | base64 | tr -d '\n')"
   jwt_public="$(printf '%s' "$jwt_private" | base64 -d | openssl pkey -inform DER -pubout -outform DER | base64 | tr -d '\n')"
   put JWT_PRIVATE_KEY "$jwt_private"
