@@ -1,5 +1,6 @@
 package com.minierp.core.mcp.stock.tool
 
+import com.minierp.core.auth.support.AccessTokenIssuer
 import com.minierp.core.erp.stock.domain.MovementType
 import com.minierp.core.erp.stock.domain.StockMovement
 import com.minierp.core.erp.stock.fixture.StockFixture
@@ -50,6 +51,9 @@ class StockToolsTest {
     @Autowired
     lateinit var jsonMapper: JsonMapper
 
+    @Autowired
+    lateinit var accessTokenIssuer: AccessTokenIssuer
+
     @LocalServerPort
     var port: Int = 0
 
@@ -57,7 +61,7 @@ class StockToolsTest {
 
     @BeforeEach
     fun `클라이언트를 붙인다`() {
-        client = McpTestClient(port, jsonMapper)
+        client = McpTestClient(port, jsonMapper, accessTokenIssuer)
     }
 
     @AfterEach

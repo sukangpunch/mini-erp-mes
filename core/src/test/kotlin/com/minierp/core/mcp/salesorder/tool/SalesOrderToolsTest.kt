@@ -1,5 +1,7 @@
 package com.minierp.core.mcp.salesorder.tool
 
+import com.minierp.core.auth.domain.AppUser
+import com.minierp.core.auth.support.AccessTokenIssuer
 import com.minierp.core.erp.salesorder.dto.request.RegisterSalesOrderLineRequest
 import com.minierp.core.erp.salesorder.dto.request.RegisterSalesOrderRequest
 import com.minierp.core.erp.salesorder.facade.SalesOrderFacade
@@ -21,6 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.context.annotation.Import
+import org.springframework.http.HttpHeaders.AUTHORIZATION
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import java.time.Duration
@@ -47,6 +50,9 @@ class SalesOrderToolsTest {
 
     @Autowired
     lateinit var jsonMapper: JsonMapper
+
+    @Autowired
+    lateinit var accessTokenIssuer: AccessTokenIssuer
 
     @LocalServerPort
     var port: Int = 0
@@ -156,7 +162,7 @@ class SalesOrderToolsTest {
                 // given: 시나리오 공장. 고정 시계의 오늘은 2026-11-23이다
                 masterFixture.계획과_기준정보를_지운다()
                 deliveryRiskSeed.시나리오_공장()
-                val client = McpTestClient(port, jsonMapper)
+                val client = McpTestClient(port, jsonMapper, accessTokenIssuer)
 
                 // when
                 val result = client.use { it.call("get_delivery_risk") }
@@ -187,7 +193,7 @@ class SalesOrderToolsTest {
                 // given: 시나리오 공장
                 masterFixture.계획과_기준정보를_지운다()
                 deliveryRiskSeed.시나리오_공장()
-                val client = McpTestClient(port, jsonMapper)
+                val client = McpTestClient(port, jsonMapper, accessTokenIssuer)
 
                 // when
                 val result = client.use { it.call("get_delivery_risk", mapOf("withinDays" to 31)) }
@@ -208,11 +214,11 @@ class SalesOrderToolsTest {
             @Test
             fun `며칠이 0이나 32면 isError 와 받은 값을 담은 INVALID_REQUEST 다`() {
                 // given: 따로 준비할 것이 없다
-                val client = McpTestClient(port, jsonMapper)
+                val client = McpTestClient(port, jsonMapper, accessTokenIssuer)
 
                 // when
                 val zero = client.use { it.call("get_delivery_risk", mapOf("withinDays" to 0)) }
-                val over = McpTestClient(port, jsonMapper).use { it.call("get_delivery_risk", mapOf("withinDays" to 32)) }
+                val over = McpTestClient(port, jsonMapper, accessTokenIssuer).use { it.call("get_delivery_risk", mapOf("withinDays" to 32)) }
 
                 // then: DLR-08
                 assertThat(zero.isError()).isTrue()
@@ -239,7 +245,12 @@ class SalesOrderToolsTest {
     }
 
     private fun client(): McpSyncClient {
-        val transport = HttpClientStreamableHttpTransport.builder("http://localhost:$port").endpoint("/mcp").build()
+        // 에이전트처럼 JWT 를 싣는다(AUTH-01)
+        val token = accessTokenIssuer.issue(AppUser(1L, "mcp-test", "", "MCP 시험")).accessToken
+        val transport = HttpClientStreamableHttpTransport.builder("http://localhost:$port")
+            .endpoint("/mcp")
+            .httpRequestCustomizer { builder, _, _, _, _ -> builder.header(AUTHORIZATION, "Bearer $token") }
+            .build()
         val client = McpClient.sync(transport).requestTimeout(Duration.ofSeconds(10)).build()
         clients += client
         client.initialize()

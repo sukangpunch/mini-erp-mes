@@ -1,5 +1,6 @@
 package com.minierp.core.mcp.workorder.tool
 
+import com.minierp.core.auth.support.AccessTokenIssuer
 import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.foundation.support.McpTestClient
 import com.minierp.core.foundation.support.TestcontainersConfiguration
@@ -40,6 +41,9 @@ class WorkOrderToolsTest {
     @Autowired
     lateinit var jsonMapper: JsonMapper
 
+    @Autowired
+    lateinit var accessTokenIssuer: AccessTokenIssuer
+
     @LocalServerPort
     var port: Int = 0
 
@@ -47,7 +51,7 @@ class WorkOrderToolsTest {
 
     @BeforeEach
     fun `클라이언트를 붙인다`() {
-        client = McpTestClient(port, jsonMapper)
+        client = McpTestClient(port, jsonMapper, accessTokenIssuer)
     }
 
     @AfterEach

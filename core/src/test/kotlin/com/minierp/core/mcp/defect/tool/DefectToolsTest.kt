@@ -1,5 +1,6 @@
 package com.minierp.core.mcp.defect.tool
 
+import com.minierp.core.auth.support.AccessTokenIssuer
 import com.minierp.core.foundation.support.McpTestClient
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.master.fixture.MasterFixture
@@ -43,6 +44,9 @@ class DefectToolsTest {
     @Autowired
     lateinit var jsonMapper: JsonMapper
 
+    @Autowired
+    lateinit var accessTokenIssuer: AccessTokenIssuer
+
     @LocalServerPort
     var port: Int = 0
 
@@ -50,7 +54,7 @@ class DefectToolsTest {
 
     @BeforeEach
     fun `클라이언트를 붙인다`() {
-        client = McpTestClient(port, jsonMapper)
+        client = McpTestClient(port, jsonMapper, accessTokenIssuer)
     }
 
     @AfterEach

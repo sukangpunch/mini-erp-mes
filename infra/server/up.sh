@@ -36,7 +36,7 @@ umask 077
 mv .env.new .env
 
 # 이미지 이름이 없으면 로컬용 이름(…:local)으로 받으려다 알 수 없는 오류로 멈춘다. 먼저 알아보기 쉽게 멈춘다
-for variable in CORE_IMAGE SIMULATOR_IMAGE ORACLE_PASSWORD APP_USER_PASSWORD RABBITMQ_USER RABBITMQ_PASSWORD; do
+for variable in CORE_IMAGE SIMULATOR_IMAGE ORACLE_PASSWORD APP_USER_PASSWORD RABBITMQ_USER RABBITMQ_PASSWORD JWT_PRIVATE_KEY JWT_PUBLIC_KEY; do
   if ! grep -q "^$variable=" .env; then
     echo "금고에 $variable 이 없다. infra/$CLOUD/scripts 의 create-secrets.sh 와 push-images.sh 를 먼저 돌린다" >&2
     exit 1

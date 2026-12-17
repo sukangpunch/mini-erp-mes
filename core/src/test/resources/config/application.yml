@@ -21,3 +21,4 @@ minierp:
     enabled: false
     username: test
     password: test
+  # JWT 키 쌍은 저장소에 두지 않고 TestcontainersConfiguration 이 테스트를 시작할 때 만든다

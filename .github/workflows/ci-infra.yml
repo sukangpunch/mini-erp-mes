@@ -92,6 +92,8 @@ jobs:
           APP_USER_PASSWORD: check
           RABBITMQ_USER: check
           RABBITMQ_PASSWORD: check
+          JWT_PRIVATE_KEY: check
+          JWT_PUBLIC_KEY: check
         run: docker compose config --quiet
 
       - name: 셸 스크립트 문법
