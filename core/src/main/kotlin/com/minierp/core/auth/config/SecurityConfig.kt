@@ -12,7 +12,10 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.springframework.security.oauth2.jwt.JwtValidators
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
+import org.springframework.security.web.util.matcher.OrRequestMatcher
 import tools.jackson.databind.json.JsonMapper
 import java.security.KeyFactory
 import java.security.interfaces.RSAPrivateKey
@@ -36,17 +39,21 @@ class SecurityConfig {
         jsonMapper: JsonMapper,
     ): SecurityFilterChain {
         val entryPoint = JsonAuthenticationEntryPoint(jsonMapper)
+        val protectedPaths = OrRequestMatcher(PROTECTED_PATHS.map { PathPatternRequestMatcher.withDefaults().matcher(it) })
+        val headerResolver = DefaultBearerTokenResolver()
         http
             // 쿠키로 로그인하지 않으므로 다른 사이트가 쿠키를 실어 보내는 공격(CSRF)이 성립하지 않는다. 켜 두면 웹의 POST 가 모두 403 이다
             .csrf { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests {
                 // 이번에는 MCP 와 변경안, 내 정보만 막는다. 다른 API 는 웹에 로그인 칸이 생길 때까지 연다(AUTH-01)
-                it.requestMatchers(*PROTECTED_PATHS).authenticated()
+                it.requestMatchers(protectedPaths).authenticated()
                 it.anyRequest().permitAll()
             }
             .oauth2ResourceServer {
                 it.jwt { }
+                // 여는 주소에서는 JWT 를 읽지 않는다. 읽으면 만료된 JWT 를 실은 채 다시 로그인하려는 요청까지 401 이 된다
+                it.bearerTokenResolver { request -> if (protectedPaths.matches(request)) headerResolver.resolve(request) else null }
                 it.authenticationEntryPoint(entryPoint)
             }
             .exceptionHandling { it.authenticationEntryPoint(entryPoint) }

@@ -253,7 +253,7 @@ core가 게임 시계를 쥐고 실제 시간에 배속을 곱해 혼자 돌립�
 
 | 묶음 | 경로 | 하는 일 | 로그인 |
 | --- | --- | --- | --- |
-| 인증 | `POST /api/auth/login` | 로그인 아이디와 비밀번호로 JWT를 받음. 틀리면 아이디가 없는지 비밀번호가 틀렸는지 가리지 않고 401(`INVALID_CREDENTIALS`) | |
+| 인증 | `POST /api/auth/login` | 로그인 아이디와 비밀번호로 JWT를 받음. 틀리면 아이디가 없는지 비밀번호가 틀렸는지 가리지 않고 401(`INVALID_CREDENTIALS`). 응답 시간도 같게 한다. 시도 횟수 제한은 아직 없고, 서버를 인터넷에 열 때 Nginx에서 막는다 | |
 | | `GET /api/auth/me` | 내 번호, 로그인 아이디, 이름 확인. 역할은 아직 없음(APV-07) | 필요 |
 | 기준정보 | `GET /api/master/lines`, `/api/master/equipment`, `/api/master/items`, `/api/master/molds`, `/api/master/customers` | 공장 화면과 선택 목록에 쓰는 기준정보. 품목은 `type`(`RAW`, `SEMI`, `FINISHED`)으로 거른다. 고객은 수주를 넣는 화면에서 고른다(#141) | 없이 가능 |
 | 현황 | `GET /api/mes/dashboard/lines` | 라인별 계획 대비 실적, 불량률, 시간가동률 | 없이 가능 |

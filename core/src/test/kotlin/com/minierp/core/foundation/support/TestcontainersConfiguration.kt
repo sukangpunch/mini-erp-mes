@@ -3,9 +3,13 @@ package com.minierp.core.foundation.support
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.context.annotation.Bean
+import org.springframework.test.context.DynamicPropertyRegistrar
 import org.testcontainers.oracle.OracleContainer
 import org.testcontainers.utility.DockerImageName
+import java.security.KeyPair
+import java.security.KeyPairGenerator
 import java.time.Duration
+import java.util.Base64
 
 @TestConfiguration(proxyBeanMethods = false)
 class TestcontainersConfiguration {
@@ -14,8 +18,16 @@ class TestcontainersConfiguration {
     @ServiceConnection
     fun oracleFreeContainer(): OracleContainer = ORACLE
 
+    /** JWT 키 쌍을 저장소에 두지 않으려고 테스트를 시작할 때 만든다. 모든 컨텍스트가 같은 쌍을 쓴다(AUTH-02) */
+    @Bean
+    fun jwtKeyPairProperties(): DynamicPropertyRegistrar = DynamicPropertyRegistrar { registry ->
+        registry.add("minierp.auth.jwt.private-key") { Base64.getEncoder().encodeToString(JWT_KEY_PAIR.private.encoded) }
+        registry.add("minierp.auth.jwt.public-key") { Base64.getEncoder().encodeToString(JWT_KEY_PAIR.public.encoded) }
+    }
+
     companion object {
         private const val STARTUP_MINUTES = 5L
+        private const val RSA_KEY_BITS = 2048
 
         // 테스트 전체가 Oracle 하나를 함께 쓴다.
         // 스프링은 설정이 다른 테스트마다(MockMvc 를 쓰는가, 멈춘 시계를 쓰는가) 컨텍스트를 따로 만들고 끝까지 살려 둔다.
@@ -26,6 +38,10 @@ class TestcontainersConfiguration {
         private val ORACLE: OracleContainer by lazy {
             OracleContainer(DockerImageName.parse("gvenzl/oracle-free:23.26.4"))
                 .withStartupTimeout(Duration.ofMinutes(STARTUP_MINUTES))
+        }
+
+        private val JWT_KEY_PAIR: KeyPair by lazy {
+            KeyPairGenerator.getInstance("RSA").apply { initialize(RSA_KEY_BITS) }.generateKeyPair()
         }
     }
 }

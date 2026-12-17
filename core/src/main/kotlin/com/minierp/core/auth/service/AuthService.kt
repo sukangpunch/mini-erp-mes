@@ -19,6 +19,9 @@ class AuthService(
     private val passwordEncoder: PasswordEncoder,
 ) {
 
+    // 없는 아이디에도 같은 비용으로 맞춰 볼 값. 비교를 건너뛰면 응답 시간으로 아이디가 있는지 드러난다(AUTH-05)
+    private val dummyPasswordHash = checkNotNull(passwordEncoder.encode(DUMMY_PASSWORD))
+
     @Transactional(readOnly = true)
     fun login(
         loginId: String,
@@ -27,7 +30,8 @@ class AuthService(
         val user = appUserMapper.findByLoginId(loginId)
 
         // 아이디가 없을 때와 비밀번호가 틀렸을 때 같은 오류다(AUTH-05)
-        if (user == null || !passwordEncoder.matches(password, user.passwordHash)) {
+        val matched = passwordEncoder.matches(password, user?.passwordHash ?: dummyPasswordHash)
+        if (user == null || !matched) {
             throw BusinessException(INVALID_CREDENTIALS)
         }
         return accessTokenIssuer.issue(user)
@@ -51,5 +55,9 @@ class AuthService(
         val passwordHash = checkNotNull(passwordEncoder.encode(password))
         appUserMapper.insertAppUser(AppUser(appUserMapper.findNextAppUserId(), loginId, passwordHash, displayName))
         return true
+    }
+
+    companion object {
+        private const val DUMMY_PASSWORD = "no-such-user"
     }
 }

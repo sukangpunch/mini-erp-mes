@@ -12,6 +12,7 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.slot
+import io.mockk.spyk
 import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -77,6 +78,20 @@ class AuthServiceUnitTest {
                     .isInstanceOfSatisfying(BusinessException::class.java) {
                         assertThat(it.errorCode).isEqualTo(INVALID_CREDENTIALS)
                     }
+            }
+
+            @Test
+            fun `없는 아이디여도 비밀번호를 한 번 맞춰 보아 응답 시간으로 아이디가 있는지 드러나지 않는다`() {
+                // given: BCrypt 비교를 건너뛰면 없는 아이디만 빨리 답한다(AUTH-05)
+                val encoder = spyk(BCryptPasswordEncoder(BCRYPT_STRENGTH))
+                val service = AuthService(appUserMapper, accessTokenIssuer, encoder)
+                every { appUserMapper.findByLoginId("nobody") } returns null
+
+                // when
+                runCatching { service.login("nobody", PASSWORD) }
+
+                // then
+                verify(exactly = 1) { encoder.matches(PASSWORD, any()) }
             }
         }
     }
