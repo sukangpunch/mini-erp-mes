@@ -10,7 +10,7 @@
 
 ```bash
 infra/aws/scripts/create-secrets.sh            # 무작위 비밀번호를 SSM Parameter Store에 (처음 한 번)
-# 이미지는 GitHub Actions(images)가 main 의 커밋마다 ARM 으로 빌드해 GHCR 에 올린다. 태그는 커밋의 앞 7자리
+# 이미지는 GitHub Actions(cd)가 main 의 커밋마다 ARM 으로 빌드해 GHCR 에 올린다. 태그는 커밋의 앞 7자리
 # GHCR의 새 패키지는 비공개로 만들어진다. apply 전에 GitHub의 패키지 설정에서 둘 다 공개로 바꾼다
 # (서버는 켜지자마자 로그인 없이 이미지를 받는다)
 
@@ -27,7 +27,7 @@ cd ../../..                                # 아래 명령은 저장소의 맨 �
 **다시 배포하기**
 
 ```bash
-infra/aws/scripts/deploy.sh main               # main 의 끝 커밋을 띄움. 머지 전의 브랜치는 먼저 gh workflow run images.yml --ref <브랜치>
+infra/aws/scripts/deploy.sh main               # main 의 끝 커밋을 띄움. 머지 전의 브랜치는 먼저 gh workflow run cd.yml --ref <브랜치>
 ```
 
 쓰는 법과 하는 일은 `infra/oci/README.md`의 "다시 배포하기"와 같습니다.

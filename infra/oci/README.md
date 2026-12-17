@@ -23,7 +23,7 @@ terraform apply tfplan
 cd ../../..                                # 아래 명령은 저장소의 맨 위에서 돌린다
 
 infra/oci/scripts/create-secrets.sh            # 2. 무작위 비밀번호를 Vault 에 (처음 한 번)
-# 3. 이미지는 GitHub Actions(images)가 main 의 커밋마다 ARM 으로 빌드해 GHCR 에 올린다. 태그는 커밋의 앞 7자리
+# 3. 이미지는 GitHub Actions(cd)가 main 의 커밋마다 ARM 으로 빌드해 GHCR 에 올린다. 태그는 커밋의 앞 7자리
 # 4. GHCR의 새 패키지는 비공개로 만들어진다. GitHub의 패키지 설정에서 둘 다 공개로 바꾼다(서버는 로그인 없이 받는다)
 infra/oci/scripts/deploy.sh main               # 5. 그 커밋의 이미지를 확인해 이름을 Vault 에 적고, 서버가 .env 를 만들어 띄운다
 ```
@@ -38,7 +38,7 @@ infra/oci/scripts/deploy.sh main               # 5. 그 커밋의 이미지를 �
 
 ```bash
 infra/oci/scripts/deploy.sh main                       # main 의 끝 커밋을 띄움
-gh workflow run images.yml --ref <브랜치>               # 머지 전의 브랜치를 서버에서 시험할 때: 먼저 이미지를 만들고
+gh workflow run cd.yml --ref <브랜치>               # 머지 전의 브랜치를 서버에서 시험할 때: 먼저 이미지를 만들고
 infra/oci/scripts/deploy.sh <브랜치>                    #   끝난 뒤에 띄움
 ```
 

@@ -1,8 +1,8 @@
 #!/bin/bash
-# 내 컴퓨터에서 돈다. 원격 저장소의 한 커밋을 서버에 띄운다. 이미지는 GitHub Actions(.github/workflows/images.yml)가 그 커밋으로 만들어 둔 것이다(#193).
+# 내 컴퓨터에서 돈다. 원격 저장소의 한 커밋을 서버에 띄운다. 이미지는 GitHub Actions(.github/workflows/cd.yml)가 그 커밋으로 만들어 둔 것이다(#193).
 # 쓰는 법과 하는 일은 infra/oci/scripts/deploy.sh 와 같다. 금고가 SSM 이고 명령을 SSM 으로 보낸다
 #   infra/aws/scripts/deploy.sh          # 원격에 있는 지금 브랜치의 끝 커밋
-#   infra/aws/scripts/deploy.sh <브랜치>  # 다른 브랜치의 끝 커밋. main 이 아니면 먼저 `gh workflow run images.yml --ref <브랜치>`
+#   infra/aws/scripts/deploy.sh <브랜치>  # 다른 브랜치의 끝 커밋. main 이 아니면 먼저 `gh workflow run cd.yml --ref <브랜치>`
 # 볼륨까지 지우고 띄우므로 서버의 DB 와 게임 시계가 처음부터 다시 시작한다(2026-12-05에 사용자가 정함)
 # 끝날 때까지 기다리고, 서버에서 실패하면 0 이 아닌 값으로 끝난다
 set -euo pipefail
@@ -25,7 +25,7 @@ TAG="${COMMIT:0:7}"
 for part in core simulator; do
   image="ghcr.io/$OWNER/$PROJECT-$part:$TAG"
   if ! docker manifest inspect "$image" >/dev/null 2>&1; then
-    echo "GHCR 에 $image 이 없다. Actions 의 images 가 끝났는지 보고, main 이 아니면 gh workflow run images.yml --ref $REF 로 만든다" >&2
+    echo "GHCR 에 $image 이 없다. Actions 의 cd 가 끝났는지 보고, main 이 아니면 gh workflow run cd.yml --ref $REF 로 만든다" >&2
     exit 1
   fi
 done
