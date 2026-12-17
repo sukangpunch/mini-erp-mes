@@ -1,20 +1,21 @@
 package com.minierp.core.foundation.mcp
 
+import com.minierp.core.auth.support.AccessTokenIssuer
+import com.minierp.core.foundation.support.McpTestClient
 import com.minierp.core.foundation.support.TestcontainersConfiguration
-import io.modelcontextprotocol.client.McpClient
-import io.modelcontextprotocol.client.transport.HttpClientStreamableHttpTransport
 import io.modelcontextprotocol.spec.McpSchema
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.SoftAssertions.assertSoftly
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.context.annotation.Import
+import tools.jackson.databind.json.JsonMapper
 import java.nio.file.Files
 import java.nio.file.Path
-import java.time.Duration
 
 /**
  * 띄운 서버가 /mcp 로 내놓는 도구 목록을 계약 문서(ontology/contracts.md 2절)의 도구 표와 맞춰 본다.
@@ -24,6 +25,12 @@ import java.time.Duration
 @Import(TestcontainersConfiguration::class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class McpToolContractTest {
+
+    @Autowired
+    lateinit var jsonMapper: JsonMapper
+
+    @Autowired
+    lateinit var accessTokenIssuer: AccessTokenIssuer
 
     @LocalServerPort
     var port: Int = 0
@@ -73,16 +80,8 @@ class McpToolContractTest {
         }
     }
 
-    private fun listServedTools(): List<McpSchema.Tool> {
-        val transport = HttpClientStreamableHttpTransport.builder("http://localhost:$port").endpoint("/mcp").build()
-        val client = McpClient.sync(transport).requestTimeout(Duration.ofSeconds(10)).build()
-        try {
-            client.initialize()
-            return client.listTools().tools()
-        } finally {
-            client.closeGracefully()
-        }
-    }
+    private fun listServedTools(): List<McpSchema.Tool> =
+        McpTestClient(port, jsonMapper, accessTokenIssuer).use { it.tools() }
 
     // 도구 표의 줄: | 번호 | `이름` | 하는 일 | 종류 | 필요한 역할 |
     private fun readContractTools(): Map<String, String> =

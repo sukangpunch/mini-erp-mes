@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.auth.mapper.AppUserMapper">
+
+    <!-- 사용자 번호를 넣기 전에 먼저 받는다. 한 트랜잭션에서 여러 번 받을 수 있으므로 캐시를 비운다 -->
+    <select id="findNextAppUserId" resultType="long" flushCache="true">
+        SELECT seq_app_user.NEXTVAL
+        FROM dual
+    </select>
+
+    <insert id="insertAppUser">
+        INSERT INTO app_user (user_id, login_id, password_hash, display_name)
+        VALUES (#{userId}, #{loginId}, #{passwordHash}, #{displayName})
+    </insert>
+
+    <select id="findByLoginId" resultType="com.minierp.core.auth.domain.AppUser">
+        SELECT au.user_id, au.login_id, au.password_hash, au.display_name
+        FROM app_user au
+        WHERE au.login_id = #{loginId}
+    </select>
+
+    <select id="findByUserId" resultType="com.minierp.core.auth.domain.AppUser">
+        SELECT au.user_id, au.login_id, au.password_hash, au.display_name
+        FROM app_user au
+        WHERE au.user_id = #{userId}
+    </select>
+
+</mapper>

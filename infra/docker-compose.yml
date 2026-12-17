@@ -72,6 +72,12 @@ services:
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?infra/.env 에 RABBITMQ_PASSWORD 를 설정하세요}
       # 배속 60의 시험 서버라 웹의 버튼으로 처음 상태로 되돌리기를 켠다. 정상 시각 버전에서는 끈다(RST-01)
       RESET_ENABLED: ${RESET_ENABLED:-true}
+      # JWT 키 쌍(AUTH-02). 서명 키는 core 만, 검증 키는 받는 쪽도 가진다. DER 을 base64 한 줄로 넣는다. 만드는 명령은 oci/scripts/create-secrets.sh 에 있다
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?infra/.env 에 JWT_PRIVATE_KEY 를 설정하세요}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?infra/.env 에 JWT_PUBLIC_KEY 를 설정하세요}
+      # 처음 뜰 때 이 계정이 없으면 만든다. 둘 중 하나라도 비면 만들지 않는다(AUTH-06)
+      ADMIN_LOGIN_ID: ${ADMIN_LOGIN_ID:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     ports:
       # API와 Swagger. 로컬에서만 연다. 서버에서는 Nginx 뒤에 둔다
       - "127.0.0.1:8080:8080"

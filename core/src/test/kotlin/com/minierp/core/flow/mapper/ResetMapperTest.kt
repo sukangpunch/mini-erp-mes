@@ -100,11 +100,11 @@ class ResetMapperTest {
         private const val MAPPER_XML = "mapper/flow/ResetMapper.xml"
         private val DELETE_FROM = Regex("DELETE FROM (\\w+)", RegexOption.IGNORE_CASE)
 
-        // 기준정보 12개(시드 파일이 넣는 것), 계획 잠금의 줄(스키마 파일이 넣는다), Flyway 의 기록 (RST-02)
+        // 기준정보 12개(시드 파일이 넣는 것), 계획 잠금의 줄(스키마 파일이 넣는다), 로그인하는 사용자, Flyway 의 기록 (RST-02)
         private val KEPT = listOf(
             "item", "bom", "line", "equipment", "mold", "mold_equipment", "shift", "work_calendar",
             "customer", "supplier", "defect_type", "item_replenishment",
-            "planning_lock", "flyway_schema_history",
+            "planning_lock", "app_user", "flyway_schema_history",
         )
 
         private val CLEARED = listOf(
