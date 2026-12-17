@@ -23,10 +23,9 @@ terraform apply tfplan
 cd ../../..                                # 아래 명령은 저장소의 맨 위에서 돌린다
 
 infra/oci/scripts/create-secrets.sh            # 2. 무작위 비밀번호를 Vault 에 (처음 한 번)
-gh auth token | docker login ghcr.io -u <GitHub 사용자> --password-stdin
-infra/oci/scripts/push-images.sh               # 3. 맥에서 ARM 이미지를 빌드해 GHCR에 올리고 이름을 Vault 에. 태그는 커밋 해시
+# 3. 이미지는 GitHub Actions(images)가 main 의 커밋마다 ARM 으로 빌드해 GHCR 에 올린다. 태그는 커밋의 앞 7자리
 # 4. GHCR의 새 패키지는 비공개로 만들어진다. GitHub의 패키지 설정에서 둘 다 공개로 바꾼다(서버는 로그인 없이 받는다)
-infra/oci/scripts/deploy.sh                    # 5. 서버가 .env 를 만들고 이미지를 받아 띄운다
+infra/oci/scripts/deploy.sh main               # 5. 그 커밋의 이미지를 확인해 이름을 Vault 에 적고, 서버가 .env 를 만들어 띄운다
 ```
 
 무료 ARM 서버는 자리가 모자라 `Out of host capacity`로 실패할 때가 있습니다. 이때는 서버만 빠지고 나머지는 만들어진 채로 남으므로, 다시 `apply`하면 서버만 다시 요청합니다. 2026-12-16에는 오사카에서 4 OCPU, 24GB도 2 OCPU, 12GB도 저녁 내내 잡히지 않았습니다.
@@ -38,11 +37,12 @@ infra/oci/scripts/deploy.sh                    # 5. 서버가 .env 를 만들고
 **다시 배포하기**
 
 ```bash
-infra/oci/scripts/push-images.sh               # 새 이미지를 올리고 금고의 이미지 이름을 바꿈
-infra/oci/scripts/deploy.sh                    # 서버가 지금 브랜치를 받아 .env를 다시 만들고, 볼륨까지 지운 뒤 처음부터 띄움
+infra/oci/scripts/deploy.sh main                       # main 의 끝 커밋을 띄움
+gh workflow run images.yml --ref <브랜치>               # 머지 전의 브랜치를 서버에서 시험할 때: 먼저 이미지를 만들고
+infra/oci/scripts/deploy.sh <브랜치>                    #   끝난 뒤에 띄움
 ```
 
-두 명령은 같은 브랜치에서 돌립니다. 그래야 이미지와 서버의 Compose 설정이 같은 커밋에서 나옵니다. 평소에는 main에서 돌립니다. Run Command는 결과의 끝 1KB만 돌려주므로, 전체 기록은 서버의 `/tmp/deploy.log`에 있습니다.
+`deploy.sh`는 원격에 있는 그 브랜치의 끝 커밋을 고르고, 그 커밋의 core와 시뮬레이터 이미지가 GHCR에 둘 다 있을 때만 Vault의 이미지 이름을 바꿉니다. 서버도 같은 커밋으로 저장소를 맞추므로 이미지와 Compose 설정이 같은 커밋에서 나옵니다. 이미지는 내 맥에서 만들지 않습니다. 깃에 올리지 않은 파일이 공개 이미지에 섞이지 않게 하려는 것입니다(#193). Run Command는 결과의 끝 1KB만 돌려주므로, 전체 기록은 서버의 `/tmp/deploy.log`에 있습니다.
 
 배포할 때마다 서버의 DB, 게임 시계, 브로커가 처음부터 다시 시작합니다(2026-12-05에 사용자가 정함). 시뮬레이터가 이어 갈 상태를 저장하기 전에는 다시 뜬 시뮬레이터의 순번이 앞 실행과 겹쳐, 수집기가 새 사건을 중복으로 버리기 때문입니다. 배포가 아닌데 시뮬레이터가 혼자 다시 뜨는 경우(엔진이 멈춰 컨테이너가 다시 띄움, 서버를 다시 켬)는 이것으로 막지 못합니다.
 

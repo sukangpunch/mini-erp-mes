@@ -2,8 +2,8 @@
 # 서버에서 root 로 돈다. 처음 켤 때(user_data)와 배포할 때(infra/{클라우드}/scripts/deploy.sh) 같은 길로 띄운다.
 # 두 클라우드가 함께 쓴다. 다른 것은 .env 를 만드는 법뿐이고 그것은 infra/{클라우드}/server/ 에 있다.
 #   infra/server/up.sh oci            # 지금 받아 둔 저장소 그대로
-#   infra/server/up.sh oci <브랜치>    # 저장소를 그 브랜치로 바꾼 뒤
-#   1. 브랜치를 받으면 저장소를 그 브랜치로 바꾸고, 새로 받은 이 스크립트로 다시 시작한다
+#   infra/server/up.sh oci <커밋>      # 저장소를 그 커밋으로 바꾼 뒤(deploy.sh 가 넘긴다)
+#   1. 커밋을 받으면 저장소를 그 커밋으로 바꾸고, 새로 받은 이 스크립트로 다시 시작한다
 #   2. 그 클라우드의 금고에서 infra/.env 를 만든다
 #   3. GHCR 에서 이미지를 받아 띄운다. 서버에서는 빌드하지 않는다(2026-12-05에 사용자가 정함)
 #   4. 띄우기 전에 볼륨까지 지운다. 배포할 때마다 DB, 게임 시계, 브로커가 처음부터 시작한다(2026-12-05에 사용자가 정함)
@@ -38,7 +38,7 @@ mv .env.new .env
 # 이미지 이름이 없으면 로컬용 이름(…:local)으로 받으려다 알 수 없는 오류로 멈춘다. 먼저 알아보기 쉽게 멈춘다
 for variable in CORE_IMAGE SIMULATOR_IMAGE ORACLE_PASSWORD APP_USER_PASSWORD RABBITMQ_USER RABBITMQ_PASSWORD JWT_PRIVATE_KEY JWT_PUBLIC_KEY; do
   if ! grep -q "^$variable=" .env; then
-    echo "금고에 $variable 이 없다. infra/$CLOUD/scripts 의 create-secrets.sh 와 push-images.sh 를 먼저 돌린다" >&2
+    echo "금고에 $variable 이 없다. infra/$CLOUD/scripts 의 create-secrets.sh 를 먼저 돌리고 deploy.sh 로 띄운다" >&2
     exit 1
   fi
 done

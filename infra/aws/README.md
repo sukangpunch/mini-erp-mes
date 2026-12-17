@@ -10,8 +10,7 @@
 
 ```bash
 infra/aws/scripts/create-secrets.sh            # 무작위 비밀번호를 SSM Parameter Store에 (처음 한 번)
-gh auth token | docker login ghcr.io -u <GitHub 사용자> --password-stdin
-infra/aws/scripts/push-images.sh               # 맥에서 ARM 이미지를 빌드해 GHCR에 올림. 태그는 커밋 해시
+# 이미지는 GitHub Actions(images)가 main 의 커밋마다 ARM 으로 빌드해 GHCR 에 올린다. 태그는 커밋의 앞 7자리
 # GHCR의 새 패키지는 비공개로 만들어진다. apply 전에 GitHub의 패키지 설정에서 둘 다 공개로 바꾼다
 # (서버는 켜지자마자 로그인 없이 이미지를 받는다)
 
@@ -23,16 +22,15 @@ terraform apply tfplan                     # 서버가 켜지며 Docker 설치, 
 cd ../../..                                # 아래 명령은 저장소의 맨 위에서 돌린다
 ```
 
-처음 켤 때 무엇 하나라도 빠지면(금고의 칸, 공개된 이미지) 서버는 떠 있지만 컨테이너가 없습니다. 빠진 것을 채운 뒤 `infra/aws/scripts/deploy.sh`를 돌리면 됩니다.
+금고의 이미지 이름은 `deploy.sh`가 적으므로 처음 켤 때는 컨테이너 없이 기다립니다. 처음 켤 때 무엇 하나라도 빠지면(금고의 칸, 공개된 이미지) 서버는 떠 있지만 컨테이너가 없습니다. 빠진 것을 채운 뒤 `infra/aws/scripts/deploy.sh`를 돌리면 됩니다.
 
 **다시 배포하기**
 
 ```bash
-infra/aws/scripts/push-images.sh               # 새 이미지를 올리고 금고의 이미지 이름을 바꿈
-infra/aws/scripts/deploy.sh                    # 서버가 지금 브랜치를 받아 .env를 다시 만들고, 볼륨까지 지운 뒤 처음부터 띄움
+infra/aws/scripts/deploy.sh main               # main 의 끝 커밋을 띄움. 머지 전의 브랜치는 먼저 gh workflow run images.yml --ref <브랜치>
 ```
 
-두 명령은 같은 브랜치에서 돌립니다. 그래야 이미지와 서버의 Compose 설정이 같은 커밋에서 나옵니다. 평소에는 main에서 돌립니다.
+쓰는 법과 하는 일은 `infra/oci/README.md`의 "다시 배포하기"와 같습니다.
 
 배포할 때마다 서버의 DB, 게임 시계, 브로커가 처음부터 다시 시작합니다(2026-12-05에 사용자가 정함). 시뮬레이터가 이어 갈 상태를 저장하기 전에는 다시 뜬 시뮬레이터의 순번이 앞 실행과 겹쳐, 수집기가 새 사건을 중복으로 버리기 때문입니다. 배포가 아닌데 시뮬레이터가 혼자 다시 뜨는 경우(엔진이 멈춰 컨테이너가 다시 띄움, 서버를 다시 켬)는 이것으로 막지 못합니다.
 
