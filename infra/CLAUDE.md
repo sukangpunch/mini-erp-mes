@@ -24,12 +24,12 @@ AWS 때의 구성은 `docs/plan/mini-erp-project.md`의 배포 인프라 표와 
 | --- | --- |
 | 서버 | 한 대에 Compose로 전체. 커지면 DB부터 나눈다. 관리형 Oracle 대신 컨테이너의 Oracle Free(23ai)를 쓴다 |
 | 클라우드 | Oracle Cloud. 홈 리전 오사카(`ap-osaka-1`). AWS 계정을 쓸 수 없게 되어 옮겼다 (2026-12-16에 사용자가 정함) |
-| 서버 종류 | 무료 ARM(VM.Standard.A1.Flex). 유료(Pay As You Go) 계정의 무료 한도(OCPU 4, 메모리 24GB)를 한 대에 다 주고 부트 볼륨 100GB. 맥에서 만든 이미지와 계열이 같다 (2026-12-16에 사용자가 정함) |
+| 서버 종류 | 무료 ARM(VM.Standard.A1.Flex). 유료(Pay As You Go) 계정의 무료 한도(OCPU 4, 메모리 24GB)를 한 대에 다 주고 부트 볼륨 100GB. 빌드하는 ARM 이미지와 계열이 같다 (2026-12-16에 사용자가 정함) |
 | 접속 | 들어가기와 터널은 OCI Bastion 세션, 배포와 공장 켜기, 멈추기는 Run Command. 인터넷에서 들어오는 포트를 열지 않고 서버의 22번은 서브넷 안(Bastion)에게만 연다 (2026-12-16에 사용자가 정함) |
 | 켜 두는 시간 | 늘 켜 둔다. 게임 시계는 서버를 꺼도 흐르므로 꺼도 근무 달력이 아껴지지 않는다. 유료 계정이라 오래 놀아도 회수되지 않는다 |
 | 네트워크 | 이 프로젝트만의 구획, VCN과 공개 서브넷 하나. NAT는 두지 않는다 |
 | Terraform 상태 파일 | 내 컴퓨터의 클라우드마다의 폴더(`infra/oci/terraform/`, `infra/aws/terraform/`, 커밋하지 않음). 이미지 자동 배포를 붙일 때 Object Storage로 옮긴다 |
-| 이미지 | 맥에서 ARM으로 빌드해 GHCR에 공개로 올린다. 서버는 받기만 한다 |
+| 이미지 | GitHub Actions(`.github/workflows/cd.yml`)가 원격 저장소의 커밋으로 ARM 이미지를 빌드해 GHCR에 공개로 올린다. main에 머지될 때와 브랜치를 골라 손으로 돌릴 때 빌드한다. 내 맥에서는 빌드해 올리지 않는다. 깃에 올리지 않은 파일이 공개 이미지에 섞이지 않게 하려는 것이다 (2026-12-17에 사용자가 정함. 2026-12-05의 "맥에서 빌드"에서 바꿈). 서버는 받기만 한다 |
 | 비밀번호 | 무작위로 새로 만들어 OCI Vault에 비밀로 넣고, 서버가 켜질 때와 배포할 때 자기 신분증(instance principal)으로 읽어 `.env`를 만든다. Terraform은 금고만 만들고 비밀번호는 만들지 않는다 (2026-12-16에 사용자가 정함) |
 | 예산 알림 | 월 1달러. 무료 한도 안이면 0원이라 넘으면 무엇인가 한도를 벗어난 것이다 (2026-12-16에 사용자가 정함) |
 | 검사 | `terraform fmt`, `validate`, TFLint, `docker compose config`, `bash -n`. CI는 `.github/workflows/ci-infra.yml` |
@@ -42,9 +42,9 @@ AWS 때의 구성은 `docs/plan/mini-erp-project.md`의 배포 인프라 표와 
 | --- | --- | --- |
 | Oracle 데이터를 지키는 구조 | 서버를 새로 만들면 사라져도 됨. 배포할 때마다 볼륨까지 지우고 처음부터 띄움(시뮬레이터가 상태를 이어 가기 전까지). 클라우드를 옮길 때(2026-12-16) 다시 정하지 않고 그대로 둠 | 에이전트를 붙인 뒤 |
 | 운영체제의 보안 업데이트 | 하지 않음. 후보는 서버가 스스로 하기, 한 달에 한 번 이미지를 바꿔 갈아 끼우기 | 위와 함께 |
-| 배포 | 맥에서 `push-images.sh`와 `deploy.sh`를 손으로 돌림. 하는 일은 CD와 같음 | GitHub Actions의 CD 파일로 옮김. 그때 배포용 키, ARM 러너, CI 통과 뒤에만 배포하는 묶음을 더함 |
+| 배포 | 이미지는 Actions가 만들고(2026-12-17에 옮김), 맥에서 `deploy.sh`를 손으로 돌려 금고에 이미지 이름을 적고 띄움 | 배포도 GitHub Actions로 옮김. 그때 배포용 OCI 권한, CI 통과 뒤에만 배포하는 묶음을 더함 |
 
-(위 표는 2026-12-05에 사용자가 정함)
+(위 표는 2026-12-05에 사용자가 정함. 배포 줄의 "지금"은 2026-12-17에 사용자가 정함)
 
 ## 명령
 
@@ -65,11 +65,11 @@ tflint --init && tflint                                      # 규칙 (설정은
 terraform -chdir=infra/oci/terraform plan -out=tfplan            # 1. 바뀔 것을 본다
 terraform -chdir=infra/oci/terraform apply tfplan                #    사용자가 승인한 뒤에만
 infra/oci/scripts/create-secrets.sh                              # 2. 서버의 비밀번호를 금고에 (처음 한 번)
-infra/oci/scripts/push-images.sh                                 # 3. 이미지를 GHCR 에 올리고 서버가 받을 이름을 금고에 적음
+                                                             # 3. 이미지는 Actions(cd)가 main 의 커밋마다 만들어 GHCR 에 올림
                                                              # 4. 새 GHCR 패키지는 비공개라 GitHub 에서 공개로 바꿈
-infra/oci/scripts/deploy.sh                                      # 5. 띄움
+infra/oci/scripts/deploy.sh main                                 # 5. 그 커밋의 이미지를 확인해 금고에 이름을 적고 띄움
 
-infra/oci/scripts/push-images.sh && infra/oci/scripts/deploy.sh      # 다시 배포. 같은 브랜치에서 돌려 이미지와 설정의 커밋을 맞춘다
+infra/oci/scripts/deploy.sh <브랜치>                              # 다시 배포. 원격의 그 브랜치 끝 커밋. main 이 아니면 먼저 gh workflow run cd.yml --ref <브랜치>
 infra/oci/scripts/factory.sh status|start|stop                   # 서버의 공장(게임 시계)을 보고 켜고 멈춤. 배포 뒤에는 멈춘 채로 뜬다
 infra/oci/scripts/tunnel.sh                                      # 서버의 core 를 내 컴퓨터의 18080 으로 이음. 공장 화면을 볼 때
 infra/oci/scripts/ssh.sh                                         # Bastion 을 거쳐 서버에 들어감

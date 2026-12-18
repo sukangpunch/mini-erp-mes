@@ -1,0 +1,53 @@
+# CD. 지금은 core 와 시뮬레이터의 ARM 이미지를 원격 저장소에서 빌드해 GHCR 에 올리는 데까지만 한다(#193).
+# 서버에 띄우는 일은 OCI 권한이 필요해 아직 내 컴퓨터의 deploy.sh 가 하고, 옮길 때 이 파일에 배포 단계를 이어 붙인다(2026-12-17에 사용자가 정함).
+# 내 맥에서 빌드하면 깃에 올리지 않은 파일(로컬 설정)까지 공개 이미지에 들어갈 수 있어 이 일을 옮겼다.
+# main 에 머지되면 돌고, 머지 전에 서버에서 시험할 브랜치는 Actions 탭이나 `gh workflow run cd.yml --ref <브랜치>` 로 돌린다
+# (2026-12-17에 사용자가 정함).
+# 태그는 커밋의 앞 7자리다. 배포(infra/{클라우드}/scripts/deploy.sh)가 그 태그의 이미지가 둘 다 있는지 보고 금고에 적는다.
+# main 의 모든 커밋에 이미지가 있도록 파일 범위로 거르지 않는다
+name: cd
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# GHCR 에 올리는 데 필요한 것만 준다(2026-12-17에 GitHub 문서로 확인)
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        part: [core, simulator]
+    # 서버가 ARM 이라 ARM 러너에서 빌드한다. 공개 저장소의 표준 러너는 무료다(2026-12-17에 GitHub 문서로 확인)
+    runs-on: ubuntu-24.04-arm
+    # 멈춘 실행이 사용 시간을 끝없이 쓰지 않게 한다
+    timeout-minutes: 30
+    steps:
+      # 액션의 버전은 2026-12-17에 각 저장소의 릴리스에서 확인했다
+      - uses: actions/checkout@v7.0.1
+        with:
+          # 빌드에는 파일만 있으면 된다. 뒤 단계가 저장소의 토큰을 읽지 못하게 남기지 않는다
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v4.4.1
+
+      - uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 태그
+        id: tag
+        run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/build-push-action@v7.4.0
+        with:
+          context: ${{ matrix.part }}
+          platforms: linux/arm64
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/mini-erp-mes-${{ matrix.part }}:${{ steps.tag.outputs.short }}
