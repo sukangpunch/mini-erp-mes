@@ -68,7 +68,10 @@ def _broker(client_id: str, subscriptions: list[str]) -> Broker:
     username = os.environ.get("RABBITMQ_USER")
     password = os.environ.get("RABBITMQ_PASSWORD")
     if not username or not password:
-        raise SystemExit("RABBITMQ_USER, RABBITMQ_PASSWORD 환경 변수가 없다. 로컬은 infra/docker-compose.local.yml 의 계정과 같게 넣는다")
+        raise SystemExit(
+            "RABBITMQ_USER, RABBITMQ_PASSWORD 환경 변수가 없다. "
+            "로컬은 infra/docker-compose.local.yml 의 계정과 같게 넣는다"
+        )
     return Broker(
         host=os.environ.get("RABBITMQ_HOST", "localhost"),
         port=int(os.environ.get("RABBITMQ_MQTT_PORT", "1883")),
