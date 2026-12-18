@@ -1,0 +1,36 @@
+# 서버에서 docker-compose.yml 에 덧붙이는 파일. infra/server/up.sh 가 함께 쓴다(#191, 2026-12-17에 사용자가 정함).
+# 값은 쓰지 않고 이름만 둔다. 값은 서버가 그 클라우드의 금고에서 만든 infra/.env 에 있다.
+# 이 파일의 ${이름:?} 가 곧 서버에 꼭 있어야 하는 값의 목록이다(2026-12-17에 사용자가 정함). 이름을 더하면
+#   1. infra/{oci,aws}/scripts/create-secrets.sh 가 금고에 넣게 하고(이미지 이름은 deploy.sh 가 적는다)
+#   2. core 가 읽는 값이면 core/src/main/resources/application-prod.yml 에도 둔다
+# 셋이 맞는지는 CI 가 infra/ci/check-secret-names.sh 로 본다. 배포 전에는 deploy.sh 가 금고에 다 있는지 본다
+services:
+  oracle:
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD:?금고에 ORACLE_PASSWORD 가 없다}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD:?금고에 APP_USER_PASSWORD 가 없다}
+
+  rabbitmq:
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?금고에 RABBITMQ_USER 가 없다}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?금고에 RABBITMQ_PASSWORD 가 없다}
+
+  core:
+    image: ${CORE_IMAGE:?금고에 CORE_IMAGE 가 없다. deploy.sh 로 배포한다}
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD:?금고에 APP_USER_PASSWORD 가 없다}
+      RABBITMQ_USER: ${RABBITMQ_USER:?금고에 RABBITMQ_USER 가 없다}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?금고에 RABBITMQ_PASSWORD 가 없다}
+      # JWT 키 쌍(AUTH-02). 서명 키는 core 만, 검증 키는 받는 쪽도 가진다
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?금고에 JWT_PRIVATE_KEY 가 없다}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?금고에 JWT_PUBLIC_KEY 가 없다}
+      # 처음 뜰 때 이 계정이 없으면 만든다. 비어 있으면 만들지 않으므로 없어도 멈추지 않는다(AUTH-06)
+      ADMIN_LOGIN_ID: ${ADMIN_LOGIN_ID:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+
+  simulator:
+    image: ${SIMULATOR_IMAGE:?금고에 SIMULATOR_IMAGE 가 없다. deploy.sh 로 배포한다}
+    environment:
+      RABBITMQ_USER: ${RABBITMQ_USER:?금고에 RABBITMQ_USER 가 없다}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?금고에 RABBITMQ_PASSWORD 가 없다}

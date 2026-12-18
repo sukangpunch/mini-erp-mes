@@ -2,19 +2,17 @@ spring:
   application:
     name: core
   datasource:
-    # 접속 정보는 환경 변수로 받는다. 이름은 infra/.env 와 같다. 비밀번호에는 기본값을 두지 않는다.
+    # 어디에 붙는지는 여기에 두고, 비밀번호는 환경마다의 파일에 둔다(#191, 2026-12-17에 사용자가 정함).
+    # 서버는 application-prod.yml(환경 변수의 이름만), 로컬은 application-local.yml(값을 바로 적음, 커밋하지 않음)
     url: jdbc:oracle:thin:@//${ORACLE_HOST:localhost}:${ORACLE_PORT:1521}/${ORACLE_SERVICE:FREEPDB1}
     username: ${APP_USER:mes}
-    password: ${APP_USER_PASSWORD}
   flyway:
     # 스키마는 db/migration 의 SQL 파일로만 바꾼다. 기준정보와 근무 달력은 db/seed 에서 스키마 다음에 넣는다(2026-12-05에 사용자가 정함)
     locations: classpath:db/migration,classpath:db/seed
   rabbitmq:
-    # 설비의 사건을 대기열에서 꺼내 받는 AMQP 연결. 계정은 MQTT 와 같다(infra/.env). 비밀번호에는 기본값을 두지 않는다
+    # 설비의 사건을 대기열에서 꺼내 받는 AMQP 연결. 계정은 MQTT 와 같고 환경마다의 파일에 둔다
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_AMQP_PORT:5672}
-    username: ${RABBITMQ_USER}
-    password: ${RABBITMQ_PASSWORD}
     listener:
       simple:
         # 대기열마다 소비자 하나. 상태는 앞뒤 이웃을 고치므로 같은 설비의 상태를 동시에 처리하면 엉킨다.
@@ -99,25 +97,20 @@ minierp:
     enabled: true
     # 브로커에서 이 연결을 가리키는 이름. 같은 이름으로 다른 연결이 붙으면 브로커가 먼저 붙은 쪽을 끊는다
     client-id: core
-    # 접속 정보는 환경 변수로 받는다. 계정 이름은 infra/.env 와 같다. 비밀번호에는 기본값을 두지 않는다.
+    # 계정은 AMQP 와 같고 환경마다의 파일에 둔다
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_MQTT_PORT:1883}
-    username: ${RABBITMQ_USER}
-    password: ${RABBITMQ_PASSWORD}
     # 걸지 못한 것을 다시 해 보는 간격(밀리초). 끊긴 동안에도 이 간격으로 붙었는지 본다 (PUB-04)
     retry-millis: 5000
   auth:
     jwt:
-      # JWT 키 쌍(AUTH-02). DER 을 base64 한 줄로 넣는다(서명 키는 PKCS#8, 검증 키는 X.509). 만드는 법은 infra/oci/scripts/create-secrets.sh
-      # 키에는 기본값을 두지 않는다. 없으면 core 가 뜨지 않는다
-      private-key: ${JWT_PRIVATE_KEY}
-      public-key: ${JWT_PUBLIC_KEY}
+      # JWT 키 쌍(AUTH-02)은 환경마다의 파일에 둔다. 키에는 기본값을 두지 않는다. 없으면 core 가 뜨지 않는다
       # 실제 시각으로 잰다. 게임 시계는 승인을 기다리는 동안 멈추기 때문이다(AUTH-03, 2026-12-16에 사용자가 정함)
       ttl: 12h
     admin:
-      # 켜질 때 이 아이디가 없으면 만든다. 비어 있으면 만들지 않는다(AUTH-06)
-      login-id: ${ADMIN_LOGIN_ID:}
-      password: ${ADMIN_PASSWORD:}
+      # 켜질 때 이 아이디가 없으면 만든다. 비어 있으면 만들지 않는다(AUTH-06). 값은 환경마다의 파일에 둔다
+      login-id: ""
+      password: ""
 
 management:
   endpoints:

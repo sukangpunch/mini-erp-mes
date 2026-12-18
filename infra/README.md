@@ -2,11 +2,21 @@
 
 ## 로컬 실행
 
+설정은 공통(`docker-compose.yml`, 커밋함)에 환경마다의 파일을 덧붙입니다. 서버용(`docker-compose.prod.yml`)은 값의 이름만 두고 커밋하며, 로컬용(`docker-compose.local.yml`)은 값을 바로 적고 커밋하지 않습니다. core도 같습니다(`application-prod.yml`과 `application-local.yml`). 처음 한 번 서버용을 복사해 로컬 값을 채웁니다.
+
 ```bash
 cd infra
-cp .env.example .env      # 비밀번호를 바꾼다
+cp docker-compose.prod.yml docker-compose.local.yml
+#   1. core 와 simulator 의 image: 줄을 지운다(로컬은 빌드한다)
+#   2. SPRING_PROFILES_ACTIVE 를 local 로 바꾼다
+#   3. ${…} 자리에 로컬 값을 바로 적는다. 이미 띄운 Oracle 볼륨이 있으면 그때의 비밀번호와 같아야 한다
+cp ../core/src/main/resources/application-prod.yml ../core/src/main/resources/application-local.yml
+#   4. ${…} 자리에 위와 같은 값을 적는다. JWT 키 쌍은 infra/oci/scripts/create-secrets.sh 의 openssl 두 줄로 만든다
+echo 'COMPOSE_FILE=docker-compose.yml:docker-compose.local.yml' >> .env   # docker compose 가 두 파일을 함께 읽는다
 docker compose up -d --build --wait
 ```
+
+로컬의 core 이미지에는 `application-local.yml`이 들어가지만 내 컴퓨터에만 있습니다. 공개 이미지는 GitHub Actions가 원격 저장소에서 빌드하므로 이 파일이 없습니다(#193). 서버에 필요한 값의 목록은 `docker-compose.prod.yml`이고, 그 이름이 금고를 채우는 스크립트, core의 서버 설정과 맞는지는 CI가 `ci/check-secret-names.sh`로 봅니다.
 
 | 서비스 | 이미지 | 접속 |
 | --- | --- | --- |
