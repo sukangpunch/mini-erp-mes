@@ -35,13 +35,13 @@ umask 077
 "$WRITE_ENV" > .env.new
 mv .env.new .env
 
-# 이미지 이름이 없으면 로컬용 이름(…:local)으로 받으려다 알 수 없는 오류로 멈춘다. 먼저 알아보기 쉽게 멈춘다
-for variable in CORE_IMAGE SIMULATOR_IMAGE ORACLE_PASSWORD APP_USER_PASSWORD RABBITMQ_USER RABBITMQ_PASSWORD JWT_PRIVATE_KEY JWT_PUBLIC_KEY; do
-  if ! grep -q "^$variable=" .env; then
-    echo "금고에 $variable 이 없다. infra/$CLOUD/scripts 의 create-secrets.sh 를 먼저 돌리고 deploy.sh 로 띄운다" >&2
-    exit 1
-  fi
-done
+# 공통에 서버용을 덧붙인다(#191). 서버에 필요한 값의 목록은 docker-compose.prod.yml 의 ${이름:?} 이다
+export COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
+# 금고에 빠진 값이 있으면 그 이름을 찍고 멈춘다. 받기 전에 본다
+if ! docker compose config --quiet; then
+  echo "금고에 빠진 값이 있다. infra/$CLOUD/scripts 의 create-secrets.sh 를 먼저 돌리고 deploy.sh 로 띄운다" >&2
+  exit 1
+fi
 
 docker compose pull --quiet
 # 시뮬레이터는 아직 이어 갈 상태를 저장하지 않아 다시 뜨면 순번을 1부터 다시 매긴다. 앞 실행의 사건이 DB에 남아 있으면

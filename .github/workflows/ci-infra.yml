@@ -42,7 +42,7 @@ jobs:
           # main 에 들어간 것과 손으로 돌린 것은 늘 끝까지 한다. 건너뛰는 것은 PR 뿐이다.
           # 파일을 infra 밖으로 옮긴 것도 잡도록 옮긴 것을 지운 것과 더한 것으로 나눠 본다
           if [ "${{ github.event_name }}" != "pull_request" ] \
-            || git diff --name-only --no-renames HEAD^1 HEAD | grep -qE '^(infra/|\.github/workflows/ci-infra\.yml$)'; then
+            || git diff --name-only --no-renames HEAD^1 HEAD | grep -qE '^(infra/|\.github/workflows/ci-infra\.yml$|core/src/main/resources/application-prod\.yml$)'; then
             echo "infra=true" >> "$GITHUB_OUTPUT"
           else
             echo "infra=false" >> "$GITHUB_OUTPUT"
@@ -86,17 +86,21 @@ jobs:
 
       - name: Compose 파일
         if: steps.changes.outputs.infra == 'true'
-        # 비밀번호 칸은 값이 없으면 멈추게 해 두었으므로 검사용 가짜 값을 넣는다
-        env:
-          ORACLE_PASSWORD: check
-          APP_USER_PASSWORD: check
-          RABBITMQ_USER: check
-          RABBITMQ_PASSWORD: check
-          JWT_PRIVATE_KEY: check
-          JWT_PUBLIC_KEY: check
-        run: docker compose config --quiet
+        # 공통만, 그리고 서버처럼 덧붙여서 본다. 로컬용(docker-compose.local.yml)은 커밋하지 않아 볼 수 없다.
+        # 서버용은 값이 없으면 멈추게 해 두었으므로 검사용 가짜 값을 이름마다 넣는다
+        run: |
+          docker compose config --quiet
+          for name in $(grep -o '\${[A-Z_]*:?' docker-compose.prod.yml | sed 's/^\${//; s/:?$//' | sort -u); do
+            export "$name=check"
+          done
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+
+      - name: 서버의 값 이름
+        if: steps.changes.outputs.infra == 'true'
+        # 서버용 Compose, 금고에 넣는 스크립트, core 의 서버 설정이 같은 이름을 쓰는지 본다(#191)
+        run: ci/check-secret-names.sh
 
       - name: 셸 스크립트 문법
         if: steps.changes.outputs.infra == 'true'
         # bash -n 은 첫 파일만 읽고 나머지를 인자로 받으므로 하나씩 본다
-        run: for f in server/*.sh */server/*.sh */scripts/*.sh; do bash -n "$f"; done
+        run: for f in server/*.sh */server/*.sh */scripts/*.sh ci/*.sh; do bash -n "$f"; done

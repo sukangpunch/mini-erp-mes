@@ -52,14 +52,15 @@ Docker가 떠 있어야 합니다. 테스트는 Testcontainers로 Oracle을 따�
 (cd ../infra && docker compose up -d --build --wait)
 ```
 
-코드를 고치며 바로 돌려 보려면 `bootRun`으로 띄웁니다. 이때는 Compose의 core를 멈춥니다(`docker compose stop core`). 두 core가 같은 계정과 이름(`core`)으로 브로커에 붙으면 브로커가 먼저 붙은 쪽을 끊습니다. `infra/`의 Oracle과 RabbitMQ가 떠 있어야 합니다. 브로커가 늦게 떠도 core는 뜨고, 붙을 때까지 1초부터 30초 간격으로 다시 붙습니다. 접속 정보는 환경 변수로 받고, 이름은 `infra/.env`와 같습니다.
+코드를 고치며 바로 돌려 보려면 `bootRun`으로 띄웁니다. 이때는 Compose의 core를 멈춥니다(`docker compose stop core`). 두 core가 같은 계정과 이름(`core`)으로 브로커에 붙으면 브로커가 먼저 붙은 쪽을 끊습니다. `infra/`의 Oracle과 RabbitMQ가 떠 있어야 합니다. 브로커가 늦게 떠도 core는 뜨고, 붙을 때까지 1초부터 30초 간격으로 다시 붙습니다. 비밀값은 `local` 설정(`src/main/resources/application-local.yml`, 커밋하지 않음)에서 읽습니다. 만드는 법은 `infra/README.md`에 있습니다. 서버는 같은 칸을 환경 변수의 이름으로만 적은 `application-prod.yml`을 씁니다.
 
 ```bash
 (cd ../infra && docker compose up -d --wait oracle rabbitmq)
-set -a; . ../infra/.env; set +a
-./gradlew bootRun
+SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
 curl http://localhost:8080/actuator/health
 ```
+
+어디에 붙는지는 환경 변수로 바꿀 수 있습니다.
 
 | 환경 변수 | 기본값 | 내용 |
 | --- | --- | --- |
@@ -67,9 +68,7 @@ curl http://localhost:8080/actuator/health
 | `ORACLE_PORT` | `1521` | |
 | `ORACLE_SERVICE` | `FREEPDB1` | |
 | `APP_USER` | `mes` | 애플리케이션 계정 |
-| `APP_USER_PASSWORD` | 없음 | 반드시 설정 |
 | `RABBITMQ_HOST` | `localhost` | |
 | `RABBITMQ_MQTT_PORT` | `1883` | |
 | `RABBITMQ_AMQP_PORT` | `5672` | 수집기가 대기열에서 꺼내 받는 포트 |
-| `RABBITMQ_USER` | 없음 | 반드시 설정. 브로커의 계정 |
-| `RABBITMQ_PASSWORD` | 없음 | 반드시 설정 |
+| `SPRING_PROFILES_ACTIVE` | 없음 | `local`(내 컴퓨터) 또는 `prod`(서버). 없으면 비밀값이 없어 뜨지 않는다 |

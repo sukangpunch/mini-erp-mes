@@ -8,7 +8,10 @@
 
 | 경로 | 하는 일 |
 | --- | --- |
-| `docker-compose.yml` | Oracle, RabbitMQ, core, 시뮬레이터. 로컬은 빌드하고 서버는 GHCR의 이미지를 받는다. 두 클라우드가 같이 쓴다 |
+| `docker-compose.yml` | Oracle, RabbitMQ, core, 시뮬레이터의 공통. 두 클라우드가 같이 쓴다 |
+| `docker-compose.prod.yml` | 서버에서 덧붙임. 비밀값의 이름과 GHCR의 이미지 이름. 서버에 필요한 값의 목록 |
+| `docker-compose.local.yml` | 로컬에서 덧붙임. 값을 바로 적고 커밋하지 않는다. 만드는 법은 `README.md` |
+| `ci/check-secret-names.sh` | CI에서 돈다. 서버용 Compose, 금고를 채우는 스크립트, core의 서버 설정이 같은 이름을 쓰는지 본다 |
 | `rabbitmq/` | 브로커의 플러그인과 설정. core의 테스트도 같은 파일을 쓴다 |
 | `server/up.sh` | 서버에서 돈다. 그 클라우드의 금고에서 `.env`를 만들고 이미지를 받아 띄운다. 두 클라우드가 같이 쓴다 |
 | `oci/` | **지금 쓰는 클라우드.** Oracle Cloud의 Terraform(`terraform/`), Vault에서 `.env` 만들기(`server/`), 내 컴퓨터의 스크립트(`scripts/`) |
@@ -83,7 +86,7 @@ infra/oci/scripts/run-on-server.sh <초> "<명령>"                  # 서버에
 | 파일 | 내용 | 대상 경로 |
 | --- | --- | --- |
 | `terraform.md` | 버전, 파일 나누기, 이름과 태그, 비밀값, 데이터를 지키는 법, 검사 | `*/terraform/**` |
-| `compose.md` | 포트, 이미지 버전, 환경 변수, 상태 검사 | `docker-compose.yml`, `rabbitmq/**` |
+| `compose.md` | 공통과 덧붙이는 파일, 포트, 이미지 버전, 환경 변수, 상태 검사 | `docker-compose.yml`, `docker-compose.prod.yml`, `rabbitmq/**` |
 | `scripts.md` | 셸 스크립트 | `server/**`, `*/server/**`, `*/scripts/**` |
 
 ## 지킬 것

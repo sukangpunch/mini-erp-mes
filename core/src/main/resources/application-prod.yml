@@ -1,0 +1,23 @@
+# 서버의 설정. 비밀값은 이름만 두고 값은 환경 변수로 받는다(#191, 2026-12-17에 사용자가 정함).
+# 환경 변수는 infra/docker-compose.prod.yml 이 넘기고, 그 값은 서버가 금고에서 만든 infra/.env 에 있다.
+# 여기에 ${이름}을 더하면 docker-compose.prod.yml 의 core 에도 넘기는 줄을 더한다. CI(infra/ci/check-secret-names.sh)가 대조한다.
+# 로컬은 같은 칸에 값을 바로 적은 application-local.yml(커밋하지 않음)을 쓴다. 이 파일을 복사해 값을 채운다
+spring:
+  datasource:
+    password: ${APP_USER_PASSWORD}
+  rabbitmq:
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASSWORD}
+
+minierp:
+  mqtt:
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASSWORD}
+  auth:
+    jwt:
+      # DER 을 base64 한 줄로 넣는다(서명 키는 PKCS#8, 검증 키는 X.509). 만드는 법은 infra/oci/scripts/create-secrets.sh
+      private-key: ${JWT_PRIVATE_KEY}
+      public-key: ${JWT_PUBLIC_KEY}
+    admin:
+      login-id: ${ADMIN_LOGIN_ID}
+      password: ${ADMIN_PASSWORD}

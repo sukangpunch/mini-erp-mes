@@ -25,6 +25,8 @@ REGION="$(terraform -chdir="$TF" output -raw region)"
 git -C "$ROOT" fetch --quiet origin "$REF"
 COMMIT="$(git -C "$ROOT" rev-parse FETCH_HEAD)"
 TAG="${COMMIT:0:7}"
+# 서버에 필요한 값의 목록은 docker-compose.prod.yml 의 ${이름:?} 다(#191). 이미지 이름은 아래에서 이 스크립트가 적는다
+NEEDED="$(grep -o '\${[A-Z_]*:?' "$ROOT/infra/docker-compose.prod.yml" | sed 's/^\${//; s/:?$//' | grep -v '_IMAGE$' | sort -u)"
 
 # 둘 다 있는지 먼저 본다. 하나만 바뀌면 서버가 다른 커밋의 core 와 시뮬레이터를 함께 띄운다
 for part in core simulator; do
@@ -36,6 +38,19 @@ for part in core simulator; do
     exit 1
   fi
 done
+
+# 띄운 뒤에 서버에서 멈추면 그 사이 서버가 비어 있으므로 먼저 본다. 이름만 보고 값은 꺼내지 않는다
+present="$(aws ssm get-parameters-by-path --region "$REGION" --path "/$PROJECT/" \
+  --query 'Parameters[].Name' --output json | jq -r '.[]' | sed "s|^/$PROJECT/||")"
+missing=""
+for name in $NEEDED; do
+  grep -qx "$name" <<<"$present" || missing="$missing $name"
+done
+if [ -n "$missing" ]; then
+  echo "SSM 에 없다:$missing. infra/aws/scripts/create-secrets.sh 를 먼저 돌린다" >&2
+  exit 1
+fi
+
 for part in core simulator; do
   image="ghcr.io/$OWNER/$PROJECT-$part:$TAG"
   variable="$(echo "$part" | tr '[:lower:]' '[:upper:]')_IMAGE"

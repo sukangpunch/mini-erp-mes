@@ -2,7 +2,7 @@
 # 내 컴퓨터에서 돈다. 원격 저장소의 한 커밋을 서버에 띄운다. 이미지는 GitHub Actions(.github/workflows/cd.yml)가 그 커밋으로 만들어 둔 것이다(#193).
 #   infra/oci/scripts/deploy.sh          # 원격에 있는 지금 브랜치의 끝 커밋
 #   infra/oci/scripts/deploy.sh <브랜치>  # 다른 브랜치의 끝 커밋. main 이 아니면 먼저 `gh workflow run cd.yml --ref <브랜치>`
-#   1. 그 커밋의 core 와 시뮬레이터 이미지가 GHCR 에 둘 다 있는지 본다. 없으면 멈춘다
+#   1. 그 커밋의 core 와 시뮬레이터 이미지가 GHCR 에 둘 다 있는지, 금고에 서버가 쓸 값이 다 있는지 본다. 없으면 멈춘다
 #   2. 서버가 받을 이미지 이름을 Vault 에 적는다. 태그는 커밋의 앞 7자리(2026-12-05에 사용자가 정함)
 #   3. 서버에서 infra/server/up.sh oci <커밋> 을 Run Command 로 돌린다. 이미지와 Compose 설정이 같은 커밋에서 나온다
 # 볼륨까지 지우고 띄우므로 서버의 DB 와 게임 시계가 처음부터 다시 시작한다(2026-12-05에 사용자가 정함)
@@ -28,6 +28,8 @@ KEY="$(terraform -chdir="$TF" output -raw key_id)"
 git -C "$ROOT" fetch --quiet origin "$REF"
 COMMIT="$(git -C "$ROOT" rev-parse FETCH_HEAD)"
 TAG="${COMMIT:0:7}"
+# 서버에 필요한 값의 목록은 docker-compose.prod.yml 의 ${이름:?} 다(#191). 이미지 이름은 아래에서 이 스크립트가 적는다
+NEEDED="$(grep -o '\${[A-Z_]*:?' "$ROOT/infra/docker-compose.prod.yml" | sed 's/^\${//; s/:?$//' | grep -v '_IMAGE$' | sort -u)"
 
 # 둘 다 있는지 먼저 본다. 하나만 바뀌면 서버가 다른 커밋의 core 와 시뮬레이터를 함께 띄운다
 for part in core simulator; do
@@ -39,6 +41,18 @@ for part in core simulator; do
     exit 1
   fi
 done
+
+# 띄운 뒤에 서버에서 멈추면 그 사이 서버가 비어 있으므로 먼저 본다. 이름만 보고 값은 꺼내지 않는다
+present="$(oci vault secret list --region "$REGION" --compartment-id "$COMPARTMENT" --vault-id "$VAULT" \
+  --lifecycle-state ACTIVE --all --query 'data[]."secret-name"' --output json | jq -r '.[]')"
+missing=""
+for name in $NEEDED; do
+  grep -qx "$name" <<<"$present" || missing="$missing $name"
+done
+if [ -n "$missing" ]; then
+  echo "금고에 없다:$missing. infra/oci/scripts/create-secrets.sh 를 먼저 돌린다" >&2
+  exit 1
+fi
 
 for part in core simulator; do
   image="ghcr.io/$OWNER/$PROJECT-$part:$TAG"
