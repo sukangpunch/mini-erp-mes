@@ -19,5 +19,6 @@ minierp:
       private-key: ${JWT_PRIVATE_KEY}
       public-key: ${JWT_PUBLIC_KEY}
     admin:
-      login-id: ${ADMIN_LOGIN_ID}
-      password: ${ADMIN_PASSWORD}
+      # 비어 있으면 관리자 계정을 만들지 않는다(AUTH-06)
+      login-id: ${ADMIN_LOGIN_ID:}
+      password: ${ADMIN_PASSWORD:}

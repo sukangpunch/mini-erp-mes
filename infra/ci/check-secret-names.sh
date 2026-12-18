@@ -13,9 +13,13 @@ failed=0
 needed="$(grep -o '\${[A-Z_]*:?' docker-compose.prod.yml | sed 's/^\${//; s/:?$//' | sort -u)"
 
 for cloud in oci aws; do
-  # 금고에 넣는 것은 줄의 첫머리가 "put 이름" 이다. 이미지 이름은 deploy.sh 가 "{부분}_IMAGE" 로 적는다
+  # 금고에 넣는 것은 줄의 첫머리가 "put 이름" 이다. 이미지 이름은 deploy.sh 가 core 와 simulator 를 돌며
+  # variable="{부분을 대문자로}_IMAGE" 로 만들어 적는다. 그 두 줄이 있을 때만 넣는 것으로 본다
   made="$( (grep -oE '^ *put [A-Z_]+' "$cloud/scripts/create-secrets.sh" | sed 's/^ *put //'
-            if grep -q '_IMAGE' "$cloud/scripts/deploy.sh"; then printf 'CORE_IMAGE\nSIMULATOR_IMAGE\n'; fi) | sort -u)"
+            if grep -q '^for part in core simulator; do$' "$cloud/scripts/deploy.sh" \
+              && grep -q 'variable="$(echo "$part" | tr .\[:lower:\]. .\[:upper:\].)_IMAGE"' "$cloud/scripts/deploy.sh"; then
+              printf 'CORE_IMAGE\nSIMULATOR_IMAGE\n'
+            fi) | sort -u)"
   for name in $needed; do
     if ! grep -qx "$name" <<<"$made"; then
       echo "docker-compose.prod.yml 의 $name 을 $cloud 의 create-secrets.sh 나 deploy.sh 가 금고에 넣지 않는다" >&2

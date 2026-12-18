@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component
 
 /**
  * core 가 켜질 때 환경 변수의 첫 계정을 없으면 만든다(APV-08, AUTH-06).
- * 저장소에 비밀번호를 남기지 않으려고 로컬은 infra/.env, 서버는 Vault 에서 받는다.
+ * 저장소에 비밀번호를 남기지 않으려고 로컬은 커밋하지 않는 application-local.yml, 서버는 Vault 에서 받는다.
  */
 @Component
 class AdminAccountInitializer(

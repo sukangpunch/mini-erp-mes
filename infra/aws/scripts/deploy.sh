@@ -26,7 +26,8 @@ git -C "$ROOT" fetch --quiet origin "$REF"
 COMMIT="$(git -C "$ROOT" rev-parse FETCH_HEAD)"
 TAG="${COMMIT:0:7}"
 # 서버에 필요한 값의 목록은 docker-compose.prod.yml 의 ${이름:?} 다(#191). 이미지 이름은 아래에서 이 스크립트가 적는다
-NEEDED="$(grep -o '\${[A-Z_]*:?' "$ROOT/infra/docker-compose.prod.yml" | sed 's/^\${//; s/:?$//' | grep -v '_IMAGE$' | sort -u)"
+# 로컬의 파일이 아니라 띄울 커밋의 파일을 본다. 서버는 그 커밋의 것을 쓴다
+NEEDED="$(git -C "$ROOT" show "$COMMIT:infra/docker-compose.prod.yml" | grep -o '\${[A-Z_]*:?' | sed 's/^\${//; s/:?$//' | grep -v '_IMAGE$' | sort -u)"
 
 # 둘 다 있는지 먼저 본다. 하나만 바뀌면 서버가 다른 커밋의 core 와 시뮬레이터를 함께 띄운다
 for part in core simulator; do
