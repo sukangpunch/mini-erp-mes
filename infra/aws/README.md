@@ -12,6 +12,7 @@
 infra/aws/scripts/create-secrets.sh            # 무작위 비밀번호를 SSM Parameter Store에 (처음 한 번)
 # 이미지는 GitHub Actions(cd)가 main 의 커밋마다 ARM 으로 빌드해 GHCR 에 올린다. 태그는 커밋의 앞 7자리
 # GHCR의 새 패키지는 비공개로 만들어진다. apply 전에 GitHub의 패키지 설정에서 둘 다 공개로 바꾼다
+# 맥에서 먼저 만든 패키지면 같은 설정의 Manage Actions access 에서 이 저장소에 Write 를 준다
 # (서버는 켜지자마자 로그인 없이 이미지를 받는다)
 
 cd infra/aws/terraform

@@ -25,6 +25,7 @@ cd ../../..                                # 아래 명령은 저장소의 맨 �
 infra/oci/scripts/create-secrets.sh            # 2. 무작위 비밀번호를 Vault 에 (처음 한 번)
 # 3. 이미지는 GitHub Actions(cd)가 main 의 커밋마다 ARM 으로 빌드해 GHCR 에 올린다. 태그는 커밋의 앞 7자리
 # 4. GHCR의 새 패키지는 비공개로 만들어진다. GitHub의 패키지 설정에서 둘 다 공개로 바꾼다(서버는 로그인 없이 받는다)
+#    맥에서 먼저 만든 패키지면 같은 설정의 Manage Actions access 에서 이 저장소에 Write 를 준다(없으면 cd 가 올리지 못한다)
 infra/oci/scripts/deploy.sh main               # 5. 그 커밋의 이미지를 확인해 이름을 Vault 에 적고, 서버가 .env 를 만들어 띄운다
 ```
 

@@ -24,9 +24,14 @@ jobs:
         part: [core, simulator]
     # 서버가 ARM 이라 ARM 러너에서 빌드한다. 공개 저장소의 표준 러너는 무료다(2026-12-17에 GitHub 문서로 확인)
     runs-on: ubuntu-24.04-arm
+    # 멈춘 실행이 사용 시간을 끝없이 쓰지 않게 한다
+    timeout-minutes: 30
     steps:
       # 액션의 버전은 2026-12-17에 각 저장소의 릴리스에서 확인했다
       - uses: actions/checkout@v7.0.1
+        with:
+          # 빌드에는 파일만 있으면 된다. 뒤 단계가 저장소의 토큰을 읽지 못하게 남기지 않는다
+          persist-credentials: false
 
       - uses: docker/setup-buildx-action@v4.4.1
 

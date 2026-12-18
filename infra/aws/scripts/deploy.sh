@@ -11,6 +11,11 @@ PROJECT="${PROJECT:-mini-erp-mes}"
 OWNER="${GHCR_OWNER:-sukangpunch}"
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 REF="${1:-$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)}"
+# 특정 커밋을 꺼내 둔 상태(detached HEAD)면 이름이 HEAD 가 되고, 원격의 HEAD(main)를 엉뚱하게 띄운다
+if [ "$REF" = "HEAD" ]; then
+  echo "지금 브랜치가 아니라 커밋을 꺼내 둔 상태다. 띄울 브랜치 이름을 인자로 준다" >&2
+  exit 1
+fi
 TF="$ROOT/infra/aws/terraform"
 INSTANCE="$(terraform -chdir="$TF" output -raw instance_id)"
 # 서버를 만든 리전을 Terraform 에서 읽는다. 환경 변수의 리전과 어긋나면 서버를 찾지 못한다
@@ -24,8 +29,10 @@ TAG="${COMMIT:0:7}"
 # 둘 다 있는지 먼저 본다. 하나만 바뀌면 서버가 다른 커밋의 core 와 시뮬레이터를 함께 띄운다
 for part in core simulator; do
   image="ghcr.io/$OWNER/$PROJECT-$part:$TAG"
-  if ! docker manifest inspect "$image" >/dev/null 2>&1; then
-    echo "GHCR 에 $image 이 없다. Actions 의 cd 가 끝났는지 보고, main 이 아니면 gh workflow run cd.yml --ref $REF 로 만든다" >&2
+  # 오류를 버리지 않는다. 로그인 만료, 비공개 패키지, 네트워크도 실패로 끝나므로 원인을 보여 준다
+  if ! error="$(docker manifest inspect "$image" 2>&1 >/dev/null)"; then
+    echo "GHCR 에서 $image 을 찾지 못했다: $error" >&2
+    echo "없으면 Actions 의 cd 가 끝났는지 보고, main 이 아니면 gh workflow run cd.yml --ref $REF 로 만든다" >&2
     exit 1
   fi
 done
