@@ -35,7 +35,7 @@
 
 ## 3. 시스템 구성: 무엇이 어디서 돌고 무엇으로 이어지나
 
-서버 한 대에 Docker Compose로 넷(core, RabbitMQ, Oracle, 시뮬레이터)을 띄웁니다. 웹은 내 컴퓨터에서 띄워 터널로 core에만 붙고, 시뮬레이터는 브로커에만 붙습니다. DB를 쓰는 것은 core 하나뿐입니다. 에이전트는 다음 단계에 같은 서버에 붙습니다(점선).
+Oracle Cloud의 무료 ARM 서버 세 대(app, db, agent) 중 지금은 app 한 대에 Docker Compose로 넷(core, RabbitMQ, Oracle, 시뮬레이터)을 띄웁니다. db와 agent 서버는 비어 있습니다. 웹은 내 컴퓨터에서 띄워 터널로 core에만 붙고, 시뮬레이터는 브로커에만 붙습니다. DB를 쓰는 것은 core 하나뿐입니다. 에이전트는 다음 단계에 같은 서버에 붙습니다(점선).
 
 ![3장 그림](../../docs/design/architecture/chapter-3.svg)
 

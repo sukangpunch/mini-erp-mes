@@ -42,7 +42,7 @@
 | 자체 로그인과 JWT | 외부 인증 서비스 | 설계 | 설명함 |
 | JUnit, Testcontainers, kotest-property | H2, 목, jqwik | 설계 | 확인함 |
 | Langfuse Cloud | 자체 호스팅 | 개인 | 없음 |
-| Docker Compose, 서버 1대(Oracle Cloud 무료 ARM), Terraform, Nginx | 쿠버네티스, 관리형 서비스 | 개인 | 없음 |
+| Docker Compose, 서버 3대(Oracle Cloud 무료 ARM), Terraform, Nginx | 쿠버네티스, 관리형 서비스 | 개인 | 없음 |
 
 ## 선택별 근거
 
@@ -174,10 +174,10 @@ Kotlin이라 달라진 곳 (코드를 쓰면서 채웁니다):
 - **이유**: 에이전트의 호출 기록과 평가를 봅니다. 자체 호스팅은 1인 프로젝트에 과합니다.
 - **약점**: 개인 이유입니다. 사용량이 늘거나 데이터를 밖에 둘 수 없으면 자체 호스팅으로 옮깁니다.
 
-### Docker Compose, 서버 1대(Oracle Cloud 무료 ARM), Terraform, Nginx
+### Docker Compose, 서버 3대(Oracle Cloud 무료 ARM), Terraform, Nginx
 
-- **이유**: 이미 할 줄 아는 구성입니다. 로컬과 배포의 구성을 같게 유지합니다. 처음에는 AWS EC2 한 대였고, AWS 계정을 쓸 수 없게 되어 2026-12-16에 Oracle Cloud의 무료 ARM 서버로 옮겼습니다(2026-12-16에 사용자가 정함). Compose와 이미지는 그대로이고 Terraform과 배포 스크립트만 바꿨습니다.
-- **약점**: 개인 이유입니다. 서버 한 대라 장애에 대비가 없습니다. 규모가 커지면 DB를 먼저 분리합니다.
+- **이유**: 이미 할 줄 아는 구성입니다. 로컬과 배포의 구성을 같게 유지합니다. 처음에는 AWS EC2 한 대였고, AWS 계정을 쓸 수 없게 되어 2026-12-16에 Oracle Cloud의 무료 ARM 서버로 옮겼습니다(2026-12-16에 사용자가 정함). Compose와 이미지는 그대로이고 Terraform과 배포 스크립트만 바꿨습니다. 오사카에 큰 서버 한 대의 자리가 없어 2026-12-16 밤에 작은 서버 세 대(app, db, agent)로 나누기로 했습니다(2026-12-16에 사용자가 정함). 지금은 app 한 대에 전체를 띄웁니다.
+- **약점**: 개인 이유입니다. 서버마다 한 대뿐이라 장애에 대비가 없습니다. DB를 db 서버로 옮기는 것은 앞으로 할 일입니다.
 
 ## 대안이 더 흔한 선택 넷
 
