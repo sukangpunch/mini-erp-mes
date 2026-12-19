@@ -2,16 +2,35 @@
 
 ## 로컬 실행
 
-설정은 공통(`docker-compose.yml`, 커밋함)에 환경마다의 파일을 덧붙입니다. 서버용(`docker-compose.prod.yml`)은 값의 이름만 두고 커밋하며, 로컬용(`docker-compose.local.yml`)은 값을 바로 적고 커밋하지 않습니다. core도 같습니다(`application-prod.yml`과 `application-local.yml`). 처음 한 번 서버용을 복사해 로컬 값을 채웁니다.
+설정은 공통(`docker-compose.yml`, 커밋함)에 환경마다의 파일을 덧붙입니다. 서버용(`docker-compose.prod.yml`)은 값의 이름만 두고 커밋하며, 로컬용(`docker-compose.local.yml`)은 값을 바로 적고 커밋하지 않습니다. core도 같습니다(`application-prod.yml`과 `application-local.yml`). 처음 한 번 두 파일을 만듭니다.
+
+`infra/docker-compose.local.yml`은 아래처럼 씁니다. 서버용과 달리 `image:` 줄이 없어 내 컴퓨터에서 빌드합니다. core의 비밀값은 `application-local.yml`에 바로 적으므로 Compose에는 프로필 한 줄만 둡니다.
+
+```yaml
+services:
+  oracle:
+    environment:
+      ORACLE_PASSWORD: 로컬값
+      APP_USER_PASSWORD: 로컬값
+  rabbitmq:
+    environment:
+      RABBITMQ_DEFAULT_USER: 로컬값
+      RABBITMQ_DEFAULT_PASS: 로컬값
+  core:
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+  simulator:
+    environment:
+      RABBITMQ_USER: 로컬값        # rabbitmq 와 같은 값
+      RABBITMQ_PASSWORD: 로컬값
+```
+
+Oracle은 볼륨이 비어 있는 첫 기동에만 비밀번호를 정합니다. 이미 띄운 볼륨이 있으면 그때의 비밀번호를 적어야 하고, 바꾸려면 볼륨까지 지우고 다시 띄웁니다.
 
 ```bash
 cd infra
-cp docker-compose.prod.yml docker-compose.local.yml
-#   1. core 와 simulator 의 image: 줄을 지운다(로컬은 빌드한다)
-#   2. SPRING_PROFILES_ACTIVE 를 local 로 바꾼다
-#   3. ${…} 자리에 로컬 값을 바로 적는다. 이미 띄운 Oracle 볼륨이 있으면 그때의 비밀번호와 같아야 한다
 cp ../core/src/main/resources/application-prod.yml ../core/src/main/resources/application-local.yml
-#   4. ${…} 자리에 위와 같은 값을 적는다. JWT 키 쌍은 infra/oci/scripts/create-secrets.sh 의 openssl 두 줄로 만든다
+#   ${…} 자리에 위와 같은 값을 바로 적는다. JWT 키 쌍은 infra/oci/scripts/create-secrets.sh 의 openssl 두 줄로 만든다
 echo 'COMPOSE_FILE=docker-compose.yml:docker-compose.local.yml' >> .env   # docker compose 가 두 파일을 함께 읽는다
 docker compose up -d --build --wait
 ```
@@ -56,5 +75,5 @@ docker compose exec simulator python -c 'import os; from paho.mqtt.subscribe imp
 
 - 에이전트와 Nginx, certbot (HTTPS, 정적 파일, SSE 경로)
 - 고정 IP와 도메인
-- GitHub Actions로 이미지를 올리고 배포하기. 이때 Terraform 상태 파일을 Object Storage로 옮길지 정합니다
+- GitHub Actions로 배포하기. 이미지 빌드는 Actions가 합니다(#193). 이때 Terraform 상태 파일을 Object Storage로 옮길지 정합니다
 - 데이터를 지키는 구조(백업, 데이터 디스크)와 운영체제 업데이트. 에이전트를 붙인 뒤 정합니다
