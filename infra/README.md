@@ -25,7 +25,7 @@ services:
       RABBITMQ_PASSWORD: 로컬값
 ```
 
-Oracle은 볼륨이 비어 있는 첫 기동에만 비밀번호를 정합니다. 이미 띄운 볼륨이 있으면 그때의 비밀번호를 적어야 하고, 바꾸려면 볼륨까지 지우고 다시 띄웁니다.
+Oracle(`oradata`)과 RabbitMQ(`rabbitmq-data`)는 볼륨이 비어 있는 첫 기동에만 비밀번호를 정합니다. 이미 띄운 볼륨이 있으면 그때의 비밀번호를 적어야 하고, 바꾸려면 볼륨까지 지우고(`docker compose down -v`) 다시 띄웁니다. 이때 DB의 데이터와 대기열도 모두 사라집니다.
 
 ```bash
 cd infra
