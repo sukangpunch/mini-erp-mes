@@ -62,7 +62,8 @@ resource "oci_core_instance" "server" {
 
   lifecycle {
     # 세 대는 OCI CLI 로 먼저 만들고 가져왔다(#197). 그때의 시작 스크립트는 이 템플릿과 달라, 비교하면 서버를 새로 만들자고 한다.
-    # 시작 스크립트는 처음 켤 때만 도므로, 템플릿을 고쳐도 떠 있는 서버는 그대로 두고 새로 만드는 서버에만 쓴다
+    # 시작 스크립트는 처음 켤 때만 도므로, 템플릿을 고쳐도 떠 있는 서버는 그대로 두고 새로 만드는 서버에만 쓴다.
+    # SSH 공개 키(ssh_authorized_keys)도 함께 무시된다. 키를 바꾸면 apply 로는 서버에 닿지 않으므로, 서버의 ~opc/.ssh/authorized_keys 에 Run Command 로 직접 더한다
     ignore_changes = [metadata]
   }
 }

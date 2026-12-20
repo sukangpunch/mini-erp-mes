@@ -420,7 +420,7 @@ WorkOrder:
 
 ## 배포 인프라
 
-Docker Compose로 전체를 띄웁니다. 지금은 Oracle Cloud의 서버 세 대 중 app 한 대에 띄웁니다. 2026-12-16에 AWS EC2에서 Oracle Cloud로 옮겼고(2026-12-16에 사용자가 정함), 지금의 구성은 `infra/CLAUDE.md`의 "서버의 구성"에 있습니다. 아래 표는 AWS 때 정한 것이고 바뀐 줄은 옮긴 뒤의 값을 함께 적습니다.
+Docker Compose로 전체를 띄웁니다. Oracle Cloud의 서버 세 대 중 app 한 대에 띄웁니다(2026-12-18에 서버를 잡았고 아직 띄우지 않음). 2026-12-16에 AWS EC2에서 Oracle Cloud로 옮겼고(2026-12-16에 사용자가 정함), 지금의 구성은 `infra/CLAUDE.md`의 "서버의 구성"에 있습니다. 아래 표는 AWS 때 정한 것이고 바뀐 줄은 옮긴 뒤의 값을 함께 적습니다.
 
 
 | 항목           | 구성                                              |

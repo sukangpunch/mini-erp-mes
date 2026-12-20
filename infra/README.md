@@ -43,7 +43,7 @@ docker compose exec simulator python -c 'import os; from paho.mqtt.subscribe imp
 
 ## 서버
 
-로컬과 같은 Compose 를 서버에 띄웁니다. Oracle Cloud 의 서버는 세 대이고 지금은 app 한 대에 전체를 띄웁니다. 클라우드에 묶인 것은 클라우드마다 폴더를 나눴습니다(2026-12-16에 사용자가 정함).
+로컬과 같은 Compose 를 서버에 띄웁니다. Oracle Cloud 의 서버는 세 대이고 Compose 는 app 한 대에 띄울 곳입니다. 아직 아무것도 띄우지 않았습니다. 클라우드에 묶인 것은 클라우드마다 폴더를 나눴습니다(2026-12-16에 사용자가 정함).
 
 | 폴더 | 무엇 | 상태 |
 | --- | --- | --- |

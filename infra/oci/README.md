@@ -2,7 +2,7 @@
 
 지금 쓰는 곳입니다(2026-12-16부터). 두 클라우드가 함께 쓰는 Compose 와 띄우는 순서(`infra/server/up.sh`)는 `infra/`에 있고, 이 폴더에는 Oracle Cloud 에 묶인 것(Terraform, 금고에서 `.env` 만들기, 서버에 닿는 스크립트)만 있습니다.
 
-오사카 리전(홈 리전)의 무료 ARM 서버 세 대(VM.Standard.A1.Flex)를 씁니다. app 은 OCPU 2, 메모리 12GB이고 db와 agent는 OCPU 1, 메모리 6GB이며 디스크는 각 50GB입니다. 지금은 app 한 대에서 같은 Compose로 넷을 띄우고, db와 agent는 Docker만 깔린 채 비어 있습니다. 인터넷에서 들어오는 포트는 없습니다. 들어가기와 터널은 OCI Bastion을 거치고, 배포와 공장 켜기, 멈추기는 Run Command로 보냅니다. 서버는 이미지를 빌드하지 않고 GHCR에서 받기만 합니다. 정한 것과 이유는 `infra/CLAUDE.md`의 "서버의 구성"에 있습니다. 2026-12-16에 AWS에서 옮겼습니다.
+오사카 리전(홈 리전)의 무료 ARM 서버 세 대(VM.Standard.A1.Flex)를 씁니다. app 은 OCPU 2, 메모리 12GB이고 db와 agent는 OCPU 1, 메모리 6GB이며 디스크는 각 50GB입니다. 같은 Compose로 넷을 app 한 대에 띄울 곳입니다. 세 대 모두 OCI CLI로 먼저 만들어 Docker와 OCI CLI만 깔려 있고, 아직 아무것도 띄우지 않았습니다. 저장소(`/opt/mini-erp-mes`)도 없어 `deploy.sh`는 그 전에는 돌지 않습니다. 인터넷에서 들어오는 포트는 없습니다. 들어가기와 터널은 OCI Bastion을 거치고, 배포와 공장 켜기, 멈추기는 Run Command로 보냅니다. 서버는 이미지를 빌드하지 않고 GHCR에서 받기만 합니다. 정한 것과 이유는 `infra/CLAUDE.md`의 "서버의 구성"에 있습니다. 2026-12-16에 AWS에서 옮겼습니다.
 
 준비할 것:
 - OCI CLI(`brew install oci-cli`)와 API 키. `~/.oci/config`의 `DEFAULT` 프로필로 붙습니다(`oci setup config`, 또는 콘솔의 "API 키 추가"가 보여 주는 설정을 붙여 넣음)
