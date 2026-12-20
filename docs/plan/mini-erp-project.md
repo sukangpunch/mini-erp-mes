@@ -85,7 +85,7 @@
 | 연결 관계 관리 | ontology.yaml, OpenAPI, AsyncAPI, MCP 도구 스키마 | 같은 개념이 DB·서버·에이전트·공정·화면에 흩어지는 것을 한 곳에서 관리 |
 | 검증       | JUnit, kotest-property(속성 기반 테스트), pytest | 승인 준수와 수집기 멱등성을 표본이 아닌 속성으로 검사      |
 | 화면       | React, Canvas(픽셀 공장 화면), SSE              | 픽셀 공장 화면, 현황판, 승인 화면                |
-| 인프라      | Docker Compose, 서버 1대(Oracle Cloud 무료 ARM, 2026-12-16에 AWS EC2에서 옮김) + Terraform, Nginx | 보유 역량 그대로 사용. 로컬과 배포 구성을 동일하게 유지   |
+| 인프라      | Docker Compose, 서버 3대(Oracle Cloud 무료 ARM, 2026-12-16에 AWS EC2에서 옮기고 12-16에서 18일 사이에 세 대로 나눔) + Terraform, Nginx | 보유 역량 그대로 사용. 로컬과 배포 구성을 동일하게 유지   |
 
 
 ## 아키텍처와 데이터 흐름
@@ -420,12 +420,12 @@ WorkOrder:
 
 ## 배포 인프라
 
-서버 1대에서 Docker Compose로 전체를 띄웁니다. 2026-12-16에 AWS EC2에서 Oracle Cloud로 옮겼고(2026-12-16에 사용자가 정함), 지금의 구성은 `infra/CLAUDE.md`의 "서버의 구성"에 있습니다. 아래 표는 AWS 때 정한 것이고 바뀐 줄은 옮긴 뒤의 값을 함께 적습니다.
+Docker Compose로 전체를 띄웁니다. Oracle Cloud의 서버 세 대 중 app 한 대에 띄웁니다(2026-12-18에 서버를 잡았고 아직 띄우지 않음). 2026-12-16에 AWS EC2에서 Oracle Cloud로 옮겼고(2026-12-16에 사용자가 정함), 지금의 구성은 `infra/CLAUDE.md`의 "서버의 구성"에 있습니다. 아래 표는 AWS 때 정한 것이고 바뀐 줄은 옮긴 뒤의 값을 함께 적습니다.
 
 
 | 항목           | 구성                                              |
 | ------------ | ----------------------------------------------- |
-| 서버           | (옮긴 뒤) Oracle Cloud 무료 ARM 1대(OCPU 4, 메모리 24GB, 디스크 100GB, 2026-12-16에 사용자가 정함). (AWS 때) EC2 1대, t4g.large(ARM, 8GB). 한 대에 Compose로 전체를 띄우고 커지면 DB부터 나눔. RDS for Oracle은 서울에 19c만 있어 23ai를 쓰는 스키마가 돌지 않음 (2026-12-05에 사용자가 정함) |
+| 서버           | (옮긴 뒤) Oracle Cloud 무료 ARM 3대(app 2/12, db와 agent 1/6, 디스크 각 50GB, 2026-12-16에 사용자가 정함. 2026-12-16의 한 대 4/24에서 바꿈). (AWS 때) EC2 1대, t4g.large(ARM, 8GB). 한 대에 Compose로 전체를 띄우고 커지면 DB부터 나눔. RDS for Oracle은 서울에 19c만 있어 23ai를 쓰는 스키마가 돌지 않음 (2026-12-05에 사용자가 정함) |
 | 컨테이너         | Oracle Free, RabbitMQ, 코어 서비스, 에이전트, Nginx, certbot. 시뮬레이터도 서버에서 늘 돌림(2026-12-03에 평소 내 컴퓨터에서 바꿈) |
 | HTTPS와 정적 파일 | Nginx가 React 빌드 결과를 서빙. 인증서는 certbot(Let's Encrypt)으로 발급·갱신 |
 | SSE 경로       | 설비 이벤트 스트림과 에이전트 응답 스트리밍 경로는 버퍼링을 끄고 타임아웃을 따로 지정 |

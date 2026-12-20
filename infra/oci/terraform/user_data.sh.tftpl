@@ -1,10 +1,14 @@
 #!/bin/bash
 # 서버를 처음 켤 때 한 번 돈다(cloud-init). 기록은 서버의 /var/log/cloud-init-output.log 에 남는다.
-# Docker, Compose, OCI CLI 를 설치하고, 저장소를 받아 infra/server/up.sh oci 로 띄운다
+# 디스크를 늘리고 Docker, Compose, OCI CLI 를 설치한다. start_stack 인 서버는 저장소를 받아 infra/server/up.sh oci 로 띄운다
 set -euxo pipefail
 
 # 로그의 시각을 core 와 같게 한국 시간으로 맞춘다
 timedatectl set-timezone Asia/Seoul
+
+# 이미지는 루트를 30GB 로 만들어 두어, 부트 볼륨을 크게 잡아도 남는 자리를 루트에 붙여야 쓸 수 있다
+# 늘릴 자리가 없거나 도구가 없어 실패해도 나머지 설치는 이어 간다. 결과는 cloud-init 기록에 남는다
+/usr/libexec/oci-growfs -y || echo "oci-growfs 실패. 디스크를 늘리지 못한 채 이어 간다"
 
 # 서버가 어느 구획과 금고를 읽을지. 비밀이 아니라 OCID 다. 배포 때마다 env-from-vault.sh 가 읽는다
 mkdir -p /etc/${project}
@@ -37,5 +41,7 @@ chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
 dnf install -y oraclelinux-developer-release-el9
 dnf install -y python39-oci-cli
 
+%{ if start_stack ~}
 git clone --depth 1 --branch "${repo_ref}" "${repo_url}" /opt/${project}
 /opt/${project}/infra/server/up.sh oci
+%{ endif ~}

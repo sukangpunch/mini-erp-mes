@@ -43,11 +43,11 @@ docker compose exec simulator python -c 'import os; from paho.mqtt.subscribe imp
 
 ## 서버
 
-로컬과 같은 Compose 를 서버 한 대에 띄웁니다. 클라우드에 묶인 것은 클라우드마다 폴더를 나눴습니다(2026-12-16에 사용자가 정함).
+로컬과 같은 Compose 를 서버에 띄웁니다. Oracle Cloud 의 서버는 세 대이고 Compose 는 app 한 대에 띄울 곳입니다. 아직 아무것도 띄우지 않았습니다. 클라우드에 묶인 것은 클라우드마다 폴더를 나눴습니다(2026-12-16에 사용자가 정함).
 
 | 폴더 | 무엇 | 상태 |
 | --- | --- | --- |
-| [`oci/`](oci/README.md) | Oracle Cloud. 오사카, 무료 ARM A1(OCPU 4, 메모리 24GB). Bastion 과 Run Command, Vault | 지금 씀 (2026-12-16부터) |
+| [`oci/`](oci/README.md) | Oracle Cloud. 오사카, 무료 ARM A1 세 대(app 2/12, db와 agent 1/6). Bastion 과 Run Command, Vault | 지금 씀 (2026-12-16부터) |
 | [`aws/`](aws/README.md) | AWS. 서울, EC2 t4g.large. SSM 과 Parameter Store | 보관 (2026-12-05부터 쓰다 2026-12-16에 옮김). 다시 쓸 수 있게 둠 |
 
 두 클라우드가 함께 쓰는 것은 여기에 둡니다. `docker-compose.yml`, `rabbitmq/`, 그리고 서버에서 띄우는 순서(`server/up.sh`: 금고에서 `.env` 만들기, 이미지 받기, 볼륨까지 지우고 띄우기)입니다. 클라우드마다 다른 것은 금고에서 `.env` 를 만드는 법(`{클라우드}/server/`)과 Terraform, 내 컴퓨터의 스크립트(`{클라우드}/scripts/`)입니다. 스크립트의 이름은 두 클라우드가 같습니다.

@@ -21,18 +21,6 @@ variable "project" {
   default     = "mini-erp-mes"
 }
 
-variable "ocpus" {
-  description = "Ampere A1 의 CPU 수. 유료(Pay As You Go) 계정의 무료 한도(OCPU 4, 메모리 24GB)를 한 대에 다 준다(2026-12-16에 사용자가 정함). 넘으면 1달러 예산 알림이 온다"
-  type        = number
-  default     = 4
-}
-
-variable "memory_gb" {
-  description = "Ampere A1 의 메모리(GB). 위와 같은 까닭으로 무료 한도를 다 준다"
-  type        = number
-  default     = 24
-}
-
 variable "image_id" {
   description = <<-EOT
     Oracle Linux 9.8 aarch64 (2026.11.20). Run Command 와 Bastion 을 쓰는 Oracle Cloud Agent 가 미리 들어 있다.
@@ -43,19 +31,35 @@ variable "image_id" {
   default     = "ocid1.image.oc1.ap-osaka-1.aaaaaaaartzker62t3k5aeoalfggdilqimlkk2wr7bykvwa77kvejy5jsztq"
 }
 
-variable "boot_volume_gb" {
-  description = "이미지 약 3GB 와 Oracle 데이터(사이클 로그가 쌓이면 수 GB)를 담는다. 무료 한도는 합쳐서 200GB 다(2026-12-16에 사용자가 정함)"
-  type        = number
-  default     = 100
-}
-
-variable "fault_domain" {
+variable "servers" {
   description = <<-EOT
-    서버를 둘 장애 도메인(FAULT-DOMAIN-1~3). 비우면 Oracle 이 고른다.
-    오사카는 가용 영역이 하나라, 자리가 없을 때 장애 도메인을 바꿔 가며 시도한다. 서버를 만든 뒤 바꾸면 서버를 새로 만든다
+    서버마다의 크기와 자리. 키가 서버의 역할이고 OCI 의 이름(mini-erp-mes-{키})과 호스트 이름이 된다.
+    한 대에 4 OCPU 자리를 잡지 못해 세 대로 나눴다(2026-12-16에 사용자가 정함). app 은 1/6 으로 잡은 뒤 2/12 로 키웠다(2026-12-18).
+    합이 유료(Pay As You Go) 계정의 무료 한도(OCPU 4, 메모리 24GB, 부트 볼륨 200GB) 안이어야 한다(2026-12-16에 사용자가 정함). 넘으면 1달러 예산 알림이 온다.
+    장애 도메인은 자리가 난 곳이다. 오사카는 가용 영역이 하나라 자리가 없을 때 장애 도메인을 바꿔 가며 시도한다. 만든 뒤 바꾸면 서버를 새로 만든다.
+    부트 볼륨은 늘릴 수만 있고 줄일 수 없다. start_stack 인 서버는 처음 켤 때 저장소를 받아 infra/server/up.sh oci 로 Compose 전체를 띄운다
   EOT
-  type        = string
-  default     = null
+  type = map(object({
+    ocpus          = number
+    memory_gb      = number
+    fault_domain   = string
+    boot_volume_gb = number
+    start_stack    = bool
+  }))
+  default = {
+    app   = { ocpus = 2, memory_gb = 12, fault_domain = "FAULT-DOMAIN-1", boot_volume_gb = 50, start_stack = true }
+    db    = { ocpus = 1, memory_gb = 6, fault_domain = "FAULT-DOMAIN-2", boot_volume_gb = 50, start_stack = false }
+    agent = { ocpus = 1, memory_gb = 6, fault_domain = "FAULT-DOMAIN-1", boot_volume_gb = 50, start_stack = false }
+  }
+
+  validation {
+    condition = (
+      sum([for s in values(var.servers) : s.ocpus]) <= 4 &&
+      sum([for s in values(var.servers) : s.memory_gb]) <= 24 &&
+      sum([for s in values(var.servers) : s.boot_volume_gb]) <= 200
+    )
+    error_message = "서버의 합이 무료 한도(OCPU 4, 메모리 24GB, 부트 볼륨 200GB)를 넘는다."
+  }
 }
 
 variable "vcn_cidr" {

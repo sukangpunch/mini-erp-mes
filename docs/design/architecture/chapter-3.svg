@@ -4,7 +4,7 @@
 <rect x="0" y="3360" width="340" height="200" rx="14" fill="#fafafa" stroke="#b8b8b8" stroke-width="1.4"/>
 <text x="6" y="3351" font-size="17" font-weight="700" fill="#666">내 컴퓨터</text>
 <rect x="380" y="3360" width="1540" height="700" rx="14" fill="#fafafa" stroke="#b8b8b8" stroke-width="1.4"/>
-<text x="386" y="3351" font-size="17" font-weight="700" fill="#666">Oracle Cloud 서버 (오사카, 무료 ARM A1): Docker Compose</text>
+<text x="386" y="3351" font-size="17" font-weight="700" fill="#666">Oracle Cloud app 서버 (오사카, 무료 ARM A1 2/12): Docker Compose. db, agent 서버(각 1/6)는 아직 비어 있음</text>
 <rect x="30" y="3384" width="280" height="150" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
 <g fill="#2b2b2b"><text x="44.0" y="3451.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">웹</tspan><tspan font-weight="400"> (React, Canvas)</tspan></text>
 <text x="44.0" y="3476.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">ERP 화면, MES 화면, 공장 화면</tspan></text></g>

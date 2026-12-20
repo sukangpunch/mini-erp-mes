@@ -74,5 +74,6 @@ for part in core simulator; do
 done
 
 # 돌아오는 결과는 끝의 1KB 뿐이라 서버의 기록 파일에 다 남기고 끝만 돌려받는다. 실패하면 그 종료 코드로 끝난다
-exec "$ROOT/infra/oci/scripts/run-on-server.sh" 1200 \
+# Compose 는 app 서버에만 있다. 셸에 남은 SERVER 가 대상을 바꾸지 않게 고정한다
+SERVER=app exec "$ROOT/infra/oci/scripts/run-on-server.sh" 1200 \
   "sudo PROJECT=$PROJECT /opt/$PROJECT/infra/server/up.sh oci $COMMIT > /tmp/deploy.log 2>&1; code=\$?; tail -c 900 /tmp/deploy.log; exit \$code"

@@ -8,14 +8,14 @@ output "compartment_id" {
   value       = oci_identity_compartment.main.id
 }
 
-output "instance_id" {
-  description = "Run Command 의 대상"
-  value       = oci_core_instance.server.id
+output "instance_ids" {
+  description = "서버의 역할(app, db, agent)마다 Run Command 의 대상"
+  value       = { for k, s in oci_core_instance.server : k => s.id }
 }
 
-output "private_ip" {
-  description = "Bastion 세션이 닿을 서버의 사설 IP"
-  value       = oci_core_instance.server.private_ip
+output "private_ips" {
+  description = "서버의 역할마다 Bastion 세션이 닿을 사설 IP"
+  value       = { for k, s in oci_core_instance.server : k => s.private_ip }
 }
 
 output "bastion_id" {

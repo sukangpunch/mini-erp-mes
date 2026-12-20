@@ -25,9 +25,9 @@ AWS 때의 구성은 `docs/plan/mini-erp-project.md`의 배포 인프라 표와 
 
 | 무엇 | 정한 것 |
 | --- | --- |
-| 서버 | 한 대에 Compose로 전체. 커지면 DB부터 나눈다. 관리형 Oracle 대신 컨테이너의 Oracle Free(23ai)를 쓴다 |
+| 서버 | 세 대(app, db, agent). 한 대에 무료 한도를 다 주는 자리를 잡지 못해 작은 서버로 나눴다 (2026-12-16에 사용자가 정함. 2026-12-05의 "한 대에 Compose로 전체"에서 바꿈). Compose는 app 한 대에 전체를 띄울 곳이고, 세 대 모두 아직 비어 있다. 서버마다 무엇을 띄울지는 따로 정한다. 관리형 Oracle 대신 컨테이너의 Oracle Free(23ai)를 쓴다 |
 | 클라우드 | Oracle Cloud. 홈 리전 오사카(`ap-osaka-1`). AWS 계정을 쓸 수 없게 되어 옮겼다 (2026-12-16에 사용자가 정함) |
-| 서버 종류 | 무료 ARM(VM.Standard.A1.Flex). 유료(Pay As You Go) 계정의 무료 한도(OCPU 4, 메모리 24GB)를 한 대에 다 주고 부트 볼륨 100GB. 빌드하는 ARM 이미지와 계열이 같다 (2026-12-16에 사용자가 정함) |
+| 서버 종류 | 무료 ARM(VM.Standard.A1.Flex). 빌드하는 ARM 이미지와 계열이 같다. 유료(Pay As You Go) 계정의 무료 한도(OCPU 4, 메모리 24GB, 부트 볼륨 200GB) 안에서 나눈다 (2026-12-16에 사용자가 정함). app 2 OCPU/12GB, db와 agent 1 OCPU/6GB, 부트 볼륨 각 50GB. 크기와 장애 도메인은 Terraform의 `servers` 변수에 있다 (2026-12-16에 사용자가 정함. app 은 2026-12-18에 2/12로 키움) |
 | 접속 | 들어가기와 터널은 OCI Bastion 세션, 배포와 공장 켜기, 멈추기는 Run Command. 인터넷에서 들어오는 포트를 열지 않고 서버의 22번은 서브넷 안(Bastion)에게만 연다 (2026-12-16에 사용자가 정함) |
 | 켜 두는 시간 | 늘 켜 둔다. 게임 시계는 서버를 꺼도 흐르므로 꺼도 근무 달력이 아껴지지 않는다. 유료 계정이라 오래 놀아도 회수되지 않는다 |
 | 네트워크 | 이 프로젝트만의 구획, VCN과 공개 서브넷 하나. NAT는 두지 않는다 |
@@ -77,6 +77,7 @@ infra/oci/scripts/factory.sh status|start|stop                   # 서버의 공
 infra/oci/scripts/tunnel.sh                                      # 서버의 core 를 내 컴퓨터의 18080 으로 이음. 공장 화면을 볼 때
 infra/oci/scripts/ssh.sh                                         # Bastion 을 거쳐 서버에 들어감
 infra/oci/scripts/run-on-server.sh <초> "<명령>"                  # 서버에 명령 하나를 Run Command 로 보냄
+# 두 스크립트는 기본으로 app 서버에 닿는다. 다른 서버는 SERVER=db 나 SERVER=agent 를 앞에 붙인다
 ```
 
 ## 규칙의 위치
