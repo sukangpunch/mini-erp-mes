@@ -10,4 +10,5 @@ LOCAL_PORT="${1:-18080}"
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 
 echo "서버의 core 를 http://localhost:$LOCAL_PORT 로 잇습니다" >&2
-exec "$ROOT/infra/oci/scripts/ssh.sh" -N -L "$LOCAL_PORT:127.0.0.1:8080"
+# core 는 app 서버에만 있다. 셸에 남은 SERVER 가 대상을 바꾸지 않게 고정한다
+SERVER=app exec "$ROOT/infra/oci/scripts/ssh.sh" -N -L "$LOCAL_PORT:127.0.0.1:8080"

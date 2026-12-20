@@ -7,7 +7,7 @@
 준비할 것:
 - OCI CLI(`brew install oci-cli`)와 API 키. `~/.oci/config`의 `DEFAULT` 프로필로 붙습니다(`oci setup config`, 또는 콘솔의 "API 키 추가"가 보여 주는 설정을 붙여 넣음)
 - Terraform 1.15
-- SSH 키(`~/.ssh/id_ed25519`). 서버의 opc 계정과 Bastion 세션에 씁니다. 다른 키면 `terraform.tfvars`의 `ssh_public_key_path`와 `SSH_KEY` 환경 변수를 바꿉니다
+- SSH 키(`~/.ssh/id_ed25519`). 서버의 opc 계정과 Bastion 세션에 씁니다. 다른 키면 `terraform.tfvars`의 `ssh_public_key_path`와 `SSH_KEY` 환경 변수를 바꿉니다. 이미 떠 있는 서버에는 `apply`로 새 키가 들어가지 않으므로(시작 스크립트와 키는 처음 만들 때만 씀), `run-on-server.sh`로 서버의 `/home/opc/.ssh/authorized_keys`에 새 공개 키를 더합니다
 - GHCR에 올릴 권한(`gh auth refresh -h github.com -s write:packages`)
 
 **처음 띄우기**

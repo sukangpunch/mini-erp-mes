@@ -17,4 +17,5 @@ case "$ACTION" in
 esac
 
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
-exec "$ROOT/infra/oci/scripts/run-on-server.sh" 60 "$request"
+# 공장(core)은 app 서버에만 있다. 셸에 남은 SERVER 가 대상을 바꾸지 않게 고정한다
+SERVER=app exec "$ROOT/infra/oci/scripts/run-on-server.sh" 60 "$request"
