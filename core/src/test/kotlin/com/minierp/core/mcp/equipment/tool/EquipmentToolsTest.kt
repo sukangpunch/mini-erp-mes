@@ -3,6 +3,7 @@ package com.minierp.core.mcp.equipment.tool
 import com.minierp.core.auth.support.AccessTokenIssuer
 import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.foundation.support.McpTestClient
+import com.minierp.core.mcp.fixture.McpCallerFixture
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.mes.production.domain.EquipmentStatus
@@ -48,6 +49,9 @@ class EquipmentToolsTest {
     @Autowired
     lateinit var accessTokenIssuer: AccessTokenIssuer
 
+    @Autowired
+    lateinit var mcpCallerFixture: McpCallerFixture
+
     @LocalServerPort
     var port: Int = 0
 
@@ -59,7 +63,7 @@ class EquipmentToolsTest {
         val lineId = masterFixture.라인("사출 1라인", "INJECTION")
         eq03 = masterFixture.라인의_설비(lineId, "eq03")
         masterFixture.라인의_설비(lineId, "eq04")
-        client = McpTestClient(port, jsonMapper, accessTokenIssuer)
+        client = McpTestClient(port, jsonMapper, accessTokenIssuer, mcpCallerFixture)
     }
 
     @AfterEach

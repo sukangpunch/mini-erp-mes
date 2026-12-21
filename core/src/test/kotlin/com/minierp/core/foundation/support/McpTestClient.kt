@@ -1,7 +1,7 @@
 package com.minierp.core.foundation.support
 
-import com.minierp.core.auth.domain.AppUser
 import com.minierp.core.auth.support.AccessTokenIssuer
+import com.minierp.core.mcp.fixture.McpCallerFixture
 import io.modelcontextprotocol.client.McpClient
 import io.modelcontextprotocol.client.McpSyncClient
 import io.modelcontextprotocol.client.transport.HttpClientStreamableHttpTransport
@@ -13,15 +13,22 @@ import java.time.Duration
 
 /**
  * 에이전트가 쓰는 길 그대로 실제 포트의 /mcp 에 붙는 MCP 클라이언트. 도구의 통합 테스트가 쓴다.
- * 에이전트처럼 모든 요청에 사용자의 JWT 를 싣는다(AUTH-01). 테스트가 끝나면 close 로 끊는다.
+ * 에이전트처럼 모든 요청에 사용자의 JWT 를 싣는다(AUTH-01). 호출 기록이 사용자를 가리키므로 실제 사용자를 넣어 그 사람으로 부른다(#189).
+ * 테스트가 끝나면 close 로 끊고, 그 사람과 호출 기록을 지운다.
  */
 class McpTestClient(
     port: Int,
     private val jsonMapper: JsonMapper,
     accessTokenIssuer: AccessTokenIssuer,
+    private val mcpCallerFixture: McpCallerFixture,
 ) : AutoCloseable {
 
-    private val token = accessTokenIssuer.issue(AppUser(TEST_USER_ID, "mcp-test", "", "MCP 시험")).accessToken
+    private val caller = mcpCallerFixture.부르는_사람을_넣는다()
+
+    /** 이 클라이언트로 부르는 사람의 번호. 호출 기록의 user_id 다 */
+    val userId: Long = caller.userId
+
+    private val token = accessTokenIssuer.issue(caller).accessToken
 
     private val client: McpSyncClient = McpClient
         .sync(
@@ -50,13 +57,9 @@ class McpTestClient(
 
     override fun close() {
         client.closeGracefully()
+        mcpCallerFixture.부르는_사람과_호출_기록을_지운다(userId)
     }
 
     private fun textOf(result: McpSchema.CallToolResult): String =
         result.content().filterIsInstance<McpSchema.TextContent>().joinToString("\n") { it.text() }
-
-    companion object {
-        // 도구는 아직 누가 불렀는지를 DB 에서 찾지 않으므로 없는 번호여도 된다. 감사 로그(#189)를 만들면 다시 본다
-        private const val TEST_USER_ID = 1L
-    }
 }

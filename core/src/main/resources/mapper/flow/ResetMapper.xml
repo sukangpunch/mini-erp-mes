@@ -25,6 +25,7 @@
             DELETE FROM sales_order;
             DELETE FROM scheduled_job_run;
             DELETE FROM game_clock_change;
+            DELETE FROM mcp_call_log;
         END;
     </delete>
 </mapper>

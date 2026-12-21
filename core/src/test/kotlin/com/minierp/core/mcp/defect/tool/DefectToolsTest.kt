@@ -1,7 +1,9 @@
 package com.minierp.core.mcp.defect.tool
 
 import com.minierp.core.auth.support.AccessTokenIssuer
+import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.foundation.support.McpTestClient
+import com.minierp.core.mcp.fixture.McpCallerFixture
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.mes.production.fixture.ProductionFixture
@@ -25,7 +27,7 @@ import java.time.LocalDateTime
  * MCP 클라이언트로 실제 포트의 /mcp 에 붙어 불량 요약과 불량 시간대 도구를 부른다(docs/domain/scenarios/defect-summary.md, defect-timeline.md).
  * 서버는 다른 트랜잭션에서 읽으므로 준비 데이터를 실제로 커밋하고 끝난 뒤 지운다.
  */
-@Import(TestcontainersConfiguration::class)
+@Import(TestcontainersConfiguration::class, FixedClockConfiguration::class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class DefectToolsTest {
 
@@ -47,6 +49,9 @@ class DefectToolsTest {
     @Autowired
     lateinit var accessTokenIssuer: AccessTokenIssuer
 
+    @Autowired
+    lateinit var mcpCallerFixture: McpCallerFixture
+
     @LocalServerPort
     var port: Int = 0
 
@@ -54,7 +59,7 @@ class DefectToolsTest {
 
     @BeforeEach
     fun `클라이언트를 붙인다`() {
-        client = McpTestClient(port, jsonMapper, accessTokenIssuer)
+        client = McpTestClient(port, jsonMapper, accessTokenIssuer, mcpCallerFixture)
     }
 
     @AfterEach

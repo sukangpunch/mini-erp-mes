@@ -549,6 +549,20 @@ Table app_user {
 }
 
 
+// ───────────────────────── 에이전트의 호출 ─────────────────────────
+
+Table mcp_call_log {
+  mcp_call_log_id number [pk]
+  tool_name text [not null, note: '부른 MCP 도구의 이름']
+  user_id number [not null, ref: > app_user.user_id, note: '부른 사람. 에이전트가 넘긴 JWT 의 사용자']
+  called_at datetime [not null, note: '부른 시각. 게임 시각']
+  arguments_json text [not null, note: '넘긴 값의 JSON. 없으면 {}']
+  result_code text [not null, note: '성공이면 OK, 실패면 오류 코드']
+
+  Note: '에이전트가 부른 MCP 도구 하나. 조회와 변경을 가리지 않고 모두 남긴다. 결과는 통째로 담지 않고 넘긴 값과 결과 코드만 남긴다(2026-12-16에 사용자가 정함). 변경안을 가리키는 칸은 변경안 테이블과 함께 더한다(#190, 2026-12-21에 사용자가 정함). 시험 서버를 처음 상태로 되돌리면 비운다(RST-02, 2026-12-21에 사용자가 정함)'
+}
+
+
 // ───────────────────────── 그림에서의 묶음 ─────────────────────────
 
 TableGroup master {
@@ -599,4 +613,8 @@ TableGroup game_clock {
 
 TableGroup auth {
   app_user
+}
+
+TableGroup mcp {
+  mcp_call_log
 }

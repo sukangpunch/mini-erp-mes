@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.mcp.calllog.mapper.McpCallLogMapper">
+
+    <!-- 기록 번호를 넣기 전에 먼저 받는다. 한 트랜잭션에서 여러 번 받을 수 있으므로 캐시를 비운다 -->
+    <select id="findNextMcpCallLogId" resultType="long" flushCache="true">
+        SELECT seq_mcp_call_log.NEXTVAL
+        FROM dual
+    </select>
+
+    <insert id="insertMcpCallLog">
+        INSERT INTO mcp_call_log (mcp_call_log_id, tool_name, user_id, called_at, arguments_json, result_code)
+        VALUES (#{mcpCallLogId}, #{toolName}, #{userId}, #{calledAt}, #{argumentsJson}, #{resultCode})
+    </insert>
+
+    <!-- 같은 시각의 호출은 번호가 큰(나중에 넣은) 것이 먼저다 -->
+    <select id="findMcpCallLogs" resultType="com.minierp.core.mcp.calllog.domain.McpCallLog">
+        SELECT mcl.mcp_call_log_id, mcl.tool_name, mcl.user_id, mcl.called_at, mcl.arguments_json, mcl.result_code
+        FROM mcp_call_log mcl
+        WHERE mcl.called_at >= #{from}
+          AND <![CDATA[mcl.called_at < #{to}]]>
+          <if test="toolName != null">
+          AND mcl.tool_name = #{toolName}
+          </if>
+        ORDER BY mcl.called_at DESC, mcl.mcp_call_log_id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countMcpCallLogs" resultType="long">
+        SELECT COUNT(*)
+        FROM mcp_call_log mcl
+        WHERE mcl.called_at >= #{from}
+          AND <![CDATA[mcl.called_at < #{to}]]>
+          <if test="toolName != null">
+          AND mcl.tool_name = #{toolName}
+          </if>
+    </select>
+
+</mapper>

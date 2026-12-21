@@ -3,6 +3,7 @@ package com.minierp.core.foundation.mcp
 import com.minierp.core.auth.support.AccessTokenIssuer
 import com.minierp.core.foundation.support.McpTestClient
 import com.minierp.core.foundation.support.TestcontainersConfiguration
+import com.minierp.core.mcp.fixture.McpCallerFixture
 import io.modelcontextprotocol.spec.McpSchema
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.SoftAssertions.assertSoftly
@@ -31,6 +32,9 @@ class McpToolContractTest {
 
     @Autowired
     lateinit var accessTokenIssuer: AccessTokenIssuer
+
+    @Autowired
+    lateinit var mcpCallerFixture: McpCallerFixture
 
     @LocalServerPort
     var port: Int = 0
@@ -81,7 +85,7 @@ class McpToolContractTest {
     }
 
     private fun listServedTools(): List<McpSchema.Tool> =
-        McpTestClient(port, jsonMapper, accessTokenIssuer).use { it.tools() }
+        McpTestClient(port, jsonMapper, accessTokenIssuer, mcpCallerFixture).use { it.tools() }
 
     // 도구 표의 줄: | 번호 | `이름` | 하는 일 | 종류 | 필요한 역할 |
     private fun readContractTools(): Map<String, String> =

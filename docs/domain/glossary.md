@@ -193,6 +193,7 @@
 | JWT | JSON Web Token | 로그인한 사용자에게 core가 주는 서명된 출입증. 요청의 `Authorization` 머리글에 실어 보내고, 받는 쪽은 서명과 만료만 보고 누구인지 안다. 이 프로젝트는 RS256으로 서명하고 실제 시각으로 12시간 동안 유효하다 | RFC 7519. 프로젝트 정의 |
 | JWT 서명 키 | signing key (private key, `JWT_PRIVATE_KEY`) | JWT에 서명하는 키. 이것이 있으면 JWT를 만들 수 있으므로 core만 가진다. RS256 키 쌍의 개인 키다 | 프로젝트 정의 (2026-12-17에 사용자가 정함) |
 | JWT 검증 키 | verification key (public key, `JWT_PUBLIC_KEY`) | JWT의 서명이 맞는지 보는 키. 가져도 JWT를 만들 수 없으므로 받는 쪽(core, 에이전트)이 나눠 가진다. 서명 키와 함께 만들고 함께 바꾼다. HS256의 비밀값(secret key) 하나와 다르다 | 프로젝트 정의 (2026-12-17에 사용자가 정함) |
+| 호출 기록 | MCP call log | 에이전트가 부른 MCP 도구 하나의 기록. 누가, 언제(게임 시각), 무엇을 넘겼고, 결과 코드가 무엇인지 남기고 결과는 담지 않는다. 감사 로그라고도 한다. 테이블 이름 `mcp_call_log` | 프로젝트 정의. `docs/domain/scenarios/work-order-change.md` |
 | 금고의 비밀 | Vault secret | OCI Vault에 넣는 값 하나. 비밀의 이름이 서버 `.env`의 변수 이름이 된다. 비밀번호, JWT 서명 키, 이미지 이름이 모두 금고에서는 비밀이다 | OCI 정의 |
 | MCP | Model Context Protocol | AI 애플리케이션을 바깥 시스템에 잇는 공개 표준. 서버가 도구, 리소스, 프롬프트를 내놓고 모델이 골라 부른다 | [12] |
 

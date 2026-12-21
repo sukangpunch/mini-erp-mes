@@ -117,6 +117,8 @@ data class TableColumnProbe(
         dataType == "NUMBER" -> kotlinType == Long::class || (kotlinType == Int::class && (dataPrecision ?: MAX_DIGITS) <= INT_DIGITS)
         // 글자는 String 이거나, 검사 제약으로 값을 제한한 칸이면 enum
         dataType.startsWith("VARCHAR2") || dataType == "CHAR" -> kotlinType == String::class || kotlinType.isSubclassOf(Enum::class)
+        // 4000바이트를 넘을 수 있는 글자(호출 기록의 넘긴 값)
+        dataType == "CLOB" -> kotlinType == String::class
         dataType == "DATE" -> kotlinType == LocalDate::class
         dataType.startsWith("TIMESTAMP") -> kotlinType == LocalDateTime::class
         dataType == "BOOLEAN" -> kotlinType == Boolean::class

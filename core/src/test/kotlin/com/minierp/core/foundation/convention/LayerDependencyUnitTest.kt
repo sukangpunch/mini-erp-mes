@@ -199,7 +199,8 @@ class LayerDependencyUnitTest {
         private const val BASE_PACKAGE = "com.minierp.core"
 
         // 업무를 한 칸 더 묶는 모듈. 이 아래에서는 업무의 이름을 한 칸 더 내려가 읽는다
-        private val MODULES = setOf("erp", "mes")
+        // mcp 도 도구를 업무마다 나누고(mcp.stock.tool) 호출 기록을 업무 하나로 둔다(mcp.calllog, #189)
+        private val MODULES = setOf("erp", "mes", "mcp")
 
         // 모듈 없이 바로 아래에 있는 업무
         private val SHARED = setOf("global", "master", "gameclock", "flow", "auth")
