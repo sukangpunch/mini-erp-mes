@@ -27,7 +27,7 @@ com.minierp.core/
 │   ├── dispatch/    # 설비에 작업지시 목록과 시계를 내려보냄
 │   └── sse/         # 화면에 흘려보냄
 ├── flow/            # 흐름 조정: ERP와 MES를 번갈아 부른다. 05:00 계획, 경계의 일
-├── mcp/             # 에이전트의 창구: MCP 도구. {업무}/tool/{Name}Tools, 공통 장치는 support/
+├── mcp/             # 에이전트의 창구: MCP 도구. {업무}/tool/{Name}Tools, 공통 장치는 support/, 호출 기록은 calllog/
 └── auth/            # 로그인: 사용자, JWT 발급, 어느 주소를 막을지의 보안 설정
 ```
 

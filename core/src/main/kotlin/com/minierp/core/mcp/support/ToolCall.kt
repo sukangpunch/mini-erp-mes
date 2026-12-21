@@ -11,7 +11,8 @@ import org.slf4j.LoggerFactory
  * Spring AI 는 오류 글을 "이 메시지 + 줄바꿈 + 맨 안쪽 원인의 메시지"로 만든다. 첫 줄이 에이전트가 읽을 답이다.
  */
 class ToolCallException(
-    errorCode: ErrorCode,
+    /** 호출 기록에 결과 코드로 남긴다 */
+    val errorCode: ErrorCode,
     details: List<String> = emptyList(),
     cause: Throwable? = null,
 ) : RuntimeException(describe(errorCode, details), cause) {

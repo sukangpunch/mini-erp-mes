@@ -7,6 +7,9 @@ import com.minierp.core.gameclock.domain.ClockChangeType
 import com.minierp.core.gameclock.domain.JobType
 import com.minierp.core.gameclock.fixture.GameClockFixture
 import com.minierp.core.master.fixture.MasterFixture
+import com.minierp.core.mcp.calllog.domain.McpCallLog
+import com.minierp.core.mcp.calllog.mapper.McpCallLogMapper
+import com.minierp.core.mcp.fixture.McpCallerFixture
 import com.minierp.core.mes.production.fixture.ProductionFixture
 import com.minierp.core.mes.production.fixture.WorkOrderSeed
 import org.assertj.core.api.Assertions.assertThat
@@ -50,6 +53,12 @@ class ResetMapperTest {
     @Autowired
     lateinit var masterFixture: MasterFixture
 
+    @Autowired
+    lateinit var mcpCallerFixture: McpCallerFixture
+
+    @Autowired
+    lateinit var mcpCallLogMapper: McpCallLogMapper
+
     @Nested
     @DisplayName("deleteTransactionTables - 거래와 시계의 테이블을 비운다")
     inner class DeleteTransactionTables {
@@ -68,13 +77,17 @@ class ResetMapperTest {
                 stockFixture.재고(masterFixture.원자재("R-PP"), onHandQty = 10)
                 gameClockFixture.시계(ClockChangeType.PAUSE, LocalDateTime.of(2026, 12, 9, 10, 0), LocalDateTime.of(2026, 12, 3, 14, 20), 60)
                 gameClockFixture.확인을_기다리는_일(JobType.PLAN, LocalDateTime.of(2026, 12, 3, 5, 0))
+                val caller = mcpCallerFixture.부르는_사람을_넣는다()
+                mcpCallLogMapper.insertMcpCallLog(
+                    McpCallLog(mcpCallLogMapper.findNextMcpCallLogId(), "get_stock", caller.userId, LocalDateTime.of(2026, 12, 3, 9, 0), "{}", "OK"),
+                )
 
                 // when
                 resetMapper.deleteTransactionTables()
 
-                // then: 비우는 테이블은 0줄이고, 기준정보와 계획 잠금의 줄은 남는다
+                // then: 비우는 테이블은 0줄이고, 기준정보와 계획 잠금의 줄과 사용자는 남는다
                 assertThat(CLEARED.associateWith { resetFixtureMapper.count(it) }).allSatisfy { _, count -> assertThat(count).isZero() }
-                assertThat(listOf("customer", "item", "line", "equipment", "mold", "mold_equipment", "work_calendar"))
+                assertThat(listOf("customer", "item", "line", "equipment", "mold", "mold_equipment", "work_calendar", "app_user"))
                     .allSatisfy { assertThat(resetFixtureMapper.count(it)).isPositive() }
                 assertThat(resetFixtureMapper.count("planning_lock")).isEqualTo(1)
             }
@@ -111,7 +124,7 @@ class ResetMapperTest {
             "stock_movement", "stock_reservation", "shipment", "material_charge", "material_lot", "purchase_order",
             "stock_balance", "defect_record", "production_result", "cycle_log", "equipment_status_log",
             "equipment_telemetry_1m", "work_order", "production_order", "sales_order_line", "sales_order",
-            "scheduled_job_run", "game_clock_change",
+            "scheduled_job_run", "game_clock_change", "mcp_call_log",
         )
     }
 }
