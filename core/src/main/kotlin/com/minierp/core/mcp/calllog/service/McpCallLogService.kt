@@ -7,6 +7,7 @@ import com.minierp.core.mcp.calllog.dto.response.McpCallLogPageResponse
 import com.minierp.core.mcp.calllog.dto.response.McpCallLogResponse
 import com.minierp.core.mcp.calllog.mapper.McpCallLogMapper
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -39,7 +40,8 @@ class McpCallLogService(
         return log
     }
 
-    @Transactional(readOnly = true)
+    // 목록과 개수를 두 번에 읽으므로 그 사이에 기록이나 초기화가 커밋돼도 둘이 같은 시점을 보게 한다. Oracle 의 읽기는 이 수준에서도 잠그지 않는다
+    @Transactional(readOnly = true, isolation = Isolation.SERIALIZABLE)
     fun getPage(
         from: LocalDateTime,
         to: LocalDateTime,

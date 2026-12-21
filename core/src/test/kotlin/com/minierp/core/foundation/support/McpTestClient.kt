@@ -39,7 +39,13 @@ class McpTestClient(
         )
         .requestTimeout(Duration.ofSeconds(10))
         .build()
-        .also { it.initialize() }
+        .also {
+            // 붙지 못하면 close 가 불리지 않으므로 넣은 사람을 여기서 지운다
+            runCatching { it.initialize() }.onFailure { e ->
+                mcpCallerFixture.부르는_사람과_호출_기록을_지운다(caller.userId)
+                throw e
+            }
+        }
 
     fun tools(): List<McpSchema.Tool> = client.listTools().tools()
 
