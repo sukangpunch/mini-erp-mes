@@ -47,7 +47,9 @@ class WorkOrderTools(
         name = "preview_work_order_change",
         description = "시작하지 않은 작업지시(RELEASED)를 다른 설비나 다른 작업일로 옮겼을 때를 계산만 한다. 아무것도 바꾸지 않는다. " +
             "옮긴 작업지시는 그 설비의 그 작업일 마지막 작업 뒤에 붙고, 시작과 끝은 core 가 사이클 타임과 셋업으로 정한다. " +
-            "옮기기 전과 뒤의 자리, 셋업이 드는지, 사출을 옮겨 성형품을 기다리게 되는 조립, 수주 줄의 납기와 넘길 위험을 돌려준다. " +
+            "앞 작업이 계획보다 늦게 돌고 있으면 남은 양으로 그 끝을 어림한다. " +
+            "옮기기 전과 뒤의 자리, 셋업이 드는지, 사출을 옮겨 성형품을 기다리게 되는 조립, 계획에 없던 셋업이 생기는 다른 작업지시(시각은 그대로), " +
+            "수주 줄의 납기와 넘길 위험을 돌려준다. " +
             "작업일 안에 다 찍지 못하거나, 금형이 그 시간에 다른 설비에 있거나, 조립을 사출의 다음 근무일보다 앞으로 옮기면 오류다.",
         annotations = McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false),
     )

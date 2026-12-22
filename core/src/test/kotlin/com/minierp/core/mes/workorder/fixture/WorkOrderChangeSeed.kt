@@ -7,7 +7,11 @@ import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderDto
 import com.minierp.core.erp.salesorder.dto.internal.NewSalesOrderLineDto
 import com.minierp.core.erp.salesorder.service.SalesOrderService
 import com.minierp.core.erp.stock.fixture.StockFixture
+import com.minierp.core.master.domain.WorkDay
 import com.minierp.core.master.fixture.MasterFixture
+import com.minierp.core.mes.production.domain.ProductionResult
+import com.minierp.core.mes.production.domain.ResultStatus
+import com.minierp.core.mes.production.mapper.ProductionResultMapper
 import com.minierp.core.mes.workorder.domain.WorkOrder
 import com.minierp.core.mes.workorder.domain.WorkOrderStatus
 import com.minierp.core.mes.workorder.mapper.WorkOrderMapper
@@ -32,6 +36,7 @@ class WorkOrderChangeSeed(
     private val salesOrderService: SalesOrderService,
     private val productionOrderMapper: ProductionOrderMapper,
     private val workOrderMapper: WorkOrderMapper,
+    private val productionResultMapper: ProductionResultMapper,
 ) {
 
     fun 고장_난_설비의_작업지시(cEndAt: LocalDateTime = DAY.atTime(19, 0)): WorkOrderChangeRefs {
@@ -57,20 +62,53 @@ class WorkOrderChangeSeed(
         val b = workOrder(moldingOrderId, eq03, moldId, DAY, DAY.atTime(8, 0), DAY.atTime(11, 20))
         val c = workOrder(moldingOrderId, eq05, moldId, DAY, DAY.atTime(15, 0), cEndAt)
         val d = workOrder(assemblyOrderId, as01, jigId, NEXT_DAY, NEXT_DAY.atTime(6, 0), NEXT_DAY.atTime(11, 0))
-        return WorkOrderChangeRefs(orderNo, moldId, moldingOrderId, eq03, b, c, d)
+        return WorkOrderChangeRefs(orderNo, semiId, moldId, jigId, moldingOrderId, assemblyOrderId, eq03, eq05, b, c, d)
     }
 
-    /** 이미 넣은 사출 생산오더에 eq03 의 작업지시를 하나 더 넣는다. 금형이 다른 설비에 잡힌 경우를 만든다. */
-    fun eq03에_사출_작업지시를_더한다(
+    /** 이미 넣은 사출 생산오더에 작업지시를 하나 더 넣는다. 금형을 주지 않으면 M-01 이다. 작업일은 시작 시각의 작업일이다. */
+    fun 사출_작업지시를_더한다(
         refs: WorkOrderChangeRefs,
+        equipmentId: Long,
         startAt: LocalDateTime,
         endAt: LocalDateTime,
-    ): String = workOrder(refs.moldingOrderId, refs.eq03, refs.moldId, startAt.toLocalDate(), startAt, endAt)
+        moldId: Long = refs.moldId,
+    ): String = workOrder(refs.moldingOrderId, equipmentId, moldId, WorkDay.dateOf(startAt), startAt, endAt)
+
+    /** 같은 성형품 S-LH 를 만드는 두 번째 금형 M-02. eq03 과 eq05 에 올릴 수 있다. */
+    fun 금형_M02를_더한다(refs: WorkOrderChangeRefs): Long {
+        val moldId = masterFixture.금형("M-02", refs.semiId, cavityCount = 2)
+        masterFixture.금형을_올릴_수_있다(moldId, refs.eq03, "40")
+        masterFixture.금형을_올릴_수_있다(moldId, refs.eq05, "50")
+        return moldId
+    }
+
+    /** 받침대 J-01 을 올릴 수 있는 조립기를 하나 더 둔다. */
+    fun 조립기를_더한다(
+        refs: WorkOrderChangeRefs,
+        equipmentCode: String,
+    ): Long {
+        val equipmentId = masterFixture.조립기(equipmentCode)
+        masterFixture.금형을_올릴_수_있다(refs.jigId, equipmentId, "30")
+        return equipmentId
+    }
 
     fun 진행_중으로_바꾼다(workOrderNo: String) {
-        val workOrderId = checkNotNull(workOrderMapper.findKeyByWorkOrderNo(workOrderNo)).workOrderId
-        workOrderMapper.updateStatus(workOrderId, WorkOrderStatus.RELEASED, WorkOrderStatus.RUNNING)
+        workOrderMapper.updateStatus(idOf(workOrderNo), WorkOrderStatus.RELEASED, WorkOrderStatus.RUNNING)
     }
+
+    /** 진행 중인 작업지시가 주간 교대에 사이클 cycleCount 번(칸 2개라 그 두 배)을 찍었다고 넣는다. */
+    fun 실적을_넣는다(
+        workOrderNo: String,
+        cycleCount: Long,
+    ) {
+        val (dayShift, _) = masterFixture.교대()
+        val producedQty = cycleCount * 2
+        productionResultMapper.mergeProductionResult(
+            ProductionResult(idOf(workOrderNo), dayShift, cycleCount, producedQty, 0, producedQty, ResultStatus.OPEN, null),
+        )
+    }
+
+    private fun idOf(workOrderNo: String): Long = checkNotNull(workOrderMapper.findKeyByWorkOrderNo(workOrderNo)).workOrderId
 
     private fun productionOrder(
         salesOrderLineId: Long,
@@ -109,12 +147,16 @@ class WorkOrderChangeSeed(
     }
 }
 
-/** 넣은 작업지시의 번호. b 와 c 는 사출, d 는 조립이다. */
+/** 넣은 것의 번호. 작업지시 b 와 c 는 사출, d 는 조립이다. */
 data class WorkOrderChangeRefs(
     val orderNo: String,
+    val semiId: Long,
     val moldId: Long,
+    val jigId: Long,
     val moldingOrderId: Long,
+    val assemblyOrderId: Long,
     val eq03: Long,
+    val eq05: Long,
     val b: String,
     val c: String,
     val d: String,

@@ -22,6 +22,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.context.annotation.Import
 import tools.jackson.databind.json.JsonMapper
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
@@ -203,6 +204,59 @@ class WorkOrderToolsTest {
             }
 
             @Test
+            fun `성형품을 기다리는 조립을 같은 날 다른 조립기로 옮기는 것은 당기는 것이 아니라 받는다`() {
+                // given: WOC-05-2. 사출이 11-25 에 이어 붙어 조립 D(11-25, as01)가 성형품을 기다린다
+                val refs = changeSeed.고장_난_설비의_작업지시()
+                changeSeed.사출_작업지시를_더한다(refs, refs.eq03, LocalDateTime.of(2026, 11, 25, 6, 0), LocalDateTime.of(2026, 11, 25, 8, 0))
+                changeSeed.조립기를_더한다(refs, "as02")
+
+                // when
+                val result = preview(refs.d, "as02", "2026-11-25")
+
+                // then: as02 는 비어 있어 셋업 60분 뒤 600사이클 x 30초
+                assertThat(result.isError()).isNotEqualTo(true)
+                val body = client.bodyOf(result)
+                assertThat(body["to"]["startAt"].asString()).isEqualTo("2026-11-25T06:00:00")
+                assertThat(body["to"]["endAt"].asString()).isEqualTo("2026-11-25T12:00:00")
+                assertThat(body["needsSetup"].asBoolean()).isTrue()
+            }
+
+            @Test
+            fun `옮긴 작업 때문에 다른 작업지시에 계획에 없던 셋업이 생기면 그 작업지시를 영향으로 보여 준다`() {
+                // given: WOC-11-1. eq03 에 P(M-02, 06:00 ~ 07:30), B(M-01), X(M-01, 12:00 ~ 14:00)
+                val refs = changeSeed.고장_난_설비의_작업지시()
+                val m02 = changeSeed.금형_M02를_더한다(refs)
+                changeSeed.사출_작업지시를_더한다(refs, refs.eq03, DAY.atTime(6, 0), DAY.atTime(7, 30), moldId = m02)
+                val x = changeSeed.사출_작업지시를_더한다(refs, refs.eq03, DAY.atTime(12, 0), DAY.atTime(14, 0))
+
+                // when
+                val result = preview(refs.b, "eq05", "2026-11-24")
+
+                // then: B 가 빠지면 X 는 P 뒤라 금형을 바꿔 달아야 한다. X 의 시각은 그대로다
+                assertThat(result.isError()).isNotEqualTo(true)
+                val added = client.bodyOf(result)["setupAddedWorkOrders"].toList()
+                assertThat(added.map { it["workOrderNo"].asString() to it["equipmentCode"].asString() }).containsExactly(x to "eq03")
+            }
+
+            @Test
+            fun `옮겨 갈 설비의 앞 작업이 계획을 넘겨 돌고 있으면 남은 양으로 끝을 어림해 그 뒤에 붙인다`() {
+                // given: WOC-12-1. 지금은 11-23 09:00. eq05 의 E(600개)는 08:00 에 끝날 계획이었는데 40개만 만들고 돈다
+                val refs = changeSeed.고장_난_설비의_작업지시()
+                val e = changeSeed.사출_작업지시를_더한다(refs, refs.eq05, TODAY.atTime(6, 0), TODAY.atTime(8, 0))
+                changeSeed.진행_중으로_바꾼다(e)
+                changeSeed.실적을_넣는다(e, cycleCount = 20)
+
+                // when
+                val result = preview(refs.b, "eq05", "2026-11-23")
+
+                // then: 09:00 + 280사이클 x 50초 = 12:53:20 에 시작해 4시간 10분
+                assertThat(result.isError()).isNotEqualTo(true)
+                val to = client.bodyOf(result)["to"]
+                assertThat(to["startAt"].asString()).isEqualTo("2026-11-23T12:53:20")
+                assertThat(to["endAt"].asString()).isEqualTo("2026-11-23T17:03:20")
+            }
+
+            @Test
             fun `목록에서 미리보기 도구는 읽기만 한다고 보이고 작업지시와 옮겨 갈 설비와 작업일을 꼭 받는다`() {
                 // given: 따로 준비할 것이 없다
 
@@ -267,7 +321,7 @@ class WorkOrderToolsTest {
             fun `옮긴 시간에 같은 금형이 다른 설비에 잡혀 있으면 WORK_ORDER_MOLD_BOOKED_ON_OTHER_EQUIPMENT 다`() {
                 // given: WOC-07. 11-25 06:00 ~ 12:00 에 eq03 이 같은 금형을 쓴다
                 val refs = changeSeed.고장_난_설비의_작업지시()
-                changeSeed.eq03에_사출_작업지시를_더한다(refs, LocalDateTime.of(2026, 11, 25, 6, 0), LocalDateTime.of(2026, 11, 25, 12, 0))
+                changeSeed.사출_작업지시를_더한다(refs, refs.eq03, LocalDateTime.of(2026, 11, 25, 6, 0), LocalDateTime.of(2026, 11, 25, 12, 0))
 
                 // when
                 val result = preview(refs.b, "eq05", "2026-11-25")
@@ -322,5 +376,11 @@ class WorkOrderToolsTest {
             "preview_work_order_change",
             mapOf("workOrderNo" to workOrderNo, "toEquipmentCode" to toEquipmentCode, "toWorkDate" to toWorkDate),
         )
+    }
+
+    companion object {
+        // 테스트의 지금은 11-23 09:00 이다(FixedClockConfiguration)
+        private val TODAY: LocalDate = LocalDate.of(2026, 11, 23)
+        private val DAY: LocalDate = WorkOrderChangeSeed.DAY
     }
 }

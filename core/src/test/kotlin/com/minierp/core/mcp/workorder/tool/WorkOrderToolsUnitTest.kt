@@ -4,6 +4,7 @@ import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.master.service.EquipmentService
 import com.minierp.core.mcp.support.ToolCallException
 import com.minierp.core.mes.workorder.domain.WorkOrderStatus
+import com.minierp.core.mes.workorder.dto.internal.SetupAddedDto
 import com.minierp.core.mes.workorder.dto.internal.WaitingAssemblyDto
 import com.minierp.core.mes.workorder.dto.internal.WorkOrderChangePreviewDto
 import com.minierp.core.mes.workorder.dto.internal.WorkOrderPlaceDto
@@ -96,6 +97,7 @@ class WorkOrderToolsUnitTest {
                     WorkOrderPlaceDto("eq05", DAY, DAY.atTime(19, 0), DAY.atTime(23, 10)),
                     needsSetup = false,
                     waitingAssemblies = listOf(WaitingAssemblyDto("WO-9", "as01", DAY)),
+                    setupAddedWorkOrders = listOf(SetupAddedDto("WO-7", "eq03")),
                     orderNo = "SO-1",
                     lineNo = 1,
                     dueDate = LocalDate.of(2026, 11, 27),
@@ -111,6 +113,7 @@ class WorkOrderToolsUnitTest {
                 assertThat(response.salesOrder.orderNo).isEqualTo("SO-1")
                 assertThat(response.salesOrder.lineNo).isEqualTo(1)
                 assertThat(response.waitingAssemblies.single().workOrderNo).isEqualTo("WO-9")
+                assertThat(response.setupAddedWorkOrders.single().equipmentCode).isEqualTo("eq03")
             }
         }
 

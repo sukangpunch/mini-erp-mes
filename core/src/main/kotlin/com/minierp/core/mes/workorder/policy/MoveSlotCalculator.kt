@@ -1,6 +1,7 @@
 package com.minierp.core.mes.workorder.policy
 
 import com.minierp.core.master.domain.WorkDay
+import com.minierp.core.mes.workorder.domain.WorkOrderStatus
 import com.minierp.core.mes.workorder.dto.internal.MoveSlotDto
 import com.minierp.core.mes.workorder.dto.internal.PrecedingWorkDto
 import java.math.BigDecimal
@@ -24,16 +25,31 @@ object MoveSlotCalculator {
         setupMinutes: Long,
     ): MoveSlotDto {
         // 그날 앞의 작업이 없으면 작업일의 시작이다. 오늘이면 지금보다 앞에서 시작하지 않는다(WOC-08)
-        val afterPreceding = if (preceding?.workDate == workDate) preceding.plannedEndAt else WorkDay.startOf(workDate)
+        val afterPreceding = if (preceding?.workDate == workDate) endOf(preceding, now) else WorkDay.startOf(workDate)
         val startAt = maxOf(afterPreceding, now)
 
         // 앞의 작업이 같은 금형이면 금형이 올라가 있어 셋업이 없다
         val needsSetup = preceding?.moldId != moldId
         val setupMillis = if (needsSetup) setupMinutes * MILLIS_PER_MINUTE else 0
-        // 사이클 수 = 지시 수량 ÷ 칸 수. 사이클 타임은 소수 둘째 자리까지라 밀리초로 바꾸면 정수다
-        val productionMillis = plannedQty / cavityCount * cycleTimeSec.movePointRight(3).longValueExact()
-        val endAt = startAt.plus(Duration.ofMillis(setupMillis + productionMillis))
+        val endAt = startAt.plus(Duration.ofMillis(setupMillis + millisToMake(plannedQty, cavityCount, cycleTimeSec)))
 
         return MoveSlotDto(startAt, endAt, needsSetup, fitsInWorkDay = !endAt.isAfter(WorkDay.endOf(workDate)))
     }
+
+    // 계획한 끝을 넘겨 아직 돌면 지금 + 남은 양을 찍는 시간으로 어림한다(WOC-12)
+    private fun endOf(
+        preceding: PrecedingWorkDto,
+        now: LocalDateTime,
+    ): LocalDateTime {
+        val overrunning = preceding.status == WorkOrderStatus.RUNNING && preceding.plannedEndAt.isBefore(now)
+        if (!overrunning) return preceding.plannedEndAt
+        return now.plus(Duration.ofMillis(millisToMake(preceding.remainingQty, preceding.cavityCount, preceding.stdCycleTimeSec)))
+    }
+
+    // 사이클 수 = 수량 ÷ 칸 수(올림). 사이클 타임은 소수 둘째 자리까지라 밀리초로 바꾸면 정수다
+    private fun millisToMake(
+        qty: Long,
+        cavityCount: Long,
+        cycleTimeSec: BigDecimal,
+    ): Long = Math.ceilDiv(qty, cavityCount) * cycleTimeSec.movePointRight(3).longValueExact()
 }

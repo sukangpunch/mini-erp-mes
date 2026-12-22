@@ -1,5 +1,6 @@
 package com.minierp.core.mes.workorder.policy
 
+import com.minierp.core.mes.workorder.domain.WorkOrderStatus
 import com.minierp.core.mes.workorder.dto.internal.PrecedingWorkDto
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
@@ -22,7 +23,7 @@ class MoveSlotCalculatorUnitTest {
             @Test
             fun `그날 마지막 작업 뒤에 붙이고 같은 금형이면 셋업 없이 사이클 수와 사이클 타임으로 끝을 정한다`() {
                 // given: WOC-02-1. 그날 C 가 19:00 에 끝나고 금형이 같다. 600개 / 칸 2 = 300사이클 x 50초
-                val preceding = PrecedingWorkDto(MOLD, DAY, DAY.atTime(19, 0))
+                val preceding = released(MOLD, DAY, DAY.atTime(19, 0))
 
                 // when
                 val slot = slotOf(preceding)
@@ -36,7 +37,7 @@ class MoveSlotCalculatorUnitTest {
             @Test
             fun `그날 작업이 없으면 작업일의 시작에 붙이고 앞의 금형이 다르면 셋업을 더한다`() {
                 // given: 앞의 작업은 전날의 다른 금형이다
-                val preceding = PrecedingWorkDto(OTHER_MOLD, DAY.minusDays(1), DAY.atTime(2, 0))
+                val preceding = released(OTHER_MOLD, DAY.minusDays(1), DAY.atTime(2, 0))
 
                 // when
                 val slot = slotOf(preceding)
@@ -62,7 +63,7 @@ class MoveSlotCalculatorUnitTest {
             @Test
             fun `오늘 작업일이면 지금보다 앞에서 시작하지 않는다`() {
                 // given: WOC-08. 그날 마지막 작업은 10:00 에 끝났고 지금은 13:50 이다
-                val preceding = PrecedingWorkDto(MOLD, DAY, DAY.atTime(10, 0))
+                val preceding = released(MOLD, DAY, DAY.atTime(10, 0))
 
                 // when
                 val slot = slotOf(preceding, now = DAY.atTime(13, 50))
@@ -73,9 +74,44 @@ class MoveSlotCalculatorUnitTest {
             }
 
             @Test
+            fun `앞 작업이 계획한 끝을 넘겨 돌고 있으면 지금에 남은 사이클을 찍는 시간을 더해 끝을 어림한다`() {
+                // given: WOC-12-1. 10:00 에 끝날 계획이었는데 13:00 인 지금 560개가 남았다. 280사이클 x 50초
+                val preceding = running(planEndAt = DAY.atTime(10, 0), remainingQty = 560)
+
+                // when
+                val slot = slotOf(preceding, now = DAY.atTime(13, 0))
+
+                // then
+                assertThat(slot.startAt).isEqualTo(DAY.atTime(16, 53, 20))
+            }
+
+            @Test
+            fun `남은 수량이 칸 수로 나누어떨어지지 않으면 사이클을 올려 센다`() {
+                // given: 3개 남았고 칸이 2개라 2사이클이다
+                val preceding = running(planEndAt = DAY.atTime(10, 0), remainingQty = 3)
+
+                // when
+                val slot = slotOf(preceding, now = DAY.atTime(13, 0))
+
+                // then
+                assertThat(slot.startAt).isEqualTo(DAY.atTime(13, 1, 40))
+            }
+
+            @Test
+            fun `돌고 있어도 계획한 끝이 지금보다 뒤면 계획한 끝을 쓰고 다 만들었으면 지금이다`() {
+                // given
+                val onTime = running(planEndAt = DAY.atTime(15, 0), remainingQty = 560)
+                val done = running(planEndAt = DAY.atTime(10, 0), remainingQty = 0)
+
+                // when & then
+                assertThat(slotOf(onTime, now = DAY.atTime(13, 0)).startAt).isEqualTo(DAY.atTime(15, 0))
+                assertThat(slotOf(done, now = DAY.atTime(13, 0)).startAt).isEqualTo(DAY.atTime(13, 0))
+            }
+
+            @Test
             fun `끝이 작업일의 끝(다음 날 06시)과 같으면 들어간다`() {
                 // given: 01:50 + 4시간 10분 = 06:00
-                val preceding = PrecedingWorkDto(MOLD, DAY, DAY.plusDays(1).atTime(1, 50))
+                val preceding = released(MOLD, DAY, DAY.plusDays(1).atTime(1, 50))
 
                 // when
                 val slot = slotOf(preceding)
@@ -88,7 +124,7 @@ class MoveSlotCalculatorUnitTest {
             @Test
             fun `끝이 작업일의 끝을 넘으면 들어가지 않는다고 알린다`() {
                 // given: WOC-02-2. 03:00 + 4시간 10분 = 07:10
-                val preceding = PrecedingWorkDto(MOLD, DAY, DAY.plusDays(1).atTime(3, 0))
+                val preceding = released(MOLD, DAY, DAY.plusDays(1).atTime(3, 0))
 
                 // when
                 val slot = slotOf(preceding)
@@ -113,6 +149,17 @@ class MoveSlotCalculatorUnitTest {
         cycleTimeSec = BigDecimal("50"),
         setupMinutes = 60,
     )
+
+    private fun released(
+        moldId: Long,
+        workDate: LocalDate,
+        plannedEndAt: LocalDateTime,
+    ) = PrecedingWorkDto(moldId, workDate, plannedEndAt, WorkOrderStatus.RELEASED, 600, 2, BigDecimal("50"))
+
+    private fun running(
+        planEndAt: LocalDateTime,
+        remainingQty: Long,
+    ) = PrecedingWorkDto(MOLD, DAY, planEndAt, WorkOrderStatus.RUNNING, remainingQty, 2, BigDecimal("50"))
 
     companion object {
         private val DAY: LocalDate = LocalDate.of(2026, 11, 24)

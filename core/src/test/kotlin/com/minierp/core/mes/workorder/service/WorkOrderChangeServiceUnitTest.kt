@@ -5,7 +5,9 @@ import com.minierp.core.master.exception.MasterErrorCode.EQUIPMENT_NOT_FOUND
 import com.minierp.core.mes.workorder.domain.WorkOrderStatus
 import com.minierp.core.mes.workorder.dto.internal.ChangeTargetDto
 import com.minierp.core.mes.workorder.dto.internal.DestinationDto
+import com.minierp.core.mes.workorder.dto.internal.NeighborWorkDto
 import com.minierp.core.mes.workorder.dto.internal.PrecedingWorkDto
+import com.minierp.core.mes.workorder.dto.internal.SetupAddedDto
 import com.minierp.core.mes.workorder.dto.internal.WaitingAssemblyDto
 import com.minierp.core.mes.workorder.dto.internal.WorkOrderPlaceDto
 import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.ASSEMBLY_BEFORE_MOLDING
@@ -42,7 +44,9 @@ class WorkOrderChangeServiceUnitTest {
         every { workOrderChangeMapper.countWorkingDay(any()) } returns 1
         every { workOrderChangeMapper.findNextWorkingDay(DAY) } returns NEXT_DAY
         every { workOrderChangeMapper.findNextWorkingDay(NEXT_DAY) } returns LocalDate.of(2026, 11, 26)
-        every { workOrderChangeMapper.findPrecedingWork(EQ05, any(), B_ID) } returns PrecedingWorkDto(MOLD, DAY, DAY.atTime(19, 0))
+        every { workOrderChangeMapper.findPrecedingWork(EQ05, any(), B_ID) } returns preceding(DAY.atTime(19, 0))
+        every { workOrderChangeMapper.findWorkBefore(any(), any(), any()) } returns null
+        every { workOrderChangeMapper.findWorkAfter(any(), any(), any()) } returns null
         every { workOrderChangeMapper.countMoldOverlaps(MOLD, EQ05, any(), any(), B_ID) } returns 0
         every { workOrderChangeMapper.findWaitingAssemblies(ASSEMBLY_ORDER, any()) } returns emptyList()
     }
@@ -114,6 +118,65 @@ class WorkOrderChangeServiceUnitTest {
                 assertThat(preview.waitingAssemblies).isEmpty()
                 assertThat(preview.dueAtRisk).isTrue()
             }
+
+            @Test
+            fun `성형품을 기다리는 조립은 원래 날짜보다 앞이 아니면 사출의 다음 근무일 전이어도 받는다`() {
+                // given: WOC-05-2. 사출이 조립과 같은 11-25 에 이어 붙어 조립은 11-26 부터지만 D 는 11-25 에 있다
+                every { workOrderChangeMapper.findChangeTarget("D") } returns ASSEMBLY
+                every { workOrderChangeMapper.findDestination("as02", JIG) } returns DestinationDto(AS02, "as02", BigDecimal("30"))
+                every { workOrderChangeMapper.findLastMoldingWorkDate(ASSEMBLY_ORDER) } returns NEXT_DAY
+                every { workOrderChangeMapper.findPrecedingWork(AS02, NEXT_DAY, D_ID) } returns null
+                every { workOrderChangeMapper.countMoldOverlaps(JIG, AS02, any(), any(), D_ID) } returns 0
+
+                // when
+                val preview = workOrderChangeService.preview("D", "as02", NEXT_DAY)
+
+                // then
+                assertThat(preview.to.equipmentCode).isEqualTo("as02")
+            }
+
+            @Test
+            fun `원래 설비에서 빠진 작업의 앞뒤 금형이 다르면 뒤 작업에 셋업이 생긴다고 알린다`() {
+                // given: WOC-11-1. eq03 에서 B(M-01) 앞은 P(M-02), 뒤는 X(M-01)
+                every { workOrderChangeMapper.findWorkBefore(EQ03, DAY.atTime(8, 0), B_ID) } returns NeighborWorkDto("P", OTHER_MOLD)
+                every { workOrderChangeMapper.findWorkAfter(EQ03, DAY.atTime(8, 0), B_ID) } returns NeighborWorkDto("X", MOLD)
+
+                // when
+                val preview = workOrderChangeService.preview("B", "eq05", DAY)
+
+                // then
+                assertThat(preview.setupAddedWorkOrders).containsExactly(SetupAddedDto("X", "eq03"))
+            }
+
+            @Test
+            fun `원래 설비에서 뒤 작업이 앞 작업과 금형이 같거나 B 와 금형이 다르면 셋업이 새로 생기지 않는다`() {
+                // given: 앞뒤가 모두 M-01 이거나, 뒤가 처음부터 다른 금형이라 이미 셋업이 계획돼 있다
+                every { workOrderChangeMapper.findWorkBefore(EQ03, DAY.atTime(8, 0), B_ID) } returns NeighborWorkDto("P", MOLD)
+                every { workOrderChangeMapper.findWorkAfter(EQ03, DAY.atTime(8, 0), B_ID) } returns NeighborWorkDto("X", MOLD)
+                val sameMold = workOrderChangeService.preview("B", "eq05", DAY)
+                every { workOrderChangeMapper.findWorkAfter(EQ03, DAY.atTime(8, 0), B_ID) } returns NeighborWorkDto("X", OTHER_MOLD)
+
+                // when
+                val alreadySetup = workOrderChangeService.preview("B", "eq05", DAY)
+
+                // then
+                assertThat(sameMold.setupAddedWorkOrders).isEmpty()
+                assertThat(alreadySetup.setupAddedWorkOrders).isEmpty()
+            }
+
+            @Test
+            fun `옮겨 간 설비에서 바로 뒤 작업이 앞 작업과 같은 금형이고 옮긴 작업과 다르면 셋업이 생긴다고 알린다`() {
+                // given: eq05 의 C(M-02) 뒤 다음 날 06:00 의 Y(M-02) 사이에 B(M-01)가 끼어든다
+                every { workOrderChangeMapper.findPrecedingWork(EQ05, DAY, B_ID) } returns preceding(DAY.atTime(19, 0), moldId = OTHER_MOLD)
+                every { workOrderChangeMapper.findWorkAfter(EQ05, DAY.atTime(19, 0), B_ID) } returns NeighborWorkDto("Y", OTHER_MOLD)
+
+                // when
+                val preview = workOrderChangeService.preview("B", "eq05", DAY)
+
+                // then: B 자신도 금형을 바꿔 단다
+                assertThat(preview.needsSetup).isTrue()
+                assertThat(preview.setupAddedWorkOrders).containsExactly(SetupAddedDto("Y", "eq05"))
+            }
         }
 
         @Nested
@@ -176,7 +239,7 @@ class WorkOrderChangeServiceUnitTest {
             @Test
             fun `작업일 안에 다 찍지 못하면 NO_ROOM_IN_WORK_DAY 에 계산한 자리를 담는다`() {
                 // given: WOC-02-2. eq05 의 그날 마지막 작업이 다음 날 03:00 에 끝난다
-                every { workOrderChangeMapper.findPrecedingWork(EQ05, DAY, B_ID) } returns PrecedingWorkDto(MOLD, DAY, NEXT_DAY.atTime(3, 0))
+                every { workOrderChangeMapper.findPrecedingWork(EQ05, DAY, B_ID) } returns preceding(NEXT_DAY.atTime(3, 0))
 
                 // when & then
                 assertThatThrownBy { workOrderChangeService.preview("B", "eq05", DAY) }
@@ -197,6 +260,12 @@ class WorkOrderChangeServiceUnitTest {
         }
     }
 
+    // 계획대로 시작하지 않은 앞 작업
+    private fun preceding(
+        plannedEndAt: LocalDateTime,
+        moldId: Long = MOLD,
+    ) = PrecedingWorkDto(moldId, DAY, plannedEndAt, WorkOrderStatus.RELEASED, 600, 2, BigDecimal("50"))
+
     companion object {
         private val SEOUL: ZoneId = ZoneId.of("Asia/Seoul")
         private val NOW: LocalDateTime = LocalDateTime.of(2026, 11, 23, 9, 0)
@@ -206,9 +275,11 @@ class WorkOrderChangeServiceUnitTest {
         private const val SETUP_MINUTES = 60L
         private const val MOLD = 1L
         private const val JIG = 2L
+        private const val OTHER_MOLD = 4L
         private const val EQ03 = 3L
         private const val EQ05 = 5L
         private const val AS01 = 11L
+        private const val AS02 = 12L
         private const val B_ID = 100L
         private const val D_ID = 200L
         private const val ASSEMBLY_ORDER = 20L

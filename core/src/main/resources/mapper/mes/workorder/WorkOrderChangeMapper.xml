@@ -38,10 +38,19 @@
           AND wc.is_working_day = TRUE
     </select>
 
-    <!-- 작업일이 늦은 것, 같은 작업일이면 늦게 끝나는 것이 마지막이다 -->
+    <!-- 작업일이 늦은 것, 같은 작업일이면 늦게 끝나는 것이 마지막이다. 남은 수량 = 지시 수량 - 모든 교대에 만든 수량 -->
     <select id="findPrecedingWork" resultType="com.minierp.core.mes.workorder.dto.internal.PrecedingWorkDto"><![CDATA[
-        SELECT wo.mold_id, wo.work_date, wo.planned_end_at
+        SELECT wo.mold_id, wo.work_date, wo.planned_end_at, wo.status,
+               GREATEST(wo.planned_qty - NVL(pr.produced_qty, 0), 0) AS remaining_qty,
+               m.cavity_count, me.std_cycle_time_sec
         FROM work_order wo
+        JOIN mold m ON m.mold_id = wo.mold_id
+        JOIN mold_equipment me ON me.mold_id = wo.mold_id AND me.equipment_id = wo.equipment_id
+        LEFT JOIN (
+            SELECT r.work_order_id, SUM(r.produced_qty) AS produced_qty
+            FROM production_result r
+            GROUP BY r.work_order_id
+        ) pr ON pr.work_order_id = wo.work_order_id
         WHERE wo.equipment_id = #{equipmentId}
           AND wo.work_date <= #{workDate}
           AND wo.work_order_id != #{excludeWorkOrderId}
@@ -49,6 +58,29 @@
         ORDER BY wo.work_date DESC, wo.planned_end_at DESC, wo.work_order_id DESC
         FETCH FIRST 1 ROW ONLY
     ]]></select>
+
+    <!-- 한 설비의 작업은 시작 시각의 순서로 줄을 선다. 작업일이 바뀌어도 시작 시각은 늘어난다 -->
+    <select id="findWorkBefore" resultType="com.minierp.core.mes.workorder.dto.internal.NeighborWorkDto"><![CDATA[
+        SELECT wo.work_order_no, wo.mold_id
+        FROM work_order wo
+        WHERE wo.equipment_id = #{equipmentId}
+          AND wo.planned_start_at < #{startAt}
+          AND wo.work_order_id != #{excludeWorkOrderId}
+          AND wo.status != 'CANCELLED'
+        ORDER BY wo.planned_start_at DESC, wo.work_order_id DESC
+        FETCH FIRST 1 ROW ONLY
+    ]]></select>
+
+    <select id="findWorkAfter" resultType="com.minierp.core.mes.workorder.dto.internal.NeighborWorkDto">
+        SELECT wo.work_order_no, wo.mold_id
+        FROM work_order wo
+        WHERE wo.equipment_id = #{equipmentId}
+          AND wo.planned_start_at > #{startAt}
+          AND wo.work_order_id != #{excludeWorkOrderId}
+          AND wo.status != 'CANCELLED'
+        ORDER BY wo.planned_start_at, wo.work_order_id
+        FETCH FIRST 1 ROW ONLY
+    </select>
 
     <select id="countMoldOverlaps" resultType="long"><![CDATA[
         SELECT COUNT(*)

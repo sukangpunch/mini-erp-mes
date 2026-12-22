@@ -7,6 +7,8 @@ import com.minierp.core.mes.workorder.domain.WorkOrderStatus
 import com.minierp.core.mes.workorder.dto.internal.ChangeTargetDto
 import com.minierp.core.mes.workorder.dto.internal.DestinationDto
 import com.minierp.core.mes.workorder.dto.internal.MoveSlotDto
+import com.minierp.core.mes.workorder.dto.internal.PrecedingWorkDto
+import com.minierp.core.mes.workorder.dto.internal.SetupAddedDto
 import com.minierp.core.mes.workorder.dto.internal.WorkOrderChangePreviewDto
 import com.minierp.core.mes.workorder.dto.internal.WorkOrderPlaceDto
 import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.ASSEMBLY_BEFORE_MOLDING
@@ -53,7 +55,8 @@ class WorkOrderChangeService(
         checkPlace(target, destination, toWorkDate, now)
         if (target.parentProductionOrderId == null) checkAfterMolding(target, toWorkDate)
 
-        val slot = slotOf(target, destination, toWorkDate, now)
+        val preceding = workOrderChangeMapper.findPrecedingWork(destination.equipmentId, toWorkDate, target.workOrderId)
+        val slot = slotOf(target, destination, preceding, toWorkDate, now)
         val to = WorkOrderPlaceDto(destination.equipmentCode, toWorkDate, slot.startAt, slot.endAt)
         checkMoldFree(target, destination, to)
 
@@ -65,6 +68,7 @@ class WorkOrderChangeService(
             waitingAssemblies = target.parentProductionOrderId?.let { assemblyOrderId ->
                 workOrderChangeMapper.findWaitingAssemblies(assemblyOrderId, nextWorkingDay(toWorkDate))
             } ?: emptyList(),
+            setupAddedWorkOrders = (setupAddedAtOrigin(target) + setupAddedAtDestination(target, destination, preceding, slot)).distinct(),
             orderNo = target.orderNo,
             lineNo = target.lineNo,
             dueDate = target.dueDate,
@@ -101,19 +105,22 @@ class WorkOrderChangeService(
     ) {
         val lastMolding = workOrderChangeMapper.findLastMoldingWorkDate(target.productionOrderId) ?: return
         val earliest = nextWorkingDay(lastMolding)
-        if (toWorkDate.isBefore(earliest)) throw BusinessException(ASSEMBLY_BEFORE_MOLDING, listOf("$earliest 부터"))
+        // 원래 날짜보다 앞으로 당길 때만 막는다. 이미 성형품을 기다리는 조립은 같은 날 다른 조립기로 옮길 수 있다
+        val pullsEarlier = toWorkDate.isBefore(target.workDate)
+        if (pullsEarlier && toWorkDate.isBefore(earliest)) throw BusinessException(ASSEMBLY_BEFORE_MOLDING, listOf("$earliest 부터"))
     }
 
     private fun slotOf(
         target: ChangeTargetDto,
         destination: DestinationDto,
+        preceding: PrecedingWorkDto?,
         toWorkDate: LocalDate,
         now: LocalDateTime,
     ): MoveSlotDto {
         val slot = MoveSlotCalculator.slotOf(
             workDate = toWorkDate,
             moldId = target.moldId,
-            preceding = workOrderChangeMapper.findPrecedingWork(destination.equipmentId, toWorkDate, target.workOrderId),
+            preceding = preceding,
             now = now,
             plannedQty = target.plannedQty,
             cavityCount = target.cavityCount,
@@ -134,6 +141,28 @@ class WorkOrderChangeService(
     ) {
         val overlaps = workOrderChangeMapper.countMoldOverlaps(target.moldId, destination.equipmentId, to.startAt, to.endAt, target.workOrderId)
         if (overlaps > 0) throw BusinessException(MOLD_BOOKED_ON_OTHER_EQUIPMENT, listOf("${target.moldCode}, ${to.startAt} ~ ${to.endAt}"))
+    }
+
+    // 빠진 작업과 금형이 같아 셋업 없이 계획된 뒤 작업이, 이제 금형이 다른 앞 작업 뒤에 온다(WOC-11)
+    private fun setupAddedAtOrigin(target: ChangeTargetDto): List<SetupAddedDto> {
+        val before = workOrderChangeMapper.findWorkBefore(target.equipmentId, target.plannedStartAt, target.workOrderId)
+        val after = workOrderChangeMapper.findWorkAfter(target.equipmentId, target.plannedStartAt, target.workOrderId)
+            ?: return emptyList()
+        val hadNoSetup = after.moldId == target.moldId
+        return if (hadNoSetup && before?.moldId != after.moldId) listOf(SetupAddedDto(after.workOrderNo, target.equipmentCode)) else emptyList()
+    }
+
+    // 앞 작업과 금형이 같아 셋업 없이 계획된 뒤 작업 앞에, 금형이 다른 작업이 끼어든다(WOC-11)
+    private fun setupAddedAtDestination(
+        target: ChangeTargetDto,
+        destination: DestinationDto,
+        preceding: PrecedingWorkDto?,
+        slot: MoveSlotDto,
+    ): List<SetupAddedDto> {
+        val after = workOrderChangeMapper.findWorkAfter(destination.equipmentId, slot.startAt, target.workOrderId)
+            ?: return emptyList()
+        val hadNoSetup = preceding?.moldId == after.moldId
+        return if (hadNoSetup && target.moldId != after.moldId) listOf(SetupAddedDto(after.workOrderNo, destination.equipmentCode)) else emptyList()
     }
 
     // 달력이 끝나 다음 근무일을 모르면 다음 날로 본다

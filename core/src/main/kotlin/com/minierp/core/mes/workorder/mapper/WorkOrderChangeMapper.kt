@@ -2,6 +2,7 @@ package com.minierp.core.mes.workorder.mapper
 
 import com.minierp.core.mes.workorder.dto.internal.ChangeTargetDto
 import com.minierp.core.mes.workorder.dto.internal.DestinationDto
+import com.minierp.core.mes.workorder.dto.internal.NeighborWorkDto
 import com.minierp.core.mes.workorder.dto.internal.PrecedingWorkDto
 import com.minierp.core.mes.workorder.dto.internal.WaitingAssemblyDto
 import org.apache.ibatis.annotations.Mapper
@@ -25,12 +26,26 @@ interface WorkOrderChangeMapper {
 
     fun findNextWorkingDay(workDate: LocalDate): LocalDate?
 
-    /** 그 설비에서 그 작업일까지의 마지막 작업지시. 옮길 작업지시 자신과 취소된 것은 뺀다. */
+    /** 그 설비에서 그 작업일까지의 마지막 작업지시와 남은 수량. 옮길 작업지시 자신과 취소된 것은 뺀다. */
     fun findPrecedingWork(
         equipmentId: Long,
         workDate: LocalDate,
         excludeWorkOrderId: Long,
     ): PrecedingWorkDto?
+
+    /** 그 설비에서 startAt 보다 먼저 시작하는 마지막 작업지시. 자신과 취소된 것은 뺀다. */
+    fun findWorkBefore(
+        equipmentId: Long,
+        startAt: LocalDateTime,
+        excludeWorkOrderId: Long,
+    ): NeighborWorkDto?
+
+    /** 그 설비에서 startAt 보다 늦게 시작하는 첫 작업지시. 자신과 취소된 것은 뺀다. */
+    fun findWorkAfter(
+        equipmentId: Long,
+        startAt: LocalDateTime,
+        excludeWorkOrderId: Long,
+    ): NeighborWorkDto?
 
     /** 그 금형이 [startAt, endAt) 에 다른 설비에 잡힌 작업지시의 수. 옮길 작업지시 자신과 취소된 것은 세지 않는다. */
     fun countMoldOverlaps(

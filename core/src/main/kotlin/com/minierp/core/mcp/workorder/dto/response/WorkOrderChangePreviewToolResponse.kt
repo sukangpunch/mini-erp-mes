@@ -9,6 +9,7 @@ data class WorkOrderChangePreviewToolResponse(
     val to: WorkOrderPlaceToolResponse,
     val needsSetup: Boolean,
     val waitingAssemblies: List<WaitingAssemblyToolResponse>,
+    val setupAddedWorkOrders: List<SetupAddedToolResponse>,
     val salesOrder: SalesOrderLineToolResponse,
     val dueAtRisk: Boolean,
 ) {
@@ -19,6 +20,7 @@ data class WorkOrderChangePreviewToolResponse(
             to = WorkOrderPlaceToolResponse.from(preview.to),
             needsSetup = preview.needsSetup,
             waitingAssemblies = preview.waitingAssemblies.map(WaitingAssemblyToolResponse::from),
+            setupAddedWorkOrders = preview.setupAddedWorkOrders.map(SetupAddedToolResponse::from),
             salesOrder = SalesOrderLineToolResponse(preview.orderNo, preview.lineNo, preview.dueDate),
             dueAtRisk = preview.dueAtRisk,
         )

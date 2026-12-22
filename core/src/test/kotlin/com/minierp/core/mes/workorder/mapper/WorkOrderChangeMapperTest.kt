@@ -2,6 +2,7 @@ package com.minierp.core.mes.workorder.mapper
 
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.mes.workorder.domain.WorkOrderStatus
+import com.minierp.core.mes.workorder.dto.internal.NeighborWorkDto
 import com.minierp.core.mes.workorder.dto.internal.PrecedingWorkDto
 import com.minierp.core.mes.workorder.dto.internal.WaitingAssemblyDto
 import com.minierp.core.mes.workorder.fixture.WorkOrderChangeRefs
@@ -165,23 +166,68 @@ class WorkOrderChangeMapperTest {
             fun `그날의 마지막 작업이 있으면 그것이고 없으면 앞 작업일의 마지막 작업이다`() {
                 // given: eq05 에는 11-24 에 C 가 19:00 까지 있다
                 val eq05 = checkNotNull(workOrderChangeMapper.findDestination("eq05", refs.moldId)).equipmentId
-                val expected = PrecedingWorkDto(refs.moldId, DAY, DAY.atTime(19, 0))
+                // C 는 600개를 지시했고 아직 만든 것이 없다. M-01 은 칸 2개, eq05 에서 50초다
+                val expected = PrecedingWorkDto(refs.moldId, DAY, DAY.atTime(19, 0), WorkOrderStatus.RELEASED, 600, 2, BigDecimal("50"))
 
-                // when & then
-                assertThat(workOrderChangeMapper.findPrecedingWork(eq05, DAY, NONE)).isEqualTo(expected)
-                assertThat(workOrderChangeMapper.findPrecedingWork(eq05, DAY.plusDays(1), NONE)).isEqualTo(expected)
+                // when & then: 사이클 타임은 자릿수가 아니라 값으로 견준다
+                listOf(DAY, DAY.plusDays(1)).forEach { workDate ->
+                    assertThat(workOrderChangeMapper.findPrecedingWork(eq05, workDate, NONE))
+                        .usingRecursiveComparison()
+                        .withComparatorForType(BigDecimal::compareTo, BigDecimal::class.java)
+                        .isEqualTo(expected)
+                }
                 assertThat(workOrderChangeMapper.findPrecedingWork(eq05, DAY.minusDays(1), NONE)).isNull()
+            }
+
+            @Test
+            fun `남은 수량은 지시 수량에서 모든 교대에 만든 수량을 뺀 것이다`() {
+                // given: C 가 돌며 20사이클(40개)을 찍었다
+                changeSeed.진행_중으로_바꾼다(refs.c)
+                changeSeed.실적을_넣는다(refs.c, cycleCount = 20)
+
+                // when
+                val preceding = checkNotNull(workOrderChangeMapper.findPrecedingWork(refs.eq05, DAY, NONE))
+
+                // then
+                assertThat(preceding.status).isEqualTo(WorkOrderStatus.RUNNING)
+                assertThat(preceding.remainingQty).isEqualTo(560)
             }
 
             @Test
             fun `옮길 작업지시 자신과 취소된 작업지시는 빼고 본다`() {
                 // given: eq03 에는 B 뿐이다. 11-24 의 다른 작업은 취소됐다
                 val bId = checkNotNull(workOrderMapper.findKeyByWorkOrderNo(refs.b)).workOrderId
-                val cancelled = changeSeed.eq03에_사출_작업지시를_더한다(refs, DAY.atTime(12, 0), DAY.atTime(14, 0))
+                val cancelled = changeSeed.사출_작업지시를_더한다(refs, refs.eq03, DAY.atTime(12, 0), DAY.atTime(14, 0))
                 workOrderMapper.updateStatus(idOf(cancelled), WorkOrderStatus.RELEASED, WorkOrderStatus.CANCELLED)
 
                 // when & then
                 assertThat(workOrderChangeMapper.findPrecedingWork(refs.eq03, DAY, bId)).isNull()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("findWorkBefore, findWorkAfter - 한 설비에서 어느 시각의 바로 앞과 바로 뒤 작업지시를 읽는다")
+    inner class FindNeighborWork {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `시작 시각의 순서로 바로 앞과 바로 뒤를 읽고 자신과 취소된 것은 건너뛴다`() {
+                // given: eq03 에 P(06:00), B(08:00), 취소된 것(10:00), X(12:00)
+                val bId = idOf(refs.b)
+                val p = changeSeed.사출_작업지시를_더한다(refs, refs.eq03, DAY.atTime(6, 0), DAY.atTime(7, 30))
+                val cancelled = changeSeed.사출_작업지시를_더한다(refs, refs.eq03, DAY.atTime(10, 0), DAY.atTime(11, 0))
+                workOrderMapper.updateStatus(idOf(cancelled), WorkOrderStatus.RELEASED, WorkOrderStatus.CANCELLED)
+                val x = changeSeed.사출_작업지시를_더한다(refs, refs.eq03, DAY.atTime(12, 0), DAY.atTime(14, 0))
+
+                // when & then
+                assertThat(workOrderChangeMapper.findWorkBefore(refs.eq03, DAY.atTime(8, 0), bId)).isEqualTo(NeighborWorkDto(p, refs.moldId))
+                assertThat(workOrderChangeMapper.findWorkAfter(refs.eq03, DAY.atTime(8, 0), bId)).isEqualTo(NeighborWorkDto(x, refs.moldId))
+                assertThat(workOrderChangeMapper.findWorkAfter(refs.eq03, DAY.atTime(12, 0), bId)).isNull()
+                assertThat(workOrderChangeMapper.findWorkBefore(refs.eq03, DAY.atTime(6, 0), bId)).isNull()
             }
         }
     }
@@ -202,7 +248,7 @@ class WorkOrderChangeMapperTest {
 
                 // when & then: 자기 자신만 겹치면 0, 다른 작업지시가 겹치면 센다. 끝과 시작이 맞닿은 것은 겹치지 않는다
                 assertThat(workOrderChangeMapper.countMoldOverlaps(refs.moldId, eq05, DAY.atTime(9, 0), DAY.atTime(10, 0), bId)).isZero()
-                changeSeed.eq03에_사출_작업지시를_더한다(refs, DAY.atTime(12, 0), DAY.atTime(14, 0))
+                changeSeed.사출_작업지시를_더한다(refs, refs.eq03, DAY.atTime(12, 0), DAY.atTime(14, 0))
                 assertThat(workOrderChangeMapper.countMoldOverlaps(refs.moldId, eq05, DAY.atTime(13, 0), DAY.atTime(15, 0), bId)).isEqualTo(1)
                 assertThat(workOrderChangeMapper.countMoldOverlaps(refs.moldId, eq05, DAY.atTime(14, 0), DAY.atTime(15, 0), bId)).isZero()
             }
@@ -232,7 +278,7 @@ class WorkOrderChangeMapperTest {
             fun `조립 생산오더를 채우는 사출 작업지시의 마지막 작업일을 읽고 취소된 것은 빼다`() {
                 // given: 사출 B 와 C 는 11-24 다. 11-26 의 것은 취소됐다
                 val assemblyOrderId = checkNotNull(workOrderChangeMapper.findChangeTarget(refs.b)?.parentProductionOrderId)
-                val cancelled = changeSeed.eq03에_사출_작업지시를_더한다(refs, LocalDateTime.of(2026, 11, 26, 6, 0), LocalDateTime.of(2026, 11, 26, 8, 0))
+                val cancelled = changeSeed.사출_작업지시를_더한다(refs, refs.eq03, LocalDateTime.of(2026, 11, 26, 6, 0), LocalDateTime.of(2026, 11, 26, 8, 0))
                 workOrderMapper.updateStatus(idOf(cancelled), WorkOrderStatus.RELEASED, WorkOrderStatus.CANCELLED)
 
                 // when & then
