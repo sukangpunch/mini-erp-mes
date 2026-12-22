@@ -109,6 +109,31 @@ class MoveSlotCalculatorUnitTest {
             }
 
             @Test
+            fun `늦게 도는 작업 뒤에 기다리는 앞 작업은 늦은 만큼 끝이 밀린다`() {
+                // given: WOC-12-2. 도는 작업은 10:00 끝 계획인데 13:00 에 560개가 남아 16:53:20 에 끝난다. 6시간 53분 20초 늦다
+                val running = running(planEndAt = DAY.atTime(10, 0), remainingQty = 560)
+                val waiting = released(MOLD, DAY, DAY.atTime(12, 0))
+
+                // when
+                val slot = slotOf(waiting, now = DAY.atTime(13, 0), running = running)
+
+                // then: 12:00 + 6:53:20
+                assertThat(slot.startAt).isEqualTo(DAY.atTime(18, 53, 20))
+            }
+
+            @Test
+            fun `도는 작업이 계획 안에 있거나 다른 날이면 기다리는 앞 작업의 계획한 끝을 그대로 쓴다`() {
+                // given: 도는 작업이 14:00 끝 계획이라 13:00 에는 늦지 않았다. 다른 날에 도는 작업은 그날의 줄과 상관없다
+                val onTime = running(planEndAt = DAY.atTime(14, 0), remainingQty = 560)
+                val otherDay = onTime.copy(workDate = DAY.minusDays(1), plannedEndAt = DAY.atTime(5, 0))
+                val waiting = released(MOLD, DAY, DAY.atTime(16, 0))
+
+                // when & then
+                assertThat(slotOf(waiting, now = DAY.atTime(13, 0), running = onTime).startAt).isEqualTo(DAY.atTime(16, 0))
+                assertThat(slotOf(waiting, now = DAY.atTime(13, 0), running = otherDay).startAt).isEqualTo(DAY.atTime(16, 0))
+            }
+
+            @Test
             fun `끝이 작업일의 끝(다음 날 06시)과 같으면 들어간다`() {
                 // given: 01:50 + 4시간 10분 = 06:00
                 val preceding = released(MOLD, DAY, DAY.plusDays(1).atTime(1, 50))
@@ -139,10 +164,12 @@ class MoveSlotCalculatorUnitTest {
     private fun slotOf(
         preceding: PrecedingWorkDto?,
         now: LocalDateTime = LocalDateTime.of(2026, 11, 23, 9, 0),
+        running: PrecedingWorkDto? = null,
     ) = MoveSlotCalculator.slotOf(
         workDate = DAY,
         moldId = MOLD,
         preceding = preceding,
+        running = running,
         now = now,
         plannedQty = 600,
         cavityCount = 2,

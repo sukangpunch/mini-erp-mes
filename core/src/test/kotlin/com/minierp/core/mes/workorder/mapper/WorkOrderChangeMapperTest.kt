@@ -207,6 +207,33 @@ class WorkOrderChangeMapperTest {
     }
 
     @Nested
+    @DisplayName("findRunningWork - 옮겨 갈 설비에서 그 작업일에 돌고 있는 작업지시를 읽는다")
+    inner class FindRunningWork {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `그 작업일에 돌고 있는 작업을 남은 수량과 함께 읽고 없으면 null 이다`() {
+                // given: eq05 의 C 가 20사이클(40개)을 찍으며 돌고, 그 뒤에 G 가 기다린다
+                changeSeed.진행_중으로_바꾼다(refs.c)
+                changeSeed.실적을_넣는다(refs.c, cycleCount = 20)
+                changeSeed.사출_작업지시를_더한다(refs, refs.eq05, DAY.atTime(19, 0), DAY.atTime(21, 0))
+                val expected = PrecedingWorkDto(refs.moldId, DAY, DAY.atTime(19, 0), WorkOrderStatus.RUNNING, 560, 2, BigDecimal("50"))
+
+                // when & then
+                assertThat(workOrderChangeMapper.findRunningWork(refs.eq05, DAY))
+                    .usingRecursiveComparison()
+                    .withComparatorForType(BigDecimal::compareTo, BigDecimal::class.java)
+                    .isEqualTo(expected)
+                assertThat(workOrderChangeMapper.findRunningWork(refs.eq05, DAY.plusDays(1))).isNull()
+                assertThat(workOrderChangeMapper.findRunningWork(refs.eq03, DAY)).isNull()
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("findWorkBefore, findWorkAfter - 한 설비에서 어느 시각의 바로 앞과 바로 뒤 작업지시를 읽는다")
     inner class FindNeighborWork {
 

@@ -45,6 +45,7 @@ class WorkOrderChangeServiceUnitTest {
         every { workOrderChangeMapper.findNextWorkingDay(DAY) } returns NEXT_DAY
         every { workOrderChangeMapper.findNextWorkingDay(NEXT_DAY) } returns LocalDate.of(2026, 11, 26)
         every { workOrderChangeMapper.findPrecedingWork(EQ05, any(), B_ID) } returns preceding(DAY.atTime(19, 0))
+        every { workOrderChangeMapper.findRunningWork(any(), any()) } returns null
         every { workOrderChangeMapper.findWorkBefore(any(), any(), any()) } returns null
         every { workOrderChangeMapper.findWorkAfter(any(), any(), any()) } returns null
         every { workOrderChangeMapper.countMoldOverlaps(MOLD, EQ05, any(), any(), B_ID) } returns 0
@@ -162,6 +163,42 @@ class WorkOrderChangeServiceUnitTest {
                 // then
                 assertThat(sameMold.setupAddedWorkOrders).isEmpty()
                 assertThat(alreadySetup.setupAddedWorkOrders).isEmpty()
+            }
+
+            @Test
+            fun `옮겨 갈 설비에서 늦게 도는 작업 뒤에 기다리는 작업이 있으면 그 끝을 늦은 만큼 밀어 붙인다`() {
+                // given: WOC-12-2. 오늘 eq05 의 E 는 08:00 끝 계획인데 560개가 남아 12:53:20 에 끝난다. 그 뒤 F 는 10:00 끝 계획이다
+                val today = NOW.toLocalDate()
+                every { workOrderChangeMapper.findNextWorkingDay(today) } returns DAY
+                every { workOrderChangeMapper.findRunningWork(EQ05, today) } returns
+                    PrecedingWorkDto(MOLD, today, today.atTime(8, 0), WorkOrderStatus.RUNNING, 560, 2, BigDecimal("50"))
+                every { workOrderChangeMapper.findPrecedingWork(EQ05, today, B_ID) } returns
+                    PrecedingWorkDto(MOLD, today, today.atTime(10, 0), WorkOrderStatus.RELEASED, 600, 2, BigDecimal("50"))
+
+                // when
+                val preview = workOrderChangeService.preview("B", "eq05", today)
+
+                // then: 10:00 + 4:53:20
+                assertThat(preview.to.startAt).isEqualTo(today.atTime(14, 53, 20))
+            }
+
+            @Test
+            fun `같은 설비에서 날짜만 옮겨 여전히 뒤 작업의 바로 앞에 서면 그 뒤 작업에 셋업이 생기지 않는다`() {
+                // given: eq03 의 P(M-02), B(M-01), X(M-01). B 를 eq03 의 다음 날로 옮겨도 X 바로 앞은 B 다
+                every { workOrderChangeMapper.findDestination("eq03", MOLD) } returns DestinationDto(EQ03, "eq03", BigDecimal("40"))
+                every { workOrderChangeMapper.findPrecedingWork(EQ03, NEXT_DAY, B_ID) } returns preceding(DAY.atTime(7, 0), moldId = OTHER_MOLD)
+                every { workOrderChangeMapper.countMoldOverlaps(MOLD, EQ03, any(), any(), B_ID) } returns 0
+                every { workOrderChangeMapper.findWorkBefore(EQ03, DAY.atTime(8, 0), B_ID) } returns NeighborWorkDto("P", OTHER_MOLD)
+                every { workOrderChangeMapper.findWorkAfter(EQ03, any(), B_ID) } returns NeighborWorkDto("X", MOLD)
+                val stillBefore = workOrderChangeService.preview("B", "eq03", NEXT_DAY)
+                every { workOrderChangeMapper.findWorkAfter(EQ03, NEXT_DAY.atTime(6, 0), B_ID) } returns NeighborWorkDto("Z", MOLD)
+
+                // when: B 가 X 를 지나 더 뒤로 가면 X 바로 앞은 P 가 된다
+                val passedX = workOrderChangeService.preview("B", "eq03", NEXT_DAY)
+
+                // then
+                assertThat(stillBefore.setupAddedWorkOrders).isEmpty()
+                assertThat(passedX.setupAddedWorkOrders).containsExactly(SetupAddedDto("X", "eq03"))
             }
 
             @Test

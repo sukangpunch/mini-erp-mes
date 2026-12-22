@@ -33,6 +33,12 @@ interface WorkOrderChangeMapper {
         excludeWorkOrderId: Long,
     ): PrecedingWorkDto?
 
+    /** 그 설비에서 그 작업일에 돌고 있는 작업지시. 뒤에 기다리는 작업이 얼마나 밀리는지 어림하는 데 쓴다. */
+    fun findRunningWork(
+        equipmentId: Long,
+        workDate: LocalDate,
+    ): PrecedingWorkDto?
+
     /** 그 설비에서 startAt 보다 먼저 시작하는 마지막 작업지시. 자신과 취소된 것은 뺀다. */
     fun findWorkBefore(
         equipmentId: Long,

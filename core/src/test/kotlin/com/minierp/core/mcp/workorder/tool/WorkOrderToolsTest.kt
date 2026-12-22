@@ -257,6 +257,25 @@ class WorkOrderToolsTest {
             }
 
             @Test
+            fun `늦게 도는 작업 뒤에 기다리는 작업이 있으면 그 끝도 늦은 만큼 밀어 그 뒤에 붙인다`() {
+                // given: WOC-12-2. WOC-12-1 의 E 뒤에 F(08:00 ~ 10:00)가 기다린다. E 는 4시간 53분 20초 늦다
+                val refs = changeSeed.고장_난_설비의_작업지시()
+                val e = changeSeed.사출_작업지시를_더한다(refs, refs.eq05, TODAY.atTime(6, 0), TODAY.atTime(8, 0))
+                changeSeed.진행_중으로_바꾼다(e)
+                changeSeed.실적을_넣는다(e, cycleCount = 20)
+                changeSeed.사출_작업지시를_더한다(refs, refs.eq05, TODAY.atTime(8, 0), TODAY.atTime(10, 0))
+
+                // when
+                val result = preview(refs.b, "eq05", "2026-11-23")
+
+                // then: 10:00 + 4:53:20 = 14:53:20 에 시작해 4시간 10분
+                assertThat(result.isError()).isNotEqualTo(true)
+                val to = client.bodyOf(result)["to"]
+                assertThat(to["startAt"].asString()).isEqualTo("2026-11-23T14:53:20")
+                assertThat(to["endAt"].asString()).isEqualTo("2026-11-23T19:03:20")
+            }
+
+            @Test
             fun `목록에서 미리보기 도구는 읽기만 한다고 보이고 작업지시와 옮겨 갈 설비와 작업일을 꼭 받는다`() {
                 // given: 따로 준비할 것이 없다
 

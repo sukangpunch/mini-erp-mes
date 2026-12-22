@@ -7,6 +7,7 @@ import com.minierp.core.mes.workorder.domain.WorkOrderStatus
 import com.minierp.core.mes.workorder.dto.internal.ChangeTargetDto
 import com.minierp.core.mes.workorder.dto.internal.DestinationDto
 import com.minierp.core.mes.workorder.dto.internal.MoveSlotDto
+import com.minierp.core.mes.workorder.dto.internal.NeighborWorkDto
 import com.minierp.core.mes.workorder.dto.internal.PrecedingWorkDto
 import com.minierp.core.mes.workorder.dto.internal.SetupAddedDto
 import com.minierp.core.mes.workorder.dto.internal.WorkOrderChangePreviewDto
@@ -56,9 +57,11 @@ class WorkOrderChangeService(
         if (target.parentProductionOrderId == null) checkAfterMolding(target, toWorkDate)
 
         val preceding = workOrderChangeMapper.findPrecedingWork(destination.equipmentId, toWorkDate, target.workOrderId)
-        val slot = slotOf(target, destination, preceding, toWorkDate, now)
+        val running = workOrderChangeMapper.findRunningWork(destination.equipmentId, toWorkDate)
+        val slot = slotOf(target, destination, preceding, running, toWorkDate, now)
         val to = WorkOrderPlaceDto(destination.equipmentCode, toWorkDate, slot.startAt, slot.endAt)
         checkMoldFree(target, destination, to)
+        val afterAtDestination = workOrderChangeMapper.findWorkAfter(destination.equipmentId, slot.startAt, target.workOrderId)
 
         return WorkOrderChangePreviewDto(
             workOrderNo = workOrderNo,
@@ -68,7 +71,10 @@ class WorkOrderChangeService(
             waitingAssemblies = target.parentProductionOrderId?.let { assemblyOrderId ->
                 workOrderChangeMapper.findWaitingAssemblies(assemblyOrderId, nextWorkingDay(toWorkDate))
             } ?: emptyList(),
-            setupAddedWorkOrders = (setupAddedAtOrigin(target) + setupAddedAtDestination(target, destination, preceding, slot)).distinct(),
+            setupAddedWorkOrders = (
+                setupAddedAtOrigin(target, afterAtDestination) +
+                    setupAddedAtDestination(target, destination, preceding, afterAtDestination)
+                ).distinct(),
             orderNo = target.orderNo,
             lineNo = target.lineNo,
             dueDate = target.dueDate,
@@ -114,6 +120,7 @@ class WorkOrderChangeService(
         target: ChangeTargetDto,
         destination: DestinationDto,
         preceding: PrecedingWorkDto?,
+        running: PrecedingWorkDto?,
         toWorkDate: LocalDate,
         now: LocalDateTime,
     ): MoveSlotDto {
@@ -121,6 +128,7 @@ class WorkOrderChangeService(
             workDate = toWorkDate,
             moldId = target.moldId,
             preceding = preceding,
+            running = running,
             now = now,
             plannedQty = target.plannedQty,
             cavityCount = target.cavityCount,
@@ -144,10 +152,15 @@ class WorkOrderChangeService(
     }
 
     // 빠진 작업과 금형이 같아 셋업 없이 계획된 뒤 작업이, 이제 금형이 다른 앞 작업 뒤에 온다(WOC-11)
-    private fun setupAddedAtOrigin(target: ChangeTargetDto): List<SetupAddedDto> {
+    private fun setupAddedAtOrigin(
+        target: ChangeTargetDto,
+        afterAtDestination: NeighborWorkDto?,
+    ): List<SetupAddedDto> {
         val before = workOrderChangeMapper.findWorkBefore(target.equipmentId, target.plannedStartAt, target.workOrderId)
         val after = workOrderChangeMapper.findWorkAfter(target.equipmentId, target.plannedStartAt, target.workOrderId)
             ?: return emptyList()
+        // 같은 설비에서 날짜만 옮겨 여전히 그 뒤 작업의 바로 앞에 서면 앞 작업은 바뀌지 않는다
+        if (after.workOrderNo == afterAtDestination?.workOrderNo) return emptyList()
         val hadNoSetup = after.moldId == target.moldId
         return if (hadNoSetup && before?.moldId != after.moldId) listOf(SetupAddedDto(after.workOrderNo, target.equipmentCode)) else emptyList()
     }
@@ -157,10 +170,9 @@ class WorkOrderChangeService(
         target: ChangeTargetDto,
         destination: DestinationDto,
         preceding: PrecedingWorkDto?,
-        slot: MoveSlotDto,
+        afterAtDestination: NeighborWorkDto?,
     ): List<SetupAddedDto> {
-        val after = workOrderChangeMapper.findWorkAfter(destination.equipmentId, slot.startAt, target.workOrderId)
-            ?: return emptyList()
+        val after = afterAtDestination ?: return emptyList()
         val hadNoSetup = preceding?.moldId == after.moldId
         return if (hadNoSetup && target.moldId != after.moldId) listOf(SetupAddedDto(after.workOrderNo, destination.equipmentCode)) else emptyList()
     }

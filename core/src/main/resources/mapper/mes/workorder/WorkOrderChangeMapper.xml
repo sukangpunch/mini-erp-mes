@@ -59,6 +59,26 @@
         FETCH FIRST 1 ROW ONLY
     ]]></select>
 
+    <!-- 설비 하나에는 한 번에 한 작업만 돈다. 남은 수량은 findPrecedingWork 와 같다 -->
+    <select id="findRunningWork" resultType="com.minierp.core.mes.workorder.dto.internal.PrecedingWorkDto">
+        SELECT wo.mold_id, wo.work_date, wo.planned_end_at, wo.status,
+               GREATEST(wo.planned_qty - NVL(pr.produced_qty, 0), 0) AS remaining_qty,
+               m.cavity_count, me.std_cycle_time_sec
+        FROM work_order wo
+        JOIN mold m ON m.mold_id = wo.mold_id
+        JOIN mold_equipment me ON me.mold_id = wo.mold_id AND me.equipment_id = wo.equipment_id
+        LEFT JOIN (
+            SELECT r.work_order_id, SUM(r.produced_qty) AS produced_qty
+            FROM production_result r
+            GROUP BY r.work_order_id
+        ) pr ON pr.work_order_id = wo.work_order_id
+        WHERE wo.equipment_id = #{equipmentId}
+          AND wo.work_date = #{workDate}
+          AND wo.status = 'RUNNING'
+        ORDER BY wo.planned_start_at, wo.work_order_id
+        FETCH FIRST 1 ROW ONLY
+    </select>
+
     <!-- 한 설비의 작업은 시작 시각의 순서로 줄을 선다. 작업일이 바뀌어도 시작 시각은 늘어난다 -->
     <select id="findWorkBefore" resultType="com.minierp.core.mes.workorder.dto.internal.NeighborWorkDto"><![CDATA[
         SELECT wo.work_order_no, wo.mold_id
