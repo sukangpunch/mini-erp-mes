@@ -269,18 +269,6 @@ objects:
 
   # ───────────── 아직 ERD 에 없는 것 ─────────────
 
-  ChangeRequest:
-    ko: 변경안
-    status: planned
-    planned_stage: 3
-    description: 에이전트가 올린 작업지시 변경안과 사전 검증 결과, 승인 기록. 승인된 변경안만 실행된다.
-    tables: []
-    api: [GET /api/change-requests, "GET /api/change-requests/{id}", "POST /api/change-requests/{id}/approve", "POST /api/change-requests/{id}/reject"]
-    mcp_tools: [propose_work_order_change, execute_change]
-    sse: [change-request.updated]
-    links:
-      changes: { to: WorkOrder }
-
   Document:
     ko: 문서
     status: planned
@@ -317,6 +305,20 @@ objects:
     api: [GET /api/mcp/calls]
     links:
       calledBy: { to: User }
+      about: { to: ChangeRequest, ko: 변경 도구가 다룬 변경안 }
+
+  ChangeRequest:
+    ko: 변경안
+    description: 에이전트가 올린 작업지시 변경안과 승인 때 보여 준 미리보기, 승인 기록. 승인된 변경안만 실행된다. 등록됨이나 승인됨인 변경안은 하나뿐이고, 그동안 게임 시계는 멈춰 있다.
+    tables: [change_request]
+    api: [GET /api/change-requests, "GET /api/change-requests/{id}", "POST /api/change-requests/{id}/approve", "POST /api/change-requests/{id}/reject"]
+    mcp_tools: [propose_work_order_change, execute_change]
+    sse: [change-request.updated]
+    links:
+      changes: { to: WorkOrder }
+      movesTo: { to: Equipment, ko: 옮겨 갈 설비 }
+      proposedBy: { to: User }
+      decidedBy: { to: User }
 
 actions:
 
@@ -335,7 +337,7 @@ actions:
     role: production_manager
     approval: 필요
     steps:
-      - { step: 미리보기, mcp_tool: preview_work_order_change, by: agent, ko: 실행하지 않고 영향만 계산. 납기, 설비와 금형의 시간 겹침, 금형과 설비의 조합, 자재 가용량 }
+      - { step: 미리보기, mcp_tool: preview_work_order_change, by: agent, ko: 실행하지 않고 영향만 계산. 납기 위험, 설비와 금형의 시간 겹침, 금형과 설비의 조합, 조립과 사출의 순서 }
       - { step: 변경안 등록, mcp_tool: propose_work_order_change, by: agent }
       - { step: 승인 또는 거절, api: "POST /api/change-requests/{id}/approve", by: human, ko: 도구가 아니다. 에이전트는 승인할 수 없다 }
       - { step: 실행, mcp_tool: execute_change, by: agent, ko: 승인 기록이 없으면 MCP 서버가 거부한다 }

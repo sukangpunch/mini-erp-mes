@@ -5,7 +5,9 @@ import com.minierp.core.master.exception.MasterErrorCode.EQUIPMENT_NOT_FOUND
 import com.minierp.core.master.service.EquipmentService
 import com.minierp.core.mcp.support.parseDate
 import com.minierp.core.mcp.support.toolCall
+import com.minierp.core.mcp.workorder.dto.response.WorkOrderChangePreviewToolResponse
 import com.minierp.core.mcp.workorder.dto.response.WorkOrderListToolResponse
+import com.minierp.core.mes.workorder.service.WorkOrderChangeService
 import com.minierp.core.mes.workorder.service.WorkOrderService
 import org.springframework.ai.mcp.annotation.McpTool
 import org.springframework.ai.mcp.annotation.McpToolParam
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Component
 @Component
 class WorkOrderTools(
     private val workOrderService: WorkOrderService,
+    private val workOrderChangeService: WorkOrderChangeService,
     private val equipmentService: EquipmentService,
 ) {
 
@@ -38,5 +41,23 @@ class WorkOrderTools(
         }
 
         WorkOrderListToolResponse.of(date, workOrderService.findProgressByWorkDate(date, equipmentId))
+    }
+
+    @McpTool(
+        name = "preview_work_order_change",
+        description = "시작하지 않은 작업지시(RELEASED)를 다른 설비나 다른 작업일로 옮겼을 때를 계산만 한다. 아무것도 바꾸지 않는다. " +
+            "옮긴 작업지시는 그 설비의 그 작업일 마지막 작업 뒤에 붙고, 시작과 끝은 core 가 사이클 타임과 셋업으로 정한다. " +
+            "옮기기 전과 뒤의 자리, 셋업이 드는지, 사출을 옮겨 성형품을 기다리게 되는 조립, 수주 줄의 납기와 넘길 위험을 돌려준다. " +
+            "작업일 안에 다 찍지 못하거나, 금형이 그 시간에 다른 설비에 있거나, 조립을 사출의 다음 근무일보다 앞으로 옮기면 오류다.",
+        annotations = McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false),
+    )
+    fun previewWorkOrderChange(
+        @McpToolParam(description = "옮길 작업지시 번호. 예: WO-20261204-12", required = true) workOrderNo: String,
+        @McpToolParam(description = "옮겨 갈 설비 코드. 같은 설비에서 작업일만 바꿔도 된다. 예: eq05", required = true) toEquipmentCode: String,
+        @McpToolParam(description = "옮겨 갈 작업일. 예: 2026-12-04", required = true) toWorkDate: String,
+    ): WorkOrderChangePreviewToolResponse = toolCall {
+        val date = parseDate("toWorkDate", toWorkDate)
+
+        WorkOrderChangePreviewToolResponse.from(workOrderChangeService.preview(workOrderNo, toEquipmentCode, date))
     }
 }

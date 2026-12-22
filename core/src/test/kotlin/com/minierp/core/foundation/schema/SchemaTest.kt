@@ -280,6 +280,83 @@ class SchemaTest {
     }
 
     @Nested
+    @DisplayName("변경안")
+    inner class ChangeRequest {
+
+        @Test
+        fun `상태와 승인 기록과 실행 시각과 실패 까닭이 서로 맞아야 한다`() {
+            // given: 작업지시 하나와 사용자 하나
+            `작업지시와 사용자까지 만든다`()
+
+            // when & then: 맞는 모양은 들어간다
+            execute(changeRequest(1, "REJECTED", decided = true))
+            execute(changeRequest(2, "EXECUTED", decided = true, executed = true))
+            execute(changeRequest(3, "FAILED", decided = true, executed = true, failureReason = "'시작한 작업지시'"))
+            // 등록됨인데 승인한 사람이 있으면 거부한다
+            assertThatThrownBy { execute(changeRequest(4, "PROPOSED", decided = true)) }
+                .hasMessageContaining("CK_CHANGE_REQUEST_DECIDED")
+            // 승인됨인데 승인한 사람이 없으면 거부한다
+            assertThatThrownBy { execute(changeRequest(5, "APPROVED")) }
+                .hasMessageContaining("CK_CHANGE_REQUEST_DECIDED")
+            // 실행하지 않았는데 실행 시각이 있으면 거부한다
+            assertThatThrownBy { execute(changeRequest(6, "APPROVED", decided = true, executed = true)) }
+                .hasMessageContaining("CK_CHANGE_REQUEST_EXECUTED_AT")
+            // 실행 실패인데 까닭이 없으면 거부한다
+            assertThatThrownBy { execute(changeRequest(7, "FAILED", decided = true, executed = true)) }
+                .hasMessageContaining("CK_CHANGE_REQUEST_FAILURE_REASON")
+            // 모르는 상태는 거부한다
+            assertThatThrownBy { execute(changeRequest(8, "DONE", decided = true)) }
+                .hasMessageContaining("CK_CHANGE_REQUEST_STATUS")
+            // 미리보기는 JSON 이어야 한다
+            assertThatThrownBy { execute(changeRequest(9, "REJECTED", decided = true, previewJson = "'not json'")) }
+                .hasMessageContaining("CK_CHANGE_REQUEST_PREVIEW_JSON")
+        }
+
+        @Test
+        fun `등록됨이나 승인됨인 변경안은 하나만 들어가고 끝난 변경안은 여럿 들어간다`() {
+            // given: APV-09. 기다리는 변경안이 하나 있다
+            `작업지시와 사용자까지 만든다`()
+            execute(changeRequest(1, "PROPOSED"))
+            execute(changeRequest(2, "REJECTED", decided = true))
+            execute(changeRequest(3, "REJECTED", decided = true))
+
+            // when & then: 등록됨도 승인됨도 더 들어가지 않는다
+            assertThatThrownBy { execute(changeRequest(4, "PROPOSED")) }
+                .hasMessageContaining("ORA-00001")
+                .hasMessageContaining("UK_CHANGE_REQUEST_PENDING")
+            assertThatThrownBy { execute(changeRequest(5, "APPROVED", decided = true)) }
+                .hasMessageContaining("UK_CHANGE_REQUEST_PENDING")
+        }
+
+        private fun `작업지시와 사용자까지 만든다`() {
+            `생산오더까지 만든다`()
+            execute(workOrder(workOrderId = 1, equipmentId = 1, status = "RELEASED"))
+            execute("INSERT INTO app_user (user_id, login_id, password_hash, display_name) VALUES (1, 'admin', '-', '관리자')")
+        }
+
+        private fun changeRequest(
+            id: Int,
+            status: String,
+            decided: Boolean = false,
+            executed: Boolean = false,
+            failureReason: String = "NULL",
+            previewJson: String = "'{}'",
+        ) =
+            """
+            INSERT INTO change_request (change_request_id, work_order_id, status, to_equipment_id, to_work_date,
+                                        from_equipment_id, from_work_date, from_start_at, from_end_at,
+                                        preview_start_at, preview_end_at, preview_json, reason, proposed_by, proposed_at,
+                                        decided_by, decided_at, executed_at, failure_reason)
+            VALUES ($id, 1, '$status', 1, DATE '2026-11-24', 1, DATE '2026-11-24',
+                    TIMESTAMP '2026-11-24 06:00:00', TIMESTAMP '2026-11-24 07:00:00',
+                    TIMESTAMP '2026-11-24 08:00:00', TIMESTAMP '2026-11-24 09:00:00', $previewJson, '고장', 1,
+                    TIMESTAMP '2026-11-24 05:00:00',
+                    ${if (decided) "1" else "NULL"}, ${if (decided) "TIMESTAMP '2026-11-24 05:10:00'" else "NULL"},
+                    ${if (executed) "TIMESTAMP '2026-11-24 05:20:00'" else "NULL"}, $failureReason)
+            """
+    }
+
+    @Nested
     @DisplayName("사이클 로그")
     inner class CycleLog {
 
@@ -428,7 +505,7 @@ class SchemaTest {
             "PRODUCTION_ORDER", "WORK_ORDER", "PLANNING_LOCK", "EQUIPMENT_STATUS_LOG", "CYCLE_LOG", "EQUIPMENT_TELEMETRY_1M",
             "DEFECT_RECORD", "PRODUCTION_RESULT", "PURCHASE_ORDER", "MATERIAL_LOT", "MATERIAL_CHARGE", "STOCK_BALANCE",
             "STOCK_MOVEMENT", "SHIPMENT", "GAME_CLOCK_CHANGE", "SCHEDULED_JOB_RUN", "APP_USER",
-            "MCP_CALL_LOG",
+            "MCP_CALL_LOG", "CHANGE_REQUEST",
         )
     }
 }

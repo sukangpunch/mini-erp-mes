@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.mes.workorder.mapper.WorkOrderChangeMapper">
+
+    <!-- 옮길 작업지시와 금형의 칸 수, 생산오더의 위, 수주 줄의 납기 -->
+    <select id="findChangeTarget" resultType="com.minierp.core.mes.workorder.dto.internal.ChangeTargetDto">
+        SELECT wo.work_order_id, wo.work_order_no, wo.status, wo.equipment_id, e.equipment_code, wo.mold_id, m.mold_code,
+               m.cavity_count, wo.work_date, wo.planned_qty, wo.planned_start_at, wo.planned_end_at,
+               wo.production_order_id, po.parent_production_order_id, so.order_no, sol.line_no, sol.due_date
+        FROM work_order wo
+        JOIN equipment e ON e.equipment_id = wo.equipment_id
+        JOIN mold m ON m.mold_id = wo.mold_id
+        JOIN production_order po ON po.production_order_id = wo.production_order_id
+        JOIN sales_order_line sol ON sol.sales_order_line_id = po.sales_order_line_id
+        JOIN sales_order so ON so.sales_order_id = sol.sales_order_id
+        WHERE wo.work_order_no = #{workOrderNo}
+    </select>
+
+    <!-- 설비가 없으면 줄이 없고, 금형을 올릴 수 없으면 사이클 타임이 비어 있다 -->
+    <select id="findDestination" resultType="com.minierp.core.mes.workorder.dto.internal.DestinationDto">
+        SELECT e.equipment_id, e.equipment_code, me.std_cycle_time_sec
+        FROM equipment e
+        LEFT JOIN mold_equipment me ON me.equipment_id = e.equipment_id AND me.mold_id = #{moldId}
+        WHERE e.equipment_code = #{equipmentCode}
+    </select>
+
+    <select id="countWorkingDay" resultType="long">
+        SELECT COUNT(*)
+        FROM work_calendar wc
+        WHERE wc.work_date = #{workDate}
+          AND wc.is_working_day = TRUE
+    </select>
+
+    <select id="findNextWorkingDay" resultType="java.time.LocalDate">
+        SELECT MIN(wc.work_date)
+        FROM work_calendar wc
+        WHERE wc.work_date > #{workDate}
+          AND wc.is_working_day = TRUE
+    </select>
+
+    <!-- 작업일이 늦은 것, 같은 작업일이면 늦게 끝나는 것이 마지막이다 -->
+    <select id="findPrecedingWork" resultType="com.minierp.core.mes.workorder.dto.internal.PrecedingWorkDto"><![CDATA[
+        SELECT wo.mold_id, wo.work_date, wo.planned_end_at
+        FROM work_order wo
+        WHERE wo.equipment_id = #{equipmentId}
+          AND wo.work_date <= #{workDate}
+          AND wo.work_order_id != #{excludeWorkOrderId}
+          AND wo.status != 'CANCELLED'
+        ORDER BY wo.work_date DESC, wo.planned_end_at DESC, wo.work_order_id DESC
+        FETCH FIRST 1 ROW ONLY
+    ]]></select>
+
+    <select id="countMoldOverlaps" resultType="long"><![CDATA[
+        SELECT COUNT(*)
+        FROM work_order wo
+        WHERE wo.mold_id = #{moldId}
+          AND wo.equipment_id != #{equipmentId}
+          AND wo.work_order_id != #{excludeWorkOrderId}
+          AND wo.status != 'CANCELLED'
+          AND wo.planned_start_at < #{endAt}
+          AND wo.planned_end_at > #{startAt}
+    ]]></select>
+
+    <select id="findWaitingAssemblies" resultType="com.minierp.core.mes.workorder.dto.internal.WaitingAssemblyDto"><![CDATA[
+        SELECT wo.work_order_no, e.equipment_code, wo.work_date
+        FROM work_order wo
+        JOIN equipment e ON e.equipment_id = wo.equipment_id
+        WHERE wo.production_order_id = #{assemblyOrderId}
+          AND wo.status IN ('RELEASED', 'RUNNING')
+          AND wo.work_date < #{beforeWorkDate}
+        ORDER BY wo.work_date, wo.planned_start_at, wo.work_order_id
+    ]]></select>
+
+    <!-- 사출의 생산오더는 그 성형품을 쓰는 조립의 생산오더를 가리킨다 -->
+    <select id="findLastMoldingWorkDate" resultType="java.time.LocalDate">
+        SELECT MAX(wo.work_date)
+        FROM work_order wo
+        JOIN production_order po ON po.production_order_id = wo.production_order_id
+        WHERE po.parent_production_order_id = #{assemblyOrderId}
+          AND wo.status != 'CANCELLED'
+    </select>
+
+</mapper>

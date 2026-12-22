@@ -558,8 +558,44 @@ Table mcp_call_log {
   called_at datetime [not null, note: '부른 시각. 게임 시각']
   arguments_json text [not null, note: '넘긴 값의 JSON. 없으면 {}']
   result_code text [not null, note: '성공이면 OK, 실패면 오류 코드']
+  change_request_id number [ref: > change_request.change_request_id, note: '변경 도구가 다룬 변경안. 조회 도구와 미리보기는 비어 있다(2026-12-22에 사용자가 정함)']
 
-  Note: '에이전트가 부른 MCP 도구 하나. 조회와 변경을 가리지 않고 모두 남긴다. 결과는 통째로 담지 않고 넘긴 값과 결과 코드만 남긴다(2026-12-16에 사용자가 정함). 변경안을 가리키는 칸은 변경안 테이블과 함께 더한다(#190, 2026-12-21에 사용자가 정함). 시험 서버를 처음 상태로 되돌리면 비운다(RST-02, 2026-12-21에 사용자가 정함)'
+  Note: '에이전트가 부른 MCP 도구 하나. 조회와 변경을 가리지 않고 모두 남긴다. 결과는 통째로 담지 않고 넘긴 값과 결과 코드만 남긴다(2026-12-16에 사용자가 정함). 시험 서버를 처음 상태로 되돌리면 비운다(RST-02, 2026-12-21에 사용자가 정함)'
+}
+
+
+// ───────────────────────── 작업지시 변경 ─────────────────────────
+
+Enum change_request_status {
+  proposed      // 등록됨. 승인을 기다린다
+  approved      // 승인됨. 실행을 기다린다
+  rejected      // 거절됨. 끝
+  executed      // 실행됨. 끝
+  failed        // 실행 실패. 승인 뒤 상황이 바뀌어 실행하지 않았다. 끝
+}
+
+Table change_request {
+  change_request_id number [pk]
+  work_order_id number [not null, ref: > work_order.work_order_id, note: '바꿀 작업지시']
+  status change_request_status [not null]
+  to_equipment_id number [not null, ref: > equipment.equipment_id, note: '옮겨 갈 설비']
+  to_work_date date [not null, ref: > work_calendar.work_date, note: '옮겨 갈 작업일']
+  from_equipment_id number [not null, ref: > equipment.equipment_id, note: '등록할 때의 설비']
+  from_work_date date [not null, note: '등록할 때의 작업일']
+  from_start_at datetime [not null, note: '등록할 때의 시작 시각']
+  from_end_at datetime [not null, note: '등록할 때의 끝 시각']
+  preview_start_at datetime [not null, note: '승인 때 보여 준 시작 시각. 실행할 때 다시 계산해 견준다(APV-03)']
+  preview_end_at datetime [not null, note: '승인 때 보여 준 끝 시각']
+  preview_json text [not null, note: '승인 때 보여 준 영향(기다리게 되는 조립, 납기)의 JSON. 보여 주기만 한다']
+  reason text [not null, note: '에이전트가 적은 까닭']
+  proposed_by number [not null, ref: > app_user.user_id, note: '등록한 사람. 에이전트가 실어 온 JWT 의 사용자']
+  proposed_at datetime [not null, note: '등록한 게임 시각']
+  decided_by number [ref: > app_user.user_id, note: '승인하거나 거절한 사람. 등록됨이면 비어 있다']
+  decided_at datetime [note: '승인하거나 거절한 게임 시각. 등록됨이면 비어 있다']
+  executed_at datetime [note: '실행을 시도한 게임 시각. 실행됨과 실행 실패에서만 찬다']
+  failure_reason text [note: '실행 실패의 까닭. 실행 실패에서만 찬다']
+
+  Note: '에이전트가 올린 작업지시 변경안 하나. 등록됨 → 승인됨 → 실행됨, 또는 거절됨, 실행 실패로 끝난다(APV-01~03). 등록됨이나 승인됨인 줄은 하나뿐이다(APV-09). 칸은 2026-12-16에, 타입과 제약은 2026-12-22에 사용자가 정함'
 }
 
 
@@ -617,4 +653,8 @@ TableGroup auth {
 
 TableGroup mcp {
   mcp_call_log
+}
+
+TableGroup change {
+  change_request
 }

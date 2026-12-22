@@ -9,13 +9,14 @@
     </select>
 
     <insert id="insertMcpCallLog">
-        INSERT INTO mcp_call_log (mcp_call_log_id, tool_name, user_id, called_at, arguments_json, result_code)
-        VALUES (#{mcpCallLogId}, #{toolName}, #{userId}, #{calledAt}, #{argumentsJson}, #{resultCode})
+        INSERT INTO mcp_call_log (mcp_call_log_id, tool_name, user_id, called_at, arguments_json, result_code, change_request_id)
+        VALUES (#{mcpCallLogId}, #{toolName}, #{userId}, #{calledAt}, #{argumentsJson}, #{resultCode}, #{changeRequestId})
     </insert>
 
     <!-- 같은 시각의 호출은 번호가 큰(나중에 넣은) 것이 먼저다 -->
     <select id="findMcpCallLogs" resultType="com.minierp.core.mcp.calllog.domain.McpCallLog">
-        SELECT mcl.mcp_call_log_id, mcl.tool_name, mcl.user_id, mcl.called_at, mcl.arguments_json, mcl.result_code
+        SELECT mcl.mcp_call_log_id, mcl.tool_name, mcl.user_id, mcl.called_at, mcl.arguments_json, mcl.result_code,
+               mcl.change_request_id
         FROM mcp_call_log mcl
         WHERE mcl.called_at >= #{from}
           AND <![CDATA[mcl.called_at < #{to}]]>

@@ -144,7 +144,7 @@ class McpCallLogControllerTest {
         argumentsJson: String,
         resultCode: String,
     ) = mcpCallLogMapper.insertMcpCallLog(
-        McpCallLog(mcpCallLogMapper.findNextMcpCallLogId(), toolName, userId, calledAt, argumentsJson, resultCode),
+        McpCallLog(mcpCallLogMapper.findNextMcpCallLogId(), toolName, userId, calledAt, argumentsJson, resultCode, null),
     )
 
     companion object {
