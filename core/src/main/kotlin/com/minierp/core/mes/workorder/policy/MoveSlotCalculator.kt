@@ -44,7 +44,8 @@ object MoveSlotCalculator {
         now: LocalDateTime,
     ): LocalDateTime {
         if (preceding.status == WorkOrderStatus.RUNNING) return estimatedEndOf(preceding, now)
-        if (running?.workDate != preceding.workDate) return preceding.plannedEndAt
+        // 다 만들고 마감을 기다리는 작업(성형품이 모자란 조립)은 설비를 붙잡지 않는다
+        if (running?.workDate != preceding.workDate || running.remainingQty == 0L) return preceding.plannedEndAt
         return preceding.plannedEndAt.plus(Duration.between(running.plannedEndAt, estimatedEndOf(running, now)))
     }
 

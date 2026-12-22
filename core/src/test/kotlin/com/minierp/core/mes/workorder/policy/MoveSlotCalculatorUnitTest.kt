@@ -134,6 +134,19 @@ class MoveSlotCalculatorUnitTest {
             }
 
             @Test
+            fun `다 만들고 마감을 기다리는 작업은 기다리는 앞 작업을 밀지 않는다`() {
+                // given: 08:00 끝 계획인 작업이 다 만들었지만 성형품을 기다려 RUNNING 으로 남았다
+                val finished = running(planEndAt = DAY.atTime(8, 0), remainingQty = 0)
+                val waiting = released(MOLD, DAY, DAY.atTime(16, 0))
+
+                // when
+                val slot = slotOf(waiting, now = DAY.atTime(13, 0), running = finished)
+
+                // then
+                assertThat(slot.startAt).isEqualTo(DAY.atTime(16, 0))
+            }
+
+            @Test
             fun `끝이 작업일의 끝(다음 날 06시)과 같으면 들어간다`() {
                 // given: 01:50 + 4시간 10분 = 06:00
                 val preceding = released(MOLD, DAY, DAY.plusDays(1).atTime(1, 50))

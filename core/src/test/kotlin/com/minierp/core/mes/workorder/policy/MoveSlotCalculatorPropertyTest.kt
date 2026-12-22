@@ -99,7 +99,8 @@ class MoveSlotCalculatorPropertyTest {
                     preceding == null -> "앞 작업 없음"
                     preceding.workDate != WORK_DATE -> "앞 작업이 다른 날"
                     preceding.status == WorkOrderStatus.RUNNING && preceding.plannedEndAt.isBefore(input.now) -> "늦게 도는 앞 작업"
-                    input.running?.workDate == WORK_DATE && input.running.plannedEndAt.isBefore(input.now) -> "늦게 도는 작업 뒤에 기다림"
+                    input.running?.workDate == WORK_DATE && input.running.plannedEndAt.isBefore(input.now) && input.running.remainingQty > 0 ->
+                        "늦게 도는 작업 뒤에 기다림"
                     else -> "같은 날 앞 작업"
                 },
             )
