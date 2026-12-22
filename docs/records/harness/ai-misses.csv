@@ -519,3 +519,4 @@ date,pr,type,caught_by,what,source,note
 2026-12-23,#190,규칙 위반,CI와 리뷰 봇,계산만 하는 MoveSlotCalculator에 지켜야 할 규칙이 있는데 테스트 규칙이 요구한 속성 기반 테스트를 쓰지 않았다,PR #201 CodeRabbit 리뷰,
 2026-12-23,#190,규칙 위반,CI와 리뷰 봇,나눈 PR의 이슈 잇기 규칙을 더하면서 같은 내용을 다루는 PR 작성 표와 머지된 브랜치의 절차를 맞추지 않았다,PR #201 CodeRabbit 리뷰,물어서 정함
 2026-12-23,#190,규칙 위반,Claude 스스로,core/src의 테스트 파일을 Edit와 Write가 아닌 셸의 python으로 고쳤다,대화,
+2026-12-23,#190,틀린 결과,CI와 리뷰 봇,"다 만들고 마감을 기다리며 RUNNING으로 남은 작업도 늦게 도는 작업으로 보아, 그 뒤에 기다리는 작업을 밀었다",PR #201 CodeRabbit 리뷰,
