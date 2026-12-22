@@ -79,8 +79,10 @@ class ResetMapperTest {
                 gameClockFixture.확인을_기다리는_일(JobType.PLAN, LocalDateTime.of(2026, 12, 3, 5, 0))
                 val caller = mcpCallerFixture.부르는_사람을_넣는다()
                 mcpCallLogMapper.insertMcpCallLog(
-                    McpCallLog(mcpCallLogMapper.findNextMcpCallLogId(), "get_stock", caller.userId, LocalDateTime.of(2026, 12, 3, 9, 0), "{}", "OK"),
+                    McpCallLog(mcpCallLogMapper.findNextMcpCallLogId(), "get_stock", caller.userId, LocalDateTime.of(2026, 12, 3, 9, 0), "{}", "OK", null),
                 )
+                // 변경안은 작업지시를, 호출 기록은 변경안을 가리킨다. 가리키는 쪽부터 지워야 한다
+                resetFixtureMapper.insertRejectedChangeRequest(first.workOrderId, caller.userId)
 
                 // when
                 resetMapper.deleteTransactionTables()
@@ -124,7 +126,7 @@ class ResetMapperTest {
             "stock_movement", "stock_reservation", "shipment", "material_charge", "material_lot", "purchase_order",
             "stock_balance", "defect_record", "production_result", "cycle_log", "equipment_status_log",
             "equipment_telemetry_1m", "work_order", "production_order", "sales_order_line", "sales_order",
-            "scheduled_job_run", "game_clock_change", "mcp_call_log",
+            "scheduled_job_run", "game_clock_change", "mcp_call_log", "change_request",
         )
     }
 }

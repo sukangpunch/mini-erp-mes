@@ -14,4 +14,6 @@ data class McpCallLog(
     val argumentsJson: String,
     /** 성공이면 OK, 실패면 오류 코드 */
     val resultCode: String,
+    /** 변경 도구가 다룬 변경안. 조회 도구와 미리보기는 비어 있다 */
+    val changeRequestId: Long?,
 )

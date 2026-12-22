@@ -208,7 +208,7 @@ class McpCallLogMapperTest {
         toolName: String,
         calledAt: LocalDateTime,
         argumentsJson: String,
-    ) = McpCallLog(mcpCallLogMapper.findNextMcpCallLogId(), toolName, userId, calledAt, argumentsJson, "OK")
+    ) = McpCallLog(mcpCallLogMapper.findNextMcpCallLogId(), toolName, userId, calledAt, argumentsJson, "OK", null)
 
     companion object {
         private val AT: LocalDateTime = LocalDateTime.of(2026, 11, 23, 9, 0)

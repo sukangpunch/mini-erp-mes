@@ -42,7 +42,7 @@ class McpCallLogServiceUnitTest {
                 val log = mcpCallLogService.record("get_stock", 3L, """{"itemCode":"F-LH"}""", "OK")
 
                 // then
-                val expected = McpCallLog(7L, "get_stock", 3L, NOW, """{"itemCode":"F-LH"}""", "OK")
+                val expected = McpCallLog(7L, "get_stock", 3L, NOW, """{"itemCode":"F-LH"}""", "OK", null)
                 assertThat(log).isEqualTo(expected)
                 verify { mcpCallLogMapper.insertMcpCallLog(expected) }
             }
@@ -60,7 +60,7 @@ class McpCallLogServiceUnitTest {
             @Test
             fun `쪽 번호와 크기로 건너뛸 수를 정하고 전체 수를 함께 돌려준다`() {
                 // given: 둘째 쪽(크기 2)이면 앞의 둘을 건너뛴다
-                val log = McpCallLog(1L, "get_stock", 3L, NOW, "{}", "OK")
+                val log = McpCallLog(1L, "get_stock", 3L, NOW, "{}", "OK", null)
                 every { mcpCallLogMapper.findMcpCallLogs(FROM, TO, "get_stock", 2L, 2) } returns listOf(log)
                 every { mcpCallLogMapper.countMcpCallLogs(FROM, TO, "get_stock") } returns 3L
 

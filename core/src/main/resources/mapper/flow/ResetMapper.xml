@@ -19,13 +19,14 @@
             DELETE FROM cycle_log;
             DELETE FROM equipment_status_log;
             DELETE FROM equipment_telemetry_1m;
+            DELETE FROM mcp_call_log;
+            DELETE FROM change_request;
             DELETE FROM work_order;
             DELETE FROM production_order;
             DELETE FROM sales_order_line;
             DELETE FROM sales_order;
             DELETE FROM scheduled_job_run;
             DELETE FROM game_clock_change;
-            DELETE FROM mcp_call_log;
         END;
     </delete>
 </mapper>

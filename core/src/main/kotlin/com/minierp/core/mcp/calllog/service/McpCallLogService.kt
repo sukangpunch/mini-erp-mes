@@ -35,6 +35,8 @@ class McpCallLogService(
             calledAt = LocalDateTime.now(clock),
             argumentsJson = argumentsJson,
             resultCode = resultCode,
+            // 변경 도구가 생기면 그 변경안을 적는다(#190)
+            changeRequestId = null,
         )
         mcpCallLogMapper.insertMcpCallLog(log)
         return log
