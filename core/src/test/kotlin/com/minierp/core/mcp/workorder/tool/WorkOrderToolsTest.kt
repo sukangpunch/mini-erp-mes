@@ -1,6 +1,13 @@
 package com.minierp.core.mcp.workorder.tool
 
 import com.minierp.core.auth.support.AccessTokenIssuer
+import com.minierp.core.change.domain.ChangeRequestStatus
+import com.minierp.core.change.fixture.ChangeRequestFixture
+import com.minierp.core.change.mapper.ChangeRequestMapper
+import com.minierp.core.gameclock.domain.ClockChangeType
+import com.minierp.core.gameclock.fixture.GameClockFixture
+import com.minierp.core.gameclock.support.GameClock
+import com.minierp.core.mes.workorder.mapper.WorkOrderMapper
 import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.foundation.support.McpTestClient
 import com.minierp.core.mcp.fixture.McpCallerFixture
@@ -53,6 +60,21 @@ class WorkOrderToolsTest {
 
     @Autowired
     lateinit var mcpCallerFixture: McpCallerFixture
+
+    @Autowired
+    lateinit var changeRequestMapper: ChangeRequestMapper
+
+    @Autowired
+    lateinit var workOrderMapper: WorkOrderMapper
+
+    @Autowired
+    lateinit var gameClock: GameClock
+
+    @Autowired
+    lateinit var gameClockFixture: GameClockFixture
+
+    @Autowired
+    lateinit var changeRequestFixture: ChangeRequestFixture
 
     @LocalServerPort
     var port: Int = 0
@@ -394,6 +416,109 @@ class WorkOrderToolsTest {
         ) = client.call(
             "preview_work_order_change",
             mapOf("workOrderNo" to workOrderNo, "toEquipmentCode" to toEquipmentCode, "toWorkDate" to toWorkDate),
+        )
+    }
+
+    @Nested
+    @DisplayName("propose_work_order_change - 작업지시를 옮기는 변경안을 올린다")
+    inner class ProposeWorkOrderChange {
+
+        @BeforeEach
+        fun `공장을 켠다`() {
+            // 시계를 끈 환경이라 처음 물을 때 읽을 줄을 둔다. 앞의 테스트가 남긴 상태와 상관없이 흐르는 공장에서 시작한다
+            gameClockFixture.시계(ClockChangeType.START, LocalDateTime.now(), TODAY.atTime(9, 0), 60)
+            gameClock.start()
+        }
+
+        @AfterEach
+        fun `변경안과 시계를 지운다`() {
+            // 변경안이 부른 사람을 가리키므로 클라이언트가 그 사람을 지우기 전에 지운다
+            changeRequestFixture.변경안을_지운다()
+            gameClockFixture.시계를_지운다()
+        }
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `다시 계산한 미리보기로 등록됨인 변경안을 남기고 번호와 미리보기를 돌려주며 시계가 멈춘다`() {
+                // given: WOC-02-1 과 같은 자리
+                val refs = changeSeed.고장_난_설비의_작업지시()
+
+                // when
+                val result = propose(refs.b, "eq05", "2026-11-24", "eq03 고장")
+
+                // then: 작업지시는 아직 그대로다
+                assertThat(result.isError()).isNotEqualTo(true)
+                val body = client.bodyOf(result)
+                val saved = checkNotNull(changeRequestMapper.findChangeRequest(body["changeRequestId"].asLong()))
+                assertThat(body["status"].asString()).isEqualTo("PROPOSED")
+                assertThat(body["preview"]["to"]["startAt"].asString()).isEqualTo("2026-11-24T19:00:00")
+                assertThat(saved.status).isEqualTo(ChangeRequestStatus.PROPOSED)
+                assertThat(saved.proposedBy).isEqualTo(client.userId)
+                assertThat(saved.reason).isEqualTo("eq03 고장")
+                assertThat(saved.previewStartAt).isEqualTo(DAY.atTime(19, 0))
+                assertThat(workOrderMapper.findKeyByWorkOrderNo(refs.b)).isNotNull()
+                assertThat(gameClock.status().paused).isTrue()
+            }
+
+            @Test
+            fun `목록에서 변경안 도구는 바꾼다고 보이고 네 값을 모두 꼭 받는다`() {
+                // given: 따로 준비할 것이 없다
+
+                // when
+                val tool = client.tool("propose_work_order_change")
+
+                // then
+                assertThat(tool.annotations().readOnlyHint()).isFalse()
+                assertThat(tool.inputSchema()["required"] as List<*>).containsExactlyInAnyOrder("workOrderNo", "toEquipmentCode", "toWorkDate", "reason")
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `기다리는 변경안이 있으면 CHANGE_REQUEST_WAITING 과 그 번호를 담고 새로 남기지 않는다`() {
+                // given: APV-09-1
+                val refs = changeSeed.고장_난_설비의_작업지시()
+                val first = client.bodyOf(propose(refs.b, "eq05", "2026-11-24", "eq03 고장"))["changeRequestId"].asLong()
+
+                // when
+                val result = propose(refs.b, "eq05", "2026-11-25", "다시")
+
+                // then
+                assertThat(result.isError()).isTrue()
+                assertThat(client.errorOf(result)).isEqualTo("CHANGE_REQUEST_WAITING: 승인이나 실행을 기다리는 변경안이 있습니다 ($first)")
+                assertThat(changeRequestMapper.findChangeRequests(null).map { it.changeRequestId }).containsExactly(first)
+            }
+
+            @Test
+            fun `미리보기가 받지 않는 자리면 그 오류이고 변경안을 남기지 않으며 시계도 그대로다`() {
+                // given: WOC-10
+                val refs = changeSeed.고장_난_설비의_작업지시()
+
+                // when
+                val result = propose(refs.b, "eq03", "2026-11-24", "eq03 고장")
+
+                // then
+                assertThat(client.errorOf(result))
+                    .isEqualTo("WORK_ORDER_CHANGE_NOT_ALLOWED: 그 자리로 옮길 수 없습니다 (지금과 같은 설비와 작업일입니다)")
+                assertThat(changeRequestMapper.findChangeRequests(null)).isEmpty()
+                assertThat(gameClock.status().paused).isFalse()
+            }
+        }
+
+        private fun propose(
+            workOrderNo: String,
+            toEquipmentCode: String,
+            toWorkDate: String,
+            reason: String,
+        ) = client.call(
+            "propose_work_order_change",
+            mapOf("workOrderNo" to workOrderNo, "toEquipmentCode" to toEquipmentCode, "toWorkDate" to toWorkDate, "reason" to reason),
         )
     }
 

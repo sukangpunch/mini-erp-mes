@@ -58,7 +58,7 @@ class ConfirmationFacadeUnitTest {
     fun `설비와 작업지시를 준비한다`() {
         every { equipmentService.findAll() } returns listOf(Equipment(7, 1, "eq03", "사출 3호기", 350))
         every { workOrderService.findUnfinished() } returns listOf(UNFINISHED)
-        every { gameClock.start() } returns GameClockStatusDto(DUE_AT, paused = false, speed = 60)
+        every { gameClock.startWhenFree() } returns GameClockStatusDto(DUE_AT, paused = false, speed = 60)
     }
 
     @Nested
@@ -136,7 +136,7 @@ class ConfirmationFacadeUnitTest {
                 verifyOrder {
                     scheduledJobRunService.confirm(RUN_ID)
                     applicationEventPublisher.publishEvent(PlanFinishedEvent(DUE_AT))
-                    gameClock.start()
+                    gameClock.startWhenFree()
                 }
             }
 
@@ -151,7 +151,7 @@ class ConfirmationFacadeUnitTest {
 
                 // then
                 verify(exactly = 0) { applicationEventPublisher.publishEvent(any<Any>()) }
-                verify(exactly = 1) { gameClock.start() }
+                verify(exactly = 1) { gameClock.startWhenFree() }
             }
         }
 
@@ -168,7 +168,7 @@ class ConfirmationFacadeUnitTest {
                 assertThatThrownBy { confirmationFacade.confirm() }
                     .isInstanceOf(BusinessException::class.java)
                     .extracting("errorCode").isEqualTo(NO_CONFIRMATION_WAITING)
-                verify(exactly = 0) { gameClock.start() }
+                verify(exactly = 0) { gameClock.startWhenFree() }
             }
 
             @Test
@@ -182,7 +182,7 @@ class ConfirmationFacadeUnitTest {
                     .isInstanceOf(BusinessException::class.java)
                     .extracting("errorCode").isEqualTo(NO_CONFIRMATION_WAITING)
                 verify(exactly = 0) { applicationEventPublisher.publishEvent(any<Any>()) }
-                verify(exactly = 0) { gameClock.start() }
+                verify(exactly = 0) { gameClock.startWhenFree() }
             }
         }
     }

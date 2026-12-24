@@ -30,10 +30,17 @@ class GameClock(
     private val startPaused: Boolean,
     // 처음 시작하는 게임 시각. 없으면 켤 때의 실제 시각에서 시작한다. 시험 서버는 늘 같은 시각에서 시작한다(RST-03)
     private val startAt: LocalDateTime? = null,
+    // 시계를 붙잡는 손들(APV-10). 손을 채우는 빈이 시계를 쓰기도 하므로 물을 때 찾는다
+    private val holds: () -> List<ClockHold> = { emptyList() },
 ) : Clock() {
 
     @Volatile
     private var latest: GameClockChange? = null
+
+    // 사람이 공장을 켜 두기를 바라는가. 켜기와 확인은 바라는 것이고 멈추기는 바라지 않는 것이다. 붙잡는 손이 다 풀리면 이 값대로 다시 켠다.
+    // 메모리에만 두고, 비어 있으면(다시 켠 core) 시계가 흐르는지로 본다. 그래서 멈춘 채 다시 켜진 core 는 사람이 켤 때까지 멈춰 있다
+    @Volatile
+    private var wantsRunning: Boolean? = null
 
     // 경비원이 경계의 일(기록 기다리기와 계획, 마감, 출하)을 도는 중인가. 메모리에만 두고 core 가 다시 켜지면 풀린다
     @Volatile
@@ -69,11 +76,13 @@ class GameClock(
         return true
     }
 
-    /** 에이전트의 변경안이 승인을 기다리는 동안 멈춘다. 다시 갈 때의 배속은 그대로 둔다. */
+    /** 시계를 멈춘다. 다시 갈 때의 배속은 그대로 둔다. */
     @Synchronized
     fun pause() {
         checkNotCatchingUp()
         check(!isPaused()) { "이미 멈춰 있다" }
+        // 흐르던 시계를 사람 말고 다른 이가 멈추면 사람은 켜 두기를 바란 것이다. 멈추기 전에 적어 둔다
+        wantsRunning = wantsRunning()
         recordAtNow(ClockChangeType.PAUSE, latest().speed)
     }
 
@@ -83,15 +92,17 @@ class GameClock(
         recordAtNow(ClockChangeType.RESUME, latest().speed)
     }
 
-    /** 사람이 공장을 켠다. 이미 흐르고 있으면 시계를 바꾸지 않는다(CLK-09). */
+    /** 사람이 공장을 켠다. 이미 흐르고 있으면 시계를 바꾸지 않는다(CLK-09). 붙잡는 손이 있으면 그 손의 오류로 거절한다(APV-10-2). */
     @Synchronized
     fun start(): GameClockStatusDto {
         checkNotAtBoundary()
+        heldBy()?.let { throw it }
+        wantsRunning = true
         if (isPaused()) resume()
         return status()
     }
 
-    /** 사람이 공장을 멈춘다. 이미 멈췄으면 시계를 바꾸지 않는다(CLK-09). */
+    /** 사람이 공장을 멈춘다. 이미 멈췄으면 시계를 바꾸지 않는다(CLK-09). 붙잡는 손이 풀려도 사람이 켤 때까지 멈춰 있다. */
     @Synchronized
     fun stop(): GameClockStatusDto {
         checkNotAtBoundary()
@@ -99,7 +110,36 @@ class GameClock(
         settleCatchUp()
         if (latest().changeType == ClockChangeType.CATCH_UP) throw BusinessException(CLOCK_CATCHING_UP)
         if (!isPaused()) pause()
+        wantsRunning = false
         return status()
+    }
+
+    /** 계획이나 출하의 확인. 사람이 켠 것과 같지만, 붙잡는 손이 있으면 멈춘 채 두고 손이 풀릴 때 켠다(APV-10-3). */
+    @Synchronized
+    fun startWhenFree(): GameClockStatusDto {
+        wantsRunning = true
+        resumeIfFree()
+        return status()
+    }
+
+    /**
+     * 손 하나(변경안)가 시계를 붙잡는다. 흐르면 멈추고, 이미 멈췄으면 그대로 둔다(APV-10).
+     * 따라잡는 시계는 멈출 수 없으므로 거절한다(CLK-02-3).
+     */
+    @Synchronized
+    fun hold() {
+        settleCatchUp()
+        if (latest().changeType == ClockChangeType.CATCH_UP) throw BusinessException(CLOCK_CATCHING_UP)
+        if (!isPaused()) pause()
+    }
+
+    /**
+     * 붙잡던 것이 풀렸다(변경안이 끝남, 경계의 일이 끝남). 사람이 켜 두기를 바라고, 경계의 일이 돌지 않고, 붙잡는 손이 없을 때만 켠다(APV-10).
+     */
+    @Synchronized
+    fun resumeIfFree() {
+        if (!isPaused() || atBoundary || !wantsRunning() || heldBy() != null) return
+        resume()
     }
 
     /** 경계에서 기록이 다 들어오기를 기다리려고 흐르는 시계만 멈춘다(CNF-06). 멈췄으면 true 이고, 다시 켜는 것은 부른 쪽이다. */
@@ -135,12 +175,18 @@ class GameClock(
     fun restart(): GameClockStatusDto {
         val baseGame = checkNotNull(startAt) { "시작 시각을 정하지 않아 처음으로 되돌릴 수 없다" }
         latest = gameClockChangeService.record(ClockChangeType.PAUSE, realNow(), baseGame, speed)
+        // 되돌린 공장은 사람이 켠다(RST-03-1)
+        wantsRunning = false
         return status()
     }
 
     private fun checkNotAtBoundary() {
         if (atBoundary) throw BusinessException(BOUNDARY_RUNNING)
     }
+
+    private fun heldBy(): BusinessException? = holds().firstNotNullOfOrNull { it.heldBy() }
+
+    private fun wantsRunning(): Boolean = wantsRunning ?: !isPaused()
 
     @Synchronized
     fun status(): GameClockStatusDto = GameClockStatusDto(now(), isPaused(), latest().speed)

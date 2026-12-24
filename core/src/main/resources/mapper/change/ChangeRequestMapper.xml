@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.change.mapper.ChangeRequestMapper">
+
+    <sql id="columns">
+        cr.change_request_id, cr.work_order_id, cr.status, cr.to_equipment_id, cr.to_work_date, cr.from_equipment_id,
+        cr.from_work_date, cr.from_start_at, cr.from_end_at, cr.preview_start_at, cr.preview_end_at, cr.preview_json, cr.reason,
+        cr.proposed_by, cr.proposed_at, cr.decided_by, cr.decided_at, cr.executed_at, cr.failure_reason
+    </sql>
+
+    <!-- 변경안 번호를 넣기 전에 먼저 받는다. 한 트랜잭션에서 여러 번 받을 수 있으므로 캐시를 비운다 -->
+    <select id="findNextChangeRequestId" resultType="long" flushCache="true">
+        SELECT seq_change_request.NEXTVAL
+        FROM dual
+    </select>
+
+    <insert id="insertChangeRequest">
+        INSERT INTO change_request (change_request_id, work_order_id, status, to_equipment_id, to_work_date, from_equipment_id,
+                                    from_work_date, from_start_at, from_end_at, preview_start_at, preview_end_at, preview_json, reason,
+                                    proposed_by, proposed_at, decided_by, decided_at, executed_at, failure_reason)
+        VALUES (#{changeRequestId}, #{workOrderId}, #{status}, #{toEquipmentId}, #{toWorkDate}, #{fromEquipmentId},
+                #{fromWorkDate}, #{fromStartAt}, #{fromEndAt}, #{previewStartAt}, #{previewEndAt}, #{previewJson}, #{reason},
+                #{proposedBy}, #{proposedAt}, #{decidedBy}, #{decidedAt}, #{executedAt}, #{failureReason})
+    </insert>
+
+    <select id="findChangeRequest" resultType="com.minierp.core.change.domain.ChangeRequest">
+        SELECT <include refid="columns"/>
+        FROM change_request cr
+        WHERE cr.change_request_id = #{changeRequestId}
+    </select>
+
+    <!-- 등록됨이나 승인됨은 유일 인덱스로 하나뿐이다(APV-09) -->
+    <select id="findPendingChangeRequest" resultType="com.minierp.core.change.domain.ChangeRequest">
+        SELECT <include refid="columns"/>
+        FROM change_request cr
+        WHERE cr.status IN ('PROPOSED', 'APPROVED')
+    </select>
+
+    <select id="findChangeRequests" resultType="com.minierp.core.change.domain.ChangeRequest">
+        SELECT <include refid="columns"/>
+        FROM change_request cr
+        <where>
+            <if test="status != null">
+                cr.status = #{status}
+            </if>
+        </where>
+        ORDER BY cr.change_request_id DESC
+    </select>
+
+    <!-- 등록됨인 줄만 고친다. 두 곳에서 동시에 정하면 뒤의 것은 0 줄이다 -->
+    <update id="updateDecision">
+        UPDATE change_request
+        SET status = #{status},
+            decided_by = #{decidedBy},
+            decided_at = #{decidedAt}
+        WHERE change_request_id = #{changeRequestId}
+          AND status = 'PROPOSED'
+    </update>
+
+</mapper>

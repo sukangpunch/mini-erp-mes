@@ -12,8 +12,8 @@ import org.junit.jupiter.api.Test
 /**
  * 모듈 사이의 방향(docs/plan/erp-mes-modules.md 의 방향 규칙)을 컴파일된 클래스에서 검사한다.
  *
- * flow 는 erp 와 mes 를, mes 는 erp 의 공개 창구만, mcp 는 erp 와 mes 의 공개 창구만, erp 와 auth 는 공통만, 공통은 공통끼리만 쓴다.
- * mcp 와 auth 는 아무도 모른다.
+ * flow 는 erp 와 mes 를, mes 는 erp 의 공개 창구만, mcp 는 erp 와 mes 와 change 의 공개 창구만, change 는 erp 와 mes 의 공개 창구만,
+ * erp 와 auth 는 공통만, 공통은 공통끼리만 쓴다. mcp 와 auth 는 아무도 모르고, change 는 mcp 만 안다.
  * 화살표가 한 방향이어야 서로가 서로를 부르는 고리가 생기지 않는다. src/main 의 클래스만 본다.
  * 검사할 패키지에 클래스가 하나도 없으면 ArchUnit 이 실패하므로, 모듈이 비거나 이름이 바뀌면 여기서 알 수 있다.
  */
@@ -64,9 +64,41 @@ class ModuleDependencyUnitTest {
     }
 
     @Test
+    fun `mcp 는 change 의 공개 창구만 쓴다`() {
+        // given: 변경 도구는 변경안을 서비스로만 올린다. 매퍼를 직접 쓰면 한 번에 하나만 기다리는 검사(APV-09)와 시계 멈춤을 건너뛸 수 있다
+        val outsideWindow = resideInAPackage(CHANGE).and(not(resideInAnyPackage(*CHANGE_WINDOW)))
+        val rule = noClasses().that().resideInAPackage(MCP)
+            .should().dependOnClassesThat(outsideWindow)
+
+        // when & then
+        rule.check(MAIN_CLASSES)
+    }
+
+    @Test
+    fun `change 는 erp 와 mes 의 공개 창구와 공통만 쓴다`() {
+        // given: 변경안은 작업지시를 바꾸는 일을 mes 의 공개 창구에 맡기고, 시계는 공통의 것을 쓴다(2026-12-23에 사용자가 정함)
+        val outsideWindow = resideInAnyPackage(ERP, MES).and(not(resideInAnyPackage(*ERP_WINDOW, *MES_WINDOW)))
+        val rule = noClasses().that().resideInAPackage(CHANGE)
+            .should().dependOnClassesThat(outsideWindow.or(resideInAnyPackage(FLOW, MCP, AUTH)))
+
+        // when & then
+        rule.check(MAIN_CLASSES)
+    }
+
+    @Test
+    fun `mcp 밖의 누구도 change 를 모른다`() {
+        // given: 변경안은 에이전트의 변경 도구를 위해 있다. 시계는 change 를 모른 채 붙잡는 손(ClockHold)만 묻는다(2026-12-23에 사용자가 정함)
+        val rule = noClasses().that().resideInAnyPackage(ERP, MES, FLOW, GLOBAL, MASTER, GAMECLOCK, AUTH)
+            .should().dependOnClassesThat().resideInAPackage(CHANGE)
+
+        // when & then
+        rule.check(MAIN_CLASSES)
+    }
+
+    @Test
     fun `mcp 밖의 누구도 mcp 를 모른다`() {
         // given: 업무는 에이전트의 창구가 있는지 몰라야 창구를 떼어 내도 업무가 그대로다
-        val rule = noClasses().that().resideInAnyPackage(ERP, MES, FLOW, GLOBAL, MASTER, GAMECLOCK, AUTH)
+        val rule = noClasses().that().resideInAnyPackage(ERP, MES, FLOW, CHANGE, GLOBAL, MASTER, GAMECLOCK, AUTH)
             .should().dependOnClassesThat().resideInAPackage(MCP)
 
         // when & then
@@ -77,7 +109,7 @@ class ModuleDependencyUnitTest {
     fun `auth 밖의 누구도 auth 를 모른다`() {
         // given: 로그인이 필요한 주소는 auth 의 보안 설정이 문 앞에서 막는다. 누가 불렀는지는 Spring Security 의 Jwt 에서 꺼낸다
         // 로그인 방식을 바꿔도 업무와 MCP 도구는 그대로다(AUTH-04, 2026-12-17에 사용자가 정함)
-        val rule = noClasses().that().resideInAnyPackage(ERP, MES, FLOW, MCP, GLOBAL, MASTER, GAMECLOCK)
+        val rule = noClasses().that().resideInAnyPackage(ERP, MES, FLOW, MCP, CHANGE, GLOBAL, MASTER, GAMECLOCK)
             .should().dependOnClassesThat().resideInAPackage(AUTH)
 
         // when & then
@@ -88,7 +120,7 @@ class ModuleDependencyUnitTest {
     fun `auth 는 공통만 쓴다`() {
         // given: 문지기는 업무를 몰라야 업무가 바뀌어도 문이 그대로다
         val rule = noClasses().that().resideInAPackage(AUTH)
-            .should().dependOnClassesThat().resideInAnyPackage(ERP, MES, FLOW, MCP)
+            .should().dependOnClassesThat().resideInAnyPackage(ERP, MES, FLOW, MCP, CHANGE)
 
         // when & then
         rule.check(MAIN_CLASSES)
@@ -114,6 +146,13 @@ class ModuleDependencyUnitTest {
         private const val MASTER = "$BASE_PACKAGE.master.."
         private const val GAMECLOCK = "$BASE_PACKAGE.gameclock.."
         private const val AUTH = "$BASE_PACKAGE.auth.."
+        private const val CHANGE = "$BASE_PACKAGE.change.."
+        private val CHANGE_WINDOW = arrayOf(
+            "$BASE_PACKAGE.change.service..",
+            "$BASE_PACKAGE.change.domain..",
+            "$BASE_PACKAGE.change.dto.internal..",
+            "$BASE_PACKAGE.change.exception..",
+        )
         private val ERP_WINDOW = arrayOf(
             "$BASE_PACKAGE.erp.*.service..",
             "$BASE_PACKAGE.erp.*.domain..",

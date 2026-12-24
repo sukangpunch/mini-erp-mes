@@ -59,13 +59,14 @@ class WorkOrderChangeService(
         val preceding = workOrderChangeMapper.findPrecedingWork(destination.equipmentId, toWorkDate, target.workOrderId)
         val running = workOrderChangeMapper.findRunningWork(destination.equipmentId, toWorkDate)
         val slot = slotOf(target, destination, preceding, running, toWorkDate, now)
-        val to = WorkOrderPlaceDto(destination.equipmentCode, toWorkDate, slot.startAt, slot.endAt)
+        val to = WorkOrderPlaceDto(destination.equipmentId, destination.equipmentCode, toWorkDate, slot.startAt, slot.endAt)
         checkMoldFree(target, destination, to)
         val afterAtDestination = workOrderChangeMapper.findWorkAfter(destination.equipmentId, slot.startAt, target.workOrderId)
 
         return WorkOrderChangePreviewDto(
+            workOrderId = target.workOrderId,
             workOrderNo = workOrderNo,
-            from = WorkOrderPlaceDto(target.equipmentCode, target.workDate, target.plannedStartAt, target.plannedEndAt),
+            from = WorkOrderPlaceDto(target.equipmentId, target.equipmentCode, target.workDate, target.plannedStartAt, target.plannedEndAt),
             to = to,
             needsSetup = slot.needsSetup,
             waitingAssemblies = target.parentProductionOrderId?.let { assemblyOrderId ->

@@ -58,7 +58,7 @@ class ConfirmationFacade(
             }
     }
 
-    /** 끝난 것으로 적고, 계획이면 작업지시 목록을 설비로 보내게 알린 뒤 시계를 다시 켠다(CNF-02). */
+    /** 끝난 것으로 적고, 계획이면 작업지시 목록을 설비로 보내게 알린 뒤 시계를 다시 켠다(CNF-02). 변경안이 붙잡고 있으면 풀릴 때 켜진다(APV-10-3). */
     fun confirm(): GameClockStatusDto {
         val run = scheduledJobRunService.findWaiting() ?: throw BusinessException(NO_CONFIRMATION_WAITING)
         // 두 곳에서 동시에 눌러도 알림과 시계 켜기는 한 번만 한다
@@ -67,6 +67,6 @@ class ConfirmationFacade(
 
         // 끝난 것으로 적은 뒤에 알려야 거는 쪽이 이 계획을 마지막 계획으로 읽는다(PUB-02)
         if (run.jobType == JobType.PLAN) applicationEventPublisher.publishEvent(PlanFinishedEvent(run.dueAt))
-        return gameClock.start()
+        return gameClock.startWhenFree()
     }
 }

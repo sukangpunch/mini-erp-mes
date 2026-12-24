@@ -100,12 +100,9 @@ class ScheduledJobFacade(
                     }
                 }
             } finally {
-                try {
-                    // 사람이 멈춰 둔 시계는 사람이 켠다
-                    if (pausedHere && !waiting) gameClock.resume()
-                } finally {
-                    gameClock.endBoundary()
-                }
+                gameClock.endBoundary()
+                // 카드를 띄웠으면 확인이 켠다. 사람이 멈춰 둔 시계와 변경안이 붙잡은 시계는 시계가 멈춘 채 둔다(APV-10)
+                if (!waiting) gameClock.resumeIfFree()
             }
         }
 
