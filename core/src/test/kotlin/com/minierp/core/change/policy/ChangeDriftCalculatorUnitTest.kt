@@ -30,6 +30,35 @@ class ChangeDriftCalculatorUnitTest {
             }
 
             @Test
+            fun `시작과 끝이 10분 안에서 달라지면 같은 자리로 본다`() {
+                // given: 등록과 시계 멈춤 사이에 흐른 몇 초, 늦게 온 기록으로 몇 분 밀린 것(2026-12-26에 사용자가 정함)
+                val seconds = APPROVED.copy(to = PLACE.copy(startAt = DAY.atTime(19, 0, 3), endAt = DAY.atTime(23, 10, 3)))
+                val tenMinutes = APPROVED.copy(to = PLACE.copy(startAt = DAY.atTime(19, 10), endAt = DAY.atTime(23, 0)))
+
+                // when & then
+                assertThat(ChangeDriftCalculator.driftOf(APPROVED, seconds)).isNull()
+                assertThat(ChangeDriftCalculator.driftOf(APPROVED, tenMinutes)).isNull()
+            }
+
+            @Test
+            fun `시작이 10분을 넘게 달라지면 다른 자리로 본다`() {
+                // given
+                val now = APPROVED.copy(to = PLACE.copy(startAt = DAY.atTime(19, 10, 1), endAt = DAY.atTime(23, 20, 1)))
+
+                // when & then
+                assertThat(ChangeDriftCalculator.driftOf(APPROVED, now)).startsWith("승인 때와 자리가 다릅니다")
+            }
+
+            @Test
+            fun `작업일이 달라지면 시각이 가까워도 다른 자리로 본다`() {
+                // given
+                val now = APPROVED.copy(to = PLACE.copy(workDate = DAY.plusDays(1)))
+
+                // when & then
+                assertThat(ChangeDriftCalculator.driftOf(APPROVED, now)).startsWith("승인 때와 자리가 다릅니다")
+            }
+
+            @Test
             fun `시작이나 끝이나 설비가 바뀌면 승인 때와 지금의 자리를 함께 적는다`() {
                 // given: APV-03-1. 앞 작업이 늦어져 20:30 에 붙는다
                 val now = APPROVED.copy(to = PLACE.copy(startAt = DAY.atTime(20, 30), endAt = DAY.plusDays(1).atTime(0, 40)))

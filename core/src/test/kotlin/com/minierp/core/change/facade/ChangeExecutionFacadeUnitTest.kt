@@ -10,9 +10,7 @@ import com.minierp.core.mes.workorder.dto.internal.WorkOrderPlaceDto
 import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.NOT_CHANGEABLE
 import com.minierp.core.mes.workorder.service.WorkOrderChangeService
 import io.mockk.every
-import io.mockk.just
 import io.mockk.mockk
-import io.mockk.runs
 import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -37,7 +35,7 @@ class ChangeExecutionFacadeUnitTest {
         every { changeRequestService.markFailed(APPROVED, any()) } answers {
             APPROVED.copy(status = ChangeRequestStatus.FAILED, executedAt = NOW, failureReason = secondArg())
         }
-        every { workOrderChangeService.move(any()) } just runs
+        every { workOrderChangeService.move(any()) } returns true
     }
 
     @Nested
@@ -77,6 +75,20 @@ class ChangeExecutionFacadeUnitTest {
                     "승인 때와 자리가 다릅니다: eq05 2026-11-24T19:00 ~ 2026-11-24T23:10 → eq05 2026-11-24T20:30 ~ 2026-11-25T00:40",
                 )
                 verify(exactly = 0) { workOrderChangeService.move(any()) }
+            }
+
+            @Test
+            fun `미리보기와 옮기기 사이에 작업지시를 시작했으면 실행 실패로 끝낸다`() {
+                // given: 늦게 온 사이클로 B 가 진행 중이 되어 옮길 줄이 없다
+                every { workOrderChangeService.preview("B", "eq05", DAY) } returns PREVIEW
+                every { workOrderChangeService.move(PREVIEW) } returns false
+
+                // when
+                val result = changeExecutionFacade.execute(ID)
+
+                // then
+                assertThat(result.changeRequest.status).isEqualTo(ChangeRequestStatus.FAILED)
+                assertThat(result.changeRequest.failureReason).isEqualTo("WORK_ORDER_NOT_CHANGEABLE: 시작하지 않은 작업지시만 바꿀 수 있습니다 (B)")
             }
 
             @Test

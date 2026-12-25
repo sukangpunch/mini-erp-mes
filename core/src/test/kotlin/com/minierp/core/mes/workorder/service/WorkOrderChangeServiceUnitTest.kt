@@ -325,9 +325,10 @@ class WorkOrderChangeServiceUnitTest {
                 every { applicationEventPublisher.publishEvent(any<Any>()) } just runs
 
                 // when
-                workOrderChangeService.move(MOVE)
+                val moved = workOrderChangeService.move(MOVE)
 
                 // then: 설비가 들고 있는 목록을 커밋 뒤에 다시 보내도록 알린다(WOC-04)
+                assertThat(moved).isTrue()
                 verify(exactly = 1) { workOrderChangeMapper.updatePlace(B_ID, EQ05, DAY, 2, DAY.atTime(19, 0), DAY.atTime(23, 10)) }
                 verify(exactly = 1) { applicationEventPublisher.publishEvent(WorkOrderMovedEvent(B_ID)) }
             }
@@ -352,16 +353,16 @@ class WorkOrderChangeServiceUnitTest {
         inner class Failure {
 
             @Test
-            fun `그사이 작업지시를 시작했으면 NOT_CHANGEABLE 이고 알리지 않는다`() {
-                // given: 고친 줄이 없다
+            fun `그사이 작업지시를 시작했으면 옮기지 못했다고 돌려주고 알리지 않는다`() {
+                // given: 고친 줄이 없다. 오류를 던지면 실행 실패를 남길 트랜잭션까지 되돌아가므로 값으로 알린다(APV-03)
                 every { workOrderMapper.findMaxSeqNo(EQ05, DAY) } returns 1
                 every { workOrderChangeMapper.updatePlace(any(), any(), any(), any(), any(), any()) } returns 0
 
-                // when & then
-                assertThatThrownBy { workOrderChangeService.move(MOVE) }
-                    .isInstanceOf(BusinessException::class.java)
-                    .extracting("errorCode", "details")
-                    .containsExactly(NOT_CHANGEABLE, listOf("B"))
+                // when
+                val moved = workOrderChangeService.move(MOVE)
+
+                // then
+                assertThat(moved).isFalse()
                 verify(exactly = 0) { applicationEventPublisher.publishEvent(any<Any>()) }
             }
         }

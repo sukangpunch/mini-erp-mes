@@ -198,16 +198,16 @@ class WorkOrderChangeService(
 
     /**
      * 미리보기의 자리로 옮긴다. 옮겨 간 설비의 그날 마지막 순번 다음 번호를 받는다(WOC-10).
-     * 미리보기가 지금과 같은지는 부른 쪽이 먼저 본다(APV-03). 그사이 시작했으면 옮기지 않는다(WOC-01).
+     * 미리보기가 지금과 같은지는 부른 쪽이 먼저 본다(APV-03). 그사이 시작했으면 옮기지 않고 false 를 돌려준다(WOC-01).
+     * 오류를 던지지 않는 것은 부른 쪽이 같은 트랜잭션에서 실행 실패를 남겨야 하기 때문이다.
      */
     @Transactional
-    fun move(preview: WorkOrderChangePreviewDto) {
+    fun move(preview: WorkOrderChangePreviewDto): Boolean {
         val to = preview.to
         val seqNo = (workOrderMapper.findMaxSeqNo(to.equipmentId, to.workDate) ?: 0) + 1
-        if (workOrderChangeMapper.updatePlace(preview.workOrderId, to.equipmentId, to.workDate, seqNo, to.startAt, to.endAt) == 0) {
-            throw BusinessException(NOT_CHANGEABLE, listOf(preview.workOrderNo))
-        }
+        if (workOrderChangeMapper.updatePlace(preview.workOrderId, to.equipmentId, to.workDate, seqNo, to.startAt, to.endAt) == 0) return false
 
         applicationEventPublisher.publishEvent(WorkOrderMovedEvent(preview.workOrderId))
+        return true
     }
 }

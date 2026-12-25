@@ -7,6 +7,7 @@ import com.minierp.core.change.service.ChangeRequestService
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.global.stereotype.Facade
 import com.minierp.core.mes.workorder.dto.internal.WorkOrderChangePreviewDto
+import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.NOT_CHANGEABLE
 import com.minierp.core.mes.workorder.service.WorkOrderChangeService
 import org.springframework.transaction.annotation.Transactional
 
@@ -33,7 +34,10 @@ class ChangeExecutionFacade(
         }
         ChangeDriftCalculator.driftOf(approvedPreview, now)?.let { return failed(approved, approvedPreview, it) }
 
-        workOrderChangeService.move(now)
+        // 미리보기 뒤에 늦게 온 사이클로 시작했으면 옮기지 못한다(WOC-01)
+        if (!workOrderChangeService.move(now)) {
+            return failed(approved, approvedPreview, describe(BusinessException(NOT_CHANGEABLE, listOf(now.workOrderNo))))
+        }
         return ChangeExecutionDto(changeRequestService.markExecuted(approved), now)
     }
 
