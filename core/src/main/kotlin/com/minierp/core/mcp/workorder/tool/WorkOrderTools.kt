@@ -1,11 +1,14 @@
 package com.minierp.core.mcp.workorder.tool
 
+import com.minierp.core.change.service.ChangeRequestService
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.master.exception.MasterErrorCode.EQUIPMENT_NOT_FOUND
 import com.minierp.core.master.service.EquipmentService
+import com.minierp.core.mcp.support.callerId
 import com.minierp.core.mcp.support.parseDate
 import com.minierp.core.mcp.support.toolCall
 import com.minierp.core.mcp.workorder.dto.response.WorkOrderChangePreviewToolResponse
+import com.minierp.core.mcp.workorder.dto.response.WorkOrderChangeProposalToolResponse
 import com.minierp.core.mcp.workorder.dto.response.WorkOrderListToolResponse
 import com.minierp.core.mes.workorder.service.WorkOrderChangeService
 import com.minierp.core.mes.workorder.service.WorkOrderService
@@ -14,7 +17,7 @@ import org.springframework.ai.mcp.annotation.McpToolParam
 import org.springframework.stereotype.Component
 
 /**
- * 작업지시를 보는 MCP 도구. 일은 MES 의 공개 창구와 기준정보가 하고, 여기서는 에이전트에게 줄 모양으로만 바꾼다.
+ * 작업지시를 보고 옮기자고 올리는 MCP 도구. 일은 MES 와 변경안(change)의 공개 창구와 기준정보가 하고, 여기서는 에이전트에게 줄 모양으로만 바꾼다.
  * 이름과 설명은 ontology/contracts.md 의 도구 목록을 따른다.
  */
 @Component
@@ -22,6 +25,7 @@ class WorkOrderTools(
     private val workOrderService: WorkOrderService,
     private val workOrderChangeService: WorkOrderChangeService,
     private val equipmentService: EquipmentService,
+    private val changeRequestService: ChangeRequestService,
 ) {
 
     @McpTool(
@@ -61,5 +65,27 @@ class WorkOrderTools(
         val date = parseDate("toWorkDate", toWorkDate)
 
         WorkOrderChangePreviewToolResponse.from(workOrderChangeService.preview(workOrderNo, toEquipmentCode, date))
+    }
+
+    @McpTool(
+        name = "propose_work_order_change",
+        description = "작업지시를 옮기는 변경안을 올린다. 작업지시는 아직 바뀌지 않고, 사람이 승인 화면에서 승인해야 실행할 수 있다. " +
+            "올리는 순간 미리보기를 다시 계산해 그 결과를 변경안에 적고 같은 미리보기를 돌려준다. 받지 않는 경우와 오류는 preview_work_order_change 와 같다. " +
+            "변경안이 승인이나 실행을 기다리는 동안 공장의 시계가 멈춘다. " +
+            "기다리는 변경안이 이미 있으면 CHANGE_REQUEST_WAITING 오류와 그 번호를 돌려준다. 한 번에 하나만 올린다.",
+        annotations = McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = false, idempotentHint = false, openWorldHint = false),
+    )
+    fun proposeWorkOrderChange(
+        @McpToolParam(description = "옮길 작업지시 번호. 예: WO-20261204-12", required = true) workOrderNo: String,
+        @McpToolParam(description = "옮겨 갈 설비 코드. 예: eq05", required = true) toEquipmentCode: String,
+        @McpToolParam(description = "옮겨 갈 작업일. 예: 2026-12-04", required = true) toWorkDate: String,
+        @McpToolParam(description = "옮기려는 까닭. 승인하는 사람이 읽는다. 1000자까지. 예: eq03 고장으로 멈춤", required = true) reason: String,
+    ): WorkOrderChangeProposalToolResponse = toolCall {
+        val date = parseDate("toWorkDate", toWorkDate)
+
+        // 에이전트가 앞서 본 미리보기가 아니라 지금 다시 계산한 것을 올린다. 실행할 때 이것과 견준다(APV-03)
+        val preview = workOrderChangeService.preview(workOrderNo, toEquipmentCode, date)
+        val proposed = changeRequestService.propose(preview, reason, checkNotNull(callerId()) { "JWT 의 사용자가 없다" })
+        WorkOrderChangeProposalToolResponse.of(proposed, preview)
     }
 }

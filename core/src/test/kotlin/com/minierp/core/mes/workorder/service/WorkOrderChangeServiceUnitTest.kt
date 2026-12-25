@@ -68,8 +68,10 @@ class WorkOrderChangeServiceUnitTest {
                 val preview = workOrderChangeService.preview("B", "eq05", DAY)
 
                 // then
-                assertThat(preview.from).isEqualTo(WorkOrderPlaceDto("eq03", DAY, DAY.atTime(8, 0), DAY.atTime(11, 20)))
-                assertThat(preview.to).isEqualTo(WorkOrderPlaceDto("eq05", DAY, DAY.atTime(19, 0), DAY.atTime(23, 10)))
+                // 번호는 변경안에 남긴다(APV-03)
+                assertThat(preview.workOrderId).isEqualTo(B_ID)
+                assertThat(preview.from).isEqualTo(WorkOrderPlaceDto(EQ03, "eq03", DAY, DAY.atTime(8, 0), DAY.atTime(11, 20)))
+                assertThat(preview.to).isEqualTo(WorkOrderPlaceDto(EQ05, "eq05", DAY, DAY.atTime(19, 0), DAY.atTime(23, 10)))
                 assertThat(preview.needsSetup).isFalse()
                 assertThat(preview.orderNo).isEqualTo("SO-1")
                 assertThat(preview.dueDate).isEqualTo(DUE_DATE)

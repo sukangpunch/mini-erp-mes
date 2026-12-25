@@ -5,8 +5,10 @@ import com.minierp.core.gameclock.domain.ClockChangeType
 import com.minierp.core.gameclock.domain.GameClockChange
 import com.minierp.core.gameclock.exception.GameClockErrorCode.BOUNDARY_RUNNING
 import com.minierp.core.gameclock.exception.GameClockErrorCode.CLOCK_CATCHING_UP
+import com.minierp.core.gameclock.exception.GameClockErrorCode.CONFIRMATION_WAITING
 import com.minierp.core.gameclock.service.GameClockChangeService
 import com.minierp.core.global.exception.BusinessException
+import com.minierp.core.global.exception.ErrorCode
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -546,15 +548,218 @@ class GameClockUnitTest {
         }
     }
 
+    @Nested
+    @DisplayName("hold, resumeIfFree, startWhenFree - 붙잡는 손(변경안)이 시계를 멈추고 풀리면 다시 켠다")
+    inner class Hold {
+
+        // 붙잡는 손 하나. 값이 있으면 붙잡고 있고 그 값이 사람이 켤 때 받는 오류다
+        private var holding: ErrorCode? = null
+        private val hold = ClockHold { holding?.let { BusinessException(it, listOf("7")) } }
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `흐르던 시계는 붙잡을 때 멈추고 손이 풀린 뒤 다시 켠다`() {
+                // given: APV-10-1. 실제 10:00 = 게임 06:00, 배속 1 로 흐른다
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.START, real(10, 0), game(6, 0), 1)
+                recordsAnything()
+                val clock = clock(autoStart = false, holds = listOf(hold))
+
+                // when: 10:10 에 붙잡고, 10:20 에 손이 풀린다
+                realClock.moveTo(real(10, 10))
+                clock.hold()
+                holding = WAITING
+                realClock.moveTo(real(10, 20))
+                val stillHeld = clock.status()
+                holding = null
+                clock.resumeIfFree()
+                realClock.moveTo(real(10, 30))
+
+                // then: 붙잡힌 10분은 흐르지 않았다
+                assertThat(stillHeld.paused).isTrue()
+                assertThat(stillHeld.gameTime).isEqualTo(game(6, 10))
+                assertThat(clock.status().paused).isFalse()
+                assertThat(clock.status().gameTime).isEqualTo(game(6, 20))
+            }
+
+            @Test
+            fun `붙잡힌 동안 확인하면 멈춘 채 두고 손이 풀리면 그때 켠다`() {
+                // given: APV-10-3. 카드를 기다리며 멈춘 시계를 변경안이 붙잡았다
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.PAUSE, real(10, 0), game(5, 0), 1)
+                recordsAnything()
+                val clock = clock(autoStart = false, holds = listOf(hold))
+                clock.hold()
+                holding = WAITING
+
+                // when: 카드를 확인한 뒤 손이 풀린다
+                val confirmed = clock.startWhenFree()
+                holding = null
+                clock.resumeIfFree()
+
+                // then
+                assertThat(confirmed.paused).isTrue()
+                assertThat(clock.status().paused).isFalse()
+            }
+
+            @Test
+            fun `사람이 멈춰 둔 시계는 손이 풀려도 멈춘 채 둔다`() {
+                // given: APV-10-4. 사람이 멈춘 뒤에 변경안이 붙잡았다
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.PAUSE, real(10, 0), game(6, 0), 1)
+                val clock = clock(autoStart = false, holds = listOf(hold))
+                clock.hold()
+                holding = WAITING
+
+                // when
+                holding = null
+                clock.resumeIfFree()
+
+                // then
+                assertThat(clock.status().paused).isTrue()
+                verify(exactly = 0) { gameClockChangeService.record(any(), any(), any(), any()) }
+            }
+
+            @Test
+            fun `붙잡힌 동안 사람이 멈추면 손이 풀려도 멈춘 채 둔다`() {
+                // given: APV-10. 흐르던 시계를 변경안이 붙잡았다
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.START, real(10, 0), game(6, 0), 1)
+                recordsAnything()
+                val clock = clock(autoStart = false, holds = listOf(hold))
+                clock.hold()
+                holding = WAITING
+
+                // when: 사람이 멈춘 뒤 손이 풀린다
+                clock.stop()
+                holding = null
+                clock.resumeIfFree()
+
+                // then
+                assertThat(clock.status().paused).isTrue()
+            }
+
+            @Test
+            fun `경계의 일이 도는 동안에는 손이 풀려도 켜지 않는다`() {
+                // given: 흐르던 시계를 변경안이 붙잡았고, 경계의 일이 돈다
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.START, real(10, 0), game(6, 0), 1)
+                recordsAnything()
+                val clock = clock(autoStart = false, holds = listOf(hold))
+                clock.hold()
+                clock.beginBoundary()
+
+                // when
+                clock.resumeIfFree()
+                val duringBoundary = clock.status()
+                clock.endBoundary()
+                clock.resumeIfFree()
+
+                // then: 경계의 일이 끝난 뒤에 켠다
+                assertThat(duringBoundary.paused).isTrue()
+                assertThat(clock.status().paused).isFalse()
+            }
+
+            @Test
+            fun `붙잡는 손이 아직 있으면 holdIfHeld 가 흐르는 시계를 멈춘다`() {
+                // given: 변경안의 커밋 뒤에 도는 신호. 커밋 전에 경계의 일이 시계를 켰다
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.START, real(10, 0), game(6, 0), 1)
+                recordsAnything()
+                holding = WAITING
+                val clock = clock(autoStart = false, holds = listOf(hold))
+
+                // when
+                clock.holdIfHeld()
+
+                // then
+                assertThat(clock.status().paused).isTrue()
+            }
+
+            @Test
+            fun `붙잡는 손이 있는지 알아보지 못하면 holdIfHeld 가 안전한 쪽으로 멈춘다`() {
+                // given: 커밋 뒤에 손을 읽다 DB 오류가 났다. 멈추지 않으면 기다리는 변경안이 있어도 시계가 흐를 수 있다
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.START, real(10, 0), game(6, 0), 1)
+                recordsAnything()
+                val broken = ClockHold { throw IllegalStateException("DB 오류") }
+                val clock = clock(autoStart = false, holds = listOf(broken))
+
+                // when
+                clock.holdIfHeld()
+
+                // then: 붙잡는 것이 없었다면 사람이 켜면 된다
+                assertThat(clock.status().paused).isTrue()
+            }
+
+            @Test
+            fun `붙잡던 손이 이미 풀렸으면 holdIfHeld 가 시계를 바꾸지 않는다`() {
+                // given: 등록의 신호가 늦게 오는 사이에 변경안이 거절되어 시계가 다시 흐른다
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.START, real(10, 0), game(6, 0), 1)
+                val clock = clock(autoStart = false, holds = listOf(hold))
+
+                // when
+                clock.holdIfHeld()
+
+                // then: 붙잡는 것이 없는데 멈추면 사람이 켜야만 다시 간다
+                assertThat(clock.status().paused).isFalse()
+                verify(exactly = 0) { gameClockChangeService.record(any(), any(), any(), any()) }
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `붙잡힌 동안 사람이 켜면 손의 오류로 거절하고 시계를 바꾸지 않는다`() {
+                // given: APV-10-2
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.PAUSE, real(10, 0), game(6, 0), 1)
+                holding = WAITING
+                val clock = clock(autoStart = false, holds = listOf(hold))
+
+                // when & then
+                assertThatThrownBy { clock.start() }
+                    .isInstanceOfSatisfying(BusinessException::class.java) {
+                        assertThat(it.errorCode).isEqualTo(WAITING)
+                        assertThat(it.details).containsExactly("7")
+                    }
+                assertThat(clock.status().paused).isTrue()
+                verify(exactly = 0) { gameClockChangeService.record(any(), any(), any(), any()) }
+            }
+
+            @Test
+            fun `따라잡는 동안에는 붙잡지 못하고 따라잡는 중이라는 오류를 낸다`() {
+                // given: CLK-02-3. 따라잡는 시계는 멈출 수 없다
+                every { gameClockChangeService.findLatest() } returns
+                    GameClockChange(1, ClockChangeType.CATCH_UP, real(10, 0), real(10, 0).minusMonths(7), 1_000)
+
+                // when & then
+                assertThatThrownBy { clock(autoStart = false).hold() }
+                    .isInstanceOfSatisfying(BusinessException::class.java) {
+                        assertThat(it.errorCode).isEqualTo(CLOCK_CATCHING_UP)
+                    }
+                verify(exactly = 0) { gameClockChangeService.record(ClockChangeType.PAUSE, any(), any(), any()) }
+            }
+        }
+    }
+
+    // 바꾼 줄을 그대로 저장한 것으로 돌려준다
+    private fun recordsAnything() {
+        every { gameClockChangeService.record(any(), any(), any(), any()) } answers {
+            GameClockChange(9, firstArg(), secondArg(), thirdArg(), arg(3))
+        }
+    }
+
     private fun clock(
         autoStart: Boolean,
         catchUpMonths: Long = 7,
         startPaused: Boolean = false,
         startAt: LocalDateTime? = null,
-    ) = GameClock(gameClockChangeService, realClock, autoStart, speed = 288, catchUpMonths, catchUpSpeed = 1_000, startPaused, startAt)
+        holds: List<ClockHold> = emptyList(),
+    ) = GameClock(gameClockChangeService, realClock, autoStart, speed = 288, catchUpMonths, catchUpSpeed = 1_000, startPaused, startAt) { holds }
 
     companion object {
         private val START_AT: LocalDateTime = LocalDateTime.of(2026, 12, 1, 4, 0)
+
+        // 시험용 손이 내는 오류. 변경안의 오류 코드는 change 에 있어 gameclock 의 것으로 대신한다
+        private val WAITING: ErrorCode = CONFIRMATION_WAITING
 
         private fun real(
             hour: Int,

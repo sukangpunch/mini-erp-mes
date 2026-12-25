@@ -77,7 +77,7 @@ class ScheduledJobFacadeUnitTest {
     fun `시계, 교대, 기록을 준비한다`() {
         every { gameClock.settleCatchUp() } returns false
         every { gameClock.pauseIfRunning() } returns true
-        every { gameClock.resume() } just runs
+        every { gameClock.resumeIfFree() } just runs
         every { gameClock.beginBoundary() } just runs
         every { gameClock.endBoundary() } just runs
         every { gameClock.status() } returns GameClockStatusDto(REAL, paused = true, speed = 60)
@@ -151,7 +151,7 @@ class ScheduledJobFacadeUnitTest {
                 verify(exactly = 0) { shipmentFacade.shipDue(any()) }
                 verify(exactly = 0) { productionResultFacade.recalculateActive(any()) }
                 verify(exactly = 0) { applicationEventPublisher.publishEvent(any<Any>()) }
-                verify(exactly = 0) { gameClock.resume() }
+                verify(exactly = 0) { gameClock.resumeIfFree() }
             }
 
             @Test
@@ -203,7 +203,7 @@ class ScheduledJobFacadeUnitTest {
                 assertThat(pendingConfirmation.find(job)).isEqualTo(ConfirmationDetailDto(job, null, shipment))
                 verify(exactly = 1) { scheduledJobRunService.finish(RUN_ID, REAL, any()) }
                 verify(exactly = 1) { scheduledJobRunService.waitForConfirmation(RUN_ID, REAL, "보냄 0줄, 모자람 1줄, 실패 0줄") }
-                verify(exactly = 0) { gameClock.resume() }
+                verify(exactly = 0) { gameClock.resumeIfFree() }
             }
 
             @Test
@@ -298,8 +298,8 @@ class ScheduledJobFacadeUnitTest {
                     collectorBacklog.awaitDrained(BOUNDARY_WAIT)
                     productionResultFacade.recalculateActive(at(7, 3, 6, 0))
                     shipmentFacade.shipDue(at(7, 3, 6, 0))
-                    gameClock.resume()
                     gameClock.endBoundary()
+                    gameClock.resumeIfFree()
                 }
             }
 
@@ -316,7 +316,7 @@ class ScheduledJobFacadeUnitTest {
                 // then
                 assertThat(result.waiting).isNotNull()
                 verify(exactly = 1) { gameClock.endBoundary() }
-                verify(exactly = 0) { gameClock.resume() }
+                verify(exactly = 0) { gameClock.resumeIfFree() }
             }
 
             @Test
@@ -331,12 +331,13 @@ class ScheduledJobFacadeUnitTest {
 
                 // then
                 assertThat(result.ran).hasSize(2)
-                verify(exactly = 1) { gameClock.resume() }
+                verify(exactly = 1) { gameClock.resumeIfFree() }
             }
 
             @Test
-            fun `사람이 멈춰 둔 시계면 기다린 뒤 일을 돌리되 다시 켜지 않는다`() {
-                // given: 멈춘 채 다시 켠 core 가 밀린 경계를 돈다
+            fun `이미 멈춘 시계면 기다린 뒤 일을 돌리고 다시 켤지는 시계에 맡긴다`() {
+                // given: 멈춘 채 다시 켠 core 가 밀린 경계를 돈다. 사람이 멈췄으면 시계가 멈춘 채 두고(CLK-09),
+                // 변경안이 붙잡았다가 그새 풀렸으면 시계가 다시 켠다(APV-10)
                 lastDone(plan = at(7, 3, 5, 0), shift = at(7, 2, 18, 0))
                 every { gameClock.now() } returns at(7, 3, 6, 0)
                 every { gameClock.pauseIfRunning() } returns false
@@ -346,7 +347,7 @@ class ScheduledJobFacadeUnitTest {
 
                 // then
                 verify(exactly = 1) { collectorBacklog.awaitDrained(BOUNDARY_WAIT) }
-                verify(exactly = 0) { gameClock.resume() }
+                verify(exactly = 1) { gameClock.resumeIfFree() }
             }
 
             @Test
@@ -404,7 +405,7 @@ class ScheduledJobFacadeUnitTest {
                 verify(exactly = 0) { shipmentFacade.shipDue(any()) }
                 verify(exactly = 0) { applicationEventPublisher.publishEvent(any<Any>()) }
                 // 멈춘 시계는 다시 켠다. 다음 깨움이 실패한 경계부터 다시 돈다
-                verify(exactly = 1) { gameClock.resume() }
+                verify(exactly = 1) { gameClock.resumeIfFree() }
             }
 
             @Test
@@ -420,7 +421,7 @@ class ScheduledJobFacadeUnitTest {
                     .hasMessage("연결이 끊겼다")
                 verify(exactly = 1) { scheduledJobRunService.fail(RUN_ID, REAL, "연결이 끊겼다") }
                 verify(exactly = 0) { shipmentFacade.shipDue(any()) }
-                verify(exactly = 1) { gameClock.resume() }
+                verify(exactly = 1) { gameClock.resumeIfFree() }
             }
         }
     }

@@ -75,7 +75,7 @@ BDD의 순서로 쓴다(2026-11-25에 사용자가 정함). 도구는 JUnit 그�
 (위 표의 `{업무}/`, `{업무}/fixture/` 줄은 2026-11-24에 사용자가 정함)
 (위 표의 `foundation/`, `foundation/support/`, `foundation/schema/`, `foundation/mybatis/`, `foundation/openapi/`, `foundation/convention/` 줄은 2026-11-29에 사용자가 정함)
 
-`com/minierp/core/` 바로 아래에는 구현 쪽과 같은 모듈과 공통의 폴더(`erp/`, `mes/`, `flow/`, `mcp/`, `auth/`, `master/`, `gameclock/`, `global/`)와 `foundation/`, 그리고 `CoreApplicationTests`와 `TestCoreApplication`만 둔다. 구현 쪽과 견주어 `foundation/`만 다르다. 업무에 속하지 않는 테스트나 도우미가 생기면 `foundation/` 아래에 목적을 이름으로 한 폴더를 만든다.
+`com/minierp/core/` 바로 아래에는 구현 쪽과 같은 모듈과 공통의 폴더(`erp/`, `mes/`, `flow/`, `mcp/`, `change/`, `auth/`, `master/`, `gameclock/`, `global/`)와 `foundation/`, 그리고 `CoreApplicationTests`와 `TestCoreApplication`만 둔다. 구현 쪽과 견주어 `foundation/`만 다르다. 업무에 속하지 않는 테스트나 도우미가 생기면 `foundation/` 아래에 목적을 이름으로 한 폴더를 만든다.
 
 ## 이름과 모양
 

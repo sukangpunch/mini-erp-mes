@@ -3,12 +3,14 @@ package com.minierp.core.global.config
 import com.minierp.core.gameclock.domain.ClockChangeType
 import com.minierp.core.gameclock.domain.GameClockChange
 import com.minierp.core.gameclock.service.GameClockChangeService
+import com.minierp.core.gameclock.support.ClockHold
 import io.mockk.every
 import io.mockk.mockk
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.support.StaticListableBeanFactory
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -17,6 +19,9 @@ class ClockConfigUnitTest {
 
     private val clockConfig = ClockConfig()
     private val gameClockChangeService = mockk<GameClockChangeService>()
+
+    // 붙잡는 손이 없는 스프링 컨텍스트 대신
+    private val noHolds = StaticListableBeanFactory().getBeanProvider(ClockHold::class.java)
 
     @Nested
     @DisplayName("clock - 지금을 알려 주는 시계를 만든다")
@@ -31,7 +36,7 @@ class ClockConfigUnitTest {
                 // given: 따로 준비할 것이 없다
 
                 // when
-                val clock = clockConfig.clock(gameClockChangeService, enabled = false, speed = 288, catchUpMonths = 7, catchUpSpeed = 1_000, startPaused = false, startAt = "")
+                val clock = clockConfig.clock(gameClockChangeService, enabled = false, speed = 288, catchUpMonths = 7, catchUpSpeed = 1_000, startPaused = false, startAt = "", holds = noHolds)
 
                 // then
                 assertThat(clock.zone).isEqualTo(ZoneId.of("Asia/Seoul"))
@@ -45,7 +50,7 @@ class ClockConfigUnitTest {
                     GameClockChange(1, ClockChangeType.PAUSE, LocalDateTime.of(2026, 12, 3, 10, 0), paused, 1)
 
                 // when
-                val clock = clockConfig.clock(gameClockChangeService, enabled = false, speed = 288, catchUpMonths = 7, catchUpSpeed = 1_000, startPaused = false, startAt = "")
+                val clock = clockConfig.clock(gameClockChangeService, enabled = false, speed = 288, catchUpMonths = 7, catchUpSpeed = 1_000, startPaused = false, startAt = "", holds = noHolds)
 
                 // then
                 assertThat(LocalDateTime.now(clock)).isEqualTo(paused)
@@ -60,7 +65,7 @@ class ClockConfigUnitTest {
                 }
 
                 // when
-                val clock = clockConfig.clock(gameClockChangeService, enabled = true, speed = 60, catchUpMonths = 0, catchUpSpeed = 1_000, startPaused = true, startAt = "2026-12-01T04:00")
+                val clock = clockConfig.clock(gameClockChangeService, enabled = true, speed = 60, catchUpMonths = 0, catchUpSpeed = 1_000, startPaused = true, startAt = "2026-12-01T04:00", holds = noHolds)
 
                 // then
                 assertThat(LocalDateTime.now(clock)).isEqualTo(START_AT)

@@ -1,4 +1,6 @@
 GET /api/auth/me
+GET /api/change-requests
+GET /api/change-requests/{changeRequestId}
 GET /api/erp/sales-orders
 GET /api/erp/sales-orders/{orderNo}
 GET /api/erp/shipments
@@ -12,6 +14,8 @@ GET /api/mcp/calls
 GET /api/mes/work-orders
 GET /api/stream
 POST /api/auth/login
+POST /api/change-requests/{changeRequestId}/approve
+POST /api/change-requests/{changeRequestId}/reject
 POST /api/erp/sales-orders
 POST /api/game-clock/confirmation/confirm
 POST /api/game-clock/reset

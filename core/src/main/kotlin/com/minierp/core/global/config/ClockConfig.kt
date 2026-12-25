@@ -1,7 +1,9 @@
 package com.minierp.core.global.config
 
 import com.minierp.core.gameclock.service.GameClockChangeService
+import com.minierp.core.gameclock.support.ClockHold
 import com.minierp.core.gameclock.support.GameClock
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -27,6 +29,8 @@ class ClockConfig {
         @Value("\${minierp.clock.catch-up-speed}") catchUpSpeed: Long,
         @Value("\${minierp.clock.start-paused}") startPaused: Boolean,
         @Value("\${minierp.clock.start-at:}") startAt: String,
+
+        holds: ObjectProvider<ClockHold>,
     ): GameClock = GameClock(
         gameClockChangeService,
         Clock.system(ZONE),
@@ -37,6 +41,8 @@ class ClockConfig {
         startPaused,
         // 비워 두면 켤 때의 실제 시각에서 시작한다
         startAt.takeIf { it.isNotBlank() }?.let { LocalDateTime.parse(it) },
+        // 붙잡는 손(변경안)은 시계를 쓰는 빈이라 만들 때가 아니라 물을 때 찾는다
+        holds = { holds.orderedStream().toList() },
     )
 
     companion object {

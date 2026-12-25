@@ -10,6 +10,7 @@ import java.time.LocalDate
  * @param dueAtRisk 옮긴 뒤 수주 줄의 납기를 넘길 수 있는가. 사출은 옮긴 날의 다음 근무일, 조립은 옮긴 날을 납기와 견준다
  */
 data class WorkOrderChangePreviewDto(
+    val workOrderId: Long,
     val workOrderNo: String,
     val from: WorkOrderPlaceDto,
     val to: WorkOrderPlaceDto,

@@ -8,8 +8,6 @@ import org.aspectj.lang.annotation.Aspect
 import org.aspectj.lang.reflect.MethodSignature
 import org.slf4j.LoggerFactory
 import org.springframework.ai.mcp.annotation.McpTool
-import org.springframework.security.core.context.SecurityContextHolder
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
 import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
 
@@ -44,10 +42,6 @@ class McpCallAuditAspect(
         }
         return outcome.getOrThrow()
     }
-
-    // /mcp 는 보안 설정이 JWT 를 검사한 뒤에만 닿는다. 사용자 번호는 JWT 의 sub 에 있다
-    private fun callerId(): Long? =
-        (SecurityContextHolder.getContext().authentication as? JwtAuthenticationToken)?.token?.subject?.toLongOrNull()
 
     // 넘긴 값만 이름과 함께 적는다. 빠진 값(null)은 적지 않는다
     private fun argumentsOf(joinPoint: ProceedingJoinPoint): String {
