@@ -2,6 +2,8 @@ package com.minierp.core.change.service
 
 import com.minierp.core.change.domain.ChangeRequest
 import com.minierp.core.change.domain.ChangeRequestStatus
+import com.minierp.core.change.event.ChangeRequestEndedEvent
+import com.minierp.core.change.event.ChangeRequestProposedEvent
 import com.minierp.core.change.exception.ChangeRequestErrorCode.CHANGE_REQUEST_NOT_FOUND
 import com.minierp.core.change.exception.ChangeRequestErrorCode.CHANGE_REQUEST_NOT_PROPOSED
 import com.minierp.core.change.exception.ChangeRequestErrorCode.CHANGE_REQUEST_WAITING
@@ -26,6 +28,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.dao.DuplicateKeyException
 import tools.jackson.databind.json.JsonMapper
 import java.time.Clock
@@ -40,12 +43,13 @@ class ChangeRequestServiceUnitTest {
     private val gameClock = mockk<GameClock>()
     private val jsonMapper = JsonMapper.builder().findAndAddModules().build()
     private val clock = Clock.fixed(NOW.atZone(ZONE).toInstant(), ZONE)
-    private val changeRequestService = ChangeRequestService(changeRequestMapper, gameClock, jsonMapper, clock)
+    private val applicationEventPublisher = mockk<ApplicationEventPublisher>()
+    private val changeRequestService = ChangeRequestService(changeRequestMapper, gameClock, applicationEventPublisher, jsonMapper, clock)
 
     @BeforeEach
     fun `시계와 번호를 준비한다`() {
         every { gameClock.hold() } just runs
-        every { gameClock.resumeIfFree() } just runs
+        every { applicationEventPublisher.publishEvent(any<Any>()) } just runs
         every { changeRequestMapper.findNextChangeRequestId() } returns ID
         every { changeRequestMapper.insertChangeRequest(any()) } just runs
     }
@@ -82,9 +86,11 @@ class ChangeRequestServiceUnitTest {
                 assertThat(proposed.proposedBy).isEqualTo(USER_ID)
                 assertThat(proposed.proposedAt).isEqualTo(NOW)
                 assertThat(proposed.decidedBy).isNull()
+                // 커밋 전에 한 번 붙잡고, 그 사이 다른 곳이 켰을 수 있어 커밋 뒤에 한 번 더 붙잡게 알린다
                 verifyOrder {
                     changeRequestMapper.insertChangeRequest(any())
                     gameClock.hold()
+                    applicationEventPublisher.publishEvent(ChangeRequestProposedEvent(ID))
                 }
             }
         }
@@ -174,7 +180,7 @@ class ChangeRequestServiceUnitTest {
                 assertThat(approved.status).isEqualTo(ChangeRequestStatus.APPROVED)
                 assertThat(approved.decidedBy).isEqualTo(USER_ID)
                 assertThat(approved.decidedAt).isEqualTo(NOW)
-                verify(exactly = 0) { gameClock.resumeIfFree() }
+                verify(exactly = 0) { applicationEventPublisher.publishEvent(any<Any>()) }
             }
         }
 
@@ -235,7 +241,7 @@ class ChangeRequestServiceUnitTest {
         inner class Success {
 
             @Test
-            fun `거절됨으로 바꾸고 다른 손이 없으면 시계를 다시 켜게 한다`() {
+            fun `거절됨으로 바꾸고 커밋한 뒤 시계를 다시 켜 보도록 끝났다고 알린다`() {
                 // given: APV-02, APV-10-1
                 every { changeRequestMapper.findChangeRequest(ID) } returns changeRequest(ID, ChangeRequestStatus.PROPOSED)
                 every { changeRequestMapper.updateDecision(ID, ChangeRequestStatus.REJECTED, USER_ID, NOW) } returns 1
@@ -247,8 +253,9 @@ class ChangeRequestServiceUnitTest {
                 assertThat(rejected.status).isEqualTo(ChangeRequestStatus.REJECTED)
                 verifyOrder {
                     changeRequestMapper.updateDecision(ID, ChangeRequestStatus.REJECTED, USER_ID, NOW)
-                    gameClock.resumeIfFree()
+                    applicationEventPublisher.publishEvent(ChangeRequestEndedEvent(ID))
                 }
+                verify(exactly = 0) { gameClock.resumeIfFree() }
             }
         }
 
@@ -266,7 +273,7 @@ class ChangeRequestServiceUnitTest {
                     .isInstanceOfSatisfying(BusinessException::class.java) {
                         assertThat(it.errorCode).isEqualTo(CHANGE_REQUEST_NOT_PROPOSED)
                     }
-                verify(exactly = 0) { gameClock.resumeIfFree() }
+                verify(exactly = 0) { applicationEventPublisher.publishEvent(any<Any>()) }
             }
         }
     }

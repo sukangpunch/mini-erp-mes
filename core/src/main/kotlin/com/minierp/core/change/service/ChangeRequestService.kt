@@ -2,6 +2,8 @@ package com.minierp.core.change.service
 
 import com.minierp.core.change.domain.ChangeRequest
 import com.minierp.core.change.domain.ChangeRequestStatus
+import com.minierp.core.change.event.ChangeRequestEndedEvent
+import com.minierp.core.change.event.ChangeRequestProposedEvent
 import com.minierp.core.change.exception.ChangeRequestErrorCode.CHANGE_REQUEST_NOT_FOUND
 import com.minierp.core.change.exception.ChangeRequestErrorCode.CHANGE_REQUEST_NOT_PROPOSED
 import com.minierp.core.change.exception.ChangeRequestErrorCode.CHANGE_REQUEST_WAITING
@@ -10,6 +12,7 @@ import com.minierp.core.gameclock.support.GameClock
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.global.exception.CommonErrorCode.INVALID_REQUEST
 import com.minierp.core.mes.workorder.dto.internal.WorkOrderChangePreviewDto
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -23,6 +26,7 @@ class ChangeRequestService(
     private val changeRequestMapper: ChangeRequestMapper,
 
     private val gameClock: GameClock,
+    private val applicationEventPublisher: ApplicationEventPublisher,
     private val jsonMapper: JsonMapper,
     private val clock: Clock,
 ) {
@@ -30,6 +34,7 @@ class ChangeRequestService(
     /**
      * 미리보기를 등록됨인 변경안으로 남기고 시계를 붙잡는다. 기다리는 변경안이 있으면 그 번호로 거절한다(APV-09).
      * 붙잡은 뒤 커밋이 실패하면 시계만 멈춘 채 남는다. 붙잡는 변경안이 없으니 사람이 켤 수 있다.
+     * 시계를 푸는 것은 커밋 뒤의 ChangeRequestClockListener 가 한다.
      */
     @Transactional
     fun propose(
@@ -68,7 +73,9 @@ class ChangeRequestService(
             throw changeRequestMapper.findPendingChangeRequest()?.let { waiting(it) } ?: e
         }
 
+        // 따라잡는 중인지 여기서 보고 바로 멈춘다. 커밋 전에 다른 곳이 켰을 수 있어 커밋 뒤에 한 번 더 붙잡는다
         gameClock.hold()
+        applicationEventPublisher.publishEvent(ChangeRequestProposedEvent(changeRequest.changeRequestId))
         return changeRequest
     }
 
@@ -92,8 +99,8 @@ class ChangeRequestService(
         decidedBy: Long,
     ): ChangeRequest {
         val rejected = decide(changeRequestId, ChangeRequestStatus.REJECTED, decidedBy)
-        // 같은 트랜잭션이라 시계가 물으면 거절된 것으로 읽는다
-        gameClock.resumeIfFree()
+        // 커밋되지 않은 거절로 시계를 켜지 않도록 커밋 뒤에 켤지 본다
+        applicationEventPublisher.publishEvent(ChangeRequestEndedEvent(changeRequestId))
         return rejected
     }
 
