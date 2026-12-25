@@ -10,6 +10,7 @@ Write 와 Edit 만 본다. sed -i 나 파이썬 스크립트로 파일을 고치
 - core/src/ 의 touch
 - cd 로 core/src/ 안에 들어간 뒤 상대 경로로 쓰는 리디렉션, tee, touch. #156 에서 이 모양으로 DTO 여섯 개를 써 더했다
 - cd 로 core/src/ 안에 들어간 뒤 파이썬, 노드, 루비 스크립트가 파일을 쓰기로 여는 것. #145 에서 이 모양으로 테스트 둘을 고쳤다
+- 앞선 셸 호출로 이미 core 안에 있는 셸(훅이 받는 cwd)에서 하는 위의 것들. #190 에서 cd 없이 sed -i 로 테스트를 고쳤다
 - core/src/ 로 들어오는 cp, install, rsync, 밖에서 들어오는 mv
 - 파이썬, 노드, 루비 스크립트가 core/src/ 를 담고 파일을 쓰기로 여는 것(open(..., 'w'), write_text, write_bytes, shutil.copy)
 
@@ -20,7 +21,7 @@ heredoc 의 본문(커밋 메시지 같은 글)은 셸 도구의 모양을 찾�
 명령은 따옴표 밖의 구분자(|, ||, &&, &, ;, 줄바꿈)에서만 나눈다. 줄 이음(역슬래시 뒤의 줄바꿈)은 한 명령으로 본다.
 
 놓치는 것: 스크래치패드에 둔 스크립트 파일을 실행해 고치는 것, git apply 와 patch, ln, 변수로 감춘 경로,
-cd core/src 안에서 상대 경로로 하는 cp 와 mv, 앞선 셸 호출에서 cd 해 둔 곳(명령에 cd 가 없으면 어디인지 모른다),
+cd core/src 안에서 상대 경로로 하는 cp 와 mv,
 $'…' 같은 셸의 특수한 따옴표가 뒤의 명령을 가리는 것. 이것들과 사람이 편집기로 쓰는 파일은 빌드의 LayerTestPresenceUnitTest 가 본다.
 
 core/src 가 나오는 명령만 막았는지 통과시켰는지를 한 줄씩 남긴다(harness_log.py). 모든 셸 명령을 남기면 본 횟수가 뜻을 잃는다.
@@ -298,13 +299,34 @@ def script_writes(
     return any(segment.strip() in head and SCRIPT_WRITE.search(body) for head, body in heredocs)
 
 
+def with_start_dir(
+    command: str,
+    cwd: str | None,
+    project_dir: str,
+) -> str:
+    """셸이 이미 core 안에 있으면 그 자리로 들어가는 cd 를 앞에 붙여 본다.
+
+    셸의 자리는 호출 사이에 이어진다. #190 에서 앞선 호출로 core 에 들어가 있던 셸이 cd 없이
+    sed -i 로 src/test/ 의 파일을 고쳤다. 훅이 받는 cwd 가 그 자리다.
+    """
+    if not cwd:
+        return command
+    relative = os.path.relpath(os.path.realpath(cwd), os.path.realpath(project_dir))
+    if relative != "core" and not relative.startswith("core" + os.sep):
+        return command
+    return f"cd {shlex.quote(cwd)} && {command}"
+
+
 def main() -> int:
     payload = json.load(sys.stdin)
-    command = (payload.get("tool_input") or {}).get("command")
-    if not command or not core_pattern(bool(CD_CORE.search(command))).search(command):
+    project_dir = os.environ.get("CLAUDE_PROJECT_DIR") or payload.get("cwd") or os.getcwd()
+    original = (payload.get("tool_input") or {}).get("command")
+    if not original:
+        return 0
+    command = with_start_dir(original, payload.get("cwd"), project_dir)
+    if not core_pattern(bool(CD_CORE.search(command))).search(command):
         return 0
 
-    project_dir = os.environ.get("CLAUDE_PROJECT_DIR") or payload.get("cwd") or os.getcwd()
     found = find_write(command)
     if found is None:
         harness_log.record(project_dir, HOOK_NAME, "allowed", payload)
