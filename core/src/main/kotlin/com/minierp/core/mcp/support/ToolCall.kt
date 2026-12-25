@@ -15,6 +15,8 @@ class ToolCallException(
     val errorCode: ErrorCode,
     details: List<String> = emptyList(),
     cause: Throwable? = null,
+    /** 실패했지만 커밋하고 호출 기록에 이을 변경안(APV-11). 비어 있으면 도구의 변경은 되돌아간다 */
+    val keptChangeRequestId: Long? = null,
 ) : RuntimeException(describe(errorCode, details), cause) {
 
     companion object {
@@ -37,6 +39,9 @@ private val log = LoggerFactory.getLogger(ToolCallException::class.java)
 fun <T> toolCall(block: () -> T): T =
     try {
         block()
+    } catch (e: ToolCallException) {
+        // 몸통이 이미 도구의 오류로 알린 것(실행 실패)
+        throw e
     } catch (e: BusinessException) {
         throw ToolCallException(e.errorCode, e.details, e)
     } catch (e: Exception) {

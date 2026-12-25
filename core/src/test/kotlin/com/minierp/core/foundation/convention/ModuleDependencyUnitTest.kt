@@ -147,7 +147,9 @@ class ModuleDependencyUnitTest {
         private const val GAMECLOCK = "$BASE_PACKAGE.gameclock.."
         private const val AUTH = "$BASE_PACKAGE.auth.."
         private const val CHANGE = "$BASE_PACKAGE.change.."
+        // 실행은 변경안과 작업지시를 함께 바꾸므로 파사드가 입구다
         private val CHANGE_WINDOW = arrayOf(
+            "$BASE_PACKAGE.change.facade..",
             "$BASE_PACKAGE.change.service..",
             "$BASE_PACKAGE.change.domain..",
             "$BASE_PACKAGE.change.dto.internal..",

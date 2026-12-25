@@ -29,4 +29,15 @@ interface ChangeRequestMapper {
         decidedBy: Long,
         decidedAt: LocalDateTime,
     ): Int
+
+    /** 실행하는 동안 다른 실행이 같은 변경안을 고치지 못하게 잠그고 읽는다(APV-06). */
+    fun findChangeRequestForUpdate(changeRequestId: Long): ChangeRequest?
+
+    /** 승인됨인 줄만 실행됨이나 실행 실패로 고친다. 고친 줄 수를 돌려준다. 실행 실패에만 까닭이 있다. */
+    fun updateExecution(
+        changeRequestId: Long,
+        status: ChangeRequestStatus,
+        executedAt: LocalDateTime,
+        failureReason: String?,
+    ): Int
 }

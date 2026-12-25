@@ -27,6 +27,25 @@ class McpCallLogService(
         userId: Long,
         argumentsJson: String,
         resultCode: String,
+        changeRequestId: Long? = null,
+    ): McpCallLog = insert(toolName, userId, argumentsJson, resultCode, changeRequestId)
+
+    /** 변경 도구의 트랜잭션 안에서 남긴다. 기록이 실패하면 변경도 되돌아간다(2026-12-25에 사용자가 정함). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    fun recordInTransaction(
+        toolName: String,
+        userId: Long,
+        argumentsJson: String,
+        resultCode: String,
+        changeRequestId: Long?,
+    ): McpCallLog = insert(toolName, userId, argumentsJson, resultCode, changeRequestId)
+
+    private fun insert(
+        toolName: String,
+        userId: Long,
+        argumentsJson: String,
+        resultCode: String,
+        changeRequestId: Long?,
     ): McpCallLog {
         val log = McpCallLog(
             mcpCallLogId = mcpCallLogMapper.findNextMcpCallLogId(),
@@ -35,8 +54,7 @@ class McpCallLogService(
             calledAt = LocalDateTime.now(clock),
             argumentsJson = argumentsJson,
             resultCode = resultCode,
-            // 변경 도구가 생기면 그 변경안을 적는다(#190)
-            changeRequestId = null,
+            changeRequestId = changeRequestId,
         )
         mcpCallLogMapper.insertMcpCallLog(log)
         return log

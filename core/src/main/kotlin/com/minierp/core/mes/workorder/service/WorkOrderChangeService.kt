@@ -18,9 +18,12 @@ import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.MOLD_BOOKED_O
 import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.NOT_CHANGEABLE
 import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.NO_ROOM_IN_WORK_DAY
 import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.WORK_ORDER_NOT_FOUND
+import com.minierp.core.mes.workorder.event.WorkOrderMovedEvent
 import com.minierp.core.mes.workorder.mapper.WorkOrderChangeMapper
+import com.minierp.core.mes.workorder.mapper.WorkOrderMapper
 import com.minierp.core.mes.workorder.policy.MoveSlotCalculator
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -31,13 +34,18 @@ import java.time.LocalDateTime
 @Service
 class WorkOrderChangeService(
     private val workOrderChangeMapper: WorkOrderChangeMapper,
+    private val workOrderMapper: WorkOrderMapper,
 
+    private val applicationEventPublisher: ApplicationEventPublisher,
     private val clock: Clock,
     @Value("\${minierp.planning.setup-minutes}") private val setupMinutes: Long,
 ) {
 
-    /** 옮겼을 때의 자리와 영향을 계산한다. 아무것도 바꾸지 않는다. 시각은 core 가 정한다(WOC-02). */
-    @Transactional(readOnly = true)
+    /**
+     * 옮겼을 때의 자리와 영향을 계산한다. 아무것도 바꾸지 않는다. 시각은 core 가 정한다(WOC-02).
+     * 실행할 때 다시 부르면 업무 오류를 실행 실패로 남겨야 하므로, 업무 오류가 부른 쪽의 트랜잭션을 되돌리게 하지 않는다(APV-03).
+     */
+    @Transactional(readOnly = true, noRollbackFor = [BusinessException::class])
     fun preview(
         workOrderNo: String,
         toEquipmentCode: String,
@@ -187,4 +195,19 @@ class WorkOrderChangeService(
         target: ChangeTargetDto,
         toWorkDate: LocalDate,
     ): LocalDate = if (target.parentProductionOrderId != null) nextWorkingDay(toWorkDate) else toWorkDate
+
+    /**
+     * 미리보기의 자리로 옮긴다. 옮겨 간 설비의 그날 마지막 순번 다음 번호를 받는다(WOC-10).
+     * 미리보기가 지금과 같은지는 부른 쪽이 먼저 본다(APV-03). 그사이 시작했으면 옮기지 않는다(WOC-01).
+     */
+    @Transactional
+    fun move(preview: WorkOrderChangePreviewDto) {
+        val to = preview.to
+        val seqNo = (workOrderMapper.findMaxSeqNo(to.equipmentId, to.workDate) ?: 0) + 1
+        if (workOrderChangeMapper.updatePlace(preview.workOrderId, to.equipmentId, to.workDate, seqNo, to.startAt, to.endAt) == 0) {
+            throw BusinessException(NOT_CHANGEABLE, listOf(preview.workOrderNo))
+        }
+
+        applicationEventPublisher.publishEvent(WorkOrderMovedEvent(preview.workOrderId))
+    }
 }

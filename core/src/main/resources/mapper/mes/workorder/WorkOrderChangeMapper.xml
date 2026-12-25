@@ -132,4 +132,16 @@
           AND wo.status != 'CANCELLED'
     </select>
 
+    <!-- 시작하지 않은 작업지시만 옮긴다(WOC-01) -->
+    <update id="updatePlace">
+        UPDATE work_order
+        SET equipment_id = #{equipmentId},
+            work_date = #{workDate},
+            seq_no = #{seqNo},
+            planned_start_at = #{plannedStartAt},
+            planned_end_at = #{plannedEndAt}
+        WHERE work_order_id = #{workOrderId}
+          AND status = 'RELEASED'
+    </update>
+
 </mapper>

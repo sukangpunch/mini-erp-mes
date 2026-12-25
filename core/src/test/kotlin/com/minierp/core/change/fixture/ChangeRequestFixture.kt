@@ -12,6 +12,8 @@ class ChangeRequestFixture(
 ) {
 
     fun 변경안을_지운다() {
+        // 호출 기록이 변경안을 가리킨다(외래키). 기록은 그것을 만든 테스트가 사람과 함께 지운다
+        changeRequestFixtureMapper.unlinkCallLogs()
         changeRequestFixtureMapper.deleteChangeRequests()
     }
 }
