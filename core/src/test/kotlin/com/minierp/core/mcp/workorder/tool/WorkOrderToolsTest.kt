@@ -445,12 +445,15 @@ class WorkOrderToolsTest {
             fun `다시 계산한 미리보기로 등록됨인 변경안을 남기고 번호와 미리보기를 돌려주며 시계가 멈춘다`() {
                 // given: WOC-02-1 과 같은 자리
                 val refs = changeSeed.고장_난_설비의_작업지시()
+                val workOrderId = checkNotNull(workOrderMapper.findKeyByWorkOrderNo(refs.b)).workOrderId
+                val before = workOrderMapper.findByIdForUpdate(workOrderId)
 
                 // when
                 val result = propose(refs.b, "eq05", "2026-11-24", "eq03 고장")
 
-                // then: 작업지시는 아직 그대로다
+                // then: 작업지시는 설비, 작업일, 시각, 상태 모두 아직 그대로다
                 assertThat(result.isError()).isNotEqualTo(true)
+                assertThat(workOrderMapper.findByIdForUpdate(workOrderId)).isEqualTo(before)
                 val body = client.bodyOf(result)
                 val saved = checkNotNull(changeRequestMapper.findChangeRequest(body["changeRequestId"].asLong()))
                 assertThat(body["status"].asString()).isEqualTo("PROPOSED")
@@ -459,7 +462,6 @@ class WorkOrderToolsTest {
                 assertThat(saved.proposedBy).isEqualTo(client.userId)
                 assertThat(saved.reason).isEqualTo("eq03 고장")
                 assertThat(saved.previewStartAt).isEqualTo(DAY.atTime(19, 0))
-                assertThat(workOrderMapper.findKeyByWorkOrderNo(refs.b)).isNotNull()
                 assertThat(gameClock.status().paused).isTrue()
             }
 

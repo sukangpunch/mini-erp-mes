@@ -657,6 +657,35 @@ class GameClockUnitTest {
                 assertThat(duringBoundary.paused).isTrue()
                 assertThat(clock.status().paused).isFalse()
             }
+
+            @Test
+            fun `붙잡는 손이 아직 있으면 holdIfHeld 가 흐르는 시계를 멈춘다`() {
+                // given: 변경안의 커밋 뒤에 도는 신호. 커밋 전에 경계의 일이 시계를 켰다
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.START, real(10, 0), game(6, 0), 1)
+                recordsAnything()
+                holding = WAITING
+                val clock = clock(autoStart = false, holds = listOf(hold))
+
+                // when
+                clock.holdIfHeld()
+
+                // then
+                assertThat(clock.status().paused).isTrue()
+            }
+
+            @Test
+            fun `붙잡던 손이 이미 풀렸으면 holdIfHeld 가 시계를 바꾸지 않는다`() {
+                // given: 등록의 신호가 늦게 오는 사이에 변경안이 거절되어 시계가 다시 흐른다
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.START, real(10, 0), game(6, 0), 1)
+                val clock = clock(autoStart = false, holds = listOf(hold))
+
+                // when
+                clock.holdIfHeld()
+
+                // then: 붙잡는 것이 없는데 멈추면 사람이 켜야만 다시 간다
+                assertThat(clock.status().paused).isFalse()
+                verify(exactly = 0) { gameClockChangeService.record(any(), any(), any(), any()) }
+            }
         }
 
         @Nested

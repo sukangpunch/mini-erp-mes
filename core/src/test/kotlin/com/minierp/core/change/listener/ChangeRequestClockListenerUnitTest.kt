@@ -27,15 +27,16 @@ class ChangeRequestClockListenerUnitTest {
         inner class Success {
 
             @Test
-            fun `커밋한 뒤에 시계를 다시 붙잡아 그 사이에 켜진 시계를 멈춘다`() {
-                // given: 등록이 커밋되기 전에 경계의 일이 끝나 시계를 켰을 수 있다
-                every { gameClock.hold() } just runs
+            fun `커밋한 뒤에 변경안이 아직 기다리면 시계를 다시 붙잡도록 시계에 맡긴다`() {
+                // given: 등록이 커밋되기 전에 경계의 일이 끝나 시계를 켰을 수 있다. 신호가 늦는 사이에 거절됐을 수도 있다
+                every { gameClock.holdIfHeld() } just runs
 
                 // when
                 changeRequestClockListener.onProposed(ChangeRequestProposedEvent(7))
 
-                // then
-                verify(exactly = 1) { gameClock.hold() }
+                // then: 기다리는지 보고 멈추는 것을 시계의 잠금 안에서 한 번에 한다
+                verify(exactly = 1) { gameClock.holdIfHeld() }
+                verify(exactly = 0) { gameClock.hold() }
             }
         }
     }

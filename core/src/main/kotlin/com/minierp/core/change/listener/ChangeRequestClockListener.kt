@@ -15,8 +15,9 @@ class ChangeRequestClockListener(
     private val gameClock: GameClock,
 ) {
 
+    // 신호가 늦는 사이에 변경안이 거절됐으면 붙잡지 않는다
     @TransactionalEventListener(fallbackExecution = true)
-    fun onProposed(event: ChangeRequestProposedEvent) = gameClock.hold()
+    fun onProposed(event: ChangeRequestProposedEvent) = gameClock.holdIfHeld()
 
     @TransactionalEventListener(fallbackExecution = true)
     fun onEnded(event: ChangeRequestEndedEvent) = gameClock.resumeIfFree()
