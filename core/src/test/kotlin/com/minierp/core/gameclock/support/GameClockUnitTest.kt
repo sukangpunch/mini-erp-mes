@@ -674,6 +674,21 @@ class GameClockUnitTest {
             }
 
             @Test
+            fun `붙잡는 손이 있는지 알아보지 못하면 holdIfHeld 가 안전한 쪽으로 멈춘다`() {
+                // given: 커밋 뒤에 손을 읽다 DB 오류가 났다. 멈추지 않으면 기다리는 변경안이 있어도 시계가 흐를 수 있다
+                every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.START, real(10, 0), game(6, 0), 1)
+                recordsAnything()
+                val broken = ClockHold { throw IllegalStateException("DB 오류") }
+                val clock = clock(autoStart = false, holds = listOf(broken))
+
+                // when
+                clock.holdIfHeld()
+
+                // then: 붙잡는 것이 없었다면 사람이 켜면 된다
+                assertThat(clock.status().paused).isTrue()
+            }
+
+            @Test
             fun `붙잡던 손이 이미 풀렸으면 holdIfHeld 가 시계를 바꾸지 않는다`() {
                 // given: 등록의 신호가 늦게 오는 사이에 변경안이 거절되어 시계가 다시 흐른다
                 every { gameClockChangeService.findLatest() } returns GameClockChange(1, ClockChangeType.START, real(10, 0), game(6, 0), 1)

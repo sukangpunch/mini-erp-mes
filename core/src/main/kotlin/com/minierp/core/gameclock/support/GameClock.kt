@@ -8,6 +8,7 @@ import com.minierp.core.gameclock.exception.GameClockErrorCode.CLOCK_CATCHING_UP
 import com.minierp.core.gameclock.policy.GameTimeCalculator
 import com.minierp.core.gameclock.service.GameClockChangeService
 import com.minierp.core.global.exception.BusinessException
+import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
@@ -139,7 +140,14 @@ class GameClock(
      */
     @Synchronized
     fun holdIfHeld() {
-        if (heldBy() != null) hold()
+        // 손을 알아보지 못하면 멈춘다. 붙잡는 것이 없었다면 사람이 켜면 되지만, 있는데 흐르면 승인한 변경이 실행 실패가 된다
+        val held = try {
+            heldBy() != null
+        } catch (e: RuntimeException) {
+            log.warn("시계를 붙잡는 손을 알아보지 못해 멈춘다", e)
+            true
+        }
+        if (held) hold()
     }
 
     /**
@@ -233,5 +241,9 @@ class GameClock(
         // 멈춘 채 시작하면 멈춘 줄 하나만 적는다. 두 줄로 나눠 적으면 그 사이에 죽었을 때 흐르는 시계로 다시 뜬다
         val changeType = if (startPaused) ClockChangeType.PAUSE else ClockChangeType.START
         return gameClockChangeService.record(changeType, realNow, startAt ?: realNow, speed)
+    }
+
+    companion object {
+        private val log = LoggerFactory.getLogger(GameClock::class.java)
     }
 }
