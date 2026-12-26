@@ -36,7 +36,7 @@
 | Python, FastAPI, LangGraph | Spring AI만으로 작성 | 시장, 개인 | 확인함. 표본 적음 |
 | MCP | 에이전트가 DB나 API를 직접 호출 | 시장, 설계 | 확인함. 표본 적음 |
 | Oracle의 VECTOR | 전용 벡터 DB | 설계 | 설명함 |
-| AWS Bedrock의 Claude | API 키로 직접 호출 | 설계, 개인 | 확인함 |
+| 로컬 mlxcel (OpenAI 호환) | AWS Bedrock의 Claude, Claude API, OCI Generative AI, Gemini와 Groq 무료 등급, Ollama | 설계, 개인 | 설명함. 모델 비교 전 |
 | SSE | WebSocket, 폴링 | 설계 | 설명함 |
 | React, Canvas | SVG, 게임 엔진 | 개인, 설계 | 없음에 가까움 |
 | 자체 로그인과 JWT | 외부 인증 서비스 | 설계 | 설명함 |
@@ -140,11 +140,11 @@ Kotlin이라 달라진 곳 (코드를 쓰면서 채웁니다):
 - **확인한 것**: VECTOR 칸 생성과 코사인 거리 계산이 로컬 컨테이너에서 동작합니다.
 - **약점**: 전용 벡터 DB와 검색 품질이나 속도를 비교한 적이 없습니다.
 
-### AWS Bedrock의 Claude
+### 로컬 mlxcel (OpenAI 호환)
 
-- **이유**: EC2의 IAM 역할로 호출하므로 서버에 API 키를 두지 않습니다. 프롬프트 캐시를 써 본 경험을 이어 씁니다.
-- **확인한 것**: 서울 리전에서 Haiku 4.5와 Sonnet 4.6이 호출됩니다. 5.x 계열은 계정에서 거부됩니다.
-- **약점**: 다른 모델과 비교하지 않았습니다. 모델 ID를 설정값으로 둔 것이 그 대비입니다.
+- **이유**: 무료로 시작하고 성능이 모자라면 갈아 끼우기로 했습니다(2026-12-26에 사용자가 정함). mlxcel은 Apple Silicon에서 도는 Rust 추론 서버로 사용자가 기여하는 오픈소스입니다. OpenAI 호환 `/v1/chat/completions`에서 도구 호출을 받고 프롬프트 캐시가 기본으로 켜져 있습니다. 계정, 키, 하루 한도가 없고 데이터가 밖으로 나가지 않습니다. 연결은 OpenAI 호환 주소 하나라 Ollama, vLLM으로도 주소만 바꿔 붙습니다.
+- **버린 것**: Bedrock의 Claude는 서버가 Oracle Cloud로 옮겨 IAM 역할을 쓸 수 없습니다. OCI Generative AI에는 Claude가 없고 한국 리전이 없습니다. Claude API는 키와 선불이 필요합니다. Gemini와 Groq의 무료 등급은 하루 한도가 평가셋을 돌리기에 빠듯합니다. Ollama는 처음에 골랐다가, 같은 Mac에 있고 사용자가 기여하는 mlxcel로 바꿨습니다(`docs/plan/agent-slice-1.md`).
+- **약점**: 개발 Mac이 켜져 있어야 답합니다. 배포한 서버에서 쓸 길은 6단계에서 정합니다. 모델을 서로 비교한 기록이 아직 없습니다.
 
 ### SSE
 

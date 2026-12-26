@@ -78,7 +78,7 @@
 | 도구 계층    | MCP 서버 (Spring AI의 MCP 지원)                 | AX 공고의 사내 시스템 연계 항목                 |
 | 에이전트     | Python, FastAPI, LangGraph                 | AX 공고의 기본 스택. AI 정산비서 경험 재사용        |
 | 문서 검색    | Oracle의 VECTOR 타입                          | 설비 매뉴얼·작업표준서 RAG. DB를 하나로 유지        |
-| LLM      | AWS Bedrock의 Claude                        | EC2의 IAM 역할로 호출해 서버에 키를 두지 않음. 프롬프트 캐시 경험 재사용 |
+| LLM      | 로컬 mlxcel(OpenAI 호환), 공급자는 설정값      | 무료로 시작하고 모자라면 갈아 끼움. 사용자가 기여하는 Apple Silicon 추론 서버. 2026-12-26에 Bedrock에서 바꿈 |
 | DB 마이그레이션 | Flyway                                     | 버전 붙은 SQL 파일을 직접 작성. 로컬과 배포의 스키마를 같게 유지 |
 | 인증       | 자체 로그인 + JWT (core가 발급)                    | 역할별 데모 계정으로 가입 없이 두 역할을 바로 사용       |
 | 트레이싱·평가  | Langfuse Cloud, 자체 평가 스크립트                 | 평가·개선 사이클 운영 경험 요구. 자체 호스팅은 과함      |
@@ -132,7 +132,7 @@ flowchart LR
 | 인증          | core가 로그인과 JWT 발급. 에이전트는 JWT를 검증해 MCP 호출에 전달. 권한 검사는 MCP 서버 | 권한 판단을 한 곳에 둠                                   |
 | 실적 집계       | 1분 주기로 진행 중인 작업지시를 재집계. 재고는 작업지시 완료나 교대 마감 때 반영         | 늦게 오거나 중복된 메시지가 있어도 결과가 같음. 집계 쿼리가 튜닝 대상이 됨      |
 | 화면 실시간 수치   | 집계와 별도로 SSE 이벤트로 전송                                    | 1분 재집계를 기다리지 않고 공장 화면을 갱신                         |
-| LLM         | AWS Bedrock의 Claude, EC2의 IAM 역할로 호출. Haiku 4.5(분류)와 Sonnet 4.6(원인 분석)으로 시작하고 모델 ID는 설정값으로 둠 | 서버에 키를 두지 않음. 지금 계정에서 호출되는 모델이고, 평가셋으로 비교한 뒤 바꿀 수 있음 |
+| LLM         | 로컬 mlxcel의 OpenAI 호환 API로 시작. 공급자, 주소, 모델 ID는 설정값으로 둠 | 무료이고 하루 한도가 없음. 서버가 Oracle Cloud로 옮겨 Bedrock의 IAM 역할을 쓸 수 없고, OCI Generative AI에는 Claude가 없음. 평가셋으로 비교한 뒤 바꿀 수 있음(2026-12-26) |
 | DB 마이그레이션   | Flyway. `core/src/main/resources/db/migration/`의 SQL을 core 시작 때 적용 | Oracle DDL을 직접 작성. DB를 쓰는 것이 core뿐이라 스키마도 core가 가짐 (2026-11-23에 루트 `db/`에서 옮김) |
 | 이미지 배포      | GitHub Actions가 GHCR에 푸시, 서버에서 compose pull (이미지는 Actions가 올리고, 배포는 맥에서 Run Command로)       | 8GB 서버에서 빌드하지 않음                               |
 | 데이터 규모      | 사이클 로그 약 400만 건. 과거 기간은 그만큼인 약 7개월 (2026-12-01에 주 7일로 바꾸며 다시 계산. 2026-11-23에 180일에서 1년으로 변경). 시뮬레이터를 만든 뒤 실제로 세어 정함 | 사이클 타임을 품목·설비별로 바꾸면서 180일로는 건수가 모자람          |

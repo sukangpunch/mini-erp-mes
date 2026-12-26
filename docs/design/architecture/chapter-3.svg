@@ -9,9 +9,10 @@
 <g fill="#2b2b2b"><text x="44.0" y="3451.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">웹</tspan><tspan font-weight="400"> (React, Canvas)</tspan></text>
 <text x="44.0" y="3476.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">ERP 화면, MES 화면, 공장 화면</tspan></text></g>
 <rect x="420" y="3560" width="240" height="150" rx="10" fill="none" stroke="#2b2b2b" stroke-width="1.4" stroke-dasharray="6 5"/>
-<g fill="#2b2b2b"><text x="434.0" y="3615.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">에이전트</tspan><tspan font-weight="400"> (나중)</tspan></text>
-<text x="434.0" y="3639.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">Python, LangGraph.</tspan></text>
-<text x="434.0" y="3664.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">core의 MCP 도구만 부름</tspan></text></g>
+<g fill="#2b2b2b"><text x="434.0" y="3602.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">에이전트</tspan></text>
+<text x="434.0" y="3627.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">Python, LangGraph.</tspan></text>
+<text x="434.0" y="3652.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">core의 MCP 조회 도구만</tspan></text>
+<text x="434.0" y="3676.6" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">부름. LLM은 로컬 mlxcel</tspan></text></g>
 <rect x="820" y="3520" width="380" height="230" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
 <g fill="#2b2b2b"><text x="834.0" y="3565.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">core</tspan><tspan font-weight="400"> (Kotlin, Spring Boot)</tspan></text>
 <text x="834.0" y="3590.4" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">ERP | MES | flow | mcp | change | auth |</tspan></text>
