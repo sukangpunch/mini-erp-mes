@@ -13,6 +13,7 @@ enum class AuthErrorCode(
 
     /** JWT 가 없거나, 서명이 틀렸거나, 만료됐다. 보안 필터가 컨트롤러에 닿기 전에 돌려준다 */
     UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "로그인이 필요합니다"),
+    TOKEN_NOT_ALLOWED(HttpStatus.FORBIDDEN, "TOKEN_NOT_ALLOWED", "이 토큰으로는 부를 수 없는 주소입니다"),
 
     /** JWT 는 맞지만 그 사용자가 없어졌다 */
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "사용자를 찾을 수 없습니다"),

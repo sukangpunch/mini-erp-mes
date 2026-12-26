@@ -13,6 +13,7 @@ GET /api/master/items
 GET /api/mcp/calls
 GET /api/mes/work-orders
 GET /api/stream
+POST /api/auth/agent-token
 POST /api/auth/login
 POST /api/change-requests/{changeRequestId}/approve
 POST /api/change-requests/{changeRequestId}/reject
