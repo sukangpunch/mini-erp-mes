@@ -40,6 +40,7 @@ NAV = [
         {"id": "contracts", "title": "계층 사이 계약", "source": "ontology/contracts.md"},
         {"id": "data-model", "title": "데이터 모델", "source": "docs-site/pages/data-model.md"},
         {"id": "erd-decisions", "title": "ERD 설계 이유", "source": "docs/design/erd-decisions.md"},
+        {"id": "auth-token-decisions", "title": "사람용 토큰과 에이전트용 토큰", "source": "docs/design/auth-token-decisions.md"},
     ]},
     {"group": "만드는 방식", "pages": [
         {"id": "architecture", "title": "아키텍처", "source": "docs-site/pages/architecture.md"},
