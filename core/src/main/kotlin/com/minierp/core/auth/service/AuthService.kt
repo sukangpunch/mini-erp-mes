@@ -41,6 +41,11 @@ class AuthService(
     fun findMe(userId: Long): AppUser =
         appUserMapper.findByUserId(userId) ?: throw BusinessException(USER_NOT_FOUND)
 
+    /** 사람을 대신해 에이전트가 들 토큰. 같은 사용자 번호를 담아 호출 기록이 그 사람을 가리킨다(AUTH-07) */
+    @Transactional(readOnly = true)
+    fun issueAgentToken(userId: Long): AccessTokenDto =
+        accessTokenIssuer.issueForAgent(findMe(userId))
+
     /** 같은 아이디가 이미 있으면 비밀번호를 바꾸지 않는다(AUTH-06). 만들었으면 true 다. */
     @Transactional
     fun createUserIfMissing(

@@ -152,6 +152,20 @@ class AuthControllerTest {
                 assertThat(result).bodyJson().extractingPath("$.loginId").isEqualTo(LOGIN_ID)
                 assertThat(result).bodyJson().extractingPath("$.displayName").isEqualTo("생산 관리자")
             }
+
+            @Test
+            fun `에이전트용 JWT 로도 누구를 대신하는지 읽는다`() {
+                // given: 두 토큰을 다 받는다("묻지 않고 정한 것"의 AUTH-08)
+                val user = checkNotNull(appUserMapper.findByLoginId(LOGIN_ID))
+                val token = accessTokenIssuer.issueForAgent(user).accessToken
+
+                // when
+                val result = me(token)
+
+                // then
+                assertThat(result).hasStatusOk()
+                assertThat(result).bodyJson().extractingPath("$.loginId").isEqualTo(LOGIN_ID)
+            }
         }
 
         @Nested
@@ -175,7 +189,7 @@ class AuthControllerTest {
                 // given: AUTH-03. 하루 전에 받은 JWT
                 val user = checkNotNull(appUserMapper.findByLoginId(LOGIN_ID))
                 val yesterday = Clock.offset(Clock.systemUTC(), Duration.ofDays(-1))
-                val expired = AccessTokenIssuer(jwtPublicKey, jwtPrivateKey, yesterday, TTL).issue(user).accessToken
+                val expired = AccessTokenIssuer(jwtPublicKey, jwtPrivateKey, yesterday, TTL, AGENT_TTL).issue(user).accessToken
 
                 // when
                 val result = me(expired)
@@ -195,6 +209,7 @@ class AuthControllerTest {
                     other.private as RSAPrivateKey,
                     Clock.systemUTC(),
                     TTL,
+                    AGENT_TTL,
                 ).issue(user).accessToken
 
                 // when
@@ -221,6 +236,82 @@ class AuthControllerTest {
         }
     }
 
+    @Nested
+    @DisplayName("POST /api/auth/agent-token - 에이전트에게 넘길 JWT 를 받는다")
+    inner class AgentToken {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `사람용 JWT 로 부르면 같은 사람을 대신하는 에이전트용 JWT 를 받고 그것으로 내 정보를 읽는다`() {
+                // given: 로그인해 받은 사람용 JWT (AUTH-07)
+                val human = tokenOf(login(LOGIN_ID, PASSWORD))
+
+                // when
+                val result = agentToken(human)
+
+                // then: 1시간짜리다(AUTH-09). 받은 JWT 는 에이전트용이고 같은 사람이다
+                assertThat(result).hasStatusOk()
+                assertThat(result).bodyJson().extractingPath("$.tokenType").isEqualTo("Bearer")
+                assertThat(result).bodyJson().extractingPath("$.expiresAt").isNotNull()
+                val agent = tokenOf(result)
+                assertThat(agent).isNotEqualTo(human)
+                assertThat(me(agent)).bodyJson().extractingPath("$.loginId").isEqualTo(LOGIN_ID)
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `에이전트용 JWT 로 다시 받으려 하면 403 과 TOKEN_NOT_ALLOWED 로 거절한다`() {
+                // given: 에이전트가 스스로 토큰을 늘려 가지 못한다("묻지 않고 정한 것"의 AUTH-07)
+                val user = checkNotNull(appUserMapper.findByLoginId(LOGIN_ID))
+                val agent = accessTokenIssuer.issueForAgent(user).accessToken
+
+                // when
+                val result = agentToken(agent)
+
+                // then
+                assertThat(result).hasStatus(HttpStatus.FORBIDDEN)
+                assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("TOKEN_NOT_ALLOWED")
+            }
+
+            @Test
+            fun `JWT 가 없으면 401 과 UNAUTHENTICATED 로 거절한다`() {
+                // given: 따로 준비할 것이 없다
+
+                // when
+                val result = mvc.post().uri("/api/auth/agent-token").exchange()
+
+                // then
+                assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED)
+                assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHENTICATED")
+            }
+
+            @Test
+            fun `사람용 JWT 를 받은 뒤 사용자가 없어졌으면 404 와 USER_NOT_FOUND 로 알린다`() {
+                // given: 서명은 맞지만 DB 에 없는 번호
+                val ghost = AppUser(appUserMapper.findNextAppUserId(), "ghost", "해시", "없는 사람")
+                val token = accessTokenIssuer.issue(ghost).accessToken
+
+                // when
+                val result = agentToken(token)
+
+                // then
+                assertThat(result).hasStatus(HttpStatus.NOT_FOUND)
+                assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("USER_NOT_FOUND")
+            }
+        }
+    }
+
+    private fun agentToken(token: String) = mvc.post().uri("/api/auth/agent-token")
+        .header(HttpHeaders.AUTHORIZATION, "Bearer $token")
+        .exchange()
+
     private fun login(
         loginId: String,
         password: String,
@@ -242,5 +333,6 @@ class AuthControllerTest {
         private const val PASSWORD = "secret-password"
         private const val KEY_BITS = 2048
         private val TTL: Duration = Duration.ofHours(12)
+        private val AGENT_TTL: Duration = Duration.ofHours(1)
     }
 }

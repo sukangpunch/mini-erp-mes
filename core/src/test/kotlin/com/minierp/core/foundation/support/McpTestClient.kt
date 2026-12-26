@@ -13,7 +13,7 @@ import java.time.Duration
 
 /**
  * 에이전트가 쓰는 길 그대로 실제 포트의 /mcp 에 붙는 MCP 클라이언트. 도구의 통합 테스트가 쓴다.
- * 에이전트처럼 모든 요청에 사용자의 JWT 를 싣는다(AUTH-01). 호출 기록이 사용자를 가리키므로 실제 사용자를 넣어 그 사람으로 부른다(#189).
+ * 에이전트처럼 모든 요청에 사용자를 대신하는 에이전트용 JWT 를 싣는다(AUTH-08). 호출 기록이 사용자를 가리키므로 실제 사용자를 넣어 그 사람으로 부른다(#189).
  * 테스트가 끝나면 close 로 끊고, 그 사람과 호출 기록을 지운다.
  */
 class McpTestClient(
@@ -28,7 +28,7 @@ class McpTestClient(
     /** 이 클라이언트로 부르는 사람의 번호. 호출 기록의 user_id 다 */
     val userId: Long = caller.userId
 
-    private val token = accessTokenIssuer.issue(caller).accessToken
+    private val token = accessTokenIssuer.issueForAgent(caller).accessToken
 
     private val client: McpSyncClient = McpClient
         .sync(

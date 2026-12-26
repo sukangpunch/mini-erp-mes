@@ -251,10 +251,10 @@ class SalesOrderToolsTest {
     }
 
     private fun client(): McpSyncClient {
-        // 에이전트처럼 JWT 를 싣는다(AUTH-01). 호출 기록이 사용자를 가리키므로 실제 사용자로 부른다(#189)
+        // 에이전트처럼 에이전트용 JWT 를 싣는다(AUTH-08). 호출 기록이 사용자를 가리키므로 실제 사용자로 부른다(#189)
         val caller = mcpCallerFixture.부르는_사람을_넣는다()
         callerIds += caller.userId
-        val token = accessTokenIssuer.issue(caller).accessToken
+        val token = accessTokenIssuer.issueForAgent(caller).accessToken
         val transport = HttpClientStreamableHttpTransport.builder("http://localhost:$port")
             .endpoint("/mcp")
             .httpRequestCustomizer { builder, _, _, _, _ -> builder.header(AUTHORIZATION, "Bearer $token") }

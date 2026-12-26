@@ -134,6 +134,46 @@ class AuthServiceUnitTest {
     }
 
     @Nested
+    @DisplayName("issueAgentToken - 사람을 대신할 에이전트용 JWT 를 받는다")
+    inner class IssueAgentToken {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `있는 번호면 그 사용자의 에이전트용 JWT 를 돌려준다`() {
+                // given: AUTH-07. 같은 사용자를 대신하므로 호출 기록이 그 사람을 가리킨다
+                val user = user()
+                val token = AccessTokenDto("agent-jwt", Instant.parse("2026-12-17T01:00:00Z"))
+                every { appUserMapper.findByUserId(7) } returns user
+                every { accessTokenIssuer.issueForAgent(user) } returns token
+
+                // when & then
+                assertThat(authService.issueAgentToken(7)).isEqualTo(token)
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `사람용 JWT 를 받은 뒤 사용자가 지워졌으면 USER_NOT_FOUND 로 알리고 JWT 를 만들지 않는다`() {
+                // given
+                every { appUserMapper.findByUserId(7) } returns null
+
+                // when & then
+                assertThatThrownBy { authService.issueAgentToken(7) }
+                    .isInstanceOfSatisfying(BusinessException::class.java) {
+                        assertThat(it.errorCode).isEqualTo(USER_NOT_FOUND)
+                    }
+                verify(exactly = 0) { accessTokenIssuer.issueForAgent(any()) }
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("createUserIfMissing - 같은 아이디가 없을 때만 사용자를 만든다")
     inner class CreateUserIfMissing {
 

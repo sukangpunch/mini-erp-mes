@@ -1,6 +1,7 @@
 package com.minierp.core.auth.config
 
 import com.minierp.core.auth.support.AccessTokenIssuer
+import com.minierp.core.auth.support.JsonAccessDeniedHandler
 import com.minierp.core.auth.support.JsonAuthenticationEntryPoint
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
@@ -39,7 +40,8 @@ class SecurityConfig {
         jsonMapper: JsonMapper,
     ): SecurityFilterChain {
         val entryPoint = JsonAuthenticationEntryPoint(jsonMapper)
-        val protectedPaths = OrRequestMatcher(PROTECTED_PATHS.map { PathPatternRequestMatcher.withDefaults().matcher(it) })
+        val accessDeniedHandler = JsonAccessDeniedHandler(jsonMapper)
+        val protectedPaths = matcherOf(AGENT_PATHS + HUMAN_PATHS + EITHER_PATHS)
         val headerResolver = DefaultBearerTokenResolver()
         http
             // 쿠키로 로그인하지 않으므로 다른 사이트가 쿠키를 실어 보내는 공격(CSRF)이 성립하지 않는다. 켜 두면 웹의 POST 가 모두 403 이다
@@ -47,7 +49,10 @@ class SecurityConfig {
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests {
                 // 이번에는 MCP 와 변경안, 내 정보만 막는다. 다른 API 는 웹에 로그인 칸이 생길 때까지 연다(AUTH-01)
-                it.requestMatchers(protectedPaths).authenticated()
+                // 에이전트는 도구만, 사람은 승인과 에이전트용 토큰 받기만 한다(AUTH-08)
+                it.requestMatchers(matcherOf(AGENT_PATHS)).hasAuthority(AGENT_AUTHORITY)
+                it.requestMatchers(matcherOf(HUMAN_PATHS)).hasAuthority(HUMAN_AUTHORITY)
+                it.requestMatchers(matcherOf(EITHER_PATHS)).authenticated()
                 it.anyRequest().permitAll()
             }
             .oauth2ResourceServer {
@@ -55,10 +60,16 @@ class SecurityConfig {
                 // 여는 주소에서는 JWT 를 읽지 않는다. 읽으면 만료된 JWT 를 실은 채 다시 로그인하려는 요청까지 401 이 된다
                 it.bearerTokenResolver { request -> if (protectedPaths.matches(request)) headerResolver.resolve(request) else null }
                 it.authenticationEntryPoint(entryPoint)
+                it.accessDeniedHandler(accessDeniedHandler)
             }
-            .exceptionHandling { it.authenticationEntryPoint(entryPoint) }
+            .exceptionHandling {
+                it.authenticationEntryPoint(entryPoint)
+                it.accessDeniedHandler(accessDeniedHandler)
+            }
         return http.build()
     }
+
+    private fun matcherOf(paths: Array<String>) = OrRequestMatcher(paths.map { PathPatternRequestMatcher.withDefaults().matcher(it) })
 
     @Bean
     fun jwtPublicKey(@Value("\${minierp.auth.jwt.public-key}") base64: String): RSAPublicKey =
@@ -81,7 +92,8 @@ class SecurityConfig {
         jwtPublicKey: RSAPublicKey,
         jwtPrivateKey: RSAPrivateKey,
         @Value("\${minierp.auth.jwt.ttl}") ttl: Duration,
-    ): AccessTokenIssuer = AccessTokenIssuer(jwtPublicKey, jwtPrivateKey, Clock.systemUTC(), ttl)
+        @Value("\${minierp.auth.jwt.agent-ttl}") agentTtl: Duration,
+    ): AccessTokenIssuer = AccessTokenIssuer(jwtPublicKey, jwtPrivateKey, Clock.systemUTC(), ttl, agentTtl)
 
     @Bean
     fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()
@@ -90,11 +102,18 @@ class SecurityConfig {
 
     companion object {
         private const val RSA = "RSA"
-        private val PROTECTED_PATHS = arrayOf(
+        private const val AGENT_AUTHORITY = "SCOPE_${AccessTokenIssuer.AGENT_SCOPE}"
+        private const val HUMAN_AUTHORITY = "SCOPE_${AccessTokenIssuer.HUMAN_SCOPE}"
+        private val AGENT_PATHS = arrayOf(
             "/mcp",
             "/mcp/**",
+        )
+        private val HUMAN_PATHS = arrayOf(
             "/api/change-requests",
             "/api/change-requests/**",
+            "/api/auth/agent-token",
+        )
+        private val EITHER_PATHS = arrayOf(
             "/api/auth/me",
         )
     }

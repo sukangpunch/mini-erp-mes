@@ -3,6 +3,9 @@ package com.minierp.core.auth.config
 import com.minierp.core.auth.domain.AppUser
 import com.minierp.core.auth.support.AccessTokenIssuer
 import com.minierp.core.foundation.support.TestcontainersConfiguration
+import com.nimbusds.jose.jwk.JWKSet
+import com.nimbusds.jose.jwk.RSAKey
+import com.nimbusds.jose.jwk.source.ImmutableJWKSet
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -14,7 +17,16 @@ import org.springframework.context.annotation.Import
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm
+import org.springframework.security.oauth2.jwt.JwsHeader
+import org.springframework.security.oauth2.jwt.JwtClaimsSet
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder
 import org.springframework.test.web.servlet.assertj.MockMvcTester
+import java.security.interfaces.RSAPrivateKey
+import java.security.interfaces.RSAPublicKey
+import java.time.Duration
+import java.time.Instant
 
 /**
  * 어느 주소가 JWT 를 요구하는지를 실제 보안 필터로 확인한다(AUTH-01).
@@ -30,6 +42,12 @@ class SecurityConfigTest {
 
     @Autowired
     lateinit var accessTokenIssuer: AccessTokenIssuer
+
+    @Autowired
+    lateinit var jwtPublicKey: RSAPublicKey
+
+    @Autowired
+    lateinit var jwtPrivateKey: RSAPrivateKey
 
     @Nested
     @DisplayName("막는 주소")
@@ -69,9 +87,9 @@ class SecurityConfigTest {
         }
 
         @Test
-        fun `유효한 JWT 를 실으면 변경안 API 의 문을 통과한다`() {
-            // given: 문을 통과하면 아직 없는 API 라 401 이 아닌 다른 응답이 온다
-            val token = accessTokenIssuer.issue(AppUser(1, "planner", "해시", "생산 관리자")).accessToken
+        fun `사람용 JWT 를 실으면 변경안 API 의 문을 통과한다`() {
+            // given: 문을 통과하면 401 도 403 도 아닌 다른 응답이 온다
+            val token = accessTokenIssuer.issue(PLANNER).accessToken
 
             // when
             val result = mvc.get().uri("/api/change-requests")
@@ -79,7 +97,65 @@ class SecurityConfigTest {
                 .exchange()
 
             // then
-            assertThat(result.response.status).isNotEqualTo(HttpStatus.UNAUTHORIZED.value())
+            assertThat(result.response.status).isNotIn(HttpStatus.UNAUTHORIZED.value(), HttpStatus.FORBIDDEN.value())
+        }
+
+        @Test
+        fun `에이전트용 JWT 로 변경안을 읽거나 승인하거나 거절하면 403 과 TOKEN_NOT_ALLOWED 로 거절한다`() {
+            // given: 에이전트가 사람 없이 승인하지 못하게 한다(APV-07, AUTH-08)
+            val token = "Bearer ${accessTokenIssuer.issueForAgent(PLANNER).accessToken}"
+
+            // when
+            val list = mvc.get().uri("/api/change-requests").header(HttpHeaders.AUTHORIZATION, token).exchange()
+            val approve = mvc.post().uri("/api/change-requests/1/approve").header(HttpHeaders.AUTHORIZATION, token).exchange()
+            val reject = mvc.post().uri("/api/change-requests/1/reject").header(HttpHeaders.AUTHORIZATION, token).exchange()
+
+            // then
+            listOf(list, approve, reject).forEach {
+                assertThat(it).hasStatus(HttpStatus.FORBIDDEN)
+                assertThat(it).bodyJson().extractingPath("$.code").isEqualTo("TOKEN_NOT_ALLOWED")
+            }
+        }
+
+        @Test
+        fun `에이전트용 JWT 를 실으면 mcp 의 문을 통과한다`() {
+            // given: 에이전트가 처음 붙을 때 보내는 요청의 모양
+            val token = accessTokenIssuer.issueForAgent(PLANNER).accessToken
+
+            // when
+            val result = mcpInitialize(token)
+
+            // then
+            assertThat(result.response.status).isNotIn(HttpStatus.UNAUTHORIZED.value(), HttpStatus.FORBIDDEN.value())
+        }
+
+        @Test
+        fun `사람용 JWT 로 mcp 를 부르면 도구에 닿기 전에 403 과 TOKEN_NOT_ALLOWED 로 거절한다`() {
+            // given: 사람용 JWT 를 에이전트에게 잘못 넘기면 첫 호출에서 드러난다(AUTH-08)
+            val token = accessTokenIssuer.issue(PLANNER).accessToken
+
+            // when
+            val result = mcpInitialize(token)
+
+            // then
+            assertThat(result).hasStatus(HttpStatus.FORBIDDEN)
+            assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("TOKEN_NOT_ALLOWED")
+        }
+
+        @Test
+        fun `scope 가 없는 옛 JWT 는 어느 막는 주소도 통과하지 못하고 403 과 TOKEN_NOT_ALLOWED 다`() {
+            // given: #202 전에 받은 JWT 의 모양. 다시 로그인하면 된다("묻지 않고 정한 것"의 AUTH-07)
+            val token = legacyToken()
+
+            // when
+            val changes = mvc.get().uri("/api/change-requests").header(HttpHeaders.AUTHORIZATION, "Bearer $token").exchange()
+            val mcp = mcpInitialize(token)
+
+            // then
+            listOf(changes, mcp).forEach {
+                assertThat(it).hasStatus(HttpStatus.FORBIDDEN)
+                assertThat(it).bodyJson().extractingPath("$.code").isEqualTo("TOKEN_NOT_ALLOWED")
+            }
         }
 
         @Test
@@ -150,5 +226,31 @@ class SecurityConfigTest {
             // then
             assertThat(result).hasStatus(HttpStatus.BAD_REQUEST)
         }
+    }
+
+    private fun mcpInitialize(token: String) = mvc.post().uri("/mcp")
+        .header(HttpHeaders.AUTHORIZATION, "Bearer $token")
+        .contentType(MediaType.APPLICATION_JSON)
+        .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM)
+        .content(INITIALIZE)
+        .exchange()
+
+    /** core 의 서명 키로 서명했지만 scope 가 없는 JWT. #202 전의 발급기가 만들던 모양이다 */
+    private fun legacyToken(): String {
+        val encoder = NimbusJwtEncoder(ImmutableJWKSet(JWKSet(RSAKey.Builder(jwtPublicKey).privateKey(jwtPrivateKey).build())))
+        val now = Instant.now()
+        val claims = JwtClaimsSet.builder()
+            .issuer(AccessTokenIssuer.ISSUER)
+            .subject(PLANNER.userId.toString())
+            .issuedAt(now)
+            .expiresAt(now.plus(Duration.ofHours(1)))
+            .build()
+        val header = JwsHeader.with(SignatureAlgorithm.RS256).build()
+        return encoder.encode(JwtEncoderParameters.from(header, claims)).tokenValue
+    }
+
+    companion object {
+        private val PLANNER = AppUser(1, "planner", "해시", "생산 관리자")
+        private const val INITIALIZE = """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"""
     }
 }
