@@ -4,6 +4,8 @@ import com.minierp.core.change.domain.ChangeRequest
 import com.minierp.core.change.domain.ChangeRequestStatus
 import com.minierp.core.change.event.ChangeRequestEndedEvent
 import com.minierp.core.change.event.ChangeRequestProposedEvent
+import com.minierp.core.change.exception.ChangeRequestErrorCode.CHANGE_REQUEST_ALREADY_EXECUTED
+import com.minierp.core.change.exception.ChangeRequestErrorCode.CHANGE_REQUEST_NOT_APPROVED
 import com.minierp.core.change.exception.ChangeRequestErrorCode.CHANGE_REQUEST_NOT_FOUND
 import com.minierp.core.change.exception.ChangeRequestErrorCode.CHANGE_REQUEST_NOT_PROPOSED
 import com.minierp.core.change.exception.ChangeRequestErrorCode.CHANGE_REQUEST_WAITING
@@ -118,6 +120,54 @@ class ChangeRequestService(
             throw notProposed(getById(changeRequestId))
         }
         return found.copy(status = status, decidedBy = decidedBy, decidedAt = decidedAt)
+    }
+
+    /**
+     * 실행하려고 잠근다. 승인됨만 실행하고, 실행됨은 따로 알린다. 어느 경우에도 작업지시를 두 번 바꾸지 않는다(APV-06).
+     * 잠금은 부른 쪽의 트랜잭션이 끝날 때 풀린다.
+     */
+    @Transactional
+    fun lockApproved(changeRequestId: Long): ChangeRequest {
+        val found = changeRequestMapper.findChangeRequestForUpdate(changeRequestId)
+            ?: throw BusinessException(CHANGE_REQUEST_NOT_FOUND, listOf("$changeRequestId"))
+        return when (found.status) {
+            ChangeRequestStatus.APPROVED -> found
+            ChangeRequestStatus.EXECUTED -> throw BusinessException(CHANGE_REQUEST_ALREADY_EXECUTED, listOf("$changeRequestId"))
+            ChangeRequestStatus.PROPOSED,
+            ChangeRequestStatus.REJECTED,
+            ChangeRequestStatus.FAILED,
+            -> throw BusinessException(CHANGE_REQUEST_NOT_APPROVED, listOf("$changeRequestId: ${found.status}"))
+        }
+    }
+
+    /** 등록할 때 적어 둔, 승인 때 보여 준 미리보기. 실행할 때 지금의 것과 견준다(APV-03). */
+    fun approvedPreviewOf(changeRequest: ChangeRequest): WorkOrderChangePreviewDto =
+        jsonMapper.readValue(changeRequest.previewJson, WorkOrderChangePreviewDto::class.java)
+
+    /** 실행됨으로 끝낸다. 시계는 커밋 뒤에 풀어 본다(APV-10). */
+    @Transactional
+    fun markExecuted(approved: ChangeRequest): ChangeRequest = endExecution(approved, ChangeRequestStatus.EXECUTED, null)
+
+    /** 승인 뒤 상황이 바뀌어 실행 실패로 끝낸다(APV-03). 까닭은 칸의 길이에 맞게 자른다. */
+    @Transactional
+    fun markFailed(
+        approved: ChangeRequest,
+        reason: String,
+    ): ChangeRequest = endExecution(approved, ChangeRequestStatus.FAILED, reason.take(REASON_LENGTH))
+
+    private fun endExecution(
+        approved: ChangeRequest,
+        status: ChangeRequestStatus,
+        failureReason: String?,
+    ): ChangeRequest {
+        val executedAt = LocalDateTime.now(clock)
+        // 잠근 뒤에 고치므로 승인됨이 아닐 수 없다
+        check(changeRequestMapper.updateExecution(approved.changeRequestId, status, executedAt, failureReason) == 1) {
+            "잠근 변경안이 승인됨이 아니다: ${approved.changeRequestId}"
+        }
+
+        applicationEventPublisher.publishEvent(ChangeRequestEndedEvent(approved.changeRequestId))
+        return approved.copy(status = status, executedAt = executedAt, failureReason = failureReason)
     }
 
     @Transactional(readOnly = true)

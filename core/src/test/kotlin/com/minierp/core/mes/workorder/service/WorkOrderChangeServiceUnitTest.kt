@@ -9,7 +9,9 @@ import com.minierp.core.mes.workorder.dto.internal.NeighborWorkDto
 import com.minierp.core.mes.workorder.dto.internal.PrecedingWorkDto
 import com.minierp.core.mes.workorder.dto.internal.SetupAddedDto
 import com.minierp.core.mes.workorder.dto.internal.WaitingAssemblyDto
+import com.minierp.core.mes.workorder.dto.internal.WorkOrderChangePreviewDto
 import com.minierp.core.mes.workorder.dto.internal.WorkOrderPlaceDto
+import com.minierp.core.mes.workorder.event.WorkOrderMovedEvent
 import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.ASSEMBLY_BEFORE_MOLDING
 import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.CHANGE_NOT_ALLOWED
 import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.MOLD_BOOKED_ON_OTHER_EQUIPMENT
@@ -17,8 +19,13 @@ import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.NOT_CHANGEABL
 import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.NO_ROOM_IN_WORK_DAY
 import com.minierp.core.mes.workorder.exception.WorkOrderErrorCode.WORK_ORDER_NOT_FOUND
 import com.minierp.core.mes.workorder.mapper.WorkOrderChangeMapper
+import com.minierp.core.mes.workorder.mapper.WorkOrderMapper
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.runs
+import io.mockk.verify
+import org.springframework.context.ApplicationEventPublisher
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
@@ -34,8 +41,11 @@ import java.time.ZoneId
 class WorkOrderChangeServiceUnitTest {
 
     private val workOrderChangeMapper = mockk<WorkOrderChangeMapper>()
+    private val workOrderMapper = mockk<WorkOrderMapper>()
+    private val applicationEventPublisher = mockk<ApplicationEventPublisher>()
     private val clock = Clock.fixed(NOW.atZone(SEOUL).toInstant(), SEOUL)
-    private val workOrderChangeService = WorkOrderChangeService(workOrderChangeMapper, clock, SETUP_MINUTES)
+    private val workOrderChangeService =
+        WorkOrderChangeService(workOrderChangeMapper, workOrderMapper, applicationEventPublisher, clock, SETUP_MINUTES)
 
     @BeforeEach
     fun `기본은 옮길 수 있는 사출 B 와 eq05 다`() {
@@ -299,6 +309,65 @@ class WorkOrderChangeServiceUnitTest {
         }
     }
 
+    @Nested
+    @DisplayName("move - 미리보기의 자리로 작업지시를 옮긴다")
+    inner class Move {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `옮겨 간 설비의 그날 마지막 순번 다음 번호로 옮기고 옮겼다고 알린다`() {
+                // given: eq05 의 11-24 에는 C 가 1번이다(WOC-10)
+                every { workOrderMapper.findMaxSeqNo(EQ05, DAY) } returns 1
+                every { workOrderChangeMapper.updatePlace(B_ID, EQ05, DAY, 2, DAY.atTime(19, 0), DAY.atTime(23, 10)) } returns 1
+                every { applicationEventPublisher.publishEvent(any<Any>()) } just runs
+
+                // when
+                val moved = workOrderChangeService.move(MOVE)
+
+                // then: 설비가 들고 있는 목록을 커밋 뒤에 다시 보내도록 알린다(WOC-04)
+                assertThat(moved).isTrue()
+                verify(exactly = 1) { workOrderChangeMapper.updatePlace(B_ID, EQ05, DAY, 2, DAY.atTime(19, 0), DAY.atTime(23, 10)) }
+                verify(exactly = 1) { applicationEventPublisher.publishEvent(WorkOrderMovedEvent(B_ID)) }
+            }
+
+            @Test
+            fun `그날 옮겨 간 설비에 작업이 없으면 1번이다`() {
+                // given
+                every { workOrderMapper.findMaxSeqNo(EQ05, DAY) } returns null
+                every { workOrderChangeMapper.updatePlace(B_ID, EQ05, DAY, 1, any(), any()) } returns 1
+                every { applicationEventPublisher.publishEvent(any<Any>()) } just runs
+
+                // when
+                workOrderChangeService.move(MOVE)
+
+                // then
+                verify(exactly = 1) { workOrderChangeMapper.updatePlace(B_ID, EQ05, DAY, 1, any(), any()) }
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `그사이 작업지시를 시작했으면 옮기지 못했다고 돌려주고 알리지 않는다`() {
+                // given: 고친 줄이 없다. 오류를 던지면 실행 실패를 남길 트랜잭션까지 되돌아가므로 값으로 알린다(APV-03)
+                every { workOrderMapper.findMaxSeqNo(EQ05, DAY) } returns 1
+                every { workOrderChangeMapper.updatePlace(any(), any(), any(), any(), any(), any()) } returns 0
+
+                // when
+                val moved = workOrderChangeService.move(MOVE)
+
+                // then
+                assertThat(moved).isFalse()
+                verify(exactly = 0) { applicationEventPublisher.publishEvent(any<Any>()) }
+            }
+        }
+    }
+
     // 계획대로 시작하지 않은 앞 작업
     private fun preceding(
         plannedEndAt: LocalDateTime,
@@ -326,6 +395,20 @@ class WorkOrderChangeServiceUnitTest {
         private val MOLDING = ChangeTargetDto(
             B_ID, "B", WorkOrderStatus.RELEASED, EQ03, "eq03", MOLD, "M-01", 2, DAY, 600, DAY.atTime(8, 0), DAY.atTime(11, 20),
             productionOrderId = 21, parentProductionOrderId = ASSEMBLY_ORDER, orderNo = "SO-1", lineNo = 1, dueDate = DUE_DATE,
+        )
+        // B 를 eq03 에서 eq05 의 C 뒤로 옮기는 미리보기(WOC-02-1)
+        private val MOVE = WorkOrderChangePreviewDto(
+            workOrderId = B_ID,
+            workOrderNo = "B",
+            from = WorkOrderPlaceDto(EQ03, "eq03", DAY, DAY.atTime(8, 0), DAY.atTime(11, 20)),
+            to = WorkOrderPlaceDto(EQ05, "eq05", DAY, DAY.atTime(19, 0), DAY.atTime(23, 10)),
+            needsSetup = false,
+            waitingAssemblies = emptyList(),
+            setupAddedWorkOrders = emptyList(),
+            orderNo = "SO-1",
+            lineNo = 1,
+            dueDate = DUE_DATE,
+            dueAtRisk = false,
         )
         private val ASSEMBLY = ChangeTargetDto(
             D_ID, "D", WorkOrderStatus.RELEASED, AS01, "as01", JIG, "J-01", 1, NEXT_DAY, 600, NEXT_DAY.atTime(6, 0), NEXT_DAY.atTime(11, 0),

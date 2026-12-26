@@ -70,4 +70,14 @@ interface WorkOrderChangeMapper {
 
     /** 그 조립 생산오더를 채우는 사출 작업지시의 마지막 작업일. 취소된 것은 뺀다. */
     fun findLastMoldingWorkDate(assemblyOrderId: Long): LocalDate?
+
+    /** 시작하지 않은 작업지시만 옮긴다. 고친 줄 수를 돌려주고, 그사이 시작했으면 0 이다(WOC-01). */
+    fun updatePlace(
+        workOrderId: Long,
+        equipmentId: Long,
+        workDate: LocalDate,
+        seqNo: Long,
+        plannedStartAt: LocalDateTime,
+        plannedEndAt: LocalDateTime,
+    ): Int
 }

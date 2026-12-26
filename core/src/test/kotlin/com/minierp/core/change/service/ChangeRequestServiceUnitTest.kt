@@ -4,6 +4,8 @@ import com.minierp.core.change.domain.ChangeRequest
 import com.minierp.core.change.domain.ChangeRequestStatus
 import com.minierp.core.change.event.ChangeRequestEndedEvent
 import com.minierp.core.change.event.ChangeRequestProposedEvent
+import com.minierp.core.change.exception.ChangeRequestErrorCode.CHANGE_REQUEST_ALREADY_EXECUTED
+import com.minierp.core.change.exception.ChangeRequestErrorCode.CHANGE_REQUEST_NOT_APPROVED
 import com.minierp.core.change.exception.ChangeRequestErrorCode.CHANGE_REQUEST_NOT_FOUND
 import com.minierp.core.change.exception.ChangeRequestErrorCode.CHANGE_REQUEST_NOT_PROPOSED
 import com.minierp.core.change.exception.ChangeRequestErrorCode.CHANGE_REQUEST_WAITING
@@ -296,6 +298,137 @@ class ChangeRequestServiceUnitTest {
                     .isInstanceOfSatisfying(BusinessException::class.java) {
                         assertThat(it.errorCode).isEqualTo(CHANGE_REQUEST_NOT_FOUND)
                     }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("lockApproved - 실행하려고 승인된 변경안을 잠근다")
+    inner class LockApproved {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `승인됨이면 잠근 줄을 돌려준다`() {
+                // given
+                every { changeRequestMapper.findChangeRequestForUpdate(ID) } returns changeRequest(ID, ChangeRequestStatus.APPROVED)
+
+                // when & then
+                assertThat(changeRequestService.lockApproved(ID).status).isEqualTo(ChangeRequestStatus.APPROVED)
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `실행됨이면 CHANGE_REQUEST_ALREADY_EXECUTED 로 거절한다`() {
+                // given: APV-06-2
+                every { changeRequestMapper.findChangeRequestForUpdate(ID) } returns changeRequest(ID, ChangeRequestStatus.EXECUTED)
+
+                // when & then
+                assertThatThrownBy { changeRequestService.lockApproved(ID) }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode", "details")
+                    .containsExactly(CHANGE_REQUEST_ALREADY_EXECUTED, listOf("$ID"))
+            }
+
+            @Test
+            fun `등록됨과 거절됨과 실행 실패는 CHANGE_REQUEST_NOT_APPROVED 에 그 상태를 담는다`() {
+                // given: APV-06-1
+                listOf(ChangeRequestStatus.PROPOSED, ChangeRequestStatus.REJECTED, ChangeRequestStatus.FAILED).forEach { status ->
+                    every { changeRequestMapper.findChangeRequestForUpdate(ID) } returns changeRequest(ID, status)
+
+                    // when & then
+                    assertThatThrownBy { changeRequestService.lockApproved(ID) }
+                        .isInstanceOf(BusinessException::class.java)
+                        .extracting("errorCode", "details")
+                        .containsExactly(CHANGE_REQUEST_NOT_APPROVED, listOf("$ID: $status"))
+                }
+            }
+
+            @Test
+            fun `없는 번호면 CHANGE_REQUEST_NOT_FOUND 로 거절한다`() {
+                // given
+                every { changeRequestMapper.findChangeRequestForUpdate(ID) } returns null
+
+                // when & then
+                assertThatThrownBy { changeRequestService.lockApproved(ID) }
+                    .isInstanceOf(BusinessException::class.java)
+                    .extracting("errorCode", "details")
+                    .containsExactly(CHANGE_REQUEST_NOT_FOUND, listOf("$ID"))
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("approvedPreviewOf - 승인 때 보여 준 미리보기를 되살린다")
+    inner class ApprovedPreviewOf {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `등록할 때 적은 미리보기 JSON 을 같은 값으로 읽는다`() {
+                // given
+                val saved = changeRequest(ID, ChangeRequestStatus.APPROVED).copy(previewJson = jsonMapper.writeValueAsString(PREVIEW))
+
+                // when & then
+                assertThat(changeRequestService.approvedPreviewOf(saved)).isEqualTo(PREVIEW)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("markExecuted, markFailed - 실행한 결과를 남기고 시계를 풀어 본다")
+    inner class MarkExecution {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `실행됨이면 실행한 시각을 남기고 끝났다고 알린다`() {
+                // given
+                every { changeRequestMapper.updateExecution(ID, ChangeRequestStatus.EXECUTED, NOW, null) } returns 1
+
+                // when
+                val executed = changeRequestService.markExecuted(changeRequest(ID, ChangeRequestStatus.APPROVED))
+
+                // then: 시계는 커밋 뒤에 풀어 본다(APV-10)
+                assertThat(executed.status).isEqualTo(ChangeRequestStatus.EXECUTED)
+                assertThat(executed.executedAt).isEqualTo(NOW)
+                verify(exactly = 1) { applicationEventPublisher.publishEvent(ChangeRequestEndedEvent(ID)) }
+            }
+
+            @Test
+            fun `실행 실패면 시각과 까닭을 남기고 끝났다고 알린다`() {
+                // given: APV-03-1
+                every { changeRequestMapper.updateExecution(ID, ChangeRequestStatus.FAILED, NOW, "자리가 바뀜") } returns 1
+
+                // when
+                val failed = changeRequestService.markFailed(changeRequest(ID, ChangeRequestStatus.APPROVED), "자리가 바뀜")
+
+                // then
+                assertThat(failed.status).isEqualTo(ChangeRequestStatus.FAILED)
+                assertThat(failed.failureReason).isEqualTo("자리가 바뀜")
+                verify(exactly = 1) { applicationEventPublisher.publishEvent(ChangeRequestEndedEvent(ID)) }
+            }
+
+            @Test
+            fun `까닭이 1000자를 넘으면 칸에 맞게 자른다`() {
+                // given: 미리보기의 오류 글이 길 수 있다
+                every { changeRequestMapper.updateExecution(ID, ChangeRequestStatus.FAILED, NOW, any()) } returns 1
+
+                // when
+                val failed = changeRequestService.markFailed(changeRequest(ID, ChangeRequestStatus.APPROVED), "가".repeat(1_200))
+
+                // then
+                assertThat(failed.failureReason).hasSize(1_000)
             }
         }
     }

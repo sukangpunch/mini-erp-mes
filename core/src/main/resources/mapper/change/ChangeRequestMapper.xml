@@ -57,4 +57,22 @@
           AND status = 'PROPOSED'
     </update>
 
+    <!-- 실행하는 동안 같은 변경안을 두 곳에서 실행하지 못하게 잠근다(APV-06) -->
+    <select id="findChangeRequestForUpdate" resultType="com.minierp.core.change.domain.ChangeRequest">
+        SELECT <include refid="columns"/>
+        FROM change_request cr
+        WHERE cr.change_request_id = #{changeRequestId}
+        FOR UPDATE
+    </select>
+
+    <!-- 승인됨인 줄만 실행됨이나 실행 실패로 고친다 -->
+    <update id="updateExecution">
+        UPDATE change_request
+        SET status = #{status},
+            executed_at = #{executedAt},
+            failure_reason = #{failureReason}
+        WHERE change_request_id = #{changeRequestId}
+          AND status = 'APPROVED'
+    </update>
+
 </mapper>

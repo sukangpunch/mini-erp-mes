@@ -201,6 +201,78 @@ class ChangeRequestMapperTest {
         }
     }
 
+    @Nested
+    @DisplayName("findChangeRequestForUpdate - 실행하려고 변경안을 잠그고 읽는다")
+    inner class FindChangeRequestForUpdate {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `있는 번호면 그 줄을 읽고 없는 번호면 null 이다`() {
+                // given
+                val changeRequest = proposed()
+                changeRequestMapper.insertChangeRequest(changeRequest)
+
+                // when
+                val found = changeRequestMapper.findChangeRequestForUpdate(changeRequest.changeRequestId)
+                val missing = changeRequestMapper.findChangeRequestForUpdate(-1)
+
+                // then
+                assertThat(found).isEqualTo(changeRequest)
+                assertThat(missing).isNull()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("updateExecution - 승인됨인 변경안을 실행됨이나 실행 실패로 고친다")
+    inner class UpdateExecution {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `승인됨이면 실행 실패와 시각과 까닭을 남기고 한 줄이라고 돌려준다`() {
+                // given
+                val changeRequest = proposed()
+                changeRequestMapper.insertChangeRequest(changeRequest)
+                changeRequestMapper.updateDecision(changeRequest.changeRequestId, ChangeRequestStatus.APPROVED, userId, NOW)
+
+                // when
+                val updated = changeRequestMapper.updateExecution(changeRequest.changeRequestId, ChangeRequestStatus.FAILED, NOW, "자리가 바뀜")
+
+                // then
+                assertThat(updated).isEqualTo(1)
+                assertThat(changeRequestMapper.findChangeRequest(changeRequest.changeRequestId)).isEqualTo(
+                    changeRequest.copy(
+                        status = ChangeRequestStatus.FAILED,
+                        decidedBy = userId,
+                        decidedAt = NOW,
+                        executedAt = NOW,
+                        failureReason = "자리가 바뀜",
+                    ),
+                )
+            }
+
+            @Test
+            fun `승인됨이 아니면 고치지 않고 0 줄이라고 돌려준다`() {
+                // given: 아직 등록됨이다
+                val changeRequest = proposed()
+                changeRequestMapper.insertChangeRequest(changeRequest)
+
+                // when
+                val updated = changeRequestMapper.updateExecution(changeRequest.changeRequestId, ChangeRequestStatus.EXECUTED, NOW, null)
+
+                // then
+                assertThat(updated).isEqualTo(0)
+                assertThat(changeRequestMapper.findChangeRequest(changeRequest.changeRequestId)).isEqualTo(changeRequest)
+            }
+        }
+    }
+
     private fun proposed(proposedAt: LocalDateTime = NOW) = ChangeRequest(
         changeRequestId = changeRequestMapper.findNextChangeRequestId(),
         workOrderId = workOrderId,

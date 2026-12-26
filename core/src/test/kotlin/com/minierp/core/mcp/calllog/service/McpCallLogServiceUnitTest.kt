@@ -46,6 +46,43 @@ class McpCallLogServiceUnitTest {
                 assertThat(log).isEqualTo(expected)
                 verify { mcpCallLogMapper.insertMcpCallLog(expected) }
             }
+
+            @Test
+            fun `변경 도구의 호출이면 다룬 변경안 번호도 남긴다`() {
+                // given
+                every { mcpCallLogMapper.findNextMcpCallLogId() } returns 8L
+                every { mcpCallLogMapper.insertMcpCallLog(any()) } just runs
+
+                // when
+                val log = mcpCallLogService.record("execute_change", 3L, """{"changeRequestId":7}""", "CHANGE_REQUEST_FAILED", 7L)
+
+                // then
+                assertThat(log.changeRequestId).isEqualTo(7L)
+                assertThat(log.resultCode).isEqualTo("CHANGE_REQUEST_FAILED")
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("recordInTransaction - 변경 도구의 트랜잭션 안에서 호출 하나를 남긴다")
+    inner class RecordInTransaction {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `record 와 같은 줄을 남긴다`() {
+                // given: 따로 커밋하지 않고 변경과 함께 커밋되는지는 ChangeToolsTest 가 본다
+                every { mcpCallLogMapper.findNextMcpCallLogId() } returns 9L
+                every { mcpCallLogMapper.insertMcpCallLog(any()) } just runs
+
+                // when
+                val log = mcpCallLogService.recordInTransaction("execute_change", 3L, """{"changeRequestId":7}""", "OK", 7L)
+
+                // then
+                assertThat(log).isEqualTo(McpCallLog(9L, "execute_change", 3L, NOW, """{"changeRequestId":7}""", "OK", 7L))
+            }
         }
     }
 

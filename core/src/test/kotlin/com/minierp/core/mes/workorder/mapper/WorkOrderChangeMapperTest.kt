@@ -314,6 +314,45 @@ class WorkOrderChangeMapperTest {
         }
     }
 
+    @Nested
+    @DisplayName("updatePlace - 시작하지 않은 작업지시를 다른 자리로 옮긴다")
+    inner class UpdatePlace {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `시작하지 않았으면 설비와 작업일과 순번과 시각을 고치고 한 줄이라고 돌려준다`() {
+                // given: @BeforeEach 의 사출 B 를 eq05 의 C 뒤로 옮긴다
+                val before = checkNotNull(workOrderMapper.findByIdForUpdate(idOf(refs.b)))
+
+                // when
+                val updated = workOrderChangeMapper.updatePlace(before.workOrderId, refs.eq05, DAY, 2, DAY.atTime(19, 0), DAY.atTime(23, 10))
+
+                // then
+                assertThat(updated).isEqualTo(1)
+                assertThat(workOrderMapper.findByIdForUpdate(before.workOrderId)).isEqualTo(
+                    before.copy(equipmentId = refs.eq05, seqNo = 2, plannedStartAt = DAY.atTime(19, 0), plannedEndAt = DAY.atTime(23, 10)),
+                )
+            }
+
+            @Test
+            fun `시작한 작업지시면 고치지 않고 0 줄이라고 돌려준다`() {
+                // given: 읽은 뒤 설비가 B 를 찍기 시작했다
+                val before = checkNotNull(workOrderMapper.findByIdForUpdate(idOf(refs.b)))
+                changeSeed.진행_중으로_바꾼다(refs.b)
+
+                // when
+                val updated = workOrderChangeMapper.updatePlace(before.workOrderId, refs.eq05, DAY, 2, DAY.atTime(19, 0), DAY.atTime(23, 10))
+
+                // then
+                assertThat(updated).isEqualTo(0)
+                assertThat(workOrderMapper.findByIdForUpdate(before.workOrderId)?.equipmentId).isEqualTo(refs.eq03)
+            }
+        }
+    }
+
     private fun idOf(workOrderNo: String): Long = checkNotNull(workOrderMapper.findKeyByWorkOrderNo(workOrderNo)).workOrderId
 
     companion object {

@@ -4,6 +4,7 @@ import com.minierp.core.mes.dispatch.support.DispatchWorker
 import com.minierp.core.gameclock.event.FactoryResetEvent
 import com.minierp.core.gameclock.event.GameClockChangedEvent
 import com.minierp.core.gameclock.event.PlanFinishedEvent
+import com.minierp.core.mes.workorder.event.WorkOrderMovedEvent
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
@@ -57,6 +58,28 @@ class DispatchEventListenerUnitTest {
 
                 // when
                 dispatchEventListener.onPlanFinished(PlanFinishedEvent(LocalDateTime.of(2026, 7, 3, 5, 0)))
+
+                // then
+                verify(exactly = 1) { dispatchWorker.requestOrderLists() }
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("onWorkOrderMoved - 작업지시를 옮겼다는 신호를 받는다")
+    inner class OnWorkOrderMoved {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `작업지시 목록을 다시 걸 것으로 표시한다 (WOC-04)`() {
+                // given
+                every { dispatchWorker.requestOrderLists() } just runs
+
+                // when
+                dispatchEventListener.onWorkOrderMoved(WorkOrderMovedEvent(100))
 
                 // then
                 verify(exactly = 1) { dispatchWorker.requestOrderLists() }

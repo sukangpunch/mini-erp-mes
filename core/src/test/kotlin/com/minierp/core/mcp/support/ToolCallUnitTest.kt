@@ -1,5 +1,6 @@
 package com.minierp.core.mcp.support
 
+import com.minierp.core.change.exception.ChangeRequestErrorCode.CHANGE_REQUEST_FAILED
 import com.minierp.core.erp.salesorder.exception.SalesOrderErrorCode.SALES_ORDER_NOT_FOUND
 import com.minierp.core.global.exception.BusinessException
 import org.assertj.core.api.Assertions.assertThat
@@ -59,6 +60,17 @@ class ToolCallUnitTest {
                     .isInstanceOf(ToolCallException::class.java)
                     .hasMessage("INTERNAL_ERROR: 요청을 처리하지 못했습니다")
                     .hasNoCause()
+            }
+
+            @Test
+            fun `몸통이 도구의 오류를 직접 내면 남긴 변경안 번호와 함께 그대로 알린다`() {
+                // given: 실행 실패는 커밋하고 오류로 알린다(APV-11)
+                val error = ToolCallException(CHANGE_REQUEST_FAILED, listOf("7", "자리가 바뀜"), keptChangeRequestId = 7)
+
+                // when & then
+                assertThatThrownBy { toolCall { throw error } }
+                    .isSameAs(error)
+                    .hasMessage("CHANGE_REQUEST_FAILED: 변경안을 실행하지 못했습니다 (7, 자리가 바뀜)")
             }
         }
     }

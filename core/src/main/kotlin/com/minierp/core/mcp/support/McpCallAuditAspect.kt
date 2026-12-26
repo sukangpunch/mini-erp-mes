@@ -21,6 +21,7 @@ import tools.jackson.databind.json.JsonMapper
 class McpCallAuditAspect(
     private val mcpCallLogService: McpCallLogService,
 
+    private val changeToolTransaction: ChangeToolTransaction,
     private val jsonMapper: JsonMapper,
 ) {
 
@@ -30,18 +31,74 @@ class McpCallAuditAspect(
         tool: McpTool,
     ): Any? {
         val userId = callerId() ?: failWithoutRecord("JWT 의 사용자를 찾지 못해 도구를 부르지 않았다: ${tool.name}", null)
-        val argumentsJson = argumentsOf(joinPoint)
+        val call = Call(tool.name, userId, argumentsOf(joinPoint))
 
+        return if (tool.annotations.readOnlyHint) recordAfter(joinPoint, call) else recordWithin(joinPoint, call)
+    }
+
+    // 조회 도구는 바꾸는 것이 없어 기록만 따로 커밋한다
+    private fun recordAfter(
+        joinPoint: ProceedingJoinPoint,
+        call: Call,
+    ): Any? {
         val outcome = runCatching { joinPoint.proceed() }
-        val resultCode = outcome.exceptionOrNull()?.let { (it as? ToolCallException)?.errorCode ?: INTERNAL_ERROR }?.code ?: OK
+        recordSeparately(call, outcome.exceptionOrNull())
+        return outcome.getOrThrow()
+    }
 
-        try {
-            mcpCallLogService.record(tool.name, userId, argumentsJson, resultCode)
+    // 변경 도구는 변경과 성공한 호출의 기록을 함께 커밋한다(2026-12-25에 사용자가 정함).
+    // 실패하면 변경을 되돌리고 기록만 따로 남긴다. 실행 실패처럼 남겨야 하는 실패는 기록과 함께 커밋한다(APV-11)
+    private fun recordWithin(
+        joinPoint: ProceedingJoinPoint,
+        call: Call,
+    ): Any? {
+        val outcome = try {
+            changeToolTransaction.run {
+                val result = runCatching { joinPoint.proceed() }
+                val kept = (result.exceptionOrNull() as? ToolCallException)?.takeIf { it.keptChangeRequestId != null }
+                when {
+                    result.isSuccess -> recordInTransaction(call, OK, (result.getOrNull() as? ChangeRequestLinked)?.changeRequestId)
+                    kept != null -> recordInTransaction(call, kept.errorCode.code, kept.keptChangeRequestId)
+                    // 되돌리려고 예외를 그대로 낸다
+                    else -> result.getOrThrow()
+                }
+                result
+            }
+        } catch (e: ToolCallException) {
+            recordSeparately(call, e)
+            throw e
         } catch (e: Exception) {
-            failWithoutRecord("호출 기록을 남기지 못했다: ${tool.name}", e)
+            failWithoutRecord("호출 기록을 남기지 못했다: ${call.toolName}", e)
         }
         return outcome.getOrThrow()
     }
+
+    private fun recordInTransaction(
+        call: Call,
+        resultCode: String,
+        changeRequestId: Long?,
+    ) {
+        mcpCallLogService.recordInTransaction(call.toolName, call.userId, call.argumentsJson, resultCode, changeRequestId)
+    }
+
+    private fun recordSeparately(
+        call: Call,
+        failure: Throwable?,
+    ) {
+        val resultCode = failure?.let { (it as? ToolCallException)?.errorCode ?: INTERNAL_ERROR }?.code ?: OK
+        try {
+            mcpCallLogService.record(call.toolName, call.userId, call.argumentsJson, resultCode)
+        } catch (e: Exception) {
+            failWithoutRecord("호출 기록을 남기지 못했다: ${call.toolName}", e)
+        }
+    }
+
+    // 기록에 남길 호출 하나
+    private data class Call(
+        val toolName: String,
+        val userId: Long,
+        val argumentsJson: String,
+    )
 
     // 넘긴 값만 이름과 함께 적는다. 빠진 값(null)은 적지 않는다
     private fun argumentsOf(joinPoint: ProceedingJoinPoint): String {
