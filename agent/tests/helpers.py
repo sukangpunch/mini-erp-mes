@@ -5,6 +5,7 @@ import time
 from collections.abc import Sequence
 from typing import Any
 
+import httpx
 import jwt
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -90,11 +91,18 @@ def fake_tool(name: str, result: str, read_only: bool = True) -> BaseTool:
     )
 
 
-def failing_tool(name: str) -> BaseTool:
-    """연결이 끊긴 것처럼 예외를 던지는 도구."""
+def rejected_by_core(status: int) -> ExceptionGroup[Exception]:
+    """MCP 클라이언트가 core의 거절을 올려 보내는 모양. 작업 묶음의 예외 안에 HTTP 오류가 들어 있다."""
+    request = httpx.Request("POST", "http://core/mcp")
+    error = httpx.HTTPStatusError("거절", request=request, response=httpx.Response(status, request=request))
+    return ExceptionGroup("unhandled errors in a TaskGroup", [error])
+
+
+def failing_tool(name: str, error: Exception | None = None) -> BaseTool:
+    """예외를 던지는 도구. 정하지 않으면 연결이 끊긴 것처럼 던진다."""
 
     def run(**kwargs: Any) -> str:
-        raise ConnectionError("core에 닿지 못함")
+        raise error or ConnectionError("core에 닿지 못함")
 
     return StructuredTool.from_function(
         func=run,

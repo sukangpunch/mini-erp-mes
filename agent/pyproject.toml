@@ -10,6 +10,7 @@ dependencies = [
     "langchain-mcp-adapters==0.3.2",
     "mcp==1.30.0",
     "langchain-openai==1.8.11",
+    "google-genai==3.12.0",  # Gemini의 오류 타입을 직접 잡는다. langchain-google-genai가 고른 판
     "langchain-google-genai==4.6.1",
     "fastapi==0.168.5",
     "uvicorn==0.58.0",

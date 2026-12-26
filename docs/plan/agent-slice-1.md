@@ -59,7 +59,7 @@
                                       └─ 갈림길: 도구 호출이 있으면 tools, 없으면 끝
                                              │
                                              ▼
-                                      { answer, tool_calls }
+                                      { answer, toolCalls }
 ```
 
 - **폴더:** `agent/src/agent/` 아래 역할별 폴더. FastAPI에는 정해진 계층 규격이 없어, 공식 템플릿(full-stack-fastapi-template)처럼 역할로 묶고 스프링의 계층에 대어 읽는다. 검사기로 방향을 막지는 않는다.

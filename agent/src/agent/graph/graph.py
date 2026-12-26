@@ -17,6 +17,7 @@ from langchain_core.tools import BaseTool
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
+from agent.client.mcp_tools import core_rejected
 from agent.graph.prompts import SYSTEM_PROMPT
 from agent.graph.state import AgentState
 
@@ -94,6 +95,9 @@ async def _run(by_name: dict[str, BaseTool], call: ToolCall) -> ToolMessage:
         # core가 돌려준 업무 오류는 MCP 어댑터가 status="error"인 ToolMessage로 바꿔 준다
         result = await tool.ainvoke({**call, "type": "tool_call"})
     except Exception as e:  # noqa: BLE001 연결이 끊겨도 LLM이 사람에게 설명할 수 있게 넘긴다
+        if core_rejected(e):
+            # 토큰 거절은 LLM이 풀 수 없다. 올려 보내 부른 쪽이 토큰을 새로 받게 한다
+            raise
         return ToolMessage(f"TOOL_FAILED: {e}", tool_call_id=call_id, name=call["name"], status="error")
     assert isinstance(result, ToolMessage)
     return result

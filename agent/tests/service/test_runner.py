@@ -2,7 +2,7 @@
 
 import asyncio
 
-import httpx
+import google.genai.errors
 import httpx2
 import openai
 import pytest
@@ -10,14 +10,7 @@ from langchain_core.tools import BaseTool
 
 from agent.config.auth import TokenError
 from agent.service.runner import AgentUnavailable, make_runner
-from tests.helpers import FailingChatModel, ScriptedChatModel, call, fake_tool, say
-
-
-def rejected_by_core(status: int) -> ExceptionGroup[Exception]:
-    """MCP 클라이언트가 core의 거절을 올려 보내는 모양. 작업 묶음의 예외 안에 HTTP 오류가 들어 있다."""
-    request = httpx.Request("POST", "http://core/mcp")
-    error = httpx.HTTPStatusError("거절", request=request, response=httpx.Response(status, request=request))
-    return ExceptionGroup("unhandled errors in a TaskGroup", [error])
+from tests.helpers import FailingChatModel, ScriptedChatModel, call, failing_tool, fake_tool, rejected_by_core, say
 
 
 def test_받은_토큰으로_도구를_가져와_답한다() -> None:
@@ -89,3 +82,25 @@ def test_우리_코드의_버그는_LLM_탓으로_돌리지_않고_그대로_올
 
     with pytest.raises(KeyError):
         asyncio.run(run("질문", "agent-token"))
+
+
+def test_도구를_부르는_중에_core가_토큰을_거절해도_그_상태를_돌려준다() -> None:
+    # 도구 목록을 받은 뒤 LLM을 기다리는 사이에 토큰이 만료된 경우
+    async def load_tools(token: str) -> list[BaseTool]:
+        return [failing_tool("get_delivery_risk", rejected_by_core(401))]
+
+    llm = ScriptedChatModel(responses=[call("get_delivery_risk", {}, "c1"), say("답")])
+    run = make_runner(llm, load_tools, max_tool_calls=10)
+
+    with pytest.raises(TokenError) as e:
+        asyncio.run(run("질문", "agent-token"))
+    assert e.value.status == 401
+
+
+def test_Gemini의_서버_오류도_LLM_UNAVAILABLE() -> None:
+    down = google.genai.errors.ServerError(503, {"error": {"message": "unavailable"}})
+    run = make_runner(FailingChatModel(error=down), no_tools, max_tool_calls=10)
+
+    with pytest.raises(AgentUnavailable) as e:
+        asyncio.run(run("질문", "agent-token"))
+    assert e.value.code == "LLM_UNAVAILABLE"

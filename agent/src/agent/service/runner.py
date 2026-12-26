@@ -2,11 +2,11 @@
 
 from collections.abc import Awaitable, Callable
 
-import httpx
 from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import BaseTool
 
 from agent.client.llm import LLM_ERRORS
+from agent.client.mcp_tools import core_rejected
 from agent.config.auth import TokenError
 from agent.graph.graph import Answer, answer, build_graph
 
@@ -33,26 +33,19 @@ def make_runner(llm: BaseChatModel, load_tools: LoadTools, max_tool_calls: int) 
         try:
             tools = await load_tools(token)
         except Exception as e:
-            status = _http_status(e)
-            if status in REJECTED:
+            if status := core_rejected(e):
                 raise TokenError(status, *REJECTED[status]) from e
             raise AgentUnavailable("CORE_UNAVAILABLE", "core에 닿지 못했습니다") from e
         graph = build_graph(llm, tools, max_tool_calls)
         try:
             return await answer(graph, question, max_tool_calls)
-        except LLM_ERRORS as e:
-            # LLM 서버의 오류만 여기서 바꾼다. 우리 코드의 버그는 그대로 올려 500과 로그로 드러나게 한다
+        except Exception as e:
+            if status := core_rejected(e):
+                # 도구 목록을 받은 뒤 LLM을 기다리는 사이에 토큰이 만료되면 도구를 부를 때 거절된다
+                raise TokenError(status, *REJECTED[status]) from e
+            if not isinstance(e, LLM_ERRORS):
+                raise
+            # LLM 서버의 오류만 바꾼다. 우리 코드의 버그는 위에서 그대로 올려 500과 로그로 드러나게 한다
             raise AgentUnavailable("LLM_UNAVAILABLE", "LLM이 답하지 못했습니다") from e
 
     return run
-
-
-def _http_status(error: BaseException) -> int | None:
-    """MCP 클라이언트는 HTTP 오류를 작업 묶음의 예외(ExceptionGroup) 안에 넣어 올린다. 안까지 찾아본다."""
-    if isinstance(error, httpx.HTTPStatusError):
-        return error.response.status_code
-    for inner in getattr(error, "exceptions", ()):
-        status = _http_status(inner)
-        if status is not None:
-            return status
-    return None
