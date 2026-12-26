@@ -1,0 +1,100 @@
+"""시험이 함께 쓰는 가짜 LLM, 가짜 도구, 시험용 키."""
+
+import base64
+import time
+from collections.abc import Sequence
+from typing import Any
+
+import jwt
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from langchain_core.callbacks import CallbackManagerForLLMRun
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
+from langchain_core.tools import BaseTool, StructuredTool
+from pydantic import Field
+
+
+class ScriptedChatModel(BaseChatModel):
+    """정해 둔 답을 차례로 내는 가짜 LLM. 받은 메시지와 묶인 도구 이름을 남긴다."""
+
+    responses: list[AIMessage]
+    seen: list[list[BaseMessage]] = Field(default_factory=list)
+    bound: list[str] = Field(default_factory=list)
+
+    @property
+    def _llm_type(self) -> str:
+        return "scripted"
+
+    def _generate(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: CallbackManagerForLLMRun | None = None,
+        **kwargs: Any,
+    ) -> ChatResult:
+        self.seen.append(list(messages))
+        message = self.responses[min(len(self.seen), len(self.responses)) - 1]
+        return ChatResult(generations=[ChatGeneration(message=message)])
+
+    def bind_tools(self, tools: Sequence[Any], **kwargs: Any) -> ScriptedChatModel:  # type: ignore[override]
+        self.bound = [tool.name for tool in tools]
+        return self
+
+
+def call(name: str, args: dict[str, Any], call_id: str) -> AIMessage:
+    """도구 하나를 불러 달라는 LLM의 답."""
+    return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": call_id, "type": "tool_call"}])
+
+
+def say(text: str) -> AIMessage:
+    """도구 없이 글로 답하는 LLM의 답."""
+    return AIMessage(content=text)
+
+
+def fake_tool(name: str, result: str, read_only: bool = True) -> BaseTool:
+    """정해 둔 글을 돌려주는 도구. MCP 도구처럼 읽기 표시를 metadata에 둔다."""
+
+    def run(**kwargs: Any) -> str:
+        return result
+
+    return StructuredTool.from_function(
+        func=run,
+        name=name,
+        description=f"{name} 가짜 도구",
+        args_schema={"type": "object", "properties": {}, "additionalProperties": True},
+        metadata={"readOnlyHint": read_only},
+    )
+
+
+def failing_tool(name: str) -> BaseTool:
+    """연결이 끊긴 것처럼 예외를 던지는 도구."""
+
+    def run(**kwargs: Any) -> str:
+        raise ConnectionError("core에 닿지 못함")
+
+    return StructuredTool.from_function(
+        func=run,
+        name=name,
+        description=f"{name} 실패하는 도구",
+        args_schema={"type": "object", "properties": {}, "additionalProperties": True},
+    )
+
+
+class KeyPair:
+    """시험용 RSA 키 쌍. core처럼 검증 키를 X.509 DER의 base64로 낸다."""
+
+    def __init__(self) -> None:
+        self.private = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        der = self.private.public_key().public_bytes(
+            serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
+        )
+        self.public_base64 = base64.b64encode(der).decode()
+
+    def token(self, scope: str | None = "agent", issuer: str = "mini-erp-mes-core", expires_in: int = 3600) -> str:
+        now = int(time.time())
+        claims: dict[str, Any] = {"iss": issuer, "sub": "1", "iat": now, "exp": now + expires_in}
+        if scope is not None:
+            claims["scope"] = scope
+        return jwt.encode(claims, self.private, algorithm="RS256")
