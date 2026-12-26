@@ -43,6 +43,28 @@ class ScriptedChatModel(BaseChatModel):
         return self
 
 
+class FailingChatModel(BaseChatModel):
+    """부를 때마다 정해 둔 예외를 던지는 가짜 LLM."""
+
+    error: Exception
+
+    @property
+    def _llm_type(self) -> str:
+        return "failing"
+
+    def _generate(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: CallbackManagerForLLMRun | None = None,
+        **kwargs: Any,
+    ) -> ChatResult:
+        raise self.error
+
+    def bind_tools(self, tools: Sequence[Any], **kwargs: Any) -> FailingChatModel:  # type: ignore[override]
+        return self
+
+
 def call(name: str, args: dict[str, Any], call_id: str) -> AIMessage:
     """도구 하나를 불러 달라는 LLM의 답."""
     return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": call_id, "type": "tool_call"}])

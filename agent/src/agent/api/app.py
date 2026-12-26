@@ -1,6 +1,5 @@
 """POST /agent/chat. 토큰을 먼저 보고, 질문을 읽고, 답을 돌려준다."""
 
-import json
 from collections.abc import Callable
 
 from fastapi import FastAPI, Header, Request
@@ -30,7 +29,7 @@ def create_app(verify: Callable[[str], str], run_agent: Runner) -> FastAPI:
             return error(e.status, e.code, e.message)
         try:
             body = ChatRequest.model_validate(await request.json())
-        except (ValidationError, json.JSONDecodeError) as e:
+        except (ValidationError, ValueError) as e:  # ValueError: JSON이 아니거나 UTF-8이 아닌 본문
             details = (
                 [f"{'.'.join(map(str, x['loc']))}: {x['msg']}" for x in e.errors()]
                 if isinstance(e, ValidationError)
@@ -39,6 +38,9 @@ def create_app(verify: Callable[[str], str], run_agent: Runner) -> FastAPI:
             return error(400, "INVALID_REQUEST", "요청의 모양이 틀렸습니다", details)
         try:
             result = await run_agent(body.question, token)
+        except TokenError as e:
+            # 우리가 통과시킨 토큰을 core가 거절했다 (그 사이에 만료 등)
+            return error(e.status, e.code, e.message)
         except AgentUnavailable as e:
             return error(503, e.code, e.message)
         return ChatResponse(answer=result.answer, tool_calls=result.tool_calls)

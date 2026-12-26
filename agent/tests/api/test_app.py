@@ -19,6 +19,8 @@ def verify(token: str) -> str:
 
 
 async def run_agent(question: str, token: str) -> Answer:
+    if question == "core가 토큰을 거절":
+        raise TokenError(401, "UNAUTHENTICATED", "로그인이 필요합니다")
     if question == "core 꺼짐":
         raise AgentUnavailable("CORE_UNAVAILABLE", "core에 닿지 못했습니다")
     asked.append((question, token))
@@ -68,3 +70,21 @@ def test_core에_닿지_못하면_503() -> None:
 
     assert status == 503
     assert body == {"code": "CORE_UNAVAILABLE", "message": "core에 닿지 못했습니다", "details": []}
+
+
+def test_core가_토큰을_거절하면_그_상태를_돌려준다() -> None:
+    status, body = post({"question": "core가 토큰을 거절"})
+
+    assert status == 401
+    assert body["code"] == "UNAUTHENTICATED"
+
+
+def test_본문이_UTF8이_아니면_400_INVALID_REQUEST() -> None:
+    response = client.post(
+        "/agent/chat",
+        content=b"\xff\xfe{",
+        headers={"Authorization": "Bearer agent", "Content-Type": "application/json"},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "INVALID_REQUEST"
