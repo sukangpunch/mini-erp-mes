@@ -11,7 +11,7 @@
 | simulator ↔ core | MQTT (브로커는 RabbitMQ) | 1 |
 | agent ↔ core | MCP | 2 |
 | web ↔ core | REST API, SSE | 3 |
-| web ↔ agent | HTTP 스트리밍 | 4 |
+| web ↔ agent | HTTP (지금은 JSON 하나, 스트리밍은 화면을 붙일 때 정함) | 4 |
 
 ## 공통 규칙
 
@@ -331,9 +331,9 @@ data: {}
 
 | 경로 | 하는 일 | 로그인 |
 | --- | --- | --- |
-| `POST /agent/chat` | 질문을 보내고 답을 스트리밍으로 받음 | 데모 계정 이상 |
+| `POST /agent/chat` | 질문(`question`, 2000자까지)을 보내고 답(`answer`)과 LLM이 부른 도구의 이름(`toolCalls`, 없는 도구를 부른 시도도 들어감)을 받음. 지금은 JSON 하나이고 스트리밍은 화면을 붙일 때 정함(#207) | 에이전트용 JWT |
 
-Nginx가 `/agent`를 agent 서비스로 직접 보냅니다. 에이전트는 웹이 넘긴 에이전트용 JWT를 검증하고 MCP 호출에 그대로 싣습니다. 사람용 JWT는 에이전트에게 넘기지 않습니다(AUTH-07). 호출 횟수 제한과 LLM 예산 상한은 agent 서비스가 겁니다.
+Nginx가 `/agent`를 agent 서비스로 직접 보냅니다. 에이전트는 웹이 넘긴 에이전트용 JWT를 core의 검증 키로 검증하고 MCP 호출에 그대로 싣습니다. 없거나 틀리면 401 `UNAUTHENTICATED`, 사람용이면 403 `TOKEN_NOT_ALLOWED`이고 오류의 모양은 core와 같습니다. 도구 목록을 받은 뒤 도구를 부르다 core가 토큰을 거절해도 같은 401, 403을 돌려줍니다. 에이전트는 core가 읽기만 한다고 표시한 도구만 LLM에 보입니다. 변경 도구는 승인 단계와 함께 엽니다(#207). 사람용 JWT는 에이전트에게 넘기지 않습니다(AUTH-07). 호출 횟수 제한과 LLM 예산 상한은 agent 서비스가 겁니다. 지금은 질문 하나의 도구 호출 10번 상한만 있고, LLM 예산 상한은 공급자를 6단계에서 정할 때 겁니다(로컬 mlxcel은 돈이 들지 않음).
 
 ## 아직 정하지 않은 것
 

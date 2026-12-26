@@ -48,7 +48,7 @@ tech_tags:
     project_link: "agent(LangGraph) + core MCP 도구, 변경안 등록 → 승인 → 실행"
   - id: 생성형AI
     keywords: [생성형 AI, 생성형AI, LLM, GPT, Claude, Gemini, "generative AI", RAG]
-    project_link: "Bedrock Claude, Oracle VECTOR 문서 검색"
+    project_link: "로컬 LLM(mlxcel, OpenAI 호환), Oracle VECTOR 문서 검색"
   - id: 탄소·ESG
     keywords: [탄소중립, 탄소 배출, ESG, CBAM, 배터리 여권, "carbon"]
     project_link: ""
