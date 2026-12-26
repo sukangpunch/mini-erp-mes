@@ -36,7 +36,8 @@ class ScriptedChatModel(BaseChatModel):
         **kwargs: Any,
     ) -> ChatResult:
         self.seen.append(list(messages))
-        message = self.responses[min(len(self.seen), len(self.responses)) - 1]
+        # 진짜 LLM처럼 매번 새 메시지를 낸다. 같은 객체를 다시 내면 그래프가 같은 id로 보고 덧붙이지 않고 바꿔 끼운다
+        message = self.responses[min(len(self.seen), len(self.responses)) - 1].model_copy(update={"id": None})
         return ChatResult(generations=[ChatGeneration(message=message)])
 
     def bind_tools(self, tools: Sequence[Any], **kwargs: Any) -> ScriptedChatModel:  # type: ignore[override]
@@ -98,8 +99,8 @@ def rejected_by_core(status: int) -> ExceptionGroup[Exception]:
     return ExceptionGroup("unhandled errors in a TaskGroup", [error])
 
 
-def failing_tool(name: str, error: Exception | None = None) -> BaseTool:
-    """예외를 던지는 도구. 정하지 않으면 연결이 끊긴 것처럼 던진다."""
+def failing_tool(name: str, error: Exception | None = None, read_only: bool | None = None) -> BaseTool:
+    """예외를 던지는 도구. 정하지 않으면 연결이 끊긴 것처럼 던진다. read_only를 주면 읽기 표시를 붙인다."""
 
     def run(**kwargs: Any) -> str:
         raise error or ConnectionError("core에 닿지 못함")
@@ -109,6 +110,7 @@ def failing_tool(name: str, error: Exception | None = None) -> BaseTool:
         name=name,
         description=f"{name} 실패하는 도구",
         args_schema={"type": "object", "properties": {}, "additionalProperties": True},
+        metadata=None if read_only is None else {"readOnlyHint": read_only},
     )
 
 
