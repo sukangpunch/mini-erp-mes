@@ -52,7 +52,8 @@ class SecurityConfig {
                 // 에이전트는 도구만, 사람은 승인과 에이전트용 토큰 받기만 한다(AUTH-08)
                 it.requestMatchers(matcherOf(AGENT_PATHS)).hasAuthority(AGENT_AUTHORITY)
                 it.requestMatchers(matcherOf(HUMAN_PATHS)).hasAuthority(HUMAN_AUTHORITY)
-                it.requestMatchers(matcherOf(EITHER_PATHS)).authenticated()
+                // authenticated() 는 scope 를 보지 않아 옛 JWT 도 통과시킨다. 두 종류 가운데 하나여야 한다
+                it.requestMatchers(matcherOf(EITHER_PATHS)).hasAnyAuthority(HUMAN_AUTHORITY, AGENT_AUTHORITY)
                 it.anyRequest().permitAll()
             }
             .oauth2ResourceServer {

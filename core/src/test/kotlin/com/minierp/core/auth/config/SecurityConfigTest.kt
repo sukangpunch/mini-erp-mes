@@ -150,9 +150,10 @@ class SecurityConfigTest {
             // when
             val changes = mvc.get().uri("/api/change-requests").header(HttpHeaders.AUTHORIZATION, "Bearer $token").exchange()
             val mcp = mcpInitialize(token)
+            val me = mvc.get().uri("/api/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer $token").exchange()
 
             // then
-            listOf(changes, mcp).forEach {
+            listOf(changes, mcp, me).forEach {
                 assertThat(it).hasStatus(HttpStatus.FORBIDDEN)
                 assertThat(it).bodyJson().extractingPath("$.code").isEqualTo("TOKEN_NOT_ALLOWED")
             }
