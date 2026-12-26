@@ -143,3 +143,29 @@ def test_없는_대화와_끝난_대화를_이어_가면_서비스가_그대로_
         asyncio.run(service.resume("nope", "APPROVED", "t"))
     with pytest.raises(ConversationNotWaiting):
         asyncio.run(service.resume(ended.conversation_id, "APPROVED", "t"))
+
+
+def test_같은_대화를_동시에_두_번_이어_가도_실행은_한_번이다() -> None:
+    executed: list[object] = []
+
+    async def load_tools(token: str) -> list[BaseTool]:
+        return [propose_tool(), execute_tool(executed)]
+
+    llm = ScriptedChatModel(
+        responses=[call("propose_work_order_change", {}, "c1"), say("기다립니다."), say("옮겼습니다.")]
+    )
+    service = AgentService(llm, load_tools, max_tool_calls=10)
+
+    async def scenario() -> list[str]:
+        first = await service.chat("옮겨 줘", "t")
+        both = await asyncio.gather(
+            service.resume(first.conversation_id, "APPROVED", "t"),
+            service.resume(first.conversation_id, "APPROVED", "t"),
+            return_exceptions=True,
+        )
+        return [type(r).__name__ for r in both]
+
+    outcomes = asyncio.run(scenario())
+
+    assert executed == [12]
+    assert sorted(outcomes) == ["Answer", "ConversationNotWaiting"]

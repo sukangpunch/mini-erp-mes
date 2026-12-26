@@ -5,9 +5,11 @@ import json
 from pathlib import Path
 from typing import Any
 
+import httpx2
+import openai
 import pytest
 from langchain_core.messages import HumanMessage, ToolMessage
-from langchain_core.tools import BaseTool, StructuredTool
+from langchain_core.tools import BaseTool, StructuredTool, ToolException
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from agent.graph.graph import (
@@ -17,7 +19,7 @@ from agent.graph.graph import (
     resume,
     start,
 )
-from tests.helpers import ScriptedChatModel, call, fake_tool, say
+from tests.helpers import ScriptedChatModel, call, fake_tool, rejected_by_core, say
 
 PROPOSE_ARGS = {"workOrderNo": "WO-31", "toEquipmentCode": "eq10", "toWorkDate": "2026-12-05", "reason": "eq09 고장"}
 PROPOSED = json.dumps({"changeRequestId": 12, "status": "PROPOSED", "preview": {}})
@@ -29,6 +31,9 @@ def propose_tool(result: str = PROPOSED, calls: list[dict[str, Any]] | None = No
     def run(**kwargs: Any) -> str:
         if calls is not None:
             calls.append(kwargs)
+        if not result.startswith("{"):
+            # core의 업무 오류. MCP 어댑터처럼 status="error"인 결과가 되게 한다
+            raise ToolException(result)
         return result
 
     return StructuredTool.from_function(
@@ -37,6 +42,7 @@ def propose_tool(result: str = PROPOSED, calls: list[dict[str, Any]] | None = No
         description="가짜 변경안 올리기",
         args_schema={"type": "object", "properties": {}, "additionalProperties": True},
         metadata={"readOnlyHint": False},
+        handle_tool_error=lambda e: str(e),
     )
 
 
@@ -200,3 +206,125 @@ def test_멈춘_대화는_SQLite에_남아_그래프를_새로_만들어도_이�
     asyncio.run(before_restart())
     assert asyncio.run(after_restart()) == "WO-31을 eq10으로 옮겼습니다."
     assert executed == [12]
+
+
+def llm_down() -> Exception:
+    return openai.APIConnectionError(request=httpx2.Request("POST", "http://127.0.0.1:8081/v1/chat/completions"))
+
+
+def test_변경안을_올린_뒤_LLM이_실패해도_승인을_기다리며_대화_번호를_돌려준다() -> None:
+    executed: list[Any] = []
+    llm = ScriptedChatModel(
+        responses=[call("propose_work_order_change", PROPOSE_ARGS, "c1"), llm_down(), say("옮겼습니다.")]
+    )
+    graph = build_graph(llm, tools(), execute_tool(executed))
+
+    waiting = asyncio.run(start(graph, "c7", "옮겨 줘"))
+    done = asyncio.run(resume(graph, "c7", "APPROVED"))
+
+    assert waiting.status == "WAITING_APPROVAL"
+    assert waiting.change_request_id == 12
+    assert "#12" in waiting.answer
+    assert executed == [12]
+    assert done.status == "ANSWERED"
+
+
+def test_실행_뒤_LLM이_실패해도_실행_결과를_알리고_끝낸다() -> None:
+    executed: list[Any] = []
+    llm = ScriptedChatModel(
+        responses=[call("propose_work_order_change", PROPOSE_ARGS, "c1"), say("기다립니다."), llm_down()]
+    )
+    graph = build_graph(llm, tools(), execute_tool(executed))
+    asyncio.run(start(graph, "c7", "옮겨 줘"))
+
+    done = asyncio.run(resume(graph, "c7", "APPROVED"))
+
+    assert executed == [12]
+    assert done.status == "ANSWERED"
+    assert "EXECUTED" in done.answer
+
+
+def test_실행에서_토큰이_거절되면_새_토큰으로_같은_대화를_다시_이어_갈_수_있다() -> None:
+    executed: list[Any] = []
+    rejected_once = {"left": 1}
+
+    def run(**kwargs: Any) -> str:
+        if rejected_once["left"]:
+            rejected_once["left"] -= 1
+            raise rejected_by_core(401)
+        executed.append(kwargs.get("changeRequestId"))
+        return '{"changeRequestId": 12, "status": "EXECUTED"}'
+
+    flaky = StructuredTool.from_function(
+        func=run, name="execute_change", description="x", args_schema={"type": "object", "additionalProperties": True}
+    )
+    graph = build_graph(proposing_llm(), tools(), flaky)
+    asyncio.run(start(graph, "c7", "옮겨 줘"))
+
+    with pytest.raises(ExceptionGroup):
+        asyncio.run(resume(graph, "c7", "APPROVED"))
+    done = asyncio.run(resume(graph, "c7", "APPROVED"))
+
+    assert executed == [12]
+    assert done.status == "ANSWERED"
+
+
+def test_core가_아직_승인하지_않았는데_승인으로_이어_가면_다시_기다린다() -> None:
+    executed: list[Any] = []
+    answers = iter(["CHANGE_REQUEST_NOT_APPROVED: 승인된 변경안이 아닙니다 (12)", '{"status": "EXECUTED"}'])
+
+    def run(**kwargs: Any) -> str:
+        text = next(answers)
+        executed.append(text)
+        return text
+
+    def as_error(**kwargs: Any) -> ToolMessage:
+        text = run(**kwargs)
+        status = "error" if text.startswith("CHANGE_REQUEST") else "success"
+        return ToolMessage(text, tool_call_id=kwargs.get("id", ""), name="execute_change", status=status)
+
+    class Early(StructuredTool):
+        async def ainvoke(self, input: Any, config: Any = None, **kwargs: Any) -> ToolMessage:
+            return as_error(id=input["id"])
+
+    early = Early(name="execute_change", description="x", args_schema={"type": "object"}, func=lambda: "")
+    llm = ScriptedChatModel(
+        responses=[call("propose_work_order_change", PROPOSE_ARGS, "c1"), say("기다립니다."), say("옮겼습니다.")]
+    )
+    graph = build_graph(llm, tools(), early)
+    asyncio.run(start(graph, "c7", "옮겨 줘"))
+
+    again = asyncio.run(resume(graph, "c7", "APPROVED"))
+    done = asyncio.run(resume(graph, "c7", "APPROVED"))
+
+    assert again.status == "WAITING_APPROVAL"
+    assert done.status == "ANSWERED"
+    assert len(executed) == 2
+
+
+def test_실행이_실패하면_LLM에게_실행했다고_알리지_않는다() -> None:
+    failed = "CHANGE_REQUEST_FAILED: 변경안을 실행하지 못했습니다 (12, 작업지시가 이미 시작됨)"
+
+    class Failing(StructuredTool):
+        async def ainvoke(self, input: Any, config: Any = None, **kwargs: Any) -> ToolMessage:
+            return ToolMessage(failed, tool_call_id=input["id"], name="execute_change", status="error")
+
+    llm = proposing_llm()
+    graph = build_graph(
+        llm, tools(), Failing(name="execute_change", description="x", args_schema={"type": "object"}, func=lambda: "")
+    )
+    asyncio.run(start(graph, "c7", "옮겨 줘"))
+
+    asyncio.run(resume(graph, "c7", "APPROVED"))
+
+    note = llm.seen[-1][-1].text
+    assert "실행하지 못했다" in note
+    assert "시스템이 실행했다" not in note
+
+
+def test_변경안을_올렸다는데_번호가_없으면_조용히_넘어가지_않는다() -> None:
+    llm = ScriptedChatModel(responses=[call("propose_work_order_change", PROPOSE_ARGS, "c1"), say("x")])
+    graph = build_graph(llm, [propose_tool('{"status": "PROPOSED"}')], execute_tool([]))
+
+    with pytest.raises(RuntimeError):
+        asyncio.run(start(graph, "c7", "옮겨 줘"))

@@ -69,6 +69,10 @@ POST /agent/chat/{conversationId}/resume {"decision": "APPROVED" | "REJECTED"}
 | 응답의 상태 | `ANSWERED`(끝남), `WAITING_APPROVAL`(멈춤) | 화면이 승인 버튼을 띄울지 정함 |
 | "이어 가"의 오류 | 없는 대화 404 `CONVERSATION_NOT_FOUND`, 기다리는 중이 아닌 대화 409 `CONVERSATION_NOT_WAITING`, 결과가 두 값이 아니면 400 `INVALID_REQUEST`. 토큰 검사는 `/agent/chat`과 같음 | 끝난 대화를 다시 돌리지 않음 |
 | 도구 호출 상한 | 대화 하나에 10번. 이어 간 뒤의 호출도 셈 | 조각 1과 같은 뜻 |
+| 변경안이 올라간 뒤 LLM이 실패하면 | 대화를 잃지 않고 코드가 쓴 말로 기다리거나 결과를 알림 | 그렇지 않으면 변경안은 core에서 기다리는데 대화 번호를 모른다(PR 전 리뷰에서 나옴) |
+| 같은 대화를 동시에 이어 가면 | 대화마다 한 번에 하나. 둘째는 409 | 실행이 두 번 불리지 않게 |
+| "승인"이 core보다 먼저 오면 | 실행이 `CHANGE_REQUEST_NOT_APPROVED`로 거부되고 다시 기다림 | 결정 4에서 화면의 말을 믿기로 해서 생기는 틈을 줄임 |
+| 이어 가다 중간에 실패하면 | 같은 대화를 다시 이어 가면 남은 칸부터 돎 | 실행 중의 토큰 거절 뒤 새 토큰으로 다시 할 수 있게 |
 | 저장 파일 | 설정값 `AGENT_CHECKPOINT_PATH`, 기본 `agent/data/checkpoints.sqlite`(깃에 올리지 않음). 시험은 메모리 | 그래프는 저장할 곳을 넘겨받음 |
 | 프롬프트 | 바꾸기 전에 미리보기를 보고, 까닭을 적어 변경안을 올리며, 실행은 사람의 승인 뒤에 시스템이 한다고 알림 | LLM이 "옮겼습니다"라고 미리 말하지 않게 |
 

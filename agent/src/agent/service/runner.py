@@ -4,7 +4,9 @@
 execute_change가 불린다(조각 2 결정 5). 대화는 체크포인트에 있어 그래프를 새로 만들어도 이어진다.
 """
 
+import asyncio
 import uuid
+from collections import defaultdict
 from collections.abc import Awaitable, Callable
 
 from langchain_core.language_models import BaseChatModel
@@ -47,6 +49,8 @@ class AgentService:
         self._load_tools = load_tools
         self._max_tool_calls = max_tool_calls
         self._checkpointer = checkpointer or InMemorySaver()
+        # 같은 대화를 동시에 두 번 이어 가면 둘 다 멈춘 자리를 보고 실행할 수 있다. 대화마다 한 번에 하나만 이어 간다
+        self._locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
     async def chat(self, question: str, token: str) -> Answer:
         graph = await self._graph(token)
@@ -54,8 +58,9 @@ class AgentService:
         return await self._guard(start(graph, conversation_id, question, self._max_tool_calls))
 
     async def resume(self, conversation_id: str, decision: str, token: str) -> Answer:
-        graph = await self._graph(token)
-        return await self._guard(resume(graph, conversation_id, decision, self._max_tool_calls))
+        async with self._locks[conversation_id]:
+            graph = await self._graph(token)
+            return await self._guard(resume(graph, conversation_id, decision, self._max_tool_calls))
 
     async def _graph(self, token: str) -> CompiledStateGraph:  # type: ignore[type-arg]
         try:

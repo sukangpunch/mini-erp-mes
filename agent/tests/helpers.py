@@ -20,7 +20,8 @@ from pydantic import Field
 class ScriptedChatModel(BaseChatModel):
     """정해 둔 답을 차례로 내는 가짜 LLM. 받은 메시지와 묶인 도구 이름을 남긴다."""
 
-    responses: list[AIMessage]
+    # 예외를 넣으면 그 차례에 LLM 서버가 실패한 것처럼 던진다
+    responses: list[Any]
     seen: list[list[BaseMessage]] = Field(default_factory=list)
     bound: list[str] = Field(default_factory=list)
 
@@ -37,7 +38,10 @@ class ScriptedChatModel(BaseChatModel):
     ) -> ChatResult:
         self.seen.append(list(messages))
         # 진짜 LLM처럼 매번 새 메시지를 낸다. 같은 객체를 다시 내면 그래프가 같은 id로 보고 덧붙이지 않고 바꿔 끼운다
-        message = self.responses[min(len(self.seen), len(self.responses)) - 1].model_copy(update={"id": None})
+        response = self.responses[min(len(self.seen), len(self.responses)) - 1]
+        if isinstance(response, Exception):
+            raise response
+        message = response.model_copy(update={"id": None})
         return ChatResult(generations=[ChatGeneration(message=message)])
 
     def bind_tools(self, tools: Sequence[Any], **kwargs: Any) -> ScriptedChatModel:  # type: ignore[override]

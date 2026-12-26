@@ -19,7 +19,7 @@ from typing import Any
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from langchain_core.messages import AIMessage
-from langchain_core.tools import BaseTool, StructuredTool
+from langchain_core.tools import BaseTool, StructuredTool, ToolException
 
 from agent.graph.graph import ConversationNotWaiting, build_graph, resume, start
 from tests.graph.test_approval import execute_tool
@@ -43,7 +43,8 @@ def numbered_propose(succeeds: bool, proposed: list[int]) -> BaseTool:
 
     def run(**kwargs: Any) -> str:
         if not succeeds:
-            return "CHANGE_REQUEST_WAITING: 승인이나 실행을 기다리는 변경안이 있습니다 (1)"
+            # core의 업무 오류. MCP 어댑터처럼 status="error"인 결과가 되게 한다
+            raise ToolException("CHANGE_REQUEST_WAITING: 승인이나 실행을 기다리는 변경안이 있습니다 (1)")
         number = next(numbers)
         proposed.append(number)
         return json.dumps({"changeRequestId": number, "status": "PROPOSED"})
@@ -54,6 +55,7 @@ def numbered_propose(succeeds: bool, proposed: list[int]) -> BaseTool:
         description="가짜 변경안 올리기",
         args_schema={"type": "object", "properties": {}, "additionalProperties": True},
         metadata={"readOnlyHint": False},
+        handle_tool_error=lambda e: str(e),
     )
 
 

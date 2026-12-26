@@ -28,11 +28,16 @@ from langgraph.graph import START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command, interrupt
 
+from agent.client.llm import LLM_ERRORS
 from agent.client.mcp_tools import EXECUTE_TOOL, PROPOSE_TOOL, core_rejected
 from agent.graph.prompts import SYSTEM_PROMPT
 from agent.graph.state import AgentState
 
 GIVE_UP_ANSWER = "도구를 여러 번 불렀지만 답을 만들지 못했습니다. 질문을 좁혀 다시 물어 주세요."
+NOTE_PREFIX = "[시스템] "
+NOTE_SUFFIX = "\n결과를 사람에게 알려라."
+# core가 아직 승인하지 않은 변경안이면 실행이 이 코드로 거부된다. 대화를 끝내지 않고 다시 기다린다
+NOT_APPROVED = "CHANGE_REQUEST_NOT_APPROVED"
 DECISIONS = ("APPROVED", "REJECTED")
 Status = Literal["ANSWERED", "WAITING_APPROVAL"]
 
@@ -67,7 +72,13 @@ def build_graph(
     model = llm.bind_tools(visible) if visible else llm
 
     async def call_llm(state: AgentState) -> dict[str, Any]:
-        response = await model.ainvoke([SystemMessage(SYSTEM_PROMPT), *state["messages"]])
+        try:
+            response = await model.ainvoke([SystemMessage(SYSTEM_PROMPT), *state["messages"]])
+        except LLM_ERRORS:
+            # 변경안이 core에 올라간 뒤에는 LLM이 실패해도 대화를 잃지 않는다. 기다리거나 결과를 알리는 말을 코드가 쓴다
+            if state.get("change_request_id") is None:
+                raise
+            return {"messages": [AIMessage(_fallback(state))]}
         return {"messages": [response]}
 
     async def call_tools(state: AgentState) -> dict[str, Any]:
@@ -81,6 +92,9 @@ def build_graph(
             result = await _run(by_name, call)
             if call["name"] == PROPOSE_TOOL and result.status != "error":
                 change_request_id = _change_request_id(result)
+                if change_request_id is None:
+                    # core에는 올라갔는데 번호를 못 읽으면 기다릴 수 없다. 조용히 끝내지 않고 드러낸다
+                    raise RuntimeError(f"변경안 올리기의 결과에서 changeRequestId를 찾지 못했다: {result.text[:200]}")
             results.append(result)
         return {
             "messages": results,
@@ -104,12 +118,19 @@ def build_graph(
     async def execute_change(state: AgentState) -> dict[str, Any]:
         number = state["change_request_id"]
         if execute is None:
-            text = "EXECUTE_UNAVAILABLE: 실행 도구가 없습니다"
+            note = f"사람이 변경안 #{number}을 승인했지만 실행 도구가 없어 실행하지 못했다."
+            return {"messages": [HumanMessage(NOTE_PREFIX + note + NOTE_SUFFIX)]}
+        call = ToolCall(name=EXECUTE_TOOL, args={"changeRequestId": number}, id=f"execute-{number}")
+        result = await _run({EXECUTE_TOOL: execute}, call)
+        if result.status == "error" and result.text.startswith(NOT_APPROVED):
+            # 화면이 core보다 먼저 "승인"을 보냈다. 끝내지 않고 다시 기다린다
+            wait_again = f"변경안 #{number}은 core에서 아직 승인되지 않았습니다. 승인을 계속 기다립니다."
+            return {"messages": [AIMessage(wait_again)], "decision": None, "tool_names": [EXECUTE_TOOL]}
+        if result.status == "error":
+            note = f"사람이 변경안 #{number}을 승인했지만 실행하지 못했다. 결과: {result.text}"
         else:
-            call = ToolCall(name=EXECUTE_TOOL, args={"changeRequestId": number}, id=f"execute-{number}")
-            text = (await _run({EXECUTE_TOOL: execute}, call)).text
-        note = f"[시스템] 사람이 변경안 #{number}을 승인해 시스템이 실행했다. 결과: {text}\n결과를 사람에게 알려라."
-        return {"messages": [HumanMessage(note)], "tool_names": [EXECUTE_TOOL]}
+            note = f"사람이 변경안 #{number}을 승인해 시스템이 실행했다. 결과: {result.text}"
+        return {"messages": [HumanMessage(NOTE_PREFIX + note + NOTE_SUFFIX)], "tool_names": [EXECUTE_TOOL]}
 
     def after_llm(state: AgentState) -> Literal["tools", "give_up", "wait_approval", "__end__"]:
         calls = _last_ai(state).tool_calls
@@ -123,8 +144,11 @@ def build_graph(
     def after_wait(state: AgentState) -> Command[Literal["execute", "llm"]]:
         if state["decision"] == "APPROVED":
             return Command(goto="execute")
-        note = f"[시스템] 사람이 변경안 #{state['change_request_id']}을 거절했다. 실행하지 않았다. 사람에게 알려라."
-        return Command(goto="llm", update={"messages": [HumanMessage(note)]})
+        note = f"사람이 변경안 #{state['change_request_id']}을 거절했다. 실행하지 않았다."
+        return Command(goto="llm", update={"messages": [HumanMessage(NOTE_PREFIX + note + NOTE_SUFFIX)]})
+
+    def after_execute(state: AgentState) -> Literal["wait_approval", "llm"]:
+        return "wait_approval" if _waiting(state) else "llm"
 
     graph = StateGraph(AgentState)
     graph.add_node("llm", call_llm)
@@ -138,7 +162,7 @@ def build_graph(
     graph.add_edge("tools", "llm")
     graph.add_conditional_edges("give_up", after_give_up)
     graph.add_edge("wait_approval", "after_wait")
-    graph.add_edge("execute", "llm")
+    graph.add_conditional_edges("execute", after_execute)
     return graph.compile(checkpointer=checkpointer or InMemorySaver())
 
 
@@ -164,9 +188,14 @@ async def resume(
     snapshot = await graph.aget_state(_config(conversation_id, max_tool_calls))
     if not snapshot.values:
         raise ConversationNotFound(conversation_id)
-    if not snapshot.interrupts:
+    if snapshot.interrupts:
+        await graph.ainvoke(Command(resume=decision), _config(conversation_id, max_tool_calls))
+    elif snapshot.next:
+        # 이어 가다 중간에 실패해(실행 중의 토큰 거절 등) 남은 칸이 있다.
+        # 받은 결과는 이미 쓰였으니 남은 칸부터 다시 돈다
+        await graph.ainvoke(None, _config(conversation_id, max_tool_calls))
+    else:
         raise ConversationNotWaiting(conversation_id)
-    await graph.ainvoke(Command(resume=decision), _config(conversation_id, max_tool_calls))
     return await _answer(graph, conversation_id)
 
 
@@ -190,6 +219,21 @@ async def _answer(graph: CompiledStateGraph[Any], conversation_id: str) -> Answe
         conversation_id=conversation_id,
         status="WAITING_APPROVAL" if snapshot.interrupts else "ANSWERED",
         change_request_id=state.get("change_request_id"),
+    )
+
+
+def _fallback(state: AgentState) -> str:
+    """LLM이 답하지 못할 때 코드가 쓰는 말.
+
+    기다리는 중이면 변경안 번호를, 끝났으면 시스템이 알린 결과를 그대로 전한다.
+    """
+    number = state["change_request_id"]
+    if state.get("decision") is None:
+        return f"변경안 #{number}을 올렸습니다. 사람의 승인을 기다립니다. (LLM이 답하지 못해 미리보기 요약은 없습니다)"
+    note = next((m.text for m in reversed(state["messages"]) if isinstance(m, HumanMessage)), "")
+    return (
+        note.removeprefix(NOTE_PREFIX).removesuffix(NOTE_SUFFIX)
+        + " (LLM이 답하지 못해 시스템의 기록을 그대로 전합니다)"
     )
 
 
