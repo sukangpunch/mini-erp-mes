@@ -38,6 +38,8 @@ NOTE_PREFIX = "[시스템] "
 NOTE_SUFFIX = "\n결과를 사람에게 알려라."
 # core가 아직 승인하지 않은 변경안이면 실행이 이 코드로 거부된다. 대화를 끝내지 않고 다시 기다린다
 NOT_APPROVED = "CHANGE_REQUEST_NOT_APPROVED"
+# 앞선 실행의 응답을 잃고 다시 부르면 core가 이 코드로 답한다. 이미 실행된 것이다
+ALREADY_EXECUTED = "CHANGE_REQUEST_ALREADY_EXECUTED"
 DECISIONS = ("APPROVED", "REJECTED")
 Status = Literal["ANSWERED", "WAITING_APPROVAL"]
 
@@ -49,6 +51,10 @@ class Answer:
     conversation_id: str = ""
     status: Status = "ANSWERED"
     change_request_id: int | None = None
+
+
+class CoreUnreachable(Exception):
+    """승인 뒤 실행을 부르다 core에 닿지 못했다. 대화는 실행 칸에 남아 다시 이어 갈 수 있다."""
 
 
 class ConversationNotFound(Exception):
@@ -85,7 +91,12 @@ def build_graph(
         calls = _last_ai(state).tool_calls
         change_request_id = state.get("change_request_id")
         results = []
+        proposed_now = False
         for call in calls:
+            if proposed_now:
+                # 변경안이 core에 올라갔다. 같은 차례의 다른 호출이 실패해 그 번호를 잃지 않게 부르지 않는다
+                results.append(_error(call, "SKIPPED: 변경안을 올려 승인을 기다리므로 부르지 않았습니다"))
+                continue
             if call["name"] == PROPOSE_TOOL and change_request_id is not None:
                 results.append(_error(call, "ONE_CHANGE_PER_CONVERSATION: 한 대화에서는 변경안을 하나만 올립니다"))
                 continue
@@ -95,6 +106,7 @@ def build_graph(
                 if change_request_id is None:
                     # core에는 올라갔는데 번호를 못 읽으면 기다릴 수 없다. 조용히 끝내지 않고 드러낸다
                     raise RuntimeError(f"변경안 올리기의 결과에서 changeRequestId를 찾지 못했다: {result.text[:200]}")
+                proposed_now = True
             results.append(result)
         return {
             "messages": results,
@@ -121,12 +133,19 @@ def build_graph(
             note = f"사람이 변경안 #{number}을 승인했지만 실행 도구가 없어 실행하지 못했다."
             return {"messages": [HumanMessage(NOTE_PREFIX + note + NOTE_SUFFIX)]}
         call = ToolCall(name=EXECUTE_TOOL, args={"changeRequestId": number}, id=f"execute-{number}")
-        result = await _run({EXECUTE_TOOL: execute}, call)
+        try:
+            result = await execute.ainvoke({**call, "type": "tool_call"})
+        except Exception as e:
+            if core_rejected(e):
+                raise
+            # core에 닿지 못했다. 실행 실패로 끝내지 않고 이 칸에 남아 다시 이어 가면 다시 부른다
+            raise CoreUnreachable(str(e)) from e
+        assert isinstance(result, ToolMessage)
         if result.status == "error" and result.text.startswith(NOT_APPROVED):
             # 화면이 core보다 먼저 "승인"을 보냈다. 끝내지 않고 다시 기다린다
             wait_again = f"변경안 #{number}은 core에서 아직 승인되지 않았습니다. 승인을 계속 기다립니다."
             return {"messages": [AIMessage(wait_again)], "decision": None, "tool_names": [EXECUTE_TOOL]}
-        if result.status == "error":
+        if result.status == "error" and not result.text.startswith(ALREADY_EXECUTED):
             note = f"사람이 변경안 #{number}을 승인했지만 실행하지 못했다. 결과: {result.text}"
         else:
             note = f"사람이 변경안 #{number}을 승인해 시스템이 실행했다. 결과: {result.text}"

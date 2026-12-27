@@ -6,7 +6,6 @@ execute_change가 불린다(조각 2 결정 5). 대화는 체크포인트에 있
 
 import asyncio
 import uuid
-from collections import defaultdict
 from collections.abc import Awaitable, Callable
 
 from langchain_core.language_models import BaseChatModel
@@ -18,7 +17,7 @@ from langgraph.graph.state import CompiledStateGraph
 from agent.client.llm import LLM_ERRORS
 from agent.client.mcp_tools import core_rejected, execute_tool, for_llm
 from agent.config.auth import TokenError
-from agent.graph.graph import Answer, build_graph, resume, start
+from agent.graph.graph import Answer, CoreUnreachable, build_graph, resume, start
 
 LoadTools = Callable[[str], Awaitable[list[BaseTool]]]
 
@@ -50,7 +49,9 @@ class AgentService:
         self._max_tool_calls = max_tool_calls
         self._checkpointer = checkpointer or InMemorySaver()
         # 같은 대화를 동시에 두 번 이어 가면 둘 다 멈춘 자리를 보고 실행할 수 있다. 대화마다 한 번에 하나만 이어 간다
-        self._locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+        # 기다리는 요청이 없으면 잠금을 지워 지금까지 받은 대화 번호만큼 쌓이지 않게 한다
+        self._locks: dict[str, asyncio.Lock] = {}
+        self._holders: dict[str, int] = {}
 
     async def chat(self, question: str, token: str) -> Answer:
         graph = await self._graph(token)
@@ -58,9 +59,17 @@ class AgentService:
         return await self._guard(start(graph, conversation_id, question, self._max_tool_calls))
 
     async def resume(self, conversation_id: str, decision: str, token: str) -> Answer:
-        async with self._locks[conversation_id]:
-            graph = await self._graph(token)
-            return await self._guard(resume(graph, conversation_id, decision, self._max_tool_calls))
+        lock = self._locks.setdefault(conversation_id, asyncio.Lock())
+        self._holders[conversation_id] = self._holders.get(conversation_id, 0) + 1
+        try:
+            async with lock:
+                graph = await self._graph(token)
+                return await self._guard(resume(graph, conversation_id, decision, self._max_tool_calls))
+        finally:
+            self._holders[conversation_id] -= 1
+            if not self._holders[conversation_id]:
+                del self._holders[conversation_id]
+                del self._locks[conversation_id]
 
     async def _graph(self, token: str) -> CompiledStateGraph:  # type: ignore[type-arg]
         try:
@@ -78,6 +87,8 @@ class AgentService:
             if status := core_rejected(e):
                 # 도구 목록을 받은 뒤 LLM을 기다리는 사이에 토큰이 만료되면 도구를 부를 때 거절된다
                 raise TokenError(status, *REJECTED[status]) from e
+            if isinstance(e, CoreUnreachable):
+                raise AgentUnavailable("CORE_UNAVAILABLE", "core에 닿지 못했습니다. 다시 이어 가 주세요") from e
             if not isinstance(e, LLM_ERRORS):
                 raise
             # LLM 서버의 오류만 바꾼다. 우리 코드의 버그는 위에서 그대로 올려 500과 로그로 드러나게 한다

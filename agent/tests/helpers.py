@@ -1,6 +1,7 @@
 """시험이 함께 쓰는 가짜 LLM, 가짜 도구, 시험용 키."""
 
 import base64
+import json
 import time
 from collections.abc import Sequence
 from typing import Any
@@ -13,7 +14,7 @@ from langchain_core.callbacks import CallbackManagerForLLMRun
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
-from langchain_core.tools import BaseTool, StructuredTool
+from langchain_core.tools import BaseTool, StructuredTool, ToolException
 from pydantic import Field
 
 
@@ -134,3 +135,43 @@ class KeyPair:
         if scope is not None:
             claims["scope"] = scope
         return jwt.encode(claims, self.private, algorithm="RS256")
+
+
+# 변경 도구의 가짜. 그래프, 속성 시험, 서비스 시험이 함께 쓴다
+PROPOSE_ARGS = {"workOrderNo": "WO-31", "toEquipmentCode": "eq10", "toWorkDate": "2026-12-05", "reason": "eq09 고장"}
+PROPOSED = json.dumps({"changeRequestId": 12, "status": "PROPOSED", "preview": {}})
+
+
+def propose_tool(result: str = PROPOSED, calls: list[dict[str, Any]] | None = None) -> BaseTool:
+    """변경안을 올리는 가짜 도구. core처럼 읽기 표시가 거짓이다."""
+
+    def run(**kwargs: Any) -> str:
+        if calls is not None:
+            calls.append(kwargs)
+        if not result.startswith("{"):
+            # core의 업무 오류. MCP 어댑터처럼 status="error"인 결과가 되게 한다
+            raise ToolException(result)
+        return result
+
+    return StructuredTool.from_function(
+        func=run,
+        name="propose_work_order_change",
+        description="가짜 변경안 올리기",
+        args_schema={"type": "object", "properties": {}, "additionalProperties": True},
+        metadata={"readOnlyHint": False},
+        handle_tool_error=lambda e: str(e),
+    )
+
+
+def execute_tool(executed: list[Any], result: str = '{"changeRequestId": 12, "status": "EXECUTED"}') -> BaseTool:
+    def run(**kwargs: Any) -> str:
+        executed.append(kwargs.get("changeRequestId"))
+        return result
+
+    return StructuredTool.from_function(
+        func=run,
+        name="execute_change",
+        description="가짜 실행",
+        args_schema={"type": "object", "properties": {}, "additionalProperties": True},
+        metadata={"readOnlyHint": False},
+    )

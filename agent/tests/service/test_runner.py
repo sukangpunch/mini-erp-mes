@@ -6,13 +6,22 @@ import google.genai.errors
 import httpx2
 import openai
 import pytest
-from langchain_core.tools import BaseTool
+from langchain_core.tools import BaseTool, StructuredTool
 
 from agent.config.auth import TokenError
 from agent.graph.graph import ConversationNotFound, ConversationNotWaiting
 from agent.service.runner import AgentService, AgentUnavailable
-from tests.graph.test_approval import execute_tool, propose_tool
-from tests.helpers import FailingChatModel, ScriptedChatModel, call, failing_tool, fake_tool, rejected_by_core, say
+from tests.helpers import (
+    FailingChatModel,
+    ScriptedChatModel,
+    call,
+    execute_tool,
+    failing_tool,
+    fake_tool,
+    propose_tool,
+    rejected_by_core,
+    say,
+)
 
 
 def test_받은_토큰으로_도구를_가져와_답한다() -> None:
@@ -169,3 +178,47 @@ def test_같은_대화를_동시에_두_번_이어_가도_실행은_한_번이�
 
     assert executed == [12]
     assert sorted(outcomes) == ["Answer", "ConversationNotWaiting"]
+
+
+def test_이어_가기가_끝나면_대화의_잠금을_남기지_않는다() -> None:
+    async def load_tools(token: str) -> list[BaseTool]:
+        return [propose_tool(), execute_tool([])]
+
+    llm = ScriptedChatModel(
+        responses=[call("propose_work_order_change", {}, "c1"), say("기다립니다."), say("옮겼습니다.")],
+    )
+    service = AgentService(llm, load_tools, max_tool_calls=10)
+
+    async def scenario() -> None:
+        first = await service.chat("옮겨 줘", "t")
+        await service.resume(first.conversation_id, "APPROVED", "t")
+        with pytest.raises(ConversationNotFound):
+            await service.resume("없는-대화", "APPROVED", "t")
+
+    asyncio.run(scenario())
+
+    assert service._locks == {}
+
+
+def test_실행에서_core에_닿지_못하면_503_CORE_UNAVAILABLE() -> None:
+    def run(**kwargs: object) -> str:
+        raise ConnectionError("끊김")
+
+    down = StructuredTool.from_function(
+        func=run, name="execute_change", description="x", args_schema={"type": "object", "additionalProperties": True}
+    )
+
+    async def load_tools(token: str) -> list[BaseTool]:
+        return [propose_tool(), down]
+
+    llm = ScriptedChatModel(responses=[call("propose_work_order_change", {}, "c1"), say("기다립니다.")])
+    service = AgentService(llm, load_tools, max_tool_calls=10)
+
+    async def scenario() -> None:
+        first = await service.chat("옮겨 줘", "t")
+        await service.resume(first.conversation_id, "APPROVED", "t")
+
+    with pytest.raises(AgentUnavailable) as raised:
+        asyncio.run(scenario())
+
+    assert raised.value.code == "CORE_UNAVAILABLE"

@@ -1,63 +1,34 @@
 """그래프: 변경안을 올리면 멈추고, 승인이나 거절을 받아 이어 간다 (조각 2)."""
 
 import asyncio
-import json
 from pathlib import Path
 from typing import Any
 
 import httpx2
 import openai
 import pytest
-from langchain_core.messages import HumanMessage, ToolMessage
-from langchain_core.tools import BaseTool, StructuredTool, ToolException
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.tools import BaseTool, StructuredTool
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from agent.graph.graph import (
     ConversationNotFound,
     ConversationNotWaiting,
+    CoreUnreachable,
     build_graph,
     resume,
     start,
 )
-from tests.helpers import ScriptedChatModel, call, fake_tool, rejected_by_core, say
-
-PROPOSE_ARGS = {"workOrderNo": "WO-31", "toEquipmentCode": "eq10", "toWorkDate": "2026-12-05", "reason": "eq09 고장"}
-PROPOSED = json.dumps({"changeRequestId": 12, "status": "PROPOSED", "preview": {}})
-
-
-def propose_tool(result: str = PROPOSED, calls: list[dict[str, Any]] | None = None) -> BaseTool:
-    """변경안을 올리는 가짜 도구. core처럼 읽기 표시가 거짓이다."""
-
-    def run(**kwargs: Any) -> str:
-        if calls is not None:
-            calls.append(kwargs)
-        if not result.startswith("{"):
-            # core의 업무 오류. MCP 어댑터처럼 status="error"인 결과가 되게 한다
-            raise ToolException(result)
-        return result
-
-    return StructuredTool.from_function(
-        func=run,
-        name="propose_work_order_change",
-        description="가짜 변경안 올리기",
-        args_schema={"type": "object", "properties": {}, "additionalProperties": True},
-        metadata={"readOnlyHint": False},
-        handle_tool_error=lambda e: str(e),
-    )
-
-
-def execute_tool(executed: list[Any], result: str = '{"changeRequestId": 12, "status": "EXECUTED"}') -> BaseTool:
-    def run(**kwargs: Any) -> str:
-        executed.append(kwargs.get("changeRequestId"))
-        return result
-
-    return StructuredTool.from_function(
-        func=run,
-        name="execute_change",
-        description="가짜 실행",
-        args_schema={"type": "object", "properties": {}, "additionalProperties": True},
-        metadata={"readOnlyHint": False},
-    )
+from tests.helpers import (
+    PROPOSE_ARGS,
+    ScriptedChatModel,
+    call,
+    execute_tool,
+    fake_tool,
+    propose_tool,
+    rejected_by_core,
+    say,
+)
 
 
 def proposing_llm() -> ScriptedChatModel:
@@ -328,3 +299,72 @@ def test_변경안을_올렸다는데_번호가_없으면_조용히_넘어가지
 
     with pytest.raises(RuntimeError):
         asyncio.run(start(graph, "c7", "옮겨 줘"))
+
+
+def test_변경안을_올린_뒤_같은_차례의_다른_도구는_부르지_않는다() -> None:
+    rejected: list[Any] = []
+
+    def run(**kwargs: Any) -> str:
+        rejected.append(kwargs)
+        raise rejected_by_core(401)
+
+    stock = StructuredTool.from_function(
+        func=run, name="get_stock", description="x", args_schema={"type": "object", "additionalProperties": True}
+    )
+    both = AIMessage(
+        content="",
+        tool_calls=[
+            {"name": "propose_work_order_change", "args": PROPOSE_ARGS, "id": "c1", "type": "tool_call"},
+            {"name": "get_stock", "args": {}, "id": "c2", "type": "tool_call"},
+        ],
+    )
+    llm = ScriptedChatModel(responses=[both, say("기다립니다.")])
+    graph = build_graph(llm, [propose_tool(), stock], execute_tool([]))
+
+    waiting = asyncio.run(start(graph, "c7", "옮겨 줘"))
+
+    assert waiting.status == "WAITING_APPROVAL"
+    assert waiting.change_request_id == 12
+    assert rejected == []
+
+
+def test_실행에서_core에_닿지_못하면_실패로_끝내지_않고_다시_이어_갈_수_있다() -> None:
+    executed: list[Any] = []
+    down = {"left": 1}
+
+    def run(**kwargs: Any) -> str:
+        if down["left"]:
+            down["left"] -= 1
+            raise ConnectionError("core에 닿지 못함")
+        executed.append(kwargs.get("changeRequestId"))
+        return '{"changeRequestId": 12, "status": "EXECUTED"}'
+
+    flaky = StructuredTool.from_function(
+        func=run, name="execute_change", description="x", args_schema={"type": "object", "additionalProperties": True}
+    )
+    graph = build_graph(proposing_llm(), tools(), flaky)
+    asyncio.run(start(graph, "c7", "옮겨 줘"))
+
+    with pytest.raises(CoreUnreachable):
+        asyncio.run(resume(graph, "c7", "APPROVED"))
+    done = asyncio.run(resume(graph, "c7", "APPROVED"))
+
+    assert executed == [12]
+    assert done.status == "ANSWERED"
+
+
+def test_이미_실행된_변경안이면_실행했다고_알린다() -> None:
+    class Already(StructuredTool):
+        async def ainvoke(self, input: Any, config: Any = None, **kwargs: Any) -> ToolMessage:
+            text = "CHANGE_REQUEST_ALREADY_EXECUTED: 이미 실행한 변경안입니다 (12)"
+            return ToolMessage(text, tool_call_id=input["id"], name="execute_change", status="error")
+
+    llm = proposing_llm()
+    already = Already(name="execute_change", description="x", args_schema={"type": "object"}, func=lambda: "")
+    graph = build_graph(llm, tools(), already)
+    asyncio.run(start(graph, "c7", "옮겨 줘"))
+
+    asyncio.run(resume(graph, "c7", "APPROVED"))
+
+    note = llm.seen[-1][-1].text
+    assert "시스템이 실행했다" in note

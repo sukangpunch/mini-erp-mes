@@ -22,8 +22,7 @@ from langchain_core.messages import AIMessage
 from langchain_core.tools import BaseTool, StructuredTool, ToolException
 
 from agent.graph.graph import ConversationNotWaiting, build_graph, resume, start
-from tests.graph.test_approval import execute_tool
-from tests.helpers import ScriptedChatModel, call, fake_tool, say
+from tests.helpers import ScriptedChatModel, call, execute_tool, fake_tool, say
 
 STEPS = st.sampled_from(["say", "get_stock", "propose", "execute"])
 
