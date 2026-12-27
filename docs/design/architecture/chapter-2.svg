@@ -62,11 +62,13 @@
 <text x="598.0" y="2253.6" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">작업지시(RELEASED). 조립은 사출</tspan></text>
 <text x="598.0" y="2274.6" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">다음 근무일부터</tspan></text></g>
 <rect x="928" y="2092" width="280" height="210" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
-<g fill="#2b2b2b"><text x="942.0" y="2152.4" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">수집과 매분 실적</tspan></text>
-<text x="942.0" y="2177.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">수집기가 사이클과 상태를 중복</tspan></text>
-<text x="942.0" y="2201.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">없이 적음. 매분 사이클 ×</tspan></text>
-<text x="942.0" y="2226.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">캐비티 − 불량 = 양품을 다시 셈.</tspan></text>
-<text x="942.0" y="2251.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">작업지시는 RUNNING</tspan></text></g>
+<g fill="#2b2b2b"><text x="942.0" y="2127.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">수집과 매분 실적</tspan></text>
+<text x="942.0" y="2152.4" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">수집기가 사이클, 상태, 자재</tspan></text>
+<text x="942.0" y="2177.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">투입을 중복 없이 적음. 처음</tspan></text>
+<text x="942.0" y="2201.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">보는 LOT는 입고 기록 없이</tspan></text>
+<text x="942.0" y="2226.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">만듦. 매분 사이클 × 캐비티 −</tspan></text>
+<text x="942.0" y="2251.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">불량 = 양품을 다시 셈.</tspan></text>
+<text x="942.0" y="2275.6" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">작업지시는 RUNNING</tspan></text></g>
 <rect x="1272" y="2092" width="280" height="210" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
 <g fill="#2b2b2b"><text x="1286.0" y="2120.5" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="700">마감</tspan></text>
 <text x="1286.0" y="2141.5" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 교대 끝(06·18시): 그 교대의</tspan></text>
