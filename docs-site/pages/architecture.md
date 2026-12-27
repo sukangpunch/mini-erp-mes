@@ -63,7 +63,7 @@ sequenceDiagram
 | --- | --- | --- |
 | core | 업무 API, 수집기, 배치, MCP 서버, SSE, DB 스키마 | Kotlin, Spring Boot, MyBatis, Flyway |
 | 시뮬레이터 | 설비 20대의 흉내. core의 게임 시계를 따라 사건과 계측값을 보냄. 과거 데이터도 같은 길로 | Python |
-| 운영 에이전트 | 질문에 답함. 조회 도구만 씀. 변경안은 다음 조각 | Python, FastAPI, LangGraph, 로컬 mlxcel |
+| 운영 에이전트 | 질문에 답하고, 부탁하면 작업지시를 옮기는 변경안을 올림. 사람의 승인을 기다리는 동안 대화를 SQLite에 저장해 멈추고, 승인되면 이어서 실행함 | Python, FastAPI, LangGraph, 로컬 mlxcel |
 | 화면 | 픽셀 공장 화면, 현황판, 승인 화면 | React, Canvas |
 | DB | 업무 데이터와 문서 검색 | Oracle Free (VECTOR 타입 포함) |
 | 브로커 | 설비 메시지의 중계 | RabbitMQ (MQTT 플러그인) |

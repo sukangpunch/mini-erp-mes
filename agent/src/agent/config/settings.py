@@ -24,3 +24,5 @@ class Settings(BaseSettings):
     # 로컬 서버는 키가 없어도 된다. 서버에 키를 걸었거나 gemini를 쓰면 넣는다
     llm_api_key: SecretStr | None = None
     max_tool_calls: int = 10
+    # 승인을 기다리며 멈춘 대화를 저장하는 SQLite 파일(조각 2 결정 3). 깃에 올리지 않는다
+    checkpoint_path: str = "data/checkpoints.sqlite"

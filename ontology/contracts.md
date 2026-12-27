@@ -331,9 +331,10 @@ data: {}
 
 | 경로 | 하는 일 | 로그인 |
 | --- | --- | --- |
-| `POST /agent/chat` | 질문(`question`, 2000자까지)을 보내고 답(`answer`)과 LLM이 부른 도구의 이름(`toolCalls`, 없는 도구를 부른 시도도 들어감)을 받음. 지금은 JSON 하나이고 스트리밍은 화면을 붙일 때 정함(#207) | 에이전트용 JWT |
+| `POST /agent/chat` | 질문(`question`, 2000자까지)을 보내고 대화 번호(`conversationId`), 상태(`status`), 답(`answer`), 부른 도구의 이름(`toolCalls`, 없는 도구를 부른 시도와 승인 뒤 시스템이 부른 `execute_change`도 들어감), 올린 변경안의 번호(`changeRequestId`, 없으면 null)를 받음. 상태는 끝났으면 `ANSWERED`, 변경안을 올려 사람의 승인을 기다리며 멈췄으면 `WAITING_APPROVAL`. 지금은 JSON 하나이고 스트리밍은 화면을 붙일 때 정함(#207, #209) | 에이전트용 JWT |
+| `POST /agent/chat/{conversationId}/resume` | 사람이 core에서 변경안을 승인하거나 거절한 뒤 그 결과(`decision`: `APPROVED`, `REJECTED`)를 실어 멈춘 대화를 이어 감. 승인이면 에이전트가 `execute_change`를 부르고 결과를 답함. 응답은 `/agent/chat`과 같음. 없는 대화는 404 `CONVERSATION_NOT_FOUND`, 기다리는 중이 아닌 대화(끝났거나 이미 이어 간 것)는 409 `CONVERSATION_NOT_WAITING`. 같은 대화는 한 번에 하나씩 차례로 이어 가고, 앞의 요청이 대화를 끝냈으면 뒤의 요청은 409다. 실행을 부르다 core에 닿지 못하면 503 `CORE_UNAVAILABLE`이고 같은 대화를 다시 이어 가면 실행을 다시 부른다. "승인"을 받았는데 core가 아직 승인하지 않았으면(`CHANGE_REQUEST_NOT_APPROVED`) 끝내지 않고 다시 `WAITING_APPROVAL`이다. 이어 가다 중간에 실패하면(실행 중의 토큰 거절 등) 같은 대화를 다시 이어 갈 수 있다(#209) | 에이전트용 JWT. 대화를 시작한 사람이 아니어도 됨 |
 
-Nginx가 `/agent`를 agent 서비스로 직접 보냅니다. 에이전트는 웹이 넘긴 에이전트용 JWT를 core의 검증 키로 검증하고 MCP 호출에 그대로 싣습니다. 없거나 틀리면 401 `UNAUTHENTICATED`, 사람용이면 403 `TOKEN_NOT_ALLOWED`이고 오류의 모양은 core와 같습니다. 도구 목록을 받은 뒤 도구를 부르다 core가 토큰을 거절해도 같은 401, 403을 돌려줍니다. 에이전트는 core가 읽기만 한다고 표시한 도구만 LLM에 보입니다. 변경 도구는 승인 단계와 함께 엽니다(#207). 사람용 JWT는 에이전트에게 넘기지 않습니다(AUTH-07). 호출 횟수 제한과 LLM 예산 상한은 agent 서비스가 겁니다. 지금은 질문 하나의 도구 호출 10번 상한만 있고, LLM 예산 상한은 공급자를 6단계에서 정할 때 겁니다(로컬 mlxcel은 돈이 들지 않음).
+Nginx가 `/agent`를 agent 서비스로 직접 보냅니다. 에이전트는 웹이 넘긴 에이전트용 JWT를 core의 검증 키로 검증하고 MCP 호출에 그대로 싣습니다. 없거나 틀리면 401 `UNAUTHENTICATED`, 사람용이면 403 `TOKEN_NOT_ALLOWED`이고 오류의 모양은 core와 같습니다. 도구 목록을 받은 뒤 도구를 부르다 core가 토큰을 거절해도 같은 401, 403을 돌려줍니다. 에이전트는 core가 읽기만 한다고 표시한 도구만 LLM에 보입니다. 변경 도구 가운데 LLM에게 보이는 것은 변경안 올리기(`propose_work_order_change`)뿐이고, `execute_change`는 승인으로 이어 갈 때 에이전트의 코드가 부릅니다. 이어 갈 때의 결과는 화면의 말을 믿고 따르되, 실행해도 되는지는 core가 변경안의 상태를 보고 판단합니다(APV-06). 변경안을 올려 멈춘 대화는 에이전트 서버 옆의 SQLite 파일(체크포인트)에 남아 서버를 다시 켜도 이어 갈 수 있습니다. 체크포인트는 대화가 어디까지 갔는지만 기억하고 승인의 근거가 아닙니다(#209). 사람용 JWT는 에이전트에게 넘기지 않습니다(AUTH-07). 호출 횟수 제한과 LLM 예산 상한은 agent 서비스가 겁니다. 지금은 질문 하나의 도구 호출 10번 상한만 있고, LLM 예산 상한은 공급자를 6단계에서 정할 때 겁니다(로컬 mlxcel은 돈이 들지 않음).
 
 ## 아직 정하지 않은 것
 
