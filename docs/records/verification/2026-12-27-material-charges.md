@@ -70,9 +70,11 @@ eq12의 08:00 ~ 09:00 구간에서는 구간 전의 줄이 자재마다 하나�
 
 ```bash
 cd infra && docker compose -p mini-erp-mes -f docker-compose.yml -f docker-compose.local.yml up -d --build
-mlxcel-server -m mlx-community/Qwen3.8-27B-4bit --port 8081 --host 127.0.0.1
+mlxcel-server -m mlx-community/Qwen3.8-27B-4bit --port 8081 --host 127.0.0.1   # 터미널 하나
+cd agent && JWT_PUBLIC_KEY=… AGENT_LLM_MODEL=Qwen3.8-27B-4bit uv run agent        # 다른 터미널. 키는 infra/docker-compose.local.yml 의 값
 curl -s -X POST localhost:8080/api/game-clock/start
 # 사람용 토큰으로 POST /api/auth/agent-token → 에이전트용 토큰
-# get_material_charges {"equipmentCode":"eq08","from":"2026-12-06T05:00","to":"2026-12-06T12:00"}
-# POST 127.0.0.1:8000/agent/chat {"question": "..."}
+# 에이전트용 토큰으로 /mcp 의 get_material_charges {"equipmentCode":"eq08","from":"2026-12-06T05:00","to":"2026-12-06T12:00"}
+curl -X POST 127.0.0.1:8000/agent/chat -H "Authorization: Bearer {에이전트용}" -H "Content-Type: application/json" \
+  -d '{"question":"eq08에서 오늘 07시부터 08시까지 만든 성형품은 어떤 수지 LOT로 만들었어? 그 LOT의 공급사도 알려줘."}'
 ```

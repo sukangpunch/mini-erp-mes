@@ -233,7 +233,7 @@ objects:
     mcp_tools: [get_material_charges]
     links:
       of: { to: Item }
-      receivedBy: { to: PurchaseOrder }
+      receivedBy: { to: PurchaseOrder, ko: "입고 기록 없는 LOT(#213 전에 투입 보고로 처음 본 것)는 주문이 없다" }
 
   MaterialCharge:
     ko: 자재 투입
@@ -245,7 +245,7 @@ objects:
     links:
       into: { to: Equipment }
       from: { to: MaterialLot }
-      reduces: { to: Stock }
+      reduces: { to: Stock, ko: "입고가 생기는 #213 전까지는 재고를 줄이지 않는다" }
 
   Stock:
     ko: 재고

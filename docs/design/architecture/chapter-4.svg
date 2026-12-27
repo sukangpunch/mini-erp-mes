@@ -78,9 +78,9 @@
 <text x="974.0" y="5437.9" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 금형·설비 고르기, 지시 수량 = 필요 ÷</tspan></text>
 <text x="987.0" y="5458.9" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">수율</tspan></text>
 <text x="974.0" y="5479.9" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 설비별 작업지시 목록을 MQTT에 걸기</tspan></text>
-<text x="974.0" y="5501.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 수집기: 설비 + 순번으로 중복 거름. 늦게</tspan></text>
-<text x="987.0" y="5522.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">온 사이클은 바로 정정. 새 자재 LOT는</tspan></text>
-<text x="987.0" y="5543.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">입고 기록 없이 만듦</tspan></text>
+<text x="974.0" y="5501.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 수집기: 설비 + 순번으로 중복 거름.</tspan></text>
+<text x="987.0" y="5522.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">마감한 작업지시에 늦게 온 사이클은 바로</tspan></text>
+<text x="987.0" y="5543.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">정정. 새 LOT는 입고 없이 만듦</tspan></text>
 <text x="974.0" y="5564.0" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 매분 실적: 사이클 × 캐비티 − 불량</tspan></text>
 <text x="974.0" y="5585.1" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">• 교대·작업지시 마감, 조립은 쓴 성형품</tspan></text>
 <text x="987.0" y="5606.1" font-size="14.5" text-anchor="start" xml:space="preserve"><tspan font-weight="400">빼기</tspan></text>

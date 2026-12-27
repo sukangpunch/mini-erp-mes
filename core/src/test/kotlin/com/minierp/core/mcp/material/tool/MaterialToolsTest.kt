@@ -134,6 +134,18 @@ class MaterialToolsTest {
             }
 
             @Test
+            fun `구간의 끝이 시작보다 앞이면 오류 결과에 INVALID_REQUEST 와 그 까닭을 담는다`() {
+                // given: MCH-05. 18:00 ~ 14:00 은 거꾸로 된 구간이다
+
+                // when
+                val result = client.call("get_material_charges", mapOf("equipmentCode" to "eq03", "from" to "2026-11-24T18:00", "to" to "2026-11-24T14:00"))
+
+                // then
+                assertThat(result.isError()).isTrue()
+                assertThat(client.errorOf(result)).isEqualTo("INVALID_REQUEST: 요청의 값이 올바르지 않습니다 (to 는 from 보다 늦어야 합니다)")
+            }
+
+            @Test
             fun `구간이 7일을 넘으면 오류 결과에 INVALID_REQUEST 와 그 까닭을 담는다`() {
                 // given: 따로 준비할 것이 없다
 
