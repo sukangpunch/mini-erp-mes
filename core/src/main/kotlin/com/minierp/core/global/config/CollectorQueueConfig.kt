@@ -26,6 +26,7 @@ class CollectorQueueConfig {
             deadExchange,
             *eventQueue(CYCLE_QUEUE, CYCLE_ROUTING_KEY, deadExchange),
             *eventQueue(STATUS_QUEUE, STATUS_ROUTING_KEY, deadExchange),
+            *eventQueue(CHARGE_QUEUE, CHARGE_ROUTING_KEY, deadExchange),
         )
     }
 
@@ -45,10 +46,12 @@ class CollectorQueueConfig {
     companion object {
         const val CYCLE_QUEUE = "events.cycle"
         const val STATUS_QUEUE = "events.status"
+        const val CHARGE_QUEUE = "events.charge"
         const val DEAD_SUFFIX = ".dead"
         private const val DEAD_EXCHANGE = "events.dead"
         private const val TOPIC_EXCHANGE = "amq.topic"
         private const val CYCLE_ROUTING_KEY = "factory.*.cycle"
         private const val STATUS_ROUTING_KEY = "factory.*.status"
+        private const val CHARGE_ROUTING_KEY = "factory.*.charge"
     }
 }

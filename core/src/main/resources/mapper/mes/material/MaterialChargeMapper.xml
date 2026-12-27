@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.mes.material.mapper.MaterialChargeMapper">
+
+    <select id="findNextMaterialChargeId" resultType="long" flushCache="true">
+        SELECT seq_material_charge.NEXTVAL
+        FROM dual
+    </select>
+
+    <!-- 같은 설비, 같은 순번이 없을 때만 넣는다. 있으면 아무것도 하지 않아 0 줄이 된다 -->
+    <insert id="mergeMaterialCharge">
+        MERGE INTO material_charge mc
+        USING (SELECT #{equipmentId} AS equipment_id, #{chargeSeq} AS charge_seq FROM dual) src
+        ON (mc.equipment_id = src.equipment_id AND mc.charge_seq = src.charge_seq)
+        WHEN NOT MATCHED THEN
+            INSERT (charge_id, equipment_id, charge_seq, lot_id, qty, charged_at)
+            VALUES (#{chargeId}, #{equipmentId}, #{chargeSeq}, #{lotId}, #{qty}, #{chargedAt})
+    </insert>
+
+    <select id="findMaterialChargeByChargeSeq" resultType="com.minierp.core.mes.material.domain.MaterialCharge">
+        SELECT mc.charge_id, mc.equipment_id, mc.charge_seq, mc.lot_id, mc.qty, mc.charged_at
+        FROM material_charge mc
+        WHERE mc.equipment_id = #{equipmentId}
+          AND mc.charge_seq = #{chargeSeq}
+    </select>
+
+    <!-- 구간 안의 투입과, 자재마다 구간 시작 전의 마지막 투입 하나(MCH-02, MCH-03). 수지와 마스터배치는 통이 따로라 자재마다다.
+         입고 기록 없는 LOT 는 주문이 비어 있어 공급사와 입고 시각이 비어 나온다(MCH-04) -->
+    <select id="findMaterialChargeLines" resultType="com.minierp.core.mes.material.dto.internal.MaterialChargeLineDto"><![CDATA[
+        SELECT c.charged_at, c.charge_seq, i.item_code, i.item_name, ml.lot_no, c.qty, s.supplier_name, ml.received_at, c.before_range
+        FROM (
+            SELECT mc.lot_id, mc.charged_at, mc.charge_seq, mc.qty, FALSE AS before_range
+            FROM material_charge mc
+            WHERE mc.equipment_id = #{equipmentId}
+              AND mc.charged_at >= #{from}
+              AND mc.charged_at < #{to}
+            UNION ALL
+            SELECT b.lot_id, b.charged_at, b.charge_seq, b.qty, TRUE AS before_range
+            FROM (
+                SELECT mc.lot_id, mc.charged_at, mc.charge_seq, mc.qty,
+                       ROW_NUMBER() OVER (PARTITION BY ml.item_id ORDER BY mc.charged_at DESC, mc.charge_seq DESC) AS rn
+                FROM material_charge mc
+                JOIN material_lot ml ON ml.lot_id = mc.lot_id
+                WHERE mc.equipment_id = #{equipmentId}
+                  AND mc.charged_at < #{from}
+            ) b
+            WHERE b.rn = 1
+        ) c
+        JOIN material_lot ml ON ml.lot_id = c.lot_id
+        JOIN item i ON i.item_id = ml.item_id
+        LEFT JOIN purchase_order po ON po.purchase_order_id = ml.purchase_order_id
+        LEFT JOIN supplier s ON s.supplier_id = po.supplier_id
+        ORDER BY c.charged_at, c.charge_seq
+    ]]></select>
+</mapper>

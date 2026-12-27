@@ -1,5 +1,6 @@
 package com.minierp.core.mes.collector.listener
 
+import com.minierp.core.mes.collector.dto.internal.ChargeMessageDto
 import com.minierp.core.mes.collector.dto.internal.CycleMessageDto
 import com.minierp.core.mes.collector.dto.internal.StatusMessageDto
 import com.minierp.core.mes.collector.facade.CollectorFacade
@@ -37,6 +38,11 @@ class EventMessageListener(
     @RabbitListener(queues = [CollectorQueueConfig.STATUS_QUEUE])
     fun onStatus(message: Message) {
         receive(message) { collectorFacade.recordStatus(jsonMapper.readValue(it, StatusMessageDto::class.java)) }
+    }
+
+    @RabbitListener(queues = [CollectorQueueConfig.CHARGE_QUEUE])
+    fun onCharge(message: Message) {
+        receive(message) { collectorFacade.recordCharge(jsonMapper.readValue(it, ChargeMessageDto::class.java)) }
     }
 
     private fun receive(

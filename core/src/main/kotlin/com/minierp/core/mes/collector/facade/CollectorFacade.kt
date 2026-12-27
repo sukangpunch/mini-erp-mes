@@ -1,13 +1,20 @@
 package com.minierp.core.mes.collector.facade
 
+import com.minierp.core.erp.material.service.MaterialLotService
+import com.minierp.core.mes.collector.dto.internal.ChargeMessageDto
 import com.minierp.core.mes.collector.dto.internal.CycleMessageDto
 import com.minierp.core.mes.collector.dto.internal.StatusMessageDto
+import com.minierp.core.mes.collector.exception.CollectorErrorCode.LOT_MATERIAL_MISMATCH
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.SEQ_CONFLICT
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_EQUIPMENT
+import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_MATERIAL
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_WORK_ORDER
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.global.stereotype.Facade
+import com.minierp.core.master.domain.ItemType
 import com.minierp.core.master.service.EquipmentService
+import com.minierp.core.master.service.ItemService
+import com.minierp.core.mes.material.service.MaterialChargeService
 import com.minierp.core.mes.production.domain.CycleLog
 import com.minierp.core.mes.production.domain.RecordOutcome
 import com.minierp.core.mes.production.facade.ProductionResultFacade
@@ -33,6 +40,9 @@ class CollectorFacade(
     private val workOrderService: WorkOrderService,
     private val cycleLogService: CycleLogService,
     private val equipmentStatusLogService: EquipmentStatusLogService,
+    private val itemService: ItemService,
+    private val materialLotService: MaterialLotService,
+    private val materialChargeService: MaterialChargeService,
 
     private val clock: Clock,
 ) {
@@ -76,6 +86,26 @@ class CollectorFacade(
         return accept(outcome, "설비 ${message.equipment}, 상태 ${message.seq}")
     }
 
+    /**
+     * 자재 투입 하나를 적는다. 처음 보는 LOT 는 입고 기록 없이 만든다(COL-07). 재고 이동은 쓰지 않는다(COL-08).
+     * 처음 온 것이면 RECORDED, 같은 것이 다시 왔으면 DUPLICATE 다.
+     */
+    fun recordCharge(message: ChargeMessageDto): RecordOutcome {
+        val target = "설비 ${message.equipment}, 투입 ${message.seq}"
+        val equipmentId = findEquipmentId(message.equipment)
+        // 기준정보와 시뮬레이터의 자재 코드가 어긋난 것이라 드러낸다(COL-09)
+        val material = itemService.findByItemCodes(listOf(message.material))[message.material]?.takeIf { it.itemType == ItemType.RAW }
+            ?: throw BusinessException(UNKNOWN_MATERIAL, listOf("$target, 자재 ${message.material}"))
+
+        val lot = materialLotService.findOrCreateUnreceived(message.lot, material.itemId)
+        if (lot.itemId != material.itemId) throw BusinessException(LOT_MATERIAL_MISMATCH, listOf("$target, LOT ${message.lot}, 자재 ${message.material}"))
+
+        // 양의 칸(NUMBER(12,3))에 들어갈 때 잘리는 자리를 미리 반올림해 다시 온 메시지와 어긋나지 않게 한다
+        val qty = message.kg.setScale(QTY_SCALE, RoundingMode.HALF_UP)
+        val outcome = materialChargeService.record(equipmentId, message.seq, lot.lotId, qty, toColumnTime(message.at))
+        return accept(outcome, target)
+    }
+
     private fun findEquipmentId(equipmentCode: String): Long =
         equipmentService.findIdByCode(equipmentCode) ?: throw BusinessException(UNKNOWN_EQUIPMENT, listOf("설비 $equipmentCode"))
 
@@ -100,5 +130,6 @@ class CollectorFacade(
         private val log = LoggerFactory.getLogger(CollectorFacade::class.java)
         private const val MILLIS_DIGITS = 3
         private const val COLUMN_SCALE = 2
+        private const val QTY_SCALE = 3
     }
 }

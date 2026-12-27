@@ -56,7 +56,7 @@ core가 게임 시계를 쥐고 실제 시간에 배속을 곱해 혼자 돌립�
 | 사이클 | `factory/{설비}/cycle` | 설비 → core | 1 | 아님 | `events.cycle` | `cycle_log` |
 | 설비 상태 | `factory/{설비}/status` | 설비 → core | 1 | 아님 | `events.status` | `equipment_status_log` |
 | 검사 결과 | `factory/{설비}/inspection` | 설비 → core | 1 | 아님 | `events.inspection` | `defect_record` |
-| 자재 투입 | `factory/{설비}/charge` | 설비 → core | 1 | 아님 | `events.charge` | `material_charge`, `stock_movement` |
+| 자재 투입 | `factory/{설비}/charge` | 설비 → core | 1 | 아님 | `events.charge` | `material_charge`, `material_lot`(처음 본 LOT). `stock_movement`는 입고가 생기는 #213부터 |
 | 계측값 | `factory/{설비}/telemetry` | 설비 → core | 0 | 아님 | `telemetry` | 화면, `equipment_telemetry_1m` |
 | 연결 상태 | `factory/{설비}/connection` | 설비 → core | 1 | 맞음 | `events.connection` | 화면의 알람 |
 | 작업지시 목록 | `factory/{설비}/order` | core → 설비 | 1 | 맞음 | (설비가 직접 구독) | |
@@ -81,7 +81,7 @@ core가 게임 시계를 쥐고 실제 시간에 배속을 곱해 혼자 돌립�
 
 이 절과 위의 게임 시계, 작업지시 목록은 구현보다 먼저 정한 계약입니다. 지금은 simulator와 core 모두 MQTT 코드가 없어 "양쪽을 한 커밋에서" 고치는 규칙을 이번에는 지키지 못합니다. core의 발행은 #118의 PR 3, 시뮬레이터의 구독은 PR 4에서 이 계약대로 만들고, 그때부터는 규칙대로 양쪽을 함께 고칩니다.
 
-시뮬레이터는 사건 넷과 계측값을 이 모양으로 보냅니다(#136). core는 사이클과 설비 상태를 먼저 받고(#136의 PR 2, 수집기), 검사 결과와 자재 투입은 다음 묶음에서 받습니다(2026-12-05에 사용자가 정함). 받을 대기열이 없는 동안의 메시지는 브로커가 버립니다. 연결 상태(`connection`)는 아직 보내지 않습니다. 클라이언트 하나가 설비 20대를 흉내 내므로 설비마다 유언을 거는 방법을 따로 정해야 합니다.
+시뮬레이터는 사건 넷과 계측값을 이 모양으로 보냅니다(#136). core는 사이클과 설비 상태를 먼저 받고(#136의 PR 2, 수집기), 검사 결과와 자재 투입은 다음 묶음에서 받습니다(2026-12-05에 사용자가 정함). 자재 투입은 #212에서 받습니다. 입고가 아직 없으므로 처음 보는 LOT는 입고 기록 없는 LOT로 만들고, 재고 이동은 적지 않습니다(2026-12-27에 사용자가 정함). 받을 대기열이 없는 동안의 메시지는 브로커가 버립니다. 연결 상태(`connection`)는 아직 보내지 않습니다. 클라이언트 하나가 설비 20대를 흉내 내므로 설비마다 유언을 거는 방법을 따로 정해야 합니다.
 
 - 칸 이름은 snake_case입니다(2026-12-03에 사용자가 정함). 시뮬레이터의 필드 이름과 DB의 칸 이름이 snake_case이기 때문입니다. core는 메시지용 DTO에만 snake_case를 읽게 하고, REST API는 지금처럼 camelCase입니다.
 - 설비는 `equipment`에 설비 코드로 가리킵니다. 온톨로지의 객체 이름과 토픽의 `{equipment}`에 맞춥니다.
@@ -183,7 +183,7 @@ core가 게임 시계를 쥐고 실제 시간에 배속을 곱해 혼자 돌립�
 | `telemetry` | 안 함 | 있음. 넘치면 오래된 것부터 버림 | 받는 즉시 | 버림 |
 
 - MQTT 토픽 `factory/eq07/cycle`은 RabbitMQ 안에서 `amq.topic` 익스체인지의 라우팅 키 `factory.eq07.cycle`이 됩니다. 대기열은 `factory.*.cycle`처럼 묶습니다.
-- **대기열은 core가 만듭니다.** core가 브로커에 붙을 때 `events.cycle`, `events.status`를 만들어 `amq.topic`에 잇고, 그 따로 빼 두는 대기열 `events.cycle.dead`, `events.status.dead`를 만들어 익스체인지 `events.dead`에 잇습니다(#136). 대기열의 설정은 만든 뒤에 바꿀 수 없어, 바꾸려면 대기열을 지우고 다시 만듭니다. 지우면 남은 메시지도 사라지므로 먼저 비운 뒤에 지웁니다. 지금 서버의 배포는 브로커의 볼륨째 지우고 다시 띄우므로 그때 남은 메시지는 버립니다(`infra/CLAUDE.md`).
+- **대기열은 core가 만듭니다.** core가 브로커에 붙을 때 `events.cycle`, `events.status`, `events.charge`를 만들어 `amq.topic`에 잇고, 그 따로 빼 두는 대기열 `events.cycle.dead`, `events.status.dead`, `events.charge.dead`를 만들어 익스체인지 `events.dead`에 잇습니다(#136, 자재 투입은 #212). 대기열의 설정은 만든 뒤에 바꿀 수 없어, 바꾸려면 대기열을 지우고 다시 만듭니다. 지우면 남은 메시지도 사라지므로 먼저 비운 뒤에 지웁니다. 지금 서버의 배포는 브로커의 볼륨째 지우고 다시 띄우므로 그때 남은 메시지는 버립니다(`infra/CLAUDE.md`).
 - **따로 빼 두는 대기열로 가는 것**: 같은 순번에 다른 내용이 온 메시지(`COL-02`), DB에 없는 설비나 작업지시, 또는 보낸 설비에 잡히지 않은 작업지시를 가리키는 메시지(`COL-04`), 읽지 못하는 메시지, 몇 번 다시 해도 넣지 못한 메시지. 같은 내용이 다시 온 것은 버리고 처리 확인을 보냅니다(`COL-01`). 규칙은 `docs/domain/scenarios/collector.md`에 있습니다.
 - 대기열마다 소비자는 하나입니다. 상태는 넣을 때 앞뒤 이웃을 고치므로 같은 설비의 상태를 동시에 처리하지 않습니다. 소비자를 늘리기 전에 그 방법을 먼저 정합니다.
 - **작업지시는 core가 MQTT 클라이언트로 발행합니다.** AMQP로 발행하면 retained가 되지 않습니다.
@@ -226,7 +226,7 @@ core가 게임 시계를 쥐고 실제 시간에 배속을 곱해 혼자 돌립�
 | 1 | `list_equipment` | 라인과 설비의 목록, 지금 상태와 그 시작, 멈춘 까닭, 걸린 작업지시(도는 것, 없으면 그 작업일에 다음으로 할 것)의 상태와 만든 수량. 언제의 모습인지(게임 시각과 작업일)를 함께 줌 | 조회 | 조회 전용 |
 | 2 | `get_defect_summary` | 작업일의 범위와 묶는 기준(라인, 설비, 품목, 불량 유형)별 불량률. 금형마다의 예상 수율을 만든 수량으로 가중한 예상과의 차이, 초기허용불량의 수, 합계 포함. 설비와 품목으로 거름. 규칙은 `docs/domain/scenarios/defect-summary.md` | 조회 | 조회 전용 |
 | 3 | `get_defect_timeline` | 설비나 작업지시 하나의 불량을 1시간이나 교대 칸마다 찾은 시각으로 셈. 칸마다 불량 수, 초기허용불량의 수, 유형별 수와 전체의 합. 불량이 없는 칸도 0. 설비는 작업일의 범위를 받고 작업지시는 그 작업일이 기간. 규칙은 `docs/domain/scenarios/defect-timeline.md` | 조회 | 조회 전용 |
-| 4 | `get_material_charges` | 설비에 부은 LOT와 시각, 그 LOT의 공급사와 입고일 | 조회 | 조회 전용 |
+| 4 | `get_material_charges` | 설비 하나에 게임 시각 구간(시작 포함, 끝 미포함, 7일까지) 안에 부은 LOT와 시각, 양, 그 LOT의 공급사와 입고일. 자재마다 구간 직전의 마지막 투입 하나를 "구간 전에 부음"으로 함께 줌. 입고 기록 없는 LOT는 공급사와 입고일이 비어 있음. 규칙은 `docs/domain/scenarios/material-charges.md` | 조회 | 조회 전용 |
 | 5 | `get_process_trend` | 설비나 작업지시 하나의 공정값(사이클 타임, 온도, 압력, 속도 등 여덟)을 1시간이나 교대 칸마다 사이클 수와 평균, 최소, 최대로. 사이클이 없는 칸도 줌. 기간 전체의 값을 함께 줘 평소와 견줌. 공정값은 고를 수 있고 조립 설비는 사이클 타임만. 사이클 로그를 core가 DB에서 집계. 규칙은 `docs/domain/scenarios/process-trend.md` | 조회 | 조회 전용 |
 | 6 | `get_telemetry_trend` | 설비의 계측값 1분 요약. 멈춘 구간 포함 | 조회 | 조회 전용 |
 | 7 | `get_equipment_status_history` | 설비 하나의 상태 변화와 정지 사유. 설비 코드와 구간(시작 포함, 끝 미포함)을 받고 구간에 걸친 상태를 시작의 순서로 | 조회 | 조회 전용 |

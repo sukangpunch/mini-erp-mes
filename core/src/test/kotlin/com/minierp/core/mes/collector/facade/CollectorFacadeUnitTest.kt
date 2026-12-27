@@ -1,13 +1,23 @@
 package com.minierp.core.mes.collector.facade
 
+import com.minierp.core.erp.material.domain.MaterialLot
+import com.minierp.core.erp.material.service.MaterialLotService
+import com.minierp.core.mes.collector.dto.internal.ChargeMessageDto
 import com.minierp.core.mes.collector.dto.internal.CycleMessageDto
 import com.minierp.core.mes.collector.dto.internal.CycleValuesDto
 import com.minierp.core.mes.collector.dto.internal.StatusMessageDto
+import com.minierp.core.mes.collector.exception.CollectorErrorCode.LOT_MATERIAL_MISMATCH
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.SEQ_CONFLICT
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_EQUIPMENT
+import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_MATERIAL
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_WORK_ORDER
 import com.minierp.core.global.exception.BusinessException
+import com.minierp.core.master.domain.Item
+import com.minierp.core.master.domain.ItemType
+import com.minierp.core.master.domain.ItemUnit
 import com.minierp.core.master.service.EquipmentService
+import com.minierp.core.master.service.ItemService
+import com.minierp.core.mes.material.service.MaterialChargeService
 import com.minierp.core.erp.stock.exception.StockErrorCode.CORRECTION_EXCEEDS_STOCK
 import com.minierp.core.mes.production.domain.CycleLog
 import com.minierp.core.mes.production.domain.EquipmentStatus
@@ -41,9 +51,14 @@ class CollectorFacadeUnitTest {
     private val workOrderService = mockk<WorkOrderService>()
     private val cycleLogService = mockk<CycleLogService>()
     private val equipmentStatusLogService = mockk<EquipmentStatusLogService>()
+    private val itemService = mockk<ItemService>()
+    private val materialLotService = mockk<MaterialLotService>()
+    private val materialChargeService = mockk<MaterialChargeService>()
     private val clock = Clock.fixed(NOW.atZone(ZONE).toInstant(), ZONE)
-    private val collectorFacade =
-        CollectorFacade(productionResultFacade, equipmentService, workOrderService, cycleLogService, equipmentStatusLogService, clock)
+    private val collectorFacade = CollectorFacade(
+        productionResultFacade, equipmentService, workOrderService, cycleLogService, equipmentStatusLogService,
+        itemService, materialLotService, materialChargeService, clock,
+    )
 
     @BeforeEach
     fun `작업지시는 끝나지 않은 것으로 둔다`() {
@@ -285,7 +300,112 @@ class CollectorFacadeUnitTest {
         }
     }
 
+    @Nested
+    @DisplayName("recordCharge - 자재 투입 하나를 적는다")
+    inner class RecordCharge {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `처음 보는 LOT 면 입고 기록 없이 만든 LOT 에 투입을 잇고 시각은 밀리초까지, 양은 소수 셋째 자리까지 맞춘다 (COL-07)`() {
+                // given
+                every { equipmentService.findIdByCode("eq03") } returns 3
+                every { itemService.findByItemCodes(listOf(RESIN)) } returns mapOf(RESIN to resin())
+                every { materialLotService.findOrCreateUnreceived(LOT, 34) } returns MaterialLot(7, LOT, 34, null, null, null, null)
+                every { materialChargeService.record(3, 12, 7, BigDecimal("25.001"), LocalDateTime.of(2026, 11, 24, 13, 42, 9, 150_000_000)) } returns
+                    RecordOutcome.RECORDED
+
+                // when & then
+                assertThat(collectorFacade.recordCharge(charge(at = LocalDateTime.of(2026, 11, 24, 13, 42, 9, 150_400_000), kg = "25.0005")))
+                    .isEqualTo(RecordOutcome.RECORDED)
+            }
+
+            @Test
+            fun `같은 투입이 다시 오면 DUPLICATE 를 그대로 돌려준다 (COL-01)`() {
+                // given
+                every { equipmentService.findIdByCode("eq03") } returns 3
+                every { itemService.findByItemCodes(listOf(RESIN)) } returns mapOf(RESIN to resin())
+                every { materialLotService.findOrCreateUnreceived(LOT, 34) } returns MaterialLot(7, LOT, 34, null, null, null, null)
+                every { materialChargeService.record(3, 12, 7, any(), any()) } returns RecordOutcome.DUPLICATE
+
+                // when & then
+                assertThat(collectorFacade.recordCharge(charge())).isEqualTo(RecordOutcome.DUPLICATE)
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `같은 순번에 다른 내용이면 SEQ_CONFLICT 로 거절한다 (COL-02)`() {
+                // given
+                every { equipmentService.findIdByCode("eq03") } returns 3
+                every { itemService.findByItemCodes(listOf(RESIN)) } returns mapOf(RESIN to resin())
+                every { materialLotService.findOrCreateUnreceived(LOT, 34) } returns MaterialLot(7, LOT, 34, null, null, null, null)
+                every { materialChargeService.record(3, 12, 7, any(), any()) } returns RecordOutcome.CONFLICT
+
+                // when & then
+                assertThatThrownBy { collectorFacade.recordCharge(charge()) }
+                    .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(SEQ_CONFLICT) }
+            }
+
+            @Test
+            fun `설비가 DB 에 없으면 UNKNOWN_EQUIPMENT 로 거절하고 LOT 를 만들지 않는다`() {
+                // given
+                every { equipmentService.findIdByCode("eq03") } returns null
+
+                // when & then
+                assertThatThrownBy { collectorFacade.recordCharge(charge()) }
+                    .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(UNKNOWN_EQUIPMENT) }
+                verify(exactly = 0) { materialLotService.findOrCreateUnreceived(any(), any()) }
+            }
+
+            @Test
+            fun `자재가 DB 에 없거나 원자재가 아니면 UNKNOWN_MATERIAL 로 거절하고 LOT 를 만들지 않는다 (COL-09)`() {
+                // given: 처음은 없는 코드, 다음은 성형품이다
+                every { equipmentService.findIdByCode("eq03") } returns 3
+                every { itemService.findByItemCodes(listOf(RESIN)) } returnsMany listOf(
+                    emptyMap(),
+                    mapOf(RESIN to resin().copy(itemType = ItemType.SEMI, unit = ItemUnit.EA)),
+                )
+
+                // when & then
+                repeat(2) {
+                    assertThatThrownBy { collectorFacade.recordCharge(charge()) }
+                        .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(UNKNOWN_MATERIAL) }
+                }
+                verify(exactly = 0) { materialLotService.findOrCreateUnreceived(any(), any()) }
+            }
+
+            @Test
+            fun `LOT 가 이미 다른 자재의 것이면 LOT_MATERIAL_MISMATCH 로 거절하고 투입을 적지 않는다 (COL-09)`() {
+                // given: LOT 는 R-PP(33)의 것이다
+                every { equipmentService.findIdByCode("eq03") } returns 3
+                every { itemService.findByItemCodes(listOf(RESIN)) } returns mapOf(RESIN to resin())
+                every { materialLotService.findOrCreateUnreceived(LOT, 34) } returns MaterialLot(7, LOT, 33, null, null, null, null)
+
+                // when & then
+                assertThatThrownBy { collectorFacade.recordCharge(charge()) }
+                    .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(LOT_MATERIAL_MISMATCH) }
+                verify(exactly = 0) { materialChargeService.record(any(), any(), any(), any(), any()) }
+            }
+        }
+    }
+
     companion object {
+        private const val RESIN = "R-ASA"
+        private const val LOT = "LOT-R-ASA-2643A7"
+
+        private fun resin() = Item(34, RESIN, "수지 ASA", ItemType.RAW, ItemUnit.KG)
+
+        private fun charge(
+            at: LocalDateTime = AT,
+            kg: String = "25.0",
+        ) = ChargeMessageDto("eq03", 12, at, RESIN, LOT, BigDecimal(kg))
+
         private val AT: LocalDateTime = LocalDateTime.of(2026, 11, 24, 14, 5, 12, 418_000_000)
         private val NOW: LocalDateTime = LocalDateTime.of(2026, 11, 24, 14, 6, 0)
         private val ZONE: ZoneId = ZoneId.of("Asia/Seoul")

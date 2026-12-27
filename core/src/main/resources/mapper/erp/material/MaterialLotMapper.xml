@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.erp.material.mapper.MaterialLotMapper">
+
+    <select id="findNextMaterialLotId" resultType="long" flushCache="true">
+        SELECT seq_material_lot.NEXTVAL
+        FROM dual
+    </select>
+
+    <!-- 같은 LOT 번호가 없을 때만 넣는다. 있으면 아무것도 하지 않아 0 줄이 된다(COL-07) -->
+    <insert id="mergeUnreceivedMaterialLot">
+        MERGE INTO material_lot ml
+        USING (SELECT #{lotNo} AS lot_no FROM dual) src
+        ON (ml.lot_no = src.lot_no)
+        WHEN NOT MATCHED THEN
+            INSERT (lot_id, lot_no, item_id, purchase_order_id, received_at, received_qty, remaining_qty)
+            VALUES (#{lotId}, #{lotNo}, #{itemId}, #{purchaseOrderId}, #{receivedAt}, #{receivedQty}, #{remainingQty})
+    </insert>
+
+    <select id="findMaterialLotByLotNo" resultType="com.minierp.core.erp.material.domain.MaterialLot">
+        SELECT ml.lot_id, ml.lot_no, ml.item_id, ml.purchase_order_id, ml.received_at, ml.received_qty, ml.remaining_qty
+        FROM material_lot ml
+        WHERE ml.lot_no = #{lotNo}
+    </select>
+</mapper>
