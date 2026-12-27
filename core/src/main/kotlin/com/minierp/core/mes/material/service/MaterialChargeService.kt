@@ -20,7 +20,9 @@ class MaterialChargeService(
         equipmentId: Long,
         from: LocalDateTime,
         to: LocalDateTime,
-    ): List<MaterialChargeLineDto> = materialChargeMapper.findMaterialChargeLines(equipmentId, from, to)
+    ): List<MaterialChargeLineDto> =
+        // 하루 넘게 붓지 않은 자재는 호퍼에 없다고 본다(MCH-03)
+        materialChargeMapper.findMaterialChargeLines(equipmentId, from.minusHours(LOOKBACK_HOURS), from, to)
 
     /**
      * 설비가 보낸 투입 하나를 적는다. 같은 설비, 같은 순번이 이미 있으면 내용을 견줘 버리거나(COL-01) 부딪혔다고 알린다(COL-02).
@@ -48,4 +50,8 @@ class MaterialChargeService(
         existing: MaterialCharge,
         incoming: MaterialCharge,
     ): Boolean = existing.lotId == incoming.lotId && existing.chargedAt == incoming.chargedAt && existing.qty.compareTo(incoming.qty) == 0
+
+    companion object {
+        private const val LOOKBACK_HOURS = 24L
+    }
 }

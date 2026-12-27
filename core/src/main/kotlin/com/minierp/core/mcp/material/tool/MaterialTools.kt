@@ -27,7 +27,7 @@ class MaterialTools(
     @McpTool(
         name = "get_material_charges",
         description = "설비 하나에 게임 시각의 구간 동안 부은 자재 LOT 를 본다. 부은 시각, 자재, LOT 번호, 양(kg), 그 LOT 의 공급사와 입고 시각을 " +
-            "부은 시각의 순서로 돌려준다. 자재마다 구간 시작 전의 마지막 투입 하나를 beforeRange 를 true 로 함께 준다. " +
+            "부은 시각의 순서로 돌려준다. 자재마다 구간 시작 전 24시간 안의 마지막 투입 하나를 beforeRange 를 true 로 함께 준다. " +
             "구간이 시작될 때 호퍼에 들어 있던 LOT 이므로, 구간 초반에 만든 것은 그 LOT 로 만든 것이다. " +
             "received 가 false 인 LOT 는 입고 기록이 없어 공급사와 입고 시각이 비어 있다. 구간은 7일을 넘을 수 없다.",
         annotations = McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false),

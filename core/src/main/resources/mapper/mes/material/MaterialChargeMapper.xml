@@ -24,7 +24,7 @@
           AND mc.charge_seq = #{chargeSeq}
     </select>
 
-    <!-- 구간 안의 투입과, 자재마다 구간 시작 전의 마지막 투입 하나(MCH-02, MCH-03). 수지와 마스터배치는 통이 따로라 자재마다다.
+    <!-- 구간 안의 투입과, 자재마다 [lookbackFrom, from) 안의 마지막 투입 하나(MCH-02, MCH-03). 수지와 마스터배치는 통이 따로라 자재마다다.
          입고 기록 없는 LOT 는 주문이 비어 있어 공급사와 입고 시각이 비어 나온다(MCH-04) -->
     <select id="findMaterialChargeLines" resultType="com.minierp.core.mes.material.dto.internal.MaterialChargeLineDto"><![CDATA[
         SELECT c.charged_at, c.charge_seq, i.item_code, i.item_name, ml.lot_no, c.qty, s.supplier_name, ml.received_at, c.before_range
@@ -42,6 +42,7 @@
                 FROM material_charge mc
                 JOIN material_lot ml ON ml.lot_id = mc.lot_id
                 WHERE mc.equipment_id = #{equipmentId}
+                  AND mc.charged_at >= #{lookbackFrom}
                   AND mc.charged_at < #{from}
             ) b
             WHERE b.rn = 1

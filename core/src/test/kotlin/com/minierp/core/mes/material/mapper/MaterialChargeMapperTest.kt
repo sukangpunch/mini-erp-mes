@@ -150,7 +150,7 @@ class MaterialChargeMapperTest {
                 시나리오의_투입()
 
                 // when
-                val lines = materialChargeMapper.findMaterialChargeLines(eq03, at(14, 0), at(18, 0))
+                val lines = materialChargeMapper.findMaterialChargeLines(eq03, at(0, 0), at(14, 0), at(18, 0))
 
                 // then
                 assertThat(lines).extracting("chargeSeq", "lotNo", "itemCode", "beforeRange")
@@ -170,7 +170,7 @@ class MaterialChargeMapperTest {
                 시나리오의_투입()
 
                 // when
-                val lines = materialChargeMapper.findMaterialChargeLines(eq03, at(17, 0), at(18, 0))
+                val lines = materialChargeMapper.findMaterialChargeLines(eq03, at(0, 0), at(17, 0), at(18, 0))
 
                 // then
                 assertThat(lines).extracting("chargeSeq", "beforeRange").containsExactly(tuple(10L, true), tuple(13L, true))
@@ -182,7 +182,7 @@ class MaterialChargeMapperTest {
                 시나리오의_투입()
 
                 // when
-                val lines = materialChargeMapper.findMaterialChargeLines(eq03, at(15, 30), at(16, 0))
+                val lines = materialChargeMapper.findMaterialChargeLines(eq03, at(0, 0), at(15, 30), at(16, 0))
 
                 // then
                 assertThat(lines).extracting("chargeSeq", "beforeRange").containsExactly(tuple(10L, true), tuple(11L, true), tuple(12L, false))
@@ -193,7 +193,21 @@ class MaterialChargeMapperTest {
                 // given: 따로 준비할 것이 없다
 
                 // when & then
-                assertThat(materialChargeMapper.findMaterialChargeLines(eq03, at(14, 0), at(18, 0))).isEmpty()
+                assertThat(materialChargeMapper.findMaterialChargeLines(eq03, at(0, 0), at(14, 0), at(18, 0))).isEmpty()
+            }
+
+            @Test
+            fun `거슬러 볼 시작보다 앞에 부은 것은 구간 전의 투입으로 읽지 않고 시작에 부은 것은 읽는다`() {
+                // given: MCH-03. 마스터배치는 08:00, 수지는 10:00 에 부었다
+                시나리오의_투입()
+
+                // when
+                val fromNine = materialChargeMapper.findMaterialChargeLines(eq03, at(9, 0), at(14, 0), at(18, 0))
+                val fromEight = materialChargeMapper.findMaterialChargeLines(eq03, at(8, 0), at(14, 0), at(18, 0))
+
+                // then
+                assertThat(fromNine).extracting("chargeSeq", "beforeRange").containsExactly(tuple(11L, true), tuple(12L, false), tuple(13L, false))
+                assertThat(fromEight).extracting("chargeSeq").containsExactly(10L, 11L, 12L, 13L)
             }
         }
     }

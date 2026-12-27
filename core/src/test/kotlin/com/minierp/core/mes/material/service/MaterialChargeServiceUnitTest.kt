@@ -77,12 +77,12 @@ class MaterialChargeServiceUnitTest {
         inner class Success {
 
             @Test
-            fun `매퍼가 읽은 줄을 그대로 돌려준다`() {
-                // given
+            fun `구간 시작의 24시간 전부터 거슬러 본 줄을 그대로 돌려준다`() {
+                // given: MCH-03. 하루 넘게 붓지 않은 자재는 호퍼에 없다고 본다
                 val from = AT.minusHours(1)
                 val to = AT.plusHours(1)
                 val lines = listOf(MaterialChargeLineDto(AT, SEQ, "R-ASA", "수지 ASA", "LOT-A", BigDecimal("25"), null, null, false))
-                every { materialChargeMapper.findMaterialChargeLines(EQUIPMENT_ID, from, to) } returns lines
+                every { materialChargeMapper.findMaterialChargeLines(EQUIPMENT_ID, from.minusHours(24), from, to) } returns lines
 
                 // when & then
                 assertThat(materialChargeService.findLines(EQUIPMENT_ID, from, to)).isEqualTo(lines)

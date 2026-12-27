@@ -25,6 +25,7 @@ interface MaterialChargeMapper {
      */
     fun findMaterialChargeLines(
         equipmentId: Long,
+        lookbackFrom: LocalDateTime,
         from: LocalDateTime,
         to: LocalDateTime,
     ): List<MaterialChargeLineDto>
