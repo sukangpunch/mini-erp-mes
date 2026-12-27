@@ -7,6 +7,7 @@ import com.minierp.core.mes.collector.dto.internal.StatusMessageDto
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.LOT_MATERIAL_MISMATCH
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.SEQ_CONFLICT
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_EQUIPMENT
+import com.minierp.core.mes.collector.exception.CollectorErrorCode.NON_POSITIVE_QTY
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_MATERIAL
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_WORK_ORDER
 import com.minierp.core.mes.material.fixture.MaterialFixture
@@ -363,6 +364,20 @@ class CollectorFacadeTest {
                     .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(UNKNOWN_MATERIAL) }
                 assertThatThrownBy { collectorFacade.recordCharge(charge(13, at(13, 42, 9), "S-SM1-LH", "LOT-S-SM1-LH-000001", "25.0")) }
                     .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(UNKNOWN_MATERIAL) }
+                assertThat(materialFixture.LOT들()).isEmpty()
+                assertThat(materialFixture.투입들()).isEmpty()
+            }
+
+            @Test
+            fun `부은 양이 0 이하이면 LOT 도 투입도 적지 않고 NON_POSITIVE_QTY 로 거절한다`() {
+                // given: COL-10
+                masterFixture.원자재(RESIN)
+
+                // when & then
+                assertThatThrownBy { collectorFacade.recordCharge(charge(12, at(13, 42, 9), RESIN, LOT, "0")) }
+                    .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(NON_POSITIVE_QTY) }
+                assertThatThrownBy { collectorFacade.recordCharge(charge(13, at(13, 42, 9), RESIN, LOT, "-25.0")) }
+                    .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(NON_POSITIVE_QTY) }
                 assertThat(materialFixture.LOT들()).isEmpty()
                 assertThat(materialFixture.투입들()).isEmpty()
             }

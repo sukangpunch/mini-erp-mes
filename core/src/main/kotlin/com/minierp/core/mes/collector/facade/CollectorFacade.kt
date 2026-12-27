@@ -5,6 +5,7 @@ import com.minierp.core.mes.collector.dto.internal.ChargeMessageDto
 import com.minierp.core.mes.collector.dto.internal.CycleMessageDto
 import com.minierp.core.mes.collector.dto.internal.StatusMessageDto
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.LOT_MATERIAL_MISMATCH
+import com.minierp.core.mes.collector.exception.CollectorErrorCode.NON_POSITIVE_QTY
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.SEQ_CONFLICT
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_EQUIPMENT
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_MATERIAL
@@ -93,6 +94,11 @@ class CollectorFacade(
     fun recordCharge(message: ChargeMessageDto): RecordOutcome {
         val target = "설비 ${message.equipment}, 투입 ${message.seq}"
         val equipmentId = findEquipmentId(message.equipment)
+        // 양의 칸(NUMBER(12,3))에 들어갈 때 잘리는 자리를 미리 반올림해 다시 온 메시지와 어긋나지 않게 한다
+        val qty = message.kg.setScale(QTY_SCALE, RoundingMode.HALF_UP)
+        // 0 이하는 붓지 않은 LOT 를 부은 것으로 보이게 하므로 LOT 를 만들기 전에 드러낸다(COL-10)
+        if (qty.signum() <= 0) throw BusinessException(NON_POSITIVE_QTY, listOf("$target, 양 ${message.kg}"))
+
         // 기준정보와 시뮬레이터의 자재 코드가 어긋난 것이라 드러낸다(COL-09)
         val material = itemService.findByItemCodes(listOf(message.material))[message.material]?.takeIf { it.itemType == ItemType.RAW }
             ?: throw BusinessException(UNKNOWN_MATERIAL, listOf("$target, 자재 ${message.material}"))
@@ -100,8 +106,6 @@ class CollectorFacade(
         val lot = materialLotService.findOrCreateUnreceived(message.lot, material.itemId)
         if (lot.itemId != material.itemId) throw BusinessException(LOT_MATERIAL_MISMATCH, listOf("$target, LOT ${message.lot}, 자재 ${message.material}"))
 
-        // 양의 칸(NUMBER(12,3))에 들어갈 때 잘리는 자리를 미리 반올림해 다시 온 메시지와 어긋나지 않게 한다
-        val qty = message.kg.setScale(QTY_SCALE, RoundingMode.HALF_UP)
         val outcome = materialChargeService.record(equipmentId, message.seq, lot.lotId, qty, toColumnTime(message.at))
         return accept(outcome, target)
     }

@@ -9,6 +9,7 @@ import com.minierp.core.mes.collector.dto.internal.StatusMessageDto
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.LOT_MATERIAL_MISMATCH
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.SEQ_CONFLICT
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_EQUIPMENT
+import com.minierp.core.mes.collector.exception.CollectorErrorCode.NON_POSITIVE_QTY
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_MATERIAL
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_WORK_ORDER
 import com.minierp.core.global.exception.BusinessException
@@ -376,6 +377,19 @@ class CollectorFacadeUnitTest {
                 repeat(2) {
                     assertThatThrownBy { collectorFacade.recordCharge(charge()) }
                         .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(UNKNOWN_MATERIAL) }
+                }
+                verify(exactly = 0) { materialLotService.findOrCreateUnreceived(any(), any()) }
+            }
+
+            @Test
+            fun `반올림한 양이 0 이하이면 NON_POSITIVE_QTY 로 거절하고 LOT 를 만들지 않는다 (COL-10)`() {
+                // given: 0.0004 는 소수 셋째 자리에서 0 이 된다
+                every { equipmentService.findIdByCode("eq03") } returns 3
+
+                // when & then
+                listOf("0.0004", "0", "-25.0").forEach { kg ->
+                    assertThatThrownBy { collectorFacade.recordCharge(charge(kg = kg)) }
+                        .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(NON_POSITIVE_QTY) }
                 }
                 verify(exactly = 0) { materialLotService.findOrCreateUnreceived(any(), any()) }
             }
