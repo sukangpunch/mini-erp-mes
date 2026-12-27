@@ -1,11 +1,13 @@
 package com.minierp.core.mes.collector.facade
 
+import com.minierp.core.mes.collector.dto.internal.ChargeMessageDto
 import com.minierp.core.mes.collector.dto.internal.CycleMessageDto
 import com.minierp.core.mes.collector.dto.internal.CycleValuesDto
 import com.minierp.core.mes.collector.dto.internal.StatusMessageDto
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.master.fixture.MasterFixture
 import com.minierp.core.master.fixture.MasterFixtureMapper
+import com.minierp.core.mes.material.fixture.MaterialFixture
 import com.minierp.core.mes.production.domain.CycleLog
 import com.minierp.core.mes.production.domain.EquipmentStatus
 import com.minierp.core.mes.production.fixture.ProductionFixture
@@ -53,6 +55,9 @@ class CollectorFacadePropertyTest {
 
     @Autowired
     lateinit var workOrderSeed: WorkOrderSeed
+
+    @Autowired
+    lateinit var materialFixture: MaterialFixture
 
     private lateinit var workOrder: WorkOrderRef
     private var workOrderNo: String = ""
@@ -110,8 +115,54 @@ class CollectorFacadePropertyTest {
                 assertThat(shuffledCount).isGreaterThan(ITERATIONS / 2)
                 assertThat(duplicatedCount).isGreaterThan(ITERATIONS / 2)
             }
+
+            @Test
+            // JUnit 은 값을 돌려주는 테스트를 조용히 건너뛰므로 Unit 을 돌려주게 못 박는다
+            fun `두 설비의 투입을 섞고 일부를 두 번 넣어도 투입은 설비와 순번마다 한 줄이고 LOT 는 번호마다 한 줄이다`(): Unit = runBlocking {
+                // given: 시드마다 두 설비가 LOT 셋 가운데서 고른 투입 묶음을 만든다. 넣는 순서와 두 번 넣을 것은 시드가 정한다
+                masterFixture.원자재(RESIN)
+                val otherEquipmentId = masterFixture.사출기(OTHER_EQUIPMENT)
+                val equipmentIds = mapOf(EQUIPMENT to workOrder.equipmentId, OTHER_EQUIPMENT to otherEquipmentId)
+                var shuffledCount = 0
+                var duplicatedCount = 0
+
+                checkAll(PropTestConfig(iterations = ITERATIONS), Arb.long()) { seed ->
+                    masterFixtureMapper.deleteMaterialCharges()
+                    masterFixtureMapper.deleteMaterialLots()
+                    val random = Random(seed)
+                    val charges = listOf(EQUIPMENT, OTHER_EQUIPMENT).flatMap { equipment -> seqs(random).map { charge(equipment, it, random) } }
+                    val inOrder = charges.mapIndexed { index, message -> Arrival(index, message) }
+                    val arrivals = (inOrder + inOrder.filter { random.nextInt(DUPLICATE_ONE_IN) == 0 }).shuffled(random)
+                    if (arrivals != arrivals.sortedBy { it.order }) shuffledCount++
+                    if (arrivals.size > arrivals.distinct().size) duplicatedCount++
+
+                    // when
+                    arrivals.forEach { collectorFacade.recordCharge(it.message as ChargeMessageDto) }
+
+                    // then
+                    assertThat(materialFixture.투입들().map { ChargeKey(it.equipmentId, it.chargeSeq, it.lotNo, it.qty.stripTrailingZeros(), it.chargedAt) })
+                        .containsExactlyInAnyOrderElementsOf(
+                            charges.map { ChargeKey(equipmentIds.getValue(it.equipment), it.seq, it.lot, it.kg.stripTrailingZeros(), it.at) },
+                        )
+                    assertThat(materialFixture.LOT들().map { it.lotNo }).containsExactlyElementsOf(charges.map { it.lot }.distinct().sorted())
+                }
+
+                // then: 무작위 입력이 섞인 순서와 두 번 온 것을 실제로 지나갔다
+                assertThat(shuffledCount).isGreaterThan(ITERATIONS / 2)
+                assertThat(duplicatedCount).isGreaterThan(ITERATIONS / 2)
+            }
         }
     }
+
+    // 양은 소수 셋째 자리까지라 칸(NUMBER(12,3))에서 반올림되지 않는다
+    private fun charge(
+        equipment: String,
+        seq: Long,
+        random: Random,
+    ) = ChargeMessageDto(
+        equipment, seq, LocalDateTime.of(2026, 11, 24, 6, 0).plusMinutes(seq), RESIN, LOTS.random(random),
+        BigDecimal.valueOf(random.nextLong(1_000, 30_000), 3),
+    )
 
     private fun batch(random: Random): Batch {
         val start = LocalDateTime.of(2026, 11, 24, 6, 0)
@@ -179,6 +230,14 @@ class CollectorFacadePropertyTest {
         val arrivals: List<Arrival>,
     )
 
+    private data class ChargeKey(
+        val equipmentId: Long,
+        val seq: Long,
+        val lotNo: String,
+        val qty: BigDecimal,
+        val chargedAt: LocalDateTime,
+    )
+
     private data class StatusRow(
         val seq: Long,
         val status: EquipmentStatus,
@@ -190,6 +249,9 @@ class CollectorFacadePropertyTest {
     companion object {
         private const val ITERATIONS = 40
         private const val EQUIPMENT = "eq03"
+        private const val OTHER_EQUIPMENT = "eq07"
+        private const val RESIN = "R-ASA"
+        private val LOTS = listOf("LOT-R-ASA-000001", "LOT-R-ASA-000002", "LOT-R-ASA-000003")
         private const val MAX_SEQ = 30L
         private const val MAX_COUNT = 8
         private const val MAX_STATUS_MINUTES = 30L

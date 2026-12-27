@@ -55,7 +55,7 @@ class CollectorBacklog(
 
     companion object {
         private val log = LoggerFactory.getLogger(CollectorBacklog::class.java)
-        private val QUEUES = listOf(CollectorQueueConfig.CYCLE_QUEUE, CollectorQueueConfig.STATUS_QUEUE)
+        private val QUEUES = listOf(CollectorQueueConfig.CYCLE_QUEUE, CollectorQueueConfig.STATUS_QUEUE, CollectorQueueConfig.CHARGE_QUEUE)
         private val POLL: Duration = Duration.ofMillis(100)
 
         /** 마지막으로 받은 뒤 이만큼 조용하면 미리 가져간 것까지 다 처리한 것으로 본다. 사건 하나는 실제 1초 안에 적힌다(2026-12-06에 잼). */

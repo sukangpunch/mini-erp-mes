@@ -1,11 +1,16 @@
 package com.minierp.core.mes.collector.facade
 
+import com.minierp.core.mes.collector.dto.internal.ChargeMessageDto
 import com.minierp.core.mes.collector.dto.internal.CycleMessageDto
 import com.minierp.core.mes.collector.dto.internal.CycleValuesDto
 import com.minierp.core.mes.collector.dto.internal.StatusMessageDto
+import com.minierp.core.mes.collector.exception.CollectorErrorCode.LOT_MATERIAL_MISMATCH
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.SEQ_CONFLICT
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_EQUIPMENT
+import com.minierp.core.mes.collector.exception.CollectorErrorCode.NON_POSITIVE_QTY
+import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_MATERIAL
 import com.minierp.core.mes.collector.exception.CollectorErrorCode.UNKNOWN_WORK_ORDER
+import com.minierp.core.mes.material.fixture.MaterialFixture
 import com.minierp.core.erp.stock.fixture.StockFixture
 import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.foundation.support.TestcontainersConfiguration
@@ -56,6 +61,9 @@ class CollectorFacadeTest {
 
     @Autowired
     lateinit var stockFixture: StockFixture
+
+    @Autowired
+    lateinit var materialFixture: MaterialFixture
 
     private lateinit var workOrder: WorkOrderRef
     private var workOrderNo: String = ""
@@ -271,6 +279,135 @@ class CollectorFacadeTest {
         }
     }
 
+    @Nested
+    @DisplayName("recordCharge - 자재 투입 하나를 적는다")
+    inner class RecordCharge {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `처음 보는 LOT 의 투입은 입고 기록 없는 LOT 를 만들고 투입을 적으며 재고 이동은 쓰지 않는다 (COL-07, COL-08)`() {
+                // given: 수지 R-ASA 는 있고 LOT 는 하나도 없다
+                val resinId = masterFixture.원자재(RESIN)
+
+                // when
+                val outcome = collectorFacade.recordCharge(charge(12, at(13, 42, 9), RESIN, LOT, "25.0"))
+
+                // then
+                assertThat(outcome).isEqualTo(RecordOutcome.RECORDED)
+                assertThat(materialFixture.LOT들()).extracting("lotNo", "itemId", "purchaseOrderId", "receivedAt", "receivedQty", "remainingQty")
+                    .containsExactly(tuple(LOT, resinId, null, null, null, null))
+                val charges = materialFixture.투입들()
+                assertThat(charges).extracting("equipmentId", "chargeSeq", "lotNo", "chargedAt")
+                    .containsExactly(tuple(workOrder.equipmentId, 12L, LOT, at(13, 42, 9)))
+                assertThat(charges.single().qty).isEqualByComparingTo("25")
+                assertThat(stockFixture.이동들()).isEmpty()
+            }
+
+            @Test
+            fun `이미 있는 LOT 의 투입은 LOT 를 새로 만들지 않고 그 LOT 에 잇는다`() {
+                // given: COL-07. 다른 설비가 같은 LOT 를 먼저 부었다
+                masterFixture.원자재(RESIN)
+                val otherEquipmentId = masterFixture.사출기("eq07")
+                collectorFacade.recordCharge(charge(5, at(13, 0, 0), RESIN, LOT, "25.0", equipment = "eq07"))
+
+                // when
+                collectorFacade.recordCharge(charge(12, at(13, 42, 9), RESIN, LOT, "25.0"))
+
+                // then
+                assertThat(materialFixture.LOT들()).extracting("lotNo").containsExactly(LOT)
+                assertThat(materialFixture.투입들()).extracting("equipmentId", "chargeSeq", "lotNo")
+                    .containsExactlyInAnyOrder(tuple(otherEquipmentId, 5L, LOT), tuple(workOrder.equipmentId, 12L, LOT))
+            }
+
+            @Test
+            fun `같은 투입이 같은 내용으로 다시 오면 버리고 한 줄만 남긴다`() {
+                // given: COL-01
+                masterFixture.원자재(RESIN)
+                collectorFacade.recordCharge(charge(12, at(13, 42, 9), RESIN, LOT, "25.0"))
+
+                // when
+                val outcome = collectorFacade.recordCharge(charge(12, at(13, 42, 9), RESIN, LOT, "25.000"))
+
+                // then
+                assertThat(outcome).isEqualTo(RecordOutcome.DUPLICATE)
+                assertThat(materialFixture.투입들()).hasSize(1)
+                assertThat(materialFixture.LOT들()).hasSize(1)
+            }
+        }
+
+        @Nested
+        @DisplayName("실패")
+        inner class Failure {
+
+            @Test
+            fun `같은 순번에 다른 양이 오면 먼저 적은 줄을 두고 SEQ_CONFLICT 로 거절한다`() {
+                // given: COL-02 를 자재 투입에도 쓴다
+                masterFixture.원자재(RESIN)
+                collectorFacade.recordCharge(charge(12, at(13, 42, 9), RESIN, LOT, "25.0"))
+
+                // when & then
+                assertThatThrownBy { collectorFacade.recordCharge(charge(12, at(13, 42, 9), RESIN, LOT, "20.0")) }
+                    .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(SEQ_CONFLICT) }
+                assertThat(materialFixture.투입들().single().qty).isEqualByComparingTo("25")
+            }
+
+            @Test
+            fun `DB 에 없는 자재나 원자재가 아닌 품목을 가리키면 적지 않고 UNKNOWN_MATERIAL 로 거절한다`() {
+                // given: COL-09. 성형품 S-SM1-LH 는 있지만 원자재가 아니다
+                masterFixture.반제품("S-SM1-LH")
+
+                // when & then
+                assertThatThrownBy { collectorFacade.recordCharge(charge(12, at(13, 42, 9), "R-XYZ", "LOT-R-XYZ-000001", "25.0")) }
+                    .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(UNKNOWN_MATERIAL) }
+                assertThatThrownBy { collectorFacade.recordCharge(charge(13, at(13, 42, 9), "S-SM1-LH", "LOT-S-SM1-LH-000001", "25.0")) }
+                    .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(UNKNOWN_MATERIAL) }
+                assertThat(materialFixture.LOT들()).isEmpty()
+                assertThat(materialFixture.투입들()).isEmpty()
+            }
+
+            @Test
+            fun `부은 양이 0 이하이면 LOT 도 투입도 적지 않고 NON_POSITIVE_QTY 로 거절한다`() {
+                // given: COL-10
+                masterFixture.원자재(RESIN)
+
+                // when & then
+                assertThatThrownBy { collectorFacade.recordCharge(charge(12, at(13, 42, 9), RESIN, LOT, "0")) }
+                    .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(NON_POSITIVE_QTY) }
+                assertThatThrownBy { collectorFacade.recordCharge(charge(13, at(13, 42, 9), RESIN, LOT, "-25.0")) }
+                    .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(NON_POSITIVE_QTY) }
+                assertThat(materialFixture.LOT들()).isEmpty()
+                assertThat(materialFixture.투입들()).isEmpty()
+            }
+
+            @Test
+            fun `이미 다른 자재의 LOT 번호를 가리키면 적지 않고 LOT_MATERIAL_MISMATCH 로 거절한다`() {
+                // given: COL-09. LOT 는 R-ASA 의 것이다
+                val resinId = masterFixture.원자재(RESIN)
+                masterFixture.원자재("R-PP")
+                materialFixture.입고_기록_없는_LOT(LOT, resinId)
+
+                // when & then
+                assertThatThrownBy { collectorFacade.recordCharge(charge(12, at(13, 42, 9), "R-PP", LOT, "25.0")) }
+                    .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(LOT_MATERIAL_MISMATCH) }
+                assertThat(materialFixture.투입들()).isEmpty()
+            }
+
+            @Test
+            fun `DB 에 없는 설비의 투입은 적지 않고 UNKNOWN_EQUIPMENT 로 거절한다`() {
+                // given: COL-04
+                masterFixture.원자재(RESIN)
+
+                // when & then
+                assertThatThrownBy { collectorFacade.recordCharge(charge(12, at(13, 42, 9), RESIN, LOT, "25.0", equipment = "eq99")) }
+                    .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(UNKNOWN_EQUIPMENT) }
+                assertThat(materialFixture.LOT들()).isEmpty()
+            }
+        }
+    }
+
     private fun 가동_87() = status(87, at(14, 0, 0), EquipmentStatus.RUNNING, null)
 
     private fun 고장_88() = status(88, at(14, 20, 0), EquipmentStatus.DOWN, "히터 단선")
@@ -306,5 +443,17 @@ class CollectorFacadeTest {
             reason: String?,
             equipment: String = EQUIPMENT,
         ) = StatusMessageDto(equipment, seq, at, status, reason)
+
+        private const val RESIN = "R-ASA"
+        private const val LOT = "LOT-R-ASA-2643A7"
+
+        private fun charge(
+            seq: Long,
+            at: LocalDateTime,
+            material: String,
+            lot: String,
+            kg: String,
+            equipment: String = EQUIPMENT,
+        ) = ChargeMessageDto(equipment, seq, at, material, lot, BigDecimal(kg))
     }
 }

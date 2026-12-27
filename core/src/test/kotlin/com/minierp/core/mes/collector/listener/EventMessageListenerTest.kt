@@ -8,11 +8,13 @@ import com.minierp.core.foundation.support.BrokerContainerConfiguration
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.global.config.CollectorQueueConfig
 import com.minierp.core.master.fixture.MasterFixture
+import com.minierp.core.mes.material.fixture.MaterialFixture
 import com.minierp.core.mes.production.domain.EquipmentStatus
 import com.minierp.core.mes.production.fixture.ProductionFixture
 import com.minierp.core.mes.production.fixture.WorkOrderRef
 import com.minierp.core.mes.production.fixture.WorkOrderSeed
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.tuple
 import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -45,6 +47,9 @@ class EventMessageListenerTest {
     lateinit var workOrderSeed: WorkOrderSeed
 
     @Autowired
+    lateinit var materialFixture: MaterialFixture
+
+    @Autowired
     lateinit var amqpAdmin: AmqpAdmin
 
     @Autowired
@@ -57,7 +62,7 @@ class EventMessageListenerTest {
     fun `설비 eq03 과 작업지시를 넣고 따로 빼 둔 대기열을 비운다`() {
         workOrder = workOrderSeed.사출_작업지시_둘().first
         workOrderNo = "WO-20261124-${workOrder.workOrderId}"
-        listOf(CYCLE_DEAD, STATUS_DEAD).forEach { amqpAdmin.purgeQueue(it, false) }
+        listOf(CYCLE_DEAD, STATUS_DEAD, CHARGE_DEAD).forEach { amqpAdmin.purgeQueue(it, false) }
     }
 
     @AfterEach
@@ -89,6 +94,22 @@ class EventMessageListenerTest {
                     assertThat(productionFixture.상태_기록(workOrder.equipmentId).map { it.status }).containsExactly(EquipmentStatus.DOWN)
                 }
                 assertThat(productionFixture.사이클_기록(workOrder.equipmentId).single().cycleTimeSec).isEqualByComparingTo("55.21")
+            }
+
+            @Test
+            fun `설비가 MQTT 로 보낸 자재 투입이 대기열을 지나 처음 보는 LOT 와 함께 DB 에 쌓인다`() {
+                // given: 계약의 모양 그대로다
+                masterFixture.원자재("R-ASA")
+                val charge = """{"equipment": "eq03", "seq": 12, "at": "2026-11-24T13:42:09.150", "material": "R-ASA", "lot": "LOT-R-ASA-2643A7", "kg": 25.0}"""
+
+                // when
+                publish("factory/eq03/charge", charge)
+
+                // then
+                await().atMost(WAIT).untilAsserted {
+                    assertThat(materialFixture.투입들()).extracting("chargeSeq", "lotNo").containsExactly(tuple(12L, "LOT-R-ASA-2643A7"))
+                }
+                assertThat(materialFixture.LOT들()).extracting("lotNo").containsExactly("LOT-R-ASA-2643A7")
             }
         }
 
@@ -123,6 +144,19 @@ class EventMessageListenerTest {
                 assertThat(rabbitTemplate.receive(STATUS_DEAD, WAIT.toMillis())).isNotNull
                 assertThat(productionFixture.상태_기록(workOrder.equipmentId)).isEmpty()
             }
+
+            @Test
+            fun `모르는 자재의 투입은 적지 않고 따로 빼 두는 대기열로 간다`() {
+                // given: COL-09. 자재 R-XYZ 는 DB 에 없다
+                val charge = """{"equipment": "eq03", "seq": 12, "at": "2026-11-24T13:42:09.150", "material": "R-XYZ", "lot": "LOT-R-XYZ-000001", "kg": 25.0}"""
+
+                // when
+                publish("factory/eq03/charge", charge)
+
+                // then
+                assertThat(rabbitTemplate.receive(CHARGE_DEAD, WAIT.toMillis())).isNotNull
+                assertThat(materialFixture.LOT들()).isEmpty()
+            }
         }
     }
 
@@ -130,6 +164,7 @@ class EventMessageListenerTest {
         private val WAIT: Duration = Duration.ofSeconds(20)
         private const val CYCLE_DEAD = CollectorQueueConfig.CYCLE_QUEUE + CollectorQueueConfig.DEAD_SUFFIX
         private const val STATUS_DEAD = CollectorQueueConfig.STATUS_QUEUE + CollectorQueueConfig.DEAD_SUFFIX
+        private const val CHARGE_DEAD = CollectorQueueConfig.CHARGE_QUEUE + CollectorQueueConfig.DEAD_SUFFIX
 
         private val simulator: Mqtt5BlockingClient by lazy {
             Mqtt5Client.builder()
