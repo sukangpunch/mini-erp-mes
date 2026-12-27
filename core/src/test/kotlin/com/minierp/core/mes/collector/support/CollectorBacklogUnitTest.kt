@@ -56,6 +56,7 @@ class CollectorBacklogUnitTest {
                 every { amqpAdmin.getQueueInfo(CollectorQueueConfig.CYCLE_QUEUE) } returnsMany
                     listOf(info(CollectorQueueConfig.CYCLE_QUEUE, 3), info(CollectorQueueConfig.CYCLE_QUEUE, 3), info(CollectorQueueConfig.CYCLE_QUEUE, 0))
                 every { amqpAdmin.getQueueInfo(CollectorQueueConfig.STATUS_QUEUE) } returns info(CollectorQueueConfig.STATUS_QUEUE, 0)
+                every { amqpAdmin.getQueueInfo(CollectorQueueConfig.CHARGE_QUEUE) } returns info(CollectorQueueConfig.CHARGE_QUEUE, 0)
 
                 // when & then
                 assertThat(collectorBacklog.awaitDrained(MAX_WAIT)).isTrue()
@@ -98,6 +99,16 @@ class CollectorBacklogUnitTest {
             }
 
             @Test
+            fun `사이클과 상태가 비어도 자재 투입이 남아 있으면 다 들어오지 않았다고 돌려준다`() {
+                // given: 경계에서 투입 3건이 아직 대기열에 있다
+                listening(true)
+                queued(cycle = 0, status = 0, charge = 3)
+
+                // when & then
+                assertThat(collectorBacklog.awaitDrained(SHORT_WAIT)).isFalse()
+            }
+
+            @Test
             fun `브로커에 묻지 못하면 남은 것이 있는 것으로 보고 최대로 기다린다`() {
                 // given
                 listening(true)
@@ -117,9 +128,11 @@ class CollectorBacklogUnitTest {
     private fun queued(
         cycle: Int,
         status: Int,
+        charge: Int = 0,
     ) {
         every { amqpAdmin.getQueueInfo(CollectorQueueConfig.CYCLE_QUEUE) } returns info(CollectorQueueConfig.CYCLE_QUEUE, cycle)
         every { amqpAdmin.getQueueInfo(CollectorQueueConfig.STATUS_QUEUE) } returns info(CollectorQueueConfig.STATUS_QUEUE, status)
+        every { amqpAdmin.getQueueInfo(CollectorQueueConfig.CHARGE_QUEUE) } returns info(CollectorQueueConfig.CHARGE_QUEUE, charge)
     }
 
     companion object {
