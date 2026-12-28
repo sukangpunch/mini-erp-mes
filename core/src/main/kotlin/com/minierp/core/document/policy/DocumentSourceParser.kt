@@ -33,6 +33,11 @@ object DocumentSourceParser {
     private val REQUIRED = listOf(DOCUMENT_CODE, DOCUMENT_TYPE, TITLE, EFFECTIVE_DATE, SOURCE_URL)
     private val LABELS = listOf(EQUIPMENT_CODE, MOLD_CODE, DEFECT_TYPE_CODE)
 
+    // 스키마의 칸 길이(V15). 절 이름은 조각의 section_label(200)이고 나뉠 때 붙는 " (12/34)" 의 자리를 남긴다
+    private val MAX_LENGTHS = mapOf(DOCUMENT_CODE to 100, TITLE to 200, SOURCE_URL to 500)
+    private const val MAX_SECTION_LABEL = 190
+    private const val LABEL_PREVIEW = 20
+
     fun parse(
         path: String,
         text: String,
@@ -46,10 +51,15 @@ object DocumentSourceParser {
         val type = readType(fields, errors)
         val effectiveDate = readEffectiveDate(fields, errors)
         REQUIRED.filter { fields[it].isNullOrBlank() }.forEach { errors += "$it 이 없습니다" }
+        // 칸보다 긴 값은 DB 에서 ORA 오류(500)로 깨지므로 여기서 다른 틀린 곳과 함께 알린다(DOC-11)
+        MAX_LENGTHS.filter { (field, max) -> (fields[field]?.length ?: 0) > max }
+            .forEach { (field, max) -> errors += "$field 의 길이는 ${max}자를 넘을 수 없습니다" }
         errors.sortBy { message -> REQUIRED.indexOfFirst { message.startsWith(it) } }
         if (type != null) errors += labelErrors(type, fields)
         val sections = sections(lines.drop(end + 1))
         if (sections.isEmpty()) errors += "## 절이 없습니다"
+        sections.filter { it.label.length > MAX_SECTION_LABEL }
+            .forEach { errors += "## 절 이름은 ${MAX_SECTION_LABEL}자를 넘을 수 없습니다: ${it.label.take(LABEL_PREVIEW)}…" }
         if (errors.isNotEmpty() || type == null || effectiveDate == null) return DocumentParseResultDto(null, errors.map { "$path: $it" })
 
         return DocumentParseResultDto(

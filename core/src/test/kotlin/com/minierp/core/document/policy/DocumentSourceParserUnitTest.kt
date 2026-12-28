@@ -149,6 +149,28 @@ class DocumentSourceParserUnitTest {
             }
 
             @Test
+            fun `칸에 들어가지 않는 긴 값을 DB 에 닿기 전에 모두 알린다`() {
+                // given: 문서 코드 101자, 제목 201자, 주소 501자, 절 이름 191자(나뉘면 "(1/2)" 가 붙을 자리를 남긴다)
+                val text = manual()
+                    .replace("document_code: MAN-eq01", "document_code: ${"C".repeat(101)}")
+                    .replace("title: eq01 사출성형기 설비 관리 기준서", "title: ${"제".repeat(201)}")
+                    .replace("source_url: https://example.com/MAN-eq01.md", "source_url: https://${"u".repeat(493)}")
+                    .replace("## 1. 개요", "## ${"절".repeat(191)}")
+
+                // when
+                val result = DocumentSourceParser.parse(PATH, text)
+
+                // then
+                assertThat(result.source).isNull()
+                assertThat(result.errors).containsExactly(
+                    "$PATH: document_code 의 길이는 100자를 넘을 수 없습니다",
+                    "$PATH: title 의 길이는 200자를 넘을 수 없습니다",
+                    "$PATH: source_url 의 길이는 500자를 넘을 수 없습니다",
+                    "$PATH: ## 절 이름은 190자를 넘을 수 없습니다: ${"절".repeat(20)}…",
+                )
+            }
+
+            @Test
             fun `모르는 종류를 알린다`() {
                 // given
                 val text = manual().replace("document_type: EQUIPMENT_MANUAL", "document_type: MEMO")

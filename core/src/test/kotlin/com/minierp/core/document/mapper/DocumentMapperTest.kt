@@ -7,6 +7,7 @@ import com.minierp.core.document.domain.DocumentType.LAW
 import com.minierp.core.document.domain.DocumentType.PROCEDURE
 import com.minierp.core.document.domain.DocumentType.WORK_STANDARD
 import com.minierp.core.document.fixture.DocumentFixture
+import com.minierp.core.document.fixture.DocumentFixture.Companion.MODEL
 import com.minierp.core.document.fixture.DocumentFixture.Companion.사이
 import com.minierp.core.document.fixture.DocumentFixture.Companion.축
 import com.minierp.core.foundation.support.TestcontainersConfiguration
@@ -62,7 +63,7 @@ class DocumentMapperTest {
     }
 
     @Nested
-    @DisplayName("insertDocument, updateDocument, findAll - 문서 카드를 넣고 고치고 읽는다")
+    @DisplayName("insertDocument, findAll - 문서 카드를 넣고 읽는다")
     inner class Cards {
 
         @Nested
@@ -70,14 +71,15 @@ class DocumentMapperTest {
         inner class Success {
 
             @Test
-            fun `넣은 카드를 그대로 읽고 고친 지문과 모델이 남는다`() {
-                // given
+            fun `넣은 카드를 그대로 읽고 지운 번호로 다시 넣을 수 있다`() {
+                // given: 바꿔 넣을 때는 카드를 지우고 같은 번호로 다시 넣는다
                 val equipmentId = masterFixture.사출기("eq01")
                 val document = documentFixture.문서(documentMapper.findNextDocumentId(), "MAN-eq01", EQUIPMENT_MANUAL, equipmentId = equipmentId)
                 documentMapper.insertDocument(document)
+                documentMapper.deleteDocument(document.documentId)
 
                 // when
-                documentMapper.updateDocument(document.copy(contentHash = "b".repeat(64), embeddingModel = "other", title = "새 제목"))
+                documentMapper.insertDocument(document.copy(contentHash = "b".repeat(64), embeddingModel = "other", title = "새 제목"))
 
                 // then
                 assertThat(documentMapper.findAll()).containsExactly(
@@ -113,7 +115,7 @@ class DocumentMapperTest {
 
                 // then
                 assertThat(documentFixture.조각_수(documentId)).isEqualTo(2)
-                assertThat(documentMapper.findNearestChunks(축(0), null, null, null, null, 1).single().content).isEqualTo(long)
+                assertThat(documentMapper.findNearestChunks(축(0), MODEL, null, null, null, null, 1).single().content).isEqualTo(long)
             }
 
             @Test
@@ -168,7 +170,7 @@ class DocumentMapperTest {
                 // given: 질문은 축 1 이다. eq02 매뉴얼이 똑같고 eq01 매뉴얼이 그다음이다
 
                 // when
-                val hits = documentMapper.findNearestChunks(축(1), null, null, null, null, 2)
+                val hits = documentMapper.findNearestChunks(축(1), MODEL, null, null, null, null, 2)
 
                 // then
                 assertThat(hits.map { it.documentCode }).containsExactly("MAN-eq02", "MAN-eq01")
@@ -184,7 +186,7 @@ class DocumentMapperTest {
                 // given: 설비 eq01 로 찾는다
 
                 // when
-                val hits = documentMapper.findNearestChunks(축(1), null, eq01, null, null, 10)
+                val hits = documentMapper.findNearestChunks(축(1), MODEL, null, eq01, null, null, 10)
 
                 // then
                 assertThat(hits.map { it.documentCode }).containsExactlyInAnyOrder("MAN-eq01", "LAW-A", "SOP-M-1", "DG-SILVER_STREAK", "PRC-4M")
@@ -196,7 +198,7 @@ class DocumentMapperTest {
                 // given: 따로 준비할 것이 없다
 
                 // when
-                val hits = documentMapper.findNearestChunks(축(1), LAW, null, null, null, 10)
+                val hits = documentMapper.findNearestChunks(축(1), MODEL, LAW, null, null, null, 10)
 
                 // then
                 assertThat(hits.map { it.documentCode }).containsExactly("LAW-A")
@@ -207,7 +209,7 @@ class DocumentMapperTest {
                 // given: 없는 번호의 금형과 다른 불량 유형으로 찾는다
 
                 // when
-                val hits = documentMapper.findNearestChunks(축(2), null, null, moldId + 1000, "SHORT_SHOT", 10)
+                val hits = documentMapper.findNearestChunks(축(2), MODEL, null, null, moldId + 1000, "SHORT_SHOT", 10)
 
                 // then
                 assertThat(hits.map { it.documentCode }).containsExactlyInAnyOrder("LAW-A", "MAN-eq01", "MAN-eq02", "PRC-4M")
@@ -219,7 +221,19 @@ class DocumentMapperTest {
                 documentFixture.문서를_지운다()
 
                 // when & then
-                assertThat(documentMapper.findNearestChunks(축(1), null, null, null, null, 5)).isEmpty()
+                assertThat(documentMapper.findNearestChunks(축(1), MODEL, null, null, null, null, 5)).isEmpty()
+            }
+
+            @Test
+            fun `다른 모델로 만든 조각은 찾지 않는다`() {
+                // given: eq02 매뉴얼만 옛 모델로 만들어져 있다. 질문과 가장 가깝다
+                documentFixture.모델을_바꾼다("MAN-eq02", "old-model")
+
+                // when
+                val hits = documentMapper.findNearestChunks(축(1), MODEL, null, null, null, null, 10)
+
+                // then
+                assertThat(hits.map { it.documentCode }).doesNotContain("MAN-eq02").contains("MAN-eq01")
             }
         }
 

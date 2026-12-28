@@ -122,6 +122,28 @@ class DocumentControllerTest {
                 assertThat(documentFixture.조각_번호("MAN-eq02")).isEqualTo(eq02Before)
                 assertThat(documentFixture.조각_번호("MAN-eq01")).hasSize(2).doesNotContainAnyElementsOf(eq01Before)
             }
+
+            @Test
+            fun `두 문서가 이름표를 맞바꿔도 유일 제약에 걸리지 않고 바뀐다`() {
+                // given: MAN-eq01 이 eq02 를, MAN-eq02 가 eq01 을 가리키게 원문을 고쳤다
+                put(DocumentSamples.ALL)
+                val swapped = DocumentSamples.ALL.map {
+                    when (it) {
+                        DocumentSamples.MAN_EQ01 -> it.copy(second = it.second.replace("equipment_code: eq01", "equipment_code: eq02"))
+                        DocumentSamples.MAN_EQ02 -> it.copy(second = it.second.replace("equipment_code: eq02", "equipment_code: eq01"))
+                        else -> it
+                    }
+                }
+
+                // when
+                val result = put(swapped)
+
+                // then
+                assertThat(result).hasStatusOk()
+                assertThat(result).bodyJson().isLenientlyEqualTo("""{"created":0,"replaced":2,"unchanged":3,"deleted":0}""")
+                assertThat(documentFixture.설비_코드("MAN-eq01")).isEqualTo("eq02")
+                assertThat(documentFixture.설비_코드("MAN-eq02")).isEqualTo("eq01")
+            }
         }
 
         @Nested

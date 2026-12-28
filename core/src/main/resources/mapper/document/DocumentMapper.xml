@@ -28,15 +28,6 @@
                 #{equipmentId}, #{moldId}, #{defectTypeCode}, #{contentHash}, #{embeddingModel})
     </insert>
 
-    <!-- 문서 코드는 열쇠라 바꾸지 않는다. 나머지는 원문이 바뀌면 모두 바뀔 수 있다 -->
-    <update id="updateDocument">
-        UPDATE document
-        SET document_type = #{documentType}, title = #{title}, source_url = #{sourceUrl}, effective_date = #{effectiveDate},
-            equipment_id = #{equipmentId}, mold_id = #{moldId}, defect_type_code = #{defectTypeCode},
-            content_hash = #{contentHash}, embedding_model = #{embeddingModel}
-        WHERE document_id = #{documentId}
-    </update>
-
     <delete id="deleteChunksByDocumentId">
         DELETE FROM document_chunk
         WHERE document_id = #{documentId}
@@ -60,7 +51,7 @@
     </insert>
 
     <!-- 질문의 좌표와 코사인 거리가 가까운 조각. 종류를 주면 그 종류만, 이름표를 주면 같은 종류의 다른 이름표가 붙은 문서만 뺀다(DOC-06).
-         벡터 인덱스 없이 모든 조각과 거리를 잰다. 인덱스는 재 본 뒤에 정한다 -->
+         질문과 다른 모델로 만든 조각은 거리가 뜻이 없어 뺀다. 벡터 인덱스 없이 모든 조각과 거리를 잰다. 인덱스는 재 본 뒤에 정한다 -->
     <select id="findNearestChunks" resultType="com.minierp.core.document.dto.internal.DocumentSearchHitDto">
         SELECT d.document_code, d.document_type, d.title, d.source_url, d.effective_date, c.section_label, c.content,
                CAST(VECTOR_DISTANCE(c.embedding, #{queryVector, typeHandler=com.minierp.core.document.support.FloatVectorTypeHandler}, COSINE)
@@ -68,6 +59,7 @@
         FROM document_chunk c
         JOIN document d ON d.document_id = c.document_id
         <where>
+            d.embedding_model = #{embeddingModel}
             <if test="documentType != null">
                 AND d.document_type = #{documentType}
             </if>

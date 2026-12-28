@@ -29,12 +29,13 @@ class DocumentService(
     fun embed(texts: List<String>): List<FloatArray> = embeddingClient.embed(texts)
 
     /**
-     * 지울 문서를 지우고, 바꿀 문서는 옛 조각을 지운 뒤 카드를 고치고 새 조각을 넣는다(DOC-03의 ③④).
+     * 지울 문서와 바꿀 문서의 조각과 카드를 먼저 모두 지우고, 바꿀 문서는 같은 번호로 새 문서와 함께 넣는다(DOC-03의 ③④).
+     * 하나씩 고치면 두 문서가 이름표를 맞바꿀 때 먼저 고친 쪽이 유일 제약에 걸린다.
      * 하나라도 실패하면 모두 되돌아가 반만 바뀐 상태가 남지 않는다. 넣은 조각의 수를 돌려준다.
      */
     @Transactional
     fun apply(plan: DocumentSyncPlanDto): Int {
-        plan.deleteDocumentIds.forEach { documentId ->
+        (plan.deleteDocumentIds + plan.writes.mapNotNull { it.existingDocumentId }).forEach { documentId ->
             documentMapper.deleteChunksByDocumentId(documentId)
             documentMapper.deleteDocument(documentId)
         }
@@ -43,14 +44,8 @@ class DocumentService(
     }
 
     private fun write(write: DocumentWriteDto): Int {
-        val existing = write.existingDocumentId
-        val document = document(existing ?: documentMapper.findNextDocumentId(), write)
-        if (existing == null) {
-            documentMapper.insertDocument(document)
-        } else {
-            documentMapper.deleteChunksByDocumentId(existing)
-            documentMapper.updateDocument(document)
-        }
+        val document = document(write.existingDocumentId ?: documentMapper.findNextDocumentId(), write)
+        documentMapper.insertDocument(document)
         if (write.chunks.isEmpty()) return 0
 
         val chunkIds = documentMapper.findNextDocumentChunkIds(write.chunks.size)
@@ -91,7 +86,7 @@ class DocumentService(
     ): List<DocumentSearchHitDto> {
         val queryVector = embeddingClient.embed(listOf(query)).single()
 
-        return documentMapper.findNearestChunks(queryVector, documentType, equipmentId, moldId, defectTypeCode, limit)
+        return documentMapper.findNearestChunks(queryVector, embeddingClient.model, documentType, equipmentId, moldId, defectTypeCode, limit)
     }
 
     companion object {

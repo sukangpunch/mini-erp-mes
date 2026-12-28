@@ -17,8 +17,6 @@ interface DocumentMapper {
 
     fun insertDocument(document: Document)
 
-    fun updateDocument(document: Document)
-
     fun deleteChunksByDocumentId(documentId: Long)
 
     fun deleteDocument(documentId: Long)
@@ -27,6 +25,7 @@ interface DocumentMapper {
 
     fun findNearestChunks(
         queryVector: FloatArray,
+        embeddingModel: String,
         documentType: DocumentType?,
         equipmentId: Long?,
         moldId: Long?,

@@ -23,7 +23,7 @@ class OpenAiEmbeddingClientUnitTest {
 
     private val builder = RestClient.builder()
     private val server = MockRestServiceServer.bindTo(builder).build()
-    private val client = OpenAiEmbeddingClient(builder, BASE_URL, MODEL, BATCH_SIZE)
+    private val client = OpenAiEmbeddingClient(builder, BASE_URL, MODEL, BATCH_SIZE, DIMENSIONS)
 
     @Nested
     @DisplayName("embed - 글마다 좌표를 받는다")
@@ -83,7 +83,29 @@ class OpenAiEmbeddingClientUnitTest {
             fun `서버가 보낸 글보다 적은 좌표를 주면 임베딩 서버에 닿지 못한 오류다`() {
                 // given
                 server.expect(requestTo("$BASE_URL/v1/embeddings"))
-                    .andRespond(withSuccess("""{"data":[{"index":0,"embedding":[0.1]}]}""", APPLICATION_JSON))
+                    .andRespond(withSuccess("""{"data":[{"index":0,"embedding":[0.1,0.2]}]}""", APPLICATION_JSON))
+
+                // when & then
+                assertThatThrownBy { client.embed(listOf("가", "나")) }
+                    .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(EMBEDDING_UNAVAILABLE) }
+            }
+
+            @Test
+            fun `좌표의 길이가 스키마와 다르면 DB 에 닿기 전에 임베딩 서버를 쓸 수 없는 오류다`() {
+                // given: 다른 모델을 가리켜 좌표가 셋이다
+                server.expect(requestTo("$BASE_URL/v1/embeddings"))
+                    .andRespond(withSuccess("""{"data":[{"index":0,"embedding":[0.1,0.2,0.3]}]}""", APPLICATION_JSON))
+
+                // when & then
+                assertThatThrownBy { client.embed(listOf("가")) }
+                    .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(EMBEDDING_UNAVAILABLE) }
+            }
+
+            @Test
+            fun `index 가 겹치거나 빠지면 좌표를 엉뚱한 글에 붙이지 않고 오류다`() {
+                // given: 글 둘에 index 0 이 두 번 왔다
+                server.expect(requestTo("$BASE_URL/v1/embeddings"))
+                    .andRespond(withSuccess("""{"data":[{"index":0,"embedding":[0.1,0.2]},{"index":0,"embedding":[0.3,0.4]}]}""", APPLICATION_JSON))
 
                 // when & then
                 assertThatThrownBy { client.embed(listOf("가", "나")) }
@@ -96,5 +118,8 @@ class OpenAiEmbeddingClientUnitTest {
         private const val BASE_URL = "http://embedding.test"
         private const val MODEL = "bge-m3"
         private const val BATCH_SIZE = 2
+
+        // 테스트의 좌표는 짧게 둘이다. 실제는 스키마의 VECTOR(1024)
+        private const val DIMENSIONS = 2
     }
 }

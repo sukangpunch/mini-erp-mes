@@ -70,7 +70,7 @@ class DocumentServiceUnitTest {
             }
 
             @Test
-            fun `있는 문서는 옛 조각을 지운 뒤 카드를 고치고 새 조각을 넣는다`() {
+            fun `있는 문서는 옛 조각과 카드를 지운 뒤 같은 번호로 다시 넣는다`() {
                 // given
                 every { embeddingClient.model } returns MODEL
                 every { documentMapper.findNextDocumentChunkIds(2) } returns listOf(100, 101)
@@ -81,10 +81,31 @@ class DocumentServiceUnitTest {
                 // then
                 verifyOrder {
                     documentMapper.deleteChunksByDocumentId(5)
-                    documentMapper.updateDocument(match { it.documentId == 5L && it.contentHash == HASH })
+                    documentMapper.deleteDocument(5)
+                    documentMapper.insertDocument(match { it.documentId == 5L && it.contentHash == HASH })
                     documentMapper.insertChunks(any())
                 }
-                verify(exactly = 0) { documentMapper.insertDocument(any()) }
+                verify(exactly = 0) { documentMapper.findNextDocumentId() }
+            }
+
+            @Test
+            fun `지울 카드를 모두 지운 뒤에 넣어 이름표를 맞바꿔도 유일 제약에 걸리지 않는다`() {
+                // given: 5번과 6번이 설비를 맞바꾼다
+                every { embeddingClient.model } returns MODEL
+                every { documentMapper.findNextDocumentChunkIds(2) } returns listOf(100, 101)
+                val a = write(existingDocumentId = 5, equipmentId = 4)
+                val b = write(existingDocumentId = 6, equipmentId = 3)
+
+                // when
+                documentService.apply(DocumentSyncPlanDto(listOf(a, b), emptyList()))
+
+                // then
+                verifyOrder {
+                    documentMapper.deleteDocument(5)
+                    documentMapper.deleteDocument(6)
+                    documentMapper.insertDocument(match { it.documentId == 5L })
+                    documentMapper.insertDocument(match { it.documentId == 6L })
+                }
             }
 
             @Test
@@ -132,12 +153,13 @@ class DocumentServiceUnitTest {
         inner class Success {
 
             @Test
-            fun `질문을 좌표로 바꿔 매퍼에 거르는 조건과 함께 넘긴다`() {
-                // given
+            fun `질문을 좌표로 바꿔 지금 모델과 거르는 조건과 함께 매퍼에 넘긴다`() {
+                // given: 다른 모델로 만든 조각은 거리를 잴 수 없으므로 지금 모델의 것만 찾는다
                 val vector = floatArrayOf(0.5f)
+                every { embeddingClient.model } returns MODEL
                 every { embeddingClient.embed(listOf("방호장치")) } returns listOf(vector)
                 val hit = DocumentSearchHitDto("LAW-A", LAW, "법", "https://example.com", LocalDate.of(2026, 12, 1), "제1조", "본문", BigDecimal("0.1"))
-                every { documentMapper.findNearestChunks(vector, LAW, 3, null, "SILVER_STREAK", 5) } returns listOf(hit)
+                every { documentMapper.findNearestChunks(vector, MODEL, LAW, 3, null, "SILVER_STREAK", 5) } returns listOf(hit)
 
                 // when
                 val hits = documentService.search("방호장치", LAW, 3, null, "SILVER_STREAK", 5)
@@ -159,7 +181,7 @@ class DocumentServiceUnitTest {
                 // when & then
                 assertThatThrownBy { documentService.search("방호장치", null, null, null, null, 5) }
                     .isInstanceOfSatisfying(BusinessException::class.java) { assertThat(it.errorCode).isEqualTo(EMBEDDING_UNAVAILABLE) }
-                verify(exactly = 0) { documentMapper.findNearestChunks(any(), any(), any(), any(), any(), any()) }
+                verify(exactly = 0) { documentMapper.findNearestChunks(any(), any(), any(), any(), any(), any(), any()) }
             }
         }
     }

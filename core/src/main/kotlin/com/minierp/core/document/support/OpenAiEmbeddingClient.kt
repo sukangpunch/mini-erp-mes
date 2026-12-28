@@ -19,6 +19,7 @@ class OpenAiEmbeddingClient(
     baseUrl: String,
     override val model: String,
     private val batchSize: Int,
+    private val dimensions: Int = DIMENSIONS,
 ) : EmbeddingClient {
 
     private val restClient = restClientBuilder.baseUrl(baseUrl).build()
@@ -39,14 +40,21 @@ class OpenAiEmbeddingClient(
         }
 
         val data = response?.data.orEmpty().sortedBy { it.index }
-        if (data.size != texts.size) {
-            log.warn("임베딩 서버가 글 {}개에 좌표 {}개를 주었다", texts.size, data.size)
+        if (data.map { it.index } != texts.indices.toList()) {
+            log.warn("임베딩 서버가 글 {}개에 index {} 를 주었다", texts.size, data.map { it.index })
+            throw BusinessException(EMBEDDING_UNAVAILABLE)
+        }
+        // 다른 모델을 가리키면 길이가 달라 DB 에서 ORA 오류로 깨진다. 그 전에 쓸 수 없는 임베딩 서버로 본다
+        data.firstOrNull { it.embedding.size != dimensions }?.let {
+            log.warn("임베딩 서버가 길이 {} 의 좌표를 주었다. 스키마는 {} 이다. 모델 설정을 확인한다", it.embedding.size, dimensions)
             throw BusinessException(EMBEDDING_UNAVAILABLE)
         }
         return data.map { it.embedding.toFloatArray() }
     }
 
     companion object {
+        /** 스키마의 VECTOR(1024, FLOAT32) 와 같다 */
+        const val DIMENSIONS = 1024
         private const val PATH = "/v1/embeddings"
         private val log = LoggerFactory.getLogger(OpenAiEmbeddingClient::class.java)
     }

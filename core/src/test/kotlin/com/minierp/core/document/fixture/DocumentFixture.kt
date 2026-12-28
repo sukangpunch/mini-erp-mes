@@ -50,6 +50,13 @@ class DocumentFixture(
 
     fun 문서_코드(): List<String> = mapper.findDocumentCodes()
 
+    fun 설비_코드(documentCode: String): String? = mapper.findEquipmentCode(documentCode)
+
+    fun 모델을_바꾼다(
+        documentCode: String,
+        embeddingModel: String,
+    ) = mapper.updateEmbeddingModel(documentCode, embeddingModel)
+
     /** 커밋하는 테스트의 뒤에 쓴다. 조각부터 지운다 */
     fun 문서를_지운다() {
         mapper.deleteChunks()
