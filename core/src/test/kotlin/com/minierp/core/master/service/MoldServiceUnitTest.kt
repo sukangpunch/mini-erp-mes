@@ -88,4 +88,25 @@ class MoldServiceUnitTest {
             }
         }
     }
+
+    @Nested
+    @DisplayName("findIdByCode - 금형 코드로 번호를 찾는다")
+    inner class FindIdByCode {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `있으면 번호를 없으면 null 을 돌려준다`() {
+                // given
+                every { moldMapper.findIdByMoldCode("M-1") } returns 7
+                every { moldMapper.findIdByMoldCode("M-9") } returns null
+
+                // when & then
+                assertThat(moldService.findIdByCode("M-1")).isEqualTo(7)
+                assertThat(moldService.findIdByCode("M-9")).isNull()
+            }
+        }
+    }
 }

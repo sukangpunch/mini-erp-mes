@@ -400,6 +400,117 @@ class SchemaTest {
     }
 
     @Nested
+    @DisplayName("문서 검색")
+    inner class DocumentSearch {
+
+        @Test
+        fun `문서 종류마다 맞는 이름표 하나만 채워야 한다`() {
+            // given: 설비 하나, 금형 하나, 불량 유형 하나
+            `설비와 금형과 불량 유형까지 만든다`()
+
+            // when & then: 맞는 짝은 들어간다
+            execute(document(1, "EQUIPMENT_MANUAL", equipmentId = "1"))
+            execute(document(2, "WORK_STANDARD", moldId = "1"))
+            execute(document(3, "DEFECT_GUIDE", defectTypeCode = "'SILVER_STREAK'"))
+            execute(document(4, "LAW"))
+            execute(document(5, "PROCEDURE"))
+            // 설비 매뉴얼인데 설비가 없으면 거부한다
+            assertThatThrownBy { execute(document(6, "EQUIPMENT_MANUAL")) }
+                .hasMessageContaining("CK_DOCUMENT_LABEL")
+            // 작업표준서에 설비까지 붙으면 거부한다
+            assertThatThrownBy { execute(document(7, "WORK_STANDARD", equipmentId = "1", moldId = "1")) }
+                .hasMessageContaining("CK_DOCUMENT_LABEL")
+            // 법령에 이름표가 붙으면 거부한다
+            assertThatThrownBy { execute(document(8, "LAW", defectTypeCode = "'SILVER_STREAK'")) }
+                .hasMessageContaining("CK_DOCUMENT_LABEL")
+            // 모르는 종류는 거부한다. 이름표의 짝에도 맞는 갈래가 없어 어느 검사가 먼저 걸릴지는 Oracle 이 정한다
+            assertThatThrownBy { execute(document(9, "MEMO")) }
+                .hasMessageMatching("(?s).*CK_DOCUMENT_(DOCUMENT_TYPE|LABEL).*")
+        }
+
+        @Test
+        fun `한 설비와 금형과 불량 유형에 문서는 하나이고 이름표 없는 문서는 여럿 들어간다`() {
+            // given: 설비 하나와 금형 하나에 문서가 하나씩 있다
+            `설비와 금형과 불량 유형까지 만든다`()
+            execute(document(1, "EQUIPMENT_MANUAL", equipmentId = "1"))
+            execute(document(2, "WORK_STANDARD", moldId = "1"))
+
+            // when & then: 이름표 없는 법령은 여럿 들어간다
+            execute(document(3, "LAW"))
+            execute(document(4, "LAW"))
+            // 같은 설비의 매뉴얼은 두 번 들어가지 않는다
+            assertThatThrownBy { execute(document(5, "EQUIPMENT_MANUAL", equipmentId = "1")) }
+                .hasMessageContaining("UK_DOCUMENT_EQUIPMENT_ID")
+            // 같은 금형의 작업표준서는 두 번 들어가지 않는다
+            assertThatThrownBy { execute(document(6, "WORK_STANDARD", moldId = "1")) }
+                .hasMessageContaining("UK_DOCUMENT_MOLD_ID")
+        }
+
+        @Test
+        fun `조각은 문서 안의 순서가 겹치지 않고 좌표는 숫자 1024개만 받는다`() {
+            // given: 법령 하나
+            execute(document(1, "LAW"))
+
+            // when & then: 1024개의 좌표는 들어간다
+            insertChunk(1, 1, 1024)
+            // 같은 문서의 같은 순서는 거부한다
+            assertThatThrownBy { insertChunk(2, 1, 1024) }
+                .hasMessageContaining("UK_DOCUMENT_CHUNK_DOCUMENT_ID_CHUNK_NO")
+            // 숫자 수가 다른 좌표는 거부한다(다른 모델로 만든 좌표)
+            assertThatThrownBy { insertChunk(3, 2, 768) }
+                .isInstanceOf(SQLException::class.java)
+                .hasMessageContaining("ORA-51803")
+        }
+
+        private fun `설비와 금형과 불량 유형까지 만든다`() {
+            execute("INSERT INTO item (item_id, item_code, item_name, item_type, unit) VALUES (1, 'S-1', '성형품', 'SEMI', 'EA')")
+            execute("INSERT INTO line (line_id, line_name, line_type) VALUES (1, '사출 1라인', 'INJECTION')")
+            execute("INSERT INTO equipment (equipment_id, line_id, equipment_code, equipment_name) VALUES (1, 1, 'eq01', '1호기')")
+            execute(
+                """
+                INSERT INTO mold (mold_id, mold_code, mold_type, status, item_id, cavity_count, expected_yield)
+                VALUES (1, 'M-1', 'INJECTION_MOLD', 'AVAILABLE', 1, 2, 0.97)
+                """,
+            )
+            execute(
+                """
+                INSERT INTO defect_type (defect_type_code, defect_type_name, is_startup_scrap)
+                VALUES ('SILVER_STREAK', '은줄', FALSE)
+                """,
+            )
+        }
+
+        private fun document(
+            documentId: Int,
+            documentType: String,
+            equipmentId: String = "NULL",
+            moldId: String = "NULL",
+            defectTypeCode: String = "NULL",
+        ) =
+            """
+            INSERT INTO document (document_id, document_code, document_type, title, source_url, effective_date,
+                                  equipment_id, mold_id, defect_type_code, content_hash, embedding_model)
+            VALUES ($documentId, 'DOC-$documentId', '$documentType', '문서 $documentId', 'https://example.org/$documentId',
+                    DATE '2026-12-27', $equipmentId, $moldId, $defectTypeCode, 'hash', 'bge-m3')
+            """
+
+        // 좌표의 글은 4000 바이트를 넘어 SQL 에 바로 적지 못하므로 값으로 넘긴다
+        private fun insertChunk(chunkId: Int, chunkNo: Int, dimensions: Int) {
+            connection.prepareStatement(
+                """
+                INSERT INTO document_chunk (chunk_id, document_id, chunk_no, section_label, content, embedding)
+                VALUES (?, 1, ?, '제1조', '본문', TO_VECTOR(?))
+                """,
+            ).use { statement ->
+                statement.setInt(1, chunkId)
+                statement.setInt(2, chunkNo)
+                statement.setString(3, List(dimensions) { "0.1" }.joinToString(",", "[", "]"))
+                statement.executeUpdate()
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("타입")
     inner class Types {
 
@@ -505,7 +616,7 @@ class SchemaTest {
             "PRODUCTION_ORDER", "WORK_ORDER", "PLANNING_LOCK", "EQUIPMENT_STATUS_LOG", "CYCLE_LOG", "EQUIPMENT_TELEMETRY_1M",
             "DEFECT_RECORD", "PRODUCTION_RESULT", "PURCHASE_ORDER", "MATERIAL_LOT", "MATERIAL_CHARGE", "STOCK_BALANCE",
             "STOCK_MOVEMENT", "SHIPMENT", "GAME_CLOCK_CHANGE", "SCHEDULED_JOB_RUN", "APP_USER",
-            "MCP_CALL_LOG", "CHANGE_REQUEST",
+            "MCP_CALL_LOG", "CHANGE_REQUEST", "DOCUMENT", "DOCUMENT_CHUNK",
         )
     }
 }

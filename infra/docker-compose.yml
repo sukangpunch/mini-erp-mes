@@ -69,6 +69,12 @@ services:
       # 어느 설정 파일(application-{prod|local}.yml)을 덧붙일지와 비밀값은 덧붙이는 파일에
       # 배속 60의 시험 서버라 웹의 버튼으로 처음 상태로 되돌리기를 켠다. 정상 시각 버전에서는 끈다(RST-01)
       RESET_ENABLED: ${RESET_ENABLED:-true}
+      # 문서 검색의 임베딩 서버(mlxcel, --embedding-model). 로컬은 맥에서 127.0.0.1:8081 로 띄운 것을 컨테이너 밖으로 부른다.
+      # 꺼져 있으면 문서 넣기와 검색만 503 이고 나머지는 돈다(DOC-05, DOC-09). 서버에서 무엇을 부를지는 6단계에서 정한다
+      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-http://host.docker.internal:8081}
+    extra_hosts:
+      # 리눅스의 Docker 에서도 host.docker.internal 이 호스트를 가리키게 한다
+      - "host.docker.internal:host-gateway"
     ports:
       # API와 Swagger. 로컬에서만 연다. 서버에서는 Nginx 뒤에 둔다
       - "127.0.0.1:8080:8080"

@@ -21,4 +21,8 @@ class MoldService(
     /** 쓸 수 있는 금형과 그것을 올릴 수 있는 설비의 조합. 올릴 설비가 없는 금형은 나오지 않는다. */
     @Transactional(readOnly = true)
     fun findOptions(itemId: Long): List<MoldEquipmentOptionDto> = moldMapper.findOptionsByItemId(itemId)
+
+    /** 금형 코드의 번호. 없으면 null 이다. 문서의 이름표를 번호로 바꿀 때 쓴다. */
+    @Transactional(readOnly = true)
+    fun findIdByCode(moldCode: String): Long? = moldMapper.findIdByMoldCode(moldCode)
 }

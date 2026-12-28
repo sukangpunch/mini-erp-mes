@@ -22,3 +22,4 @@ POST /api/game-clock/confirmation/confirm
 POST /api/game-clock/reset
 POST /api/game-clock/start
 POST /api/game-clock/stop
+PUT /api/document/documents

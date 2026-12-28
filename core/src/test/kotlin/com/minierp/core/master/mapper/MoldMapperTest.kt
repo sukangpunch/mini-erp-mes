@@ -79,6 +79,26 @@ class MoldMapperTest {
     }
 
     @Nested
+    @DisplayName("findIdByMoldCode - 금형 코드로 번호를 찾는다")
+    inner class FindIdByMoldCode {
+
+        @Nested
+        @DisplayName("성공")
+        inner class Success {
+
+            @Test
+            fun `그 코드의 번호를 돌려주고 없는 코드면 null 을 돌려준다`() {
+                // given
+                val moldId = masterFixture.금형("M-01", masterFixture.반제품("S-LH"))
+
+                // when & then
+                assertThat(moldMapper.findIdByMoldCode("M-01")).isEqualTo(moldId)
+                assertThat(moldMapper.findIdByMoldCode("M-99")).isNull()
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("findOptionsByItemId - 쓸 수 있는 금형과 올릴 수 있는 설비의 조합을 읽는다")
     inner class FindOptionsByItemId {
 

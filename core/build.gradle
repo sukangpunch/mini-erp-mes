@@ -71,7 +71,8 @@ dependencies {
 	// 버전은 Spring Boot 가 정한다(1.10.2)
 	implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core'
 	implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-reactor'
-	runtimeOnly 'com.oracle.database.jdbc:ojdbc17'
+	// 문서 검색의 좌표(VECTOR)를 float 배열로 넘기려고 OracleType.VECTOR_FLOAT32 를 코드에서 쓴다(#215)
+	implementation 'com.oracle.database.jdbc:ojdbc17'
 	testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-amqp-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-flyway-test'
