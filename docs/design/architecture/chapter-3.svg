@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 3286 2000 814" width="2000" height="814" font-family="Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif">
 <rect x="-40" y="3286" width="2000" height="814" fill="#fff"/>
 <defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2b2b2b"/></marker><marker id="head-start" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M 10 0 L 0 5 L 10 10 z" fill="#2b2b2b"/></marker></defs>
-<rect x="0" y="3360" width="340" height="200" rx="14" fill="#fafafa" stroke="#b8b8b8" stroke-width="1.4"/>
+<rect x="0" y="3360" width="340" height="400" rx="14" fill="#fafafa" stroke="#b8b8b8" stroke-width="1.4"/>
 <text x="6" y="3351" font-size="17" font-weight="700" fill="#666">내 컴퓨터</text>
 <rect x="380" y="3360" width="1540" height="700" rx="14" fill="#fafafa" stroke="#b8b8b8" stroke-width="1.4"/>
 <text x="386" y="3351" font-size="17" font-weight="700" fill="#666">Oracle Cloud app 서버 (오사카, 무료 ARM A1 2/12): Docker Compose. db, agent 서버(각 1/6)는 아직 비어 있음</text>
@@ -14,14 +14,21 @@
 <text x="434.0" y="3640.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">조회하고 변경안을 올린 뒤</tspan></text>
 <text x="434.0" y="3664.9" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">승인을 기다려 실행. LLM은</tspan></text>
 <text x="434.0" y="3689.6" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">로컬 mlxcel</tspan></text></g>
-<rect x="820" y="3520" width="380" height="230" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
-<g fill="#2b2b2b"><text x="834.0" y="3565.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">core</tspan><tspan font-weight="400"> (Kotlin, Spring Boot)</tspan></text>
-<text x="834.0" y="3590.4" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">ERP | MES | flow | mcp | change | auth |</tspan></text>
-<text x="834.0" y="3615.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">공통</tspan></text>
-<text x="834.0" y="3639.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">게임 시계가 05:00, 매분, 06·18시에 일을</tspan></text>
-<text x="834.0" y="3664.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">깨움. 경계에선 기록을 기다리고 확인</tspan></text>
-<text x="834.0" y="3689.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">카드에서 멈춤</tspan></text>
-<text x="834.0" y="3713.6" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">API, SSE, 수집기</tspan></text></g>
+<rect x="30" y="3560" width="280" height="150" rx="10" fill="none" stroke="#2b2b2b" stroke-width="1.4" stroke-dasharray="6 5"/>
+<g fill="#2b2b2b"><text x="44.0" y="3602.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">mlxcel</tspan><tspan font-weight="400"> (내 맥, 127.0.0.1:8081)</tspan></text>
+<text x="44.0" y="3627.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">에이전트의</tspan></text>
+<text x="44.0" y="3652.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">LLM(Qwen3.8-27B)과 core</tspan></text>
+<text x="44.0" y="3676.6" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">문서 검색의 임베딩(bge-m3)</tspan></text></g>
+<rect x="820" y="3520" width="380" height="280" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
+<g fill="#2b2b2b"><text x="834.0" y="3566.1" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">core</tspan><tspan font-weight="400"> (Kotlin, Spring Boot)</tspan></text>
+<text x="834.0" y="3590.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">ERP | MES | flow | mcp | change |</tspan></text>
+<text x="834.0" y="3615.4" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">document | auth | 공통</tspan></text>
+<text x="834.0" y="3640.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">게임 시계가 05:00, 매분, 06·18시에 일을</tspan></text>
+<text x="834.0" y="3664.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">깨움. 경계에선 기록을 기다리고 확인</tspan></text>
+<text x="834.0" y="3689.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">카드에서 멈춤</tspan></text>
+<text x="834.0" y="3714.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">API, SSE, 수집기</tspan></text>
+<text x="834.0" y="3738.6" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">문서 검색: 원문을 조각내 mlxcel로 임베딩해</tspan></text>
+<text x="834.0" y="3763.3" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">Oracle VECTOR에 둠</tspan></text></g>
 <rect x="1380" y="3560" width="200" height="150" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="1.4"/>
 <g fill="#2b2b2b"><text x="1394.0" y="3615.0" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="700">RabbitMQ</tspan></text>
 <text x="1394.0" y="3639.7" font-size="17" text-anchor="start" xml:space="preserve"><tspan font-weight="400">MQTT 플러그인. 밖에</tspan></text>
@@ -36,17 +43,18 @@
 <path d="M 310.0 3459.0 L 1010.0 3459.0 L 1010.0 3520.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-end="url(#head)"/>
 <rect x="563.5" y="3445.5" width="193.0" height="27.0" rx="4" fill="#fff" opacity="0.95"/>
 <g fill="#666"><text x="660.0" y="3463.7" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">REST, SSE (Bastion 터널)</tspan></text></g>
-<path d="M 660.0 3635.0 L 820.0 3635.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" stroke-dasharray="7 6" marker-end="url(#head)"/>
-<rect x="632.8" y="3611.0" width="214.4" height="48.0" rx="4" fill="#fff" opacity="0.95"/>
-<g fill="#666"><text x="740.0" y="3629.2" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">MCP + 에이전트용 JWT, POST</tspan></text>
-<text x="740.0" y="3650.2" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">/mcp</tspan></text></g>
-<path d="M 1200.0 3635.0 L 1380.0 3635.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-start="url(#head-start)" marker-end="url(#head)"/>
-<rect x="1199.0" y="3621.5" width="181.9" height="27.0" rx="4" fill="#fff" opacity="0.95"/>
-<g fill="#666"><text x="1290.0" y="3639.7" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">MQTT 발행 · AMQP 수신</tspan></text></g>
+<path d="M 660.0 3635.0 L 740.0 3635.0 L 740.0 3660.0 L 820.0 3660.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" stroke-dasharray="7 6" marker-end="url(#head)"/>
+<rect x="592.8" y="3611.0" width="214.4" height="48.0" rx="4" fill="#fff" opacity="0.95"/>
+<g fill="#666"><text x="700.0" y="3629.2" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">MCP + 에이전트용 JWT, POST</tspan></text>
+<text x="700.0" y="3650.2" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">/mcp</tspan></text></g>
+<path d="M 1200.0 3660.0 L 1290.0 3660.0 L 1290.0 3635.0 L 1380.0 3635.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-start="url(#head-start)" marker-end="url(#head)"/>
+<rect x="1154.0" y="3646.5" width="181.9" height="27.0" rx="4" fill="#fff" opacity="0.95"/>
+<g fill="#666"><text x="1245.0" y="3664.7" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">MQTT 발행 · AMQP 수신</tspan></text></g>
 <path d="M 1580.0 3635.0 L 1700.0 3635.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-start="url(#head-start)" marker-end="url(#head)"/>
 <rect x="1614.3" y="3621.5" width="51.4" height="27.0" rx="4" fill="#fff" opacity="0.95"/>
 <g fill="#666"><text x="1640.0" y="3639.7" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">MQTT</tspan></text></g>
-<path d="M 1010.0 3750.0 L 1010.0 3900.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-end="url(#head)"/>
-<rect x="975.6" y="3811.5" width="68.8" height="27.0" rx="4" fill="#fff" opacity="0.95"/>
-<g fill="#666"><text x="1010.0" y="3829.7" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">MyBatis</tspan></text></g>
+<path d="M 1010.0 3800.0 L 1010.0 3900.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" marker-end="url(#head)"/>
+<rect x="975.6" y="3836.5" width="68.8" height="27.0" rx="4" fill="#fff" opacity="0.95"/>
+<g fill="#666"><text x="1010.0" y="3854.7" font-size="14.5" text-anchor="middle" xml:space="preserve"><tspan font-weight="400">MyBatis</tspan></text></g>
+<path d="M 420.0 3635.0 L 310.0 3635.0" fill="none" stroke="#2b2b2b" stroke-width="1.6" stroke-dasharray="7 6" marker-end="url(#head)"/>
 </svg>
