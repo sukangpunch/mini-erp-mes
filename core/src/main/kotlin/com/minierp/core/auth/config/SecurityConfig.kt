@@ -48,7 +48,7 @@ class SecurityConfig {
             .csrf { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests {
-                // 이번에는 MCP 와 변경안, 내 정보만 막는다. 다른 API 는 웹에 로그인 칸이 생길 때까지 연다(AUTH-01)
+                // 이번에는 MCP 와 변경안, 문서 넣기, 내 정보만 막는다. 다른 API 는 웹에 로그인 칸이 생길 때까지 연다(AUTH-01)
                 // 에이전트는 도구만, 사람은 승인과 에이전트용 토큰 받기만 한다(AUTH-08)
                 it.requestMatchers(matcherOf(AGENT_PATHS)).hasAuthority(AGENT_AUTHORITY)
                 it.requestMatchers(matcherOf(HUMAN_PATHS)).hasAuthority(HUMAN_AUTHORITY)
@@ -113,6 +113,8 @@ class SecurityConfig {
             "/api/change-requests",
             "/api/change-requests/**",
             "/api/auth/agent-token",
+            // 문서 검색의 원문을 넣고 바꾸고 지운다(DOC-02)
+            "/api/document/**",
         )
         private val EITHER_PATHS = arrayOf(
             "/api/auth/me",

@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test
  * 모듈 사이의 방향(docs/plan/erp-mes-modules.md 의 방향 규칙)을 컴파일된 클래스에서 검사한다.
  *
  * flow 는 erp 와 mes 를, mes 는 erp 의 공개 창구만, mcp 는 erp 와 mes 와 change 의 공개 창구만, change 는 erp 와 mes 의 공개 창구만,
- * erp 와 auth 는 공통만, 공통은 공통끼리만 쓴다. mcp 와 auth 는 아무도 모르고, change 는 mcp 만 안다.
+ * erp 와 auth 와 document 는 공통만, 공통은 공통끼리만 쓴다. mcp 와 auth 는 아무도 모르고, change 와 document 는 mcp 만 안다.
  * 화살표가 한 방향이어야 서로가 서로를 부르는 고리가 생기지 않는다. src/main 의 클래스만 본다.
  * 검사할 패키지에 클래스가 하나도 없으면 ArchUnit 이 실패하므로, 모듈이 비거나 이름이 바뀌면 여기서 알 수 있다.
  */
@@ -96,9 +96,40 @@ class ModuleDependencyUnitTest {
     }
 
     @Test
+    fun `document 는 공통만 쓴다`() {
+        // given: 문서 검색은 업무의 흐름과 상관없는 고정 자료다. 임베딩 서버를 부르는 일이 업무 모듈에 섞이지 않게 한다(2026-12-28에 사용자가 정함)
+        val rule = noClasses().that().resideInAPackage(DOCUMENT)
+            .should().dependOnClassesThat().resideInAnyPackage(ERP, MES, FLOW, MCP, CHANGE, AUTH)
+
+        // when & then
+        rule.check(MAIN_CLASSES)
+    }
+
+    @Test
+    fun `mcp 밖의 누구도 document 를 모른다`() {
+        // given: 문서 검색은 에이전트의 search_documents 도구를 위해 있다
+        val rule = noClasses().that().resideInAnyPackage(ERP, MES, FLOW, CHANGE, GLOBAL, MASTER, GAMECLOCK, AUTH)
+            .should().dependOnClassesThat().resideInAPackage(DOCUMENT)
+
+        // when & then
+        rule.check(MAIN_CLASSES)
+    }
+
+    @Test
+    fun `mcp 는 document 의 공개 창구만 쓴다`() {
+        // given: 도구는 서비스로만 찾는다. 매퍼를 직접 쓰면 질문을 좌표로 바꾸는 일을 건너뛸 수 있다
+        val outsideWindow = resideInAPackage(DOCUMENT).and(not(resideInAnyPackage(*DOCUMENT_WINDOW)))
+        val rule = noClasses().that().resideInAPackage(MCP)
+            .should().dependOnClassesThat(outsideWindow)
+
+        // when & then
+        rule.check(MAIN_CLASSES)
+    }
+
+    @Test
     fun `mcp 밖의 누구도 mcp 를 모른다`() {
         // given: 업무는 에이전트의 창구가 있는지 몰라야 창구를 떼어 내도 업무가 그대로다
-        val rule = noClasses().that().resideInAnyPackage(ERP, MES, FLOW, CHANGE, GLOBAL, MASTER, GAMECLOCK, AUTH)
+        val rule = noClasses().that().resideInAnyPackage(ERP, MES, FLOW, CHANGE, DOCUMENT, GLOBAL, MASTER, GAMECLOCK, AUTH)
             .should().dependOnClassesThat().resideInAPackage(MCP)
 
         // when & then
@@ -147,6 +178,13 @@ class ModuleDependencyUnitTest {
         private const val GAMECLOCK = "$BASE_PACKAGE.gameclock.."
         private const val AUTH = "$BASE_PACKAGE.auth.."
         private const val CHANGE = "$BASE_PACKAGE.change.."
+        private const val DOCUMENT = "$BASE_PACKAGE.document.."
+        private val DOCUMENT_WINDOW = arrayOf(
+            "$BASE_PACKAGE.document.service..",
+            "$BASE_PACKAGE.document.domain..",
+            "$BASE_PACKAGE.document.dto.internal..",
+            "$BASE_PACKAGE.document.exception..",
+        )
         // 실행은 변경안과 작업지시를 함께 바꾸므로 파사드가 입구다
         private val CHANGE_WINDOW = arrayOf(
             "$BASE_PACKAGE.change.facade..",

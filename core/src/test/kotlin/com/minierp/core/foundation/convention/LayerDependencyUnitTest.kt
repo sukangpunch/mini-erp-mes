@@ -203,7 +203,7 @@ class LayerDependencyUnitTest {
         private val MODULES = setOf("erp", "mes", "mcp")
 
         // 모듈 없이 바로 아래에 있는 업무
-        private val SHARED = setOf("global", "master", "gameclock", "flow", "auth", "change")
+        private val SHARED = setOf("global", "master", "gameclock", "flow", "auth", "change", "document")
         private const val CONTROLLER = "$BASE_PACKAGE..controller.."
         private const val FACADE = "$BASE_PACKAGE..facade.."
         private const val SERVICE = "$BASE_PACKAGE..service.."

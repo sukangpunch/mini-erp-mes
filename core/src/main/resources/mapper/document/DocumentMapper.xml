@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.core.document.mapper.DocumentMapper">
+
+    <select id="findAll" resultType="com.minierp.core.document.domain.Document">
+        SELECT d.document_id, d.document_code, d.document_type, d.title, d.source_url, d.effective_date,
+               d.equipment_id, d.mold_id, d.defect_type_code, d.content_hash, d.embedding_model
+        FROM document d
+        ORDER BY d.document_code
+    </select>
+
+    <select id="findNextDocumentId" resultType="long" flushCache="true">
+        SELECT seq_document.NEXTVAL
+        FROM dual
+    </select>
+
+    <!-- 조각의 번호를 필요한 만큼 한 번에 받는다. 부르는 쪽이 1 이상일 때만 부른다 -->
+    <select id="findNextDocumentChunkIds" resultType="long" flushCache="true"><![CDATA[
+        SELECT seq_document_chunk.NEXTVAL
+        FROM dual
+        CONNECT BY LEVEL <= #{count}
+    ]]></select>
+
+    <insert id="insertDocument">
+        INSERT INTO document (document_id, document_code, document_type, title, source_url, effective_date,
+                              equipment_id, mold_id, defect_type_code, content_hash, embedding_model)
+        VALUES (#{documentId}, #{documentCode}, #{documentType}, #{title}, #{sourceUrl}, #{effectiveDate},
+                #{equipmentId}, #{moldId}, #{defectTypeCode}, #{contentHash}, #{embeddingModel})
+    </insert>
+
+    <delete id="deleteChunksByDocumentId">
+        DELETE FROM document_chunk
+        WHERE document_id = #{documentId}
+    </delete>
+
+    <delete id="deleteDocument">
+        DELETE FROM document
+        WHERE document_id = #{documentId}
+    </delete>
+
+    <!-- 조각 여러 개를 문장 하나로 넣는다. 본문은 4000바이트를 넘을 수 있어 CLOB 으로, 좌표는 float 배열로 넘긴다.
+         번호는 미리 받아 둔 것이다. 부르는 쪽이 묶음 크기로 나눠 부른다 -->
+    <insert id="insertChunks">
+        INSERT ALL
+        <foreach collection="chunks" item="c">
+            INTO document_chunk (chunk_id, document_id, chunk_no, section_label, content, embedding)
+            VALUES (#{c.chunkId}, #{c.documentId}, #{c.chunkNo}, #{c.sectionLabel}, #{c.content, jdbcType=CLOB},
+                    #{c.embedding, typeHandler=com.minierp.core.document.support.FloatVectorTypeHandler})
+        </foreach>
+        SELECT 1 FROM dual
+    </insert>
+
+    <!-- 질문의 좌표와 코사인 거리가 가까운 조각. 종류를 주면 그 종류만, 이름표를 주면 같은 종류의 다른 이름표가 붙은 문서만 뺀다(DOC-06).
+         질문과 다른 모델로 만든 조각은 거리가 뜻이 없어 뺀다. 벡터 인덱스 없이 모든 조각과 거리를 잰다. 인덱스는 재 본 뒤에 정한다 -->
+    <select id="findNearestChunks" resultType="com.minierp.core.document.dto.internal.DocumentSearchHitDto">
+        SELECT d.document_code, d.document_type, d.title, d.source_url, d.effective_date, c.section_label, c.content,
+               CAST(VECTOR_DISTANCE(c.embedding, #{queryVector, typeHandler=com.minierp.core.document.support.FloatVectorTypeHandler}, COSINE)
+                    AS NUMBER(10, 6)) AS distance
+        FROM document_chunk c
+        JOIN document d ON d.document_id = c.document_id
+        <where>
+            d.embedding_model = #{embeddingModel}
+            <if test="documentType != null">
+                AND d.document_type = #{documentType}
+            </if>
+            <if test="equipmentId != null">
+                AND (d.equipment_id IS NULL OR d.equipment_id = #{equipmentId})
+            </if>
+            <if test="moldId != null">
+                AND (d.mold_id IS NULL OR d.mold_id = #{moldId})
+            </if>
+            <if test="defectTypeCode != null">
+                AND (d.defect_type_code IS NULL OR d.defect_type_code = #{defectTypeCode})
+            </if>
+        </where>
+        ORDER BY distance, c.chunk_id
+        FETCH FIRST #{limit} ROWS ONLY
+    </select>
+
+</mapper>

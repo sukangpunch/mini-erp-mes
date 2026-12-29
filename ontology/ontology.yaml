@@ -267,15 +267,20 @@ objects:
       for: { to: SalesOrder }
       reduces: { to: Stock }
 
-  # ───────────── 아직 ERD 에 없는 것 ─────────────
+  # ───────────── 문서 검색 ─────────────
 
   Document:
     ko: 문서
-    status: planned
-    planned_stage: 4
-    description: 설비 매뉴얼과 작업표준서. 에이전트가 원인을 설명할 때 근거로 찾는다.
-    tables: []
+    description: 에이전트가 근거로 찾는 고정 자료. 실제 법령(지금 시행 중인 판만)과 생성 사내 문서(설비 매뉴얼, 작업표준서, 불량 조치 가이드, 사내 절차). 절 단위 조각으로 잘라 좌표와 함께 두고, 답에는 문서, 절, 원문 주소를 출처로 단다.
+    tables: [document, document_chunk]
+    api: [PUT /api/document/documents]
     mcp_tools: [search_documents]
+    links:
+      about: { to: Equipment, ko: 설비 매뉴얼은 설비마다 하나 }
+      forMold: { to: Mold, ko: 작업표준서는 금형마다 }
+      forDefect: { to: DefectRecord, ko: 불량 조치 가이드는 불량 유형마다 }
+
+  # ───────────── 아직 ERD 에 없는 것 ─────────────
 
   Incident:
     ko: 사건

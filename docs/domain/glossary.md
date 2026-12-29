@@ -197,6 +197,9 @@
 | 작업지시 변경안 | Change Request | 에이전트가 시작하지 않은 작업지시를 다른 설비나 작업일로 옮기자고 낸 안. 등록됨, 승인됨, 거절됨, 실행됨, 실행 실패의 상태를 거치고, 사람이 승인해야 실행된다. 등록됨이나 승인됨인 것은 한 번에 하나뿐이다. 테이블 이름 `change_request` | 프로젝트 정의. `docs/domain/scenarios/work-order-change.md` |
 | 변경 미리보기 | Change Preview | 작업지시를 옮겼을 때의 자리(시작과 끝, 셋업)와 영향(성형품을 기다리게 되는 조립, 납기 위험)을 실행하지 않고 계산한 것. 시각은 core가 정한다. MCP 도구 `preview_work_order_change` | 프로젝트 정의. `docs/domain/scenarios/work-order-change.md` |
 | 금고의 비밀 | Vault secret | OCI Vault에 넣는 값 하나. 비밀의 이름이 서버 `.env`의 변수 이름이 된다. 비밀번호, JWT 서명 키, 이미지 이름이 모두 금고에서는 비밀이다 | OCI 정의 |
+| 문서 | Document | 에이전트가 근거로 찾는 고정 자료 하나. 실제 법령(지금 시행 중인 조만)과 생성 사내 문서(설비 관리 기준서, 작업표준서, 불량 조치 가이드, 사내 절차)다. 원문은 저장소의 `core/documents/`에 있고 보내기 스크립트가 넣기 API로 보낸다. 테이블 이름 `document` | 프로젝트 정의. `docs/domain/scenarios/document-search.md` |
+| 문서 조각 | Document Chunk | 문서를 검색할 수 있게 자른 한 토막. 법령은 조 하나, 사내 문서는 절 하나이고, 1,500자를 넘으면 문단에서 더 자른다. 뜻을 나타내는 좌표(임베딩)를 함께 둔다. 테이블 이름 `document_chunk` | 프로젝트 정의. `docs/domain/scenarios/document-search.md` |
+| 임베딩 | Embedding | 글의 뜻을 숫자 1,024개의 좌표로 바꾼 것. 뜻이 가까운 글은 좌표도 가깝다. 이 프로젝트는 bge-m3 모델로 만들고 코사인 거리로 잰다 | 프로젝트 정의 |
 | MCP | Model Context Protocol | AI 애플리케이션을 바깥 시스템에 잇는 공개 표준. 서버가 도구, 리소스, 프롬프트를 내놓고 모델이 골라 부른다 | [12] |
 
 ## 출처

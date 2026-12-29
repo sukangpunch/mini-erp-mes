@@ -10,6 +10,8 @@
 !.env.example
 # 로컬의 설정. 값을 바로 적으므로 올리지 않는다(#191, 2026-12-17에 사용자가 정함)
 infra/docker-compose.local.yml
+# 법령 받기 스크립트의 국가법령정보 공동활용 OC (#215)
+core/db/document-sources/law-local.yml
 core/src/main/resources/application-local.yml
 *.pem
 *.key

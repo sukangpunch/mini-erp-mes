@@ -88,6 +88,17 @@ minierp:
     enabled: ${RESET_ENABLED:false}
     # 시계를 멈춘 뒤 시뮬레이터가 멈춘 시계를 받아 더 찍지 않을 때까지 두는 실제 시간. 시뮬레이터는 실제 1초마다 돈다 (RST-06-3)
     settle: 2s
+  document:
+    embedding:
+      # 글을 좌표로 바꾸는 OpenAI 호환 서버. 지금은 로컬의 mlxcel 이고 서버의 자리는 6단계에서 정한다 (2026-12-27에 사용자가 정함)
+      # Docker 안의 core 는 맥의 mlxcel 에 host.docker.internal 로 닿는다(infra 의 compose 설정)
+      base-url: ${EMBEDDING_BASE_URL:http://localhost:8081}
+      # 모델이 바뀌면 문서를 모두 다시 넣는다(DOC-03). mlxcel 은 저장소 이름 없이 마지막 이름(/v1/models 의 name)만 받는다
+      model: ${EMBEDDING_MODEL:bge-m3-mlx-fp16}
+      # 한 번에 보내는 글의 수. 크게 하면 서버의 메모리가 모자랄 수 있다. 재서 고친다
+      batch-size: 32
+      connect-timeout: 2s
+      read-timeout: 120s
   stream:
     # 공장 화면(GET /api/stream)에 바뀐 것이 없어도 보내는 빈 신호의 간격. 중간의 프록시가 조용한 연결을 끊지 않게 하고,
     # 화면은 이 두 배(30초) 동안 아무것도 못 받으면 끊긴 것으로 본다 (SCR-03)

@@ -122,6 +122,8 @@ data class TableColumnProbe(
         dataType == "DATE" -> kotlinType == LocalDate::class
         dataType.startsWith("TIMESTAMP") -> kotlinType == LocalDateTime::class
         dataType == "BOOLEAN" -> kotlinType == Boolean::class
+        // 문서 조각의 좌표. 드라이버가 float 배열로 주고받는다
+        dataType == "VECTOR" -> kotlinType == FloatArray::class
         else -> false
     }
 
