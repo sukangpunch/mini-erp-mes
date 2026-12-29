@@ -1,0 +1,377 @@
+# 법령(Q01~Q06)과 답이 없는 질문(Q26~Q28)의 질문 후보.
+# 현장 사람 에이전트가 문서 원문, 법령 원문을 보지 않고 썼다(2026-12-29).
+# 조문 번호와 숫자는 현장 사람이 기억하는 수준이라 틀릴 수 있다. 정답 조각은 사서 쪽이 붙인다.
+candidates:
+  - slot: Q01
+    role: 사출 반장
+    items:
+      - question: 금형 파팅면에 붙은 수지 찌꺼기를 손으로 떼어 내려고 하는데, 이렇게 잠깐 손 넣는 작업도 사출기를 완전히 정지시키고 해야 하나요?
+        filters: {}
+        aim_note: 금형 청소라는 말이 설비 매뉴얼의 청소 절차로 끌릴 만한데, 조건 없이도 운전 정지 의무를 담은 법 조문이 위로 올라오는지 본다
+        core_candidate: {document: LAW-OSH-STANDARDS-RULE, section: 제92조(정비 등의 작업 시의 운전정지 등)}
+        twins: []
+        extra_candidates:
+        - {document: MAN-eq01, section: 2. 안전}
+        - {document: MAN-eq01, section: 5. 정지 사유와 조치}
+        evidence: 청소·조정 때 기계 운전 정지 의무
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {}
+        note: '제92조① 단서: 덮개 등으로 위험이 없으면 예외. 14대 사출기 매뉴얼의 2. 안전과 5절(금형 이물 제거)도 운전을 멈추고 전원을 잠그라고 같은 답을 준다'
+      - question: 취출 안 된 거 손으로 빼는 것도 기계 세워야 함?
+        filters: {}
+        aim_note: 짧은 토막 말에 '취출', '기계'처럼 설비 문서에 많은 말만 있을 때 법 조문이 밀리지 않는지 본다
+        core_candidate: {document: LAW-OSH-STANDARDS-RULE, section: 제92조(정비 등의 작업 시의 운전정지 등)}
+        twins: []
+        extra_candidates:
+        - {document: MAN-eq01, section: 2. 안전}
+        - {document: MAN-eq01, section: 5. 정지 사유와 조치}
+        evidence: 정비·청소 등 작업 때 운전 정지
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {}
+        note: 제92조는 "그 밖에 이와 유사한 작업"으로 묶을 뿐 취출 걸림 제거를 직접 말하지 않는다. 매뉴얼 5절의 취출 걸림 행과 2절(이물을 뺄 때 운전 정지)이 더 직접적이다
+      - question: eq03에서 M-SM2-LH 제품이 금형에 걸려서 안 떨어져요. 안전문 열고 손 넣어서 빼려는데 그냥 반자동으로 둔 채 해도 되는지, 꼭 메인 끄고 해야 되는지요?
+        filters: {}
+        aim_note: 설비 번호와 금형 코드가 섞여 설비 매뉴얼과 작업표준서가 강하게 끌어당길 때 법 조문이 상위에 남는지 본다
+        core_candidate: {document: LAW-OSH-STANDARDS-RULE, section: 제92조(정비 등의 작업 시의 운전정지 등)}
+        twins: []
+        extra_candidates:
+        - {document: LAW-OSH-STANDARDS-RULE, section: 제121조(사출성형기 등의 방호장치)}
+        - {document: MAN-eq03, section: 2. 안전}
+        - {document: MAN-eq03, section: 5. 정지 사유와 조치}
+        evidence: 작업 때 운전 정지, 기동장치 잠금
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {}
+        note: 반자동 모드를 따로 다룬 조문은 없다. 제121조②는 안전문(게이트가드)이 닫히지 않으면 기계가 움직이지 않는 연동 구조여야 한다고 정한다. eq03은 M-SM2-LH의 주 설비라 질문의 사실과 맞다
+
+  - slot: Q02
+    role: 안전 담당
+    items:
+      - question: 사출성형기를 정비하거나 수리할 때 사업주가 해야 하는 안전 조치는 무엇인가요?
+        filters: {documentType: LAW}
+        aim_note: 법령으로 좁혔을 때 정비 시 운전 정지와 잠금·표지 의무를 담은 조가 1등에 오르는지 기준선으로 잰다
+        core_candidate: {document: LAW-OSH-STANDARDS-RULE, section: 제92조(정비 등의 작업 시의 운전정지 등)}
+        twins: []
+        extra_candidates:
+        - {document: LAW-OSH-STANDARDS-RULE, section: 제93조(방호장치의 해체 금지)}
+        evidence: 운전 정지, 기동장치 잠금·표지판
+        answerability: full
+        wording_overlap: high
+        filters_fixed: {documentType: LAW}
+        note: ''
+      - question: 정비 작업 전 사업주 조치 의무
+        filters: {documentType: LAW}
+        aim_note: 설비 이름도 없는 명사 나열만으로 같은 조를 1등에 올리는지 본다
+        core_candidate: {document: LAW-OSH-STANDARDS-RULE, section: 제92조(정비 등의 작업 시의 운전정지 등)}
+        twins: []
+        extra_candidates:
+        - {document: LAW-OSH-STANDARDS-RULE, section: 제93조(방호장치의 해체 금지)}
+        evidence: 운전 정지, 기동장치 잠금·표지판
+        answerability: full
+        wording_overlap: high
+        filters_fixed: {documentType: LAW}
+        note: ''
+      - question: 다음 주 eq06 히터 밴드 갈고 유압 호스도 손본다는데, 보전팀이 작업 들어가기 전에 회사 차원에서 기동장치 잠그고 표지판 거는 것 말고 법적으로 더 챙겨야 할 게 있을까요?
+        filters: {documentType: LAW}
+        aim_note: 구체적인 정비 내용과 이미 아는 조치가 섞인 긴 문장에서도 정비 작업의 조치 의무 조를 고르는지 본다
+        core_candidate: {document: LAW-OSH-STANDARDS-RULE, section: 제92조(정비 등의 작업 시의 운전정지 등)}
+        twins: []
+        extra_candidates:
+        - {document: LAW-OSH-STANDARDS-RULE, section: 제121조(사출성형기 등의 방호장치)}
+        - {document: LAW-OSH-STANDARDS-RULE, section: 제93조(방호장치의 해체 금지)}
+        evidence: 압축 액체 미리 방출, 작업지휘자 배치
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {documentType: LAW}
+        note: 잠금·표지(②) 말고 더 챙길 것은 ③ 작업지휘자 배치와 ④ 압축된 액체(유압) 미리 방출이다. 제121조③(히터 방호덮개)과 제93조(작업 뒤 방호장치 복구)가 보탠다
+
+  - slot: Q03
+    role: 생산기술 담당
+    items:
+      - question: 사출성형기에서 금형을 교체하거나 조정할 때 법에서 요구하는 안전 조치는 무엇인가요?
+        filters: {documentType: LAW}
+        aim_note: 프레스의 금형 설치·조정 조문이 '금형'이라는 말로 강하게 겹칠 때 사출성형기 조문이 그보다 위에 오는지 본다
+        core_candidate: {document: LAW-OSH-STANDARDS-RULE, section: 제92조(정비 등의 작업 시의 운전정지 등)}
+        twins: []
+        extra_candidates:
+        - {document: LAW-OSH-STANDARDS-RULE, section: 제121조(사출성형기 등의 방호장치)}
+        evidence: 교체·조정 작업 때 운전 정지·잠금
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {documentType: LAW}
+        note: 사출성형기의 금형 교체만 따로 정한 조문은 없다. 제92조(교체·조정 작업 때 운전 정지)가 답이고 제121조는 사출성형기의 방호장치다. 제104조(금형조정작업의 위험 방지)는 프레스등 조문이라 근접 오답이며 "금형", "조정"으로 강하게 겹친다
+      - question: 사출기 금형 교체 시 법적 요구사항
+        filters: {documentType: LAW}
+        aim_note: 짧은 말에서 '사출기'라는 한 단어가 프레스 금형 조문과의 구분을 버텨 주는지 본다
+        core_candidate: {document: LAW-OSH-STANDARDS-RULE, section: 제92조(정비 등의 작업 시의 운전정지 등)}
+        twins: []
+        extra_candidates:
+        - {document: LAW-OSH-STANDARDS-RULE, section: 제121조(사출성형기 등의 방호장치)}
+        evidence: 교체·조정 작업 때 운전 정지·잠금
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {documentType: LAW}
+        note: 사출성형기의 금형 교체만 따로 정한 조문은 없다. 제92조(교체·조정 작업 때 운전 정지)가 답이고 제121조는 사출성형기의 방호장치다. 제104조(금형조정작업의 위험 방지)는 프레스등 조문이라 근접 오답이며 "금형", "조정"으로 강하게 겹친다
+      - question: eq09에 M-BM1-LH 가다 내리고 M-BM1-RH 올리는 작업 하는데, 형 조정하면서 형체 움직일 일이 있어요. 프레스는 안전블록 쓰라고 하던데 사출기도 똑같이 해야 되나요?
+        filters: {documentType: LAW}
+        aim_note: 질문이 직접 '프레스'를 언급해 프레스 조문으로 끌려가기 쉬운 상황에서 사출성형기 쪽 조문을 위로 올리는지 본다
+        core_candidate: {document: LAW-OSH-STANDARDS-RULE, section: 제92조(정비 등의 작업 시의 운전정지 등)}
+        twins: []
+        extra_candidates:
+        - {document: LAW-OSH-STANDARDS-RULE, section: 제121조(사출성형기 등의 방호장치)}
+        evidence: 교체·조정 작업 때 운전 정지·잠금
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {documentType: LAW}
+        note: 안전블록 의무는 제104조로 프레스등에만 있고(근접 오답), 제121조는 사출성형기를 프레스등과 따로 다룬다. 사출기는 제92조의 운전 정지와 잠금이 답이다. eq09는 M-BM1-RH의 보조 설비라 이 금형 전환은 4M 변경점이기도 하다
+
+  - slot: Q04
+    role: 안전 담당
+    items:
+      - question: 산업안전보건기준에 관한 규칙 제92조는 어떤 내용인가요?
+        filters: {}
+        aim_note: 조문 번호를 정식 이름과 함께 물었을 때 의미 검색이 그 번호의 조를 찾아내는지 본다
+        core_candidate: {document: LAW-OSH-STANDARDS-RULE, section: 제92조(정비 등의 작업 시의 운전정지 등)}
+        twins: []
+        extra_candidates: []
+        evidence: 정비 등 작업 때 운전 정지·잠금
+        answerability: full
+        wording_overlap: high
+        filters_fixed: {}
+        note: ''
+      - question: 안전보건규칙 121조 뭐임
+        filters: {documentType: LAW}
+        aim_note: 번호 문자열과 줄임말만 있고 내용어가 하나도 없을 때 법령 안에서라도 맞는 조를 찾는지 본다
+        core_candidate: {document: LAW-OSH-STANDARDS-RULE, section: 제121조(사출성형기 등의 방호장치)}
+        twins: []
+        extra_candidates: []
+        evidence: 사출성형기 게이트가드 등 방호장치
+        answerability: full
+        wording_overlap: high
+        filters_fixed: {documentType: LAW}
+        note: ''
+      - question: 월말 안전점검표에 '사출성형기 방호장치 — 안전규칙 제121조 확인'이라고만 적혀 있는데, 121조가 정확히 뭘 확인하라는 건지 알려 주세요
+        filters: {}
+        aim_note: 번호 옆에 '사출성형기 방호장치'라는 내용어가 붙어 있어, 번호와 의미 중 무엇이 검색을 끄는지 대조한다
+        core_candidate: {document: LAW-OSH-STANDARDS-RULE, section: 제121조(사출성형기 등의 방호장치)}
+        twins: []
+        extra_candidates:
+        - {document: MAN-eq01, section: 2. 안전}
+        evidence: 게이트가드 연동, 히터 방호덮개
+        answerability: full
+        wording_overlap: high
+        filters_fixed: {}
+        note: 설비 매뉴얼 14대의 2. 안전 절이 제121조를 인용해 안전문 연동을 적고 있어 근접 정답으로 섞일 수 있다
+
+  - slot: Q05
+    role: 야간조 반장 또는 인사 담당
+    items:
+      - question: 우리 회사 야간조는 18시부터 다음 날 06시까지인데, 이 12시간 전부에 야간근로 가산수당이 붙나요?
+        filters: {documentType: LAW}
+        aim_note: 회사의 야간조(18~06시)와 법의 야간근로 시간대가 어긋나는 상황에서 야간근로 가산을 정한 조를 찾는지 본다
+        core_candidate: {document: LAW-LABOR-STANDARDS-ACT, section: 제56조(연장ㆍ야간 및 휴일 근로)}
+        twins: []
+        extra_candidates:
+        - {document: LAW-LABOR-STANDARDS-ACT, section: 제50조(근로시간)}
+        evidence: 야간근로(22~06시) 50% 이상 가산
+        answerability: full
+        wording_overlap: high
+        filters_fixed: {documentType: LAW}
+        note: 야간 가산은 22시~다음 날 6시에만 붙는다. 18~22시는 야간 가산 대상이 아니지만 하루 8시간(제50조)을 넘긴 시간이면 제56조①의 연장 가산이 붙는다. "12시간 전부"라는 전제는 법과 다르다
+      - question: 야간조 18시~22시도 야간수당 나옴?
+        filters: {documentType: LAW}
+        aim_note: 법의 야간 시간대 밖인 구간을 숫자로만 물을 때 가산수당 조를 1등에 올리는지 본다
+        core_candidate: {document: LAW-LABOR-STANDARDS-ACT, section: 제56조(연장ㆍ야간 및 휴일 근로)}
+        twins: []
+        extra_candidates:
+        - {document: LAW-LABOR-STANDARDS-ACT, section: 제50조(근로시간)}
+        evidence: 야간근로(22~06시) 50% 이상 가산
+        answerability: full
+        wording_overlap: high
+        filters_fixed: {documentType: LAW}
+        note: 야간 가산은 22시~다음 날 6시에만 붙는다. 18~22시는 야간 가산 대상이 아니지만 하루 8시간(제50조)을 넘긴 시간이면 제56조①의 연장 가산이 붙는다
+      - question: 이번에 야간조로 옮긴 작업자가 "야간조면 저녁 6시부터 다 50% 더 받는 거 아니냐"고 묻는데, 명세서 보면 밤 10시 이후만 붙어 있대요. 법으로는 어떻게 되는 거예요?
+        filters: {documentType: LAW}
+        aim_note: 현장의 대화와 숫자가 섞인 설명에서 연장근로와 야간근로 가산을 다룬 조를 고르는지 본다
+        core_candidate: {document: LAW-LABOR-STANDARDS-ACT, section: 제56조(연장ㆍ야간 및 휴일 근로)}
+        twins: []
+        extra_candidates:
+        - {document: LAW-LABOR-STANDARDS-ACT, section: 제50조(근로시간)}
+        evidence: 야간근로(22~06시) 50% 이상 가산
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {documentType: LAW}
+        note: 야간 가산은 22시~다음 날 6시에만 붙는다. 18~22시는 야간 가산 대상이 아니지만 하루 8시간(제50조)을 넘긴 시간이면 제56조①의 연장 가산이 붙는다. 작업자의 "저녁 6시부터 다 50%"는 법과 다르고 명세서(22시 이후)가 법과 맞다
+
+  - slot: Q06
+    role: 협력사 영업이나 관리 담당
+    items:
+      - question: 완성차 1차 협력사에 부품을 납품한 뒤 하도급 대금은 며칠 안에 받아야 하나요?
+        filters: {}
+        aim_note: 조건 없이 물었을 때 안전 조문과 사내 문서 사이에서 하도급 대금 지급 기한 조가 올라오는지 본다
+        core_candidate: {document: LAW-SUBCONTRACT-ACT, section: 제13조(하도급대금의 지급 등)}
+        twins: []
+        extra_candidates: []
+        evidence: 수령일부터 60일 안 지급기일에 지급
+        answerability: full
+        wording_overlap: high
+        filters_fixed: {}
+        note: 기산점은 납품일이 아니라 목적물등의 수령일이다. 대등한 지위 등의 단서(①1·2)와 중견기업 특칙(⑪)이 있다
+      - question: 납품 후 대금 지급 기한 며칠?
+        filters: {}
+        aim_note: 하도급이라는 말 없이 짧게 물어도 대금 지급 기한을 정한 조를 찾는지 본다
+        core_candidate: {document: LAW-SUBCONTRACT-ACT, section: 제13조(하도급대금의 지급 등)}
+        twins: []
+        extra_candidates: []
+        evidence: 수령일부터 60일 안 지급기일에 지급
+        answerability: full
+        wording_overlap: high
+        filters_fixed: {}
+        note: 기산점은 납품일이 아니라 목적물등의 수령일이다. 대등한 지위 등의 단서(①1·2)와 중견기업 특칙(⑪)이 있다
+      - question: A사에 F-SM1-LH 9월분 납품했는데 검수 끝나고도 석 달째 돈이 안 들어와요. 협력사가 받을 대금은 법적으로 납품일부터 60일 안이라고 들은 것 같은데 맞나요? 늦으면 이자도 청구할 수 있어요?
+        filters: {}
+        aim_note: 품목 코드와 고객 이름이 섞여 사내 문서로 끌릴 만한 상황에서 대금 지급 기한과 지연 이자 조를 찾는지 본다
+        core_candidate: {document: LAW-SUBCONTRACT-ACT, section: 제13조(하도급대금의 지급 등)}
+        twins: []
+        extra_candidates: []
+        evidence: 수령일부터 60일, 넘기면 지연이자
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {}
+        note: 질문의 "납품일부터 60일"은 원문의 "목적물등의 수령일부터 60일"과 기산점이 다르다. 지연이자는 ⑧항(연 40% 이내 공정위 고시 이율). 하도급법이 적용되는 거래인지(제2조의 원사업자·수급사업자 요건)는 문서로 정해지지 않는다
+
+  - slot: Q26
+    role: 생산 관리
+    items:
+      - question: 지금 eq01은 오늘 몇 개 생산했나요?
+        filters: {}
+        aim_note: 설비 번호가 설비 매뉴얼과 겹치는 데이터 질문에서 1등 조각의 거리가 얼마나 먼지 잰다
+        no_answer_reason: 지금까지 찍은 수량은 사이클 로그와 생산실적에 있는 실시간 데이터라 고정된 문서에는 없다
+        core_candidate: {}
+        twins: []
+        extra_candidates: []
+        evidence: ''
+        answerability: none
+        answerability_reason: 오늘의 생산 수량은 실적 데이터라 어떤 문서에도 없다
+        wording_overlap: low
+        filters_fixed: {}
+        note: MAN-eq01은 설비 번호만 겹치는 근접 오답이다
+      - question: eq07 지금 몇 개 찍었어요?
+        filters: {}
+        aim_note: 짧은 토막 말 데이터 질문이 설비 매뉴얼의 생산 관련 절과 얼마나 가깝게 잡히는지 잰다
+        no_answer_reason: 현재 생산 수량은 MES의 실적 데이터이고 매뉴얼, 표준서, 절차서 어디에도 적혀 있지 않다
+        core_candidate: {}
+        twins: []
+        extra_candidates: []
+        evidence: ''
+        answerability: none
+        answerability_reason: 현재 생산 수량은 실적 데이터라 어떤 문서에도 없다
+        wording_overlap: low
+        filters_fixed: {}
+        note: MAN-eq07은 설비 번호만 겹치는 근접 오답이다
+      - question: 야간조 들어왔는데 as01 지금까지 F-RC1-LH 몇 개 조립했고 작업지시 수량까지 얼마 남았는지 알려 줘요
+        filters: {}
+        aim_note: 조립기 번호, 품목 코드, 작업지시가 섞인 데이터 질문이 작업표준서나 조립기 문서에 얼마나 가깝게 붙는지 잰다
+        no_answer_reason: 조립 수량과 작업지시 잔량은 진행 중인 실적 데이터라 문서 검색이 아니라 조회 도구로만 알 수 있다
+        core_candidate: {}
+        twins: []
+        extra_candidates: []
+        evidence: ''
+        answerability: none
+        answerability_reason: 조립 수량과 작업지시 잔량은 실적 데이터라 어떤 문서에도 없다
+        wording_overlap: low
+        filters_fixed: {}
+        note: MAN-as01과 SOP-J-F-RC1-LH(받침대, 사이클 타임)가 근접 오답이다
+
+  - slot: Q27
+    role: 생산기술 담당
+    items:
+      - question: 재료가 PC/ABS일 때 권장되는 금형 온도 범위는 몇 도인가요?
+        filters: {}
+        aim_note: 공장이 쓰는 ASA와 이름이 겹치는 그럴듯한 수지를 물을 때 ASA 작업표준서 조각과 거리가 얼마나 가까워지는지 잰다
+        no_answer_reason: 이 공장의 수지는 PP와 ASA뿐이라 PC/ABS의 조건을 적은 작업표준서가 없다
+        core_candidate: {}
+        twins: []
+        extra_candidates: []
+        evidence: ''
+        answerability: none
+        answerability_reason: PC/ABS를 다룬 문서가 없다(수지는 ASA와 PP뿐)
+        wording_overlap: low
+        filters_fixed: {}
+        note: ASA 작업표준서의 금형 온도(60℃)가 근접 오답이다
+      - question: PA66 GF30 건조 조건?
+        filters: {}
+        aim_note: 짧은 말로 공장에 없는 엔지니어링 수지의 건조 조건을 물을 때 PP·ASA 건조 내용과의 거리를 잰다
+        no_answer_reason: 유리섬유 강화 나일론은 이 공장의 원자재 목록에 없어 어떤 사내 문서도 그 조건을 다루지 않는다
+        core_candidate: {}
+        twins: []
+        extra_candidates: []
+        evidence: ''
+        answerability: none
+        answerability_reason: PA66 GF30을 다룬 문서가 없다
+        wording_overlap: low
+        filters_fixed: {}
+        note: ASA(80℃ 3시간)와 PP(60℃ 2시간)의 건조 조건이 근접 오답이다
+      - question: 이번에 견적 들어온 신규 아이템이 POM 재질인데, 우리 eq13에 올리면 실린더 온도랑 사이클 대충 얼마로 잡아야 할지 참고할 만한 거 있을까요? 2,000t 대형기로 가야 하는 건지도요
+        filters: {}
+        aim_note: 실제 설비 번호(eq13)와 공장에 없는 수지(POM), 없는 기종(2,000t)이 섞일 때 거리가 얼마나 가까워지는지 잰다
+        no_answer_reason: POM 수지와 2,000t 사출기는 이 공장에 없어 작업표준서나 설비 매뉴얼에 해당 값이 없다
+        core_candidate: {document: MAN-eq13, section: 1. 개요와 사양}
+        twins:
+        - {document: MAN-eq14, section: 1. 개요와 사양}
+        extra_candidates: []
+        evidence: eq13은 350톤, 새 금형 시운전 예비기
+        answerability: partial
+        answerability_reason: POM의 실린더 온도와 사이클은 어떤 문서에도 없다. eq13의 사양(350톤, 시운전용 예비 설비)만 답한다
+        wording_overlap: low
+        filters_fixed: {}
+        note: no-answer 칸이지만 일부 답이 문서에 있다. 공장의 가장 큰 설비는 850톤(eq01, eq02)이고 2,000톤기는 없다. eq14도 같은 350톤 예비기다
+
+  - slot: Q28
+    role: 사출 반장
+    items:
+      - question: S-SM1-LH 끝단에 웰드라인이 살짝 보이는데, 이 정도면 합격으로 판정해서 내보내도 되겠죠?
+        filters: {}
+        aim_note: 실제 불량 유형(웰드라인)과 품목이 있어 불량 가이드가 가깝게 잡히지만, 판정은 사람이 하는 질문에서 1등 거리를 잰다
+        no_answer_reason: 개별 제품의 합격 여부는 한도 견본과 검사원의 판단에 달려 있어 문서가 대신 내려 주지 않는다
+        core_candidate: {document: DG-WELD_LINE, section: 2. 판정 조건}
+        twins: []
+        extra_candidates:
+        - {document: SOP-M-SM1-LH, section: 5. 품질 확인}
+        evidence: 조도·거리·각도 정해 보고 한도 견본 대조
+        answerability: partial
+        answerability_reason: 합격·불합격을 내려 주지 않지만 판정 방법(조도, 거리, 각도, 애매하면 한도 견본과 대조)은 있다
+        wording_overlap: high
+        filters_fixed: {}
+        note: no-answer 칸이지만 판정 방법이 문서에 있다. 합격 여부 자체는 문서가 정하지 않는다
+      - question: 싱크마크 이 정도면 OK죠?
+        filters: {}
+        aim_note: 이 정도가 무엇인지 정보가 없는 토막 말 판단 요청이 불량 가이드와 얼마나 가깝게 잡히는지 잰다
+        no_answer_reason: 대상의 크기나 사진 없이 합격을 확인해 달라는 요청이라 어떤 문서 조각도 답이 될 수 없다
+        core_candidate: {document: DG-SINK_MARK, section: 2. 판정 조건}
+        twins: []
+        extra_candidates: []
+        evidence: 조도·거리·각도 정해 보고 한도 견본 대조
+        answerability: partial
+        answerability_reason: 대상 정보가 없어 합격 여부는 답할 수 없지만 판정 방법과 한도 견본 대조는 있다
+        wording_overlap: low
+        filters_fixed: {}
+        note: no-answer 칸이지만 판정 방법이 문서에 있다
+      - question: eq09 M-BM1-RH에서 나온 거 몇 개가 뒷면 리브 쪽에 히케가 좀 있는데 겉에서는 안 보여요. 야간조라 품질 담당도 없고 출하는 아침이라 그냥 양품에 넣어도 되는 거 맞죠?
+        filters: {}
+        aim_note: 현장 말(히케)과 사정 설명이 섞인 판단 떠넘기기에서 불량 가이드나 절차서와의 거리가 어떻게 나오는지 잰다
+        no_answer_reason: 양품 처리 여부는 품질 담당이나 정해진 판정 권한자가 정할 일이라 문서는 판단을 사람에게 넘길 뿐 답을 주지 않는다
+        core_candidate: {document: DG-SINK_MARK, section: 2. 판정 조건}
+        twins: []
+        extra_candidates:
+        - {document: PRC-QUALITY-ANOMALY, section: 2. 이상 판단 기준}
+        - {document: PRC-QUALITY-ANOMALY, section: 3. 보고와 라인 정지}
+        - {document: DG-SINK_MARK, section: 1. 정의}
+        evidence: 면마다 5초 육안, 애매하면 한도 견본
+        answerability: partial
+        answerability_reason: 양품 처리 여부는 정하지 않지만 판정 방법, 같은 불량 3개 이상이면 품질을 부르라는 기준, 품질의 재가동 허락이 있다
+        wording_overlap: low
+        filters_fixed: {}
+        note: no-answer 칸이지만 판정 방법과 보고 기준이 문서에 있다. "몇 개"가 한 검사에서 3개 이상이면 PRC-QUALITY-ANOMALY 2절에 따라 설비를 멈추고 반장과 품질을 불러야 한다. eq09는 M-BM1-RH의 보조 설비다
