@@ -2,6 +2,7 @@ package com.minierp.core.mcp.document.tool
 
 import com.minierp.core.document.domain.DocumentType.LAW
 import com.minierp.core.document.dto.internal.DocumentSearchHitDto
+import com.minierp.core.document.dto.internal.DocumentSearchResultDto
 import com.minierp.core.document.exception.DocumentErrorCode.EMBEDDING_UNAVAILABLE
 import com.minierp.core.document.service.DocumentService
 import com.minierp.core.global.exception.BusinessException
@@ -44,7 +45,7 @@ class DocumentToolsUnitTest {
                 every { equipmentService.findIdByCode("eq01") } returns 1
                 every { moldService.findIdByCode("M-1") } returns 2
                 every { defectTypeService.exists("SILVER_STREAK") } returns true
-                every { documentService.search("방호장치", LAW, 1, 2, "SILVER_STREAK", 3) } returns listOf(hit())
+                every { documentService.search("방호장치", LAW, 1, 2, "SILVER_STREAK", 3) } returns listOf(DocumentSearchResultDto(hit(), emptyList()))
 
                 // when
                 val response = documentTools.searchDocuments("방호장치", "LAW", "eq01", "M-1", "SILVER_STREAK", 3)
@@ -54,6 +55,20 @@ class DocumentToolsUnitTest {
                 assertThat(response.results.single().sourceUrl).isEqualTo("https://example.com/law")
                 assertThat(response.results.single().sectionLabel).isEqualTo("제2조(방호장치)")
                 assertThat(response.results.single().distance).isEqualByComparingTo("0.12")
+                assertThat(response.results.single().sameSectionIn).isEmpty()
+            }
+
+            @Test
+            fun `접힌 문서의 코드를 sameSectionIn 에 담는다 (DOC-12)`() {
+                // given
+                every { documentService.search("안전", null, null, null, null, 5) } returns
+                    listOf(DocumentSearchResultDto(hit(), listOf("MAN-eq02", "MAN-eq03")))
+
+                // when
+                val response = documentTools.searchDocuments("안전", null, null, null, null, null)
+
+                // then
+                assertThat(response.results.single().sameSectionIn).containsExactly("MAN-eq02", "MAN-eq03")
             }
 
             @Test

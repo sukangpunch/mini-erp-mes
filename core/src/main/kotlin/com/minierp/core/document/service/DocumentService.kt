@@ -3,10 +3,11 @@ package com.minierp.core.document.service
 import com.minierp.core.document.domain.Document
 import com.minierp.core.document.domain.DocumentChunk
 import com.minierp.core.document.domain.DocumentType
-import com.minierp.core.document.dto.internal.DocumentSearchHitDto
+import com.minierp.core.document.dto.internal.DocumentSearchResultDto
 import com.minierp.core.document.dto.internal.DocumentSyncPlanDto
 import com.minierp.core.document.dto.internal.DocumentWriteDto
 import com.minierp.core.document.mapper.DocumentMapper
+import com.minierp.core.document.policy.DocumentSectionFolder
 import com.minierp.core.document.support.EmbeddingClient
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -74,7 +75,10 @@ class DocumentService(
         embeddingModel = embeddingClient.model,
     )
 
-    /** 질문을 좌표로 바꿔 가까운 조각을 찾는다(DOC-06, DOC-07). 임베딩 서버에 닿지 못하면 EMBEDDING_UNAVAILABLE 이다(DOC-09). */
+    /**
+     * 질문을 좌표로 바꿔 가까운 조각을 찾는다(DOC-06, DOC-07). 임베딩 서버에 닿지 못하면 EMBEDDING_UNAVAILABLE 이다(DOC-09).
+     * 같은 틀의 같은 절은 하나로 접으므로(DOC-12) 후보를 넉넉히 받아 접은 뒤 limit 개를 돌려준다.
+     */
     @Transactional(readOnly = true)
     fun search(
         query: String,
@@ -83,13 +87,25 @@ class DocumentService(
         moldId: Long?,
         defectTypeCode: String?,
         limit: Int,
-    ): List<DocumentSearchHitDto> {
+    ): List<DocumentSearchResultDto> {
         val queryVector = embeddingClient.embed(listOf(query)).single()
 
-        return documentMapper.findNearestChunks(queryVector, embeddingClient.model, documentType, equipmentId, moldId, defectTypeCode, limit)
+        val candidates = documentMapper.findNearestChunks(
+            queryVector,
+            embeddingClient.model,
+            documentType,
+            equipmentId,
+            moldId,
+            defectTypeCode,
+            SEARCH_CANDIDATES,
+        )
+        return DocumentSectionFolder.fold(candidates, limit)
     }
 
     companion object {
         private const val INSERT_BATCH = 100
+
+        /** 접기 전에 받는 후보의 수. 평가(#218)의 흉내에서 50개와 100개의 결과가 같았다 */
+        private const val SEARCH_CANDIDATES = 50
     }
 }
