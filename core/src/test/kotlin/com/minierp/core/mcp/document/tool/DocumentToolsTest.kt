@@ -140,8 +140,8 @@ class DocumentToolsTest {
             }
 
             @Test
-            fun `같은 틀의 같은 절은 하나로 접고 접힌 문서를 sameSectionIn 에 담는다 (DOC-12)`() {
-                // given: 문서 다섯은 @BeforeEach 에서 넣는다. MAN-eq01 과 MAN-eq02 는 같은 이름의 절을 갖는다
+            fun `같은 틀의 같은 절은 본문까지 같을 때만 하나로 접고 접힌 문서를 sameSectionIn 에 담는다 (DOC-12)`() {
+                // given: 문서 다섯은 @BeforeEach 에서 넣는다. MAN-eq01 과 MAN-eq02 의 "2. 안전"은 본문이 같고 "1. 개요"는 설비 이름이 달라 본문이 다르다
 
                 // when
                 val result = client.call("search_documents", mapOf("query" to "안전", "limit" to 10))
@@ -152,9 +152,10 @@ class DocumentToolsTest {
                 assertThat(safety).hasSize(1)
                 val folded = safety.single()["sameSectionIn"].toList().map { it.asString() }
                 assertThat(listOf(safety.single()["documentCode"].asString()) + folded).containsExactlyInAnyOrder("MAN-eq01", "MAN-eq02")
-                assertThat(hits.filter { it["sectionLabel"].asString() != "2. 안전" && it["sectionLabel"].asString() != "1. 개요" })
+                val overview = hits.filter { it["sectionLabel"].asString() == "1. 개요" }
+                assertThat(overview.map { it["documentCode"].asString() }).containsExactlyInAnyOrder("MAN-eq01", "MAN-eq02")
+                assertThat(hits.filter { it["sectionLabel"].asString() != "2. 안전" })
                     .allSatisfy { assertThat(it["sameSectionIn"].toList()).isEmpty() }
-                assertThat(hits.map { it["documentCode"].asString() to it["sectionLabel"].asString() }).doesNotHaveDuplicates()
             }
 
             @Test

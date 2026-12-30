@@ -26,7 +26,7 @@ class DocumentSectionFolderUnitTest {
         inner class Success {
 
             @Test
-            fun `같은 종류의 같은 절 이름은 가장 가까운 것이 대표가 되고 나머지는 sameSectionIn 에 든다`() {
+            fun `같은 종류의 같은 절 이름과 본문은 가장 가까운 것이 대표가 되고 나머지는 sameSectionIn 에 든다`() {
                 // given: 가까운 순서로 온 후보
                 val hits = listOf(
                     hit("MAN-eq02", EQUIPMENT_MANUAL, "3. 일상 점검", "0.1"),
@@ -46,6 +46,25 @@ class DocumentSectionFolderUnitTest {
                     "MAN-eq02" to "5. 정지 사유와 조치",
                 )
                 assertThat(results.map { it.sameSectionIn }).containsExactly(listOf("MAN-eq03", "MAN-eq06"), emptyList(), emptyList())
+            }
+
+            @Test
+            fun `절 이름이 같아도 본문이 다르면 접지 않는다`() {
+                // given: 금형마다 성형 조건이 다르고, 사출기와 조립기의 점검 항목이 다르다
+                val hits = listOf(
+                    hit("SOP-M-BM1-LH", WORK_STANDARD, "4. 성형 조건", "0.1", "금형 온도 40℃"),
+                    hit("SOP-M-SM1-LH", WORK_STANDARD, "4. 성형 조건", "0.2", "금형 온도 60℃"),
+                    hit("SOP-M-SM1-RH", WORK_STANDARD, "4. 성형 조건", "0.3", "금형 온도 60℃"),
+                    hit("MAN-eq01", EQUIPMENT_MANUAL, "3. 일상 점검", "0.4", "작동유 온도"),
+                    hit("MAN-as01", EQUIPMENT_MANUAL, "3. 일상 점검", "0.5", "공압 0.5~0.6MPa"),
+                )
+
+                // when
+                val results = DocumentSectionFolder.fold(hits, 5)
+
+                // then
+                assertThat(results.map { it.hit.documentCode }).containsExactly("SOP-M-BM1-LH", "SOP-M-SM1-LH", "MAN-eq01", "MAN-as01")
+                assertThat(results.map { it.sameSectionIn }).containsExactly(emptyList(), listOf("SOP-M-SM1-RH"), emptyList(), emptyList())
             }
 
             @Test
@@ -134,6 +153,7 @@ class DocumentSectionFolderUnitTest {
         documentType: DocumentType,
         sectionLabel: String,
         distance: String,
+        content: String = "본문",
     ) = DocumentSearchHitDto(
         documentCode = documentCode,
         documentType = documentType,
@@ -141,7 +161,7 @@ class DocumentSectionFolderUnitTest {
         sourceUrl = "https://example.com/$documentCode",
         effectiveDate = LocalDate.of(2026, 12, 1),
         sectionLabel = sectionLabel,
-        content = "본문",
+        content = content,
         distance = BigDecimal(distance),
     )
 }

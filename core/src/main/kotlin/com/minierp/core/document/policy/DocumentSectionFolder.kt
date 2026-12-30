@@ -7,8 +7,8 @@ import com.minierp.core.document.dto.internal.DocumentSearchHitDto
 import com.minierp.core.document.dto.internal.DocumentSearchResultDto
 
 /**
- * 같은 틀로 찍어 낸 문서의 같은 절을 하나로 접는다(DOC-12).
- * 설비 매뉴얼과 작업표준서는 같은 이름의 절이 내용도 거의 같아, 접지 않으면 한 절이 상위 자리를 다 차지한다.
+ * 같은 틀로 찍어 낸 문서에서 절 이름과 본문이 모두 같은 조각을 하나로 접는다(DOC-12).
+ * 접지 않으면 같은 글이 상위 자리를 다 차지한다. 본문이 다르면 접지 않는다. 금형마다 다른 성형 조건을 접으면 다른 금형의 숫자로 답하게 된다.
  * 절 이름은 나눔 표시("(1/2)")까지 그대로 견준다. 한 문서의 앞뒤 조각이 서로 접히면 뒤 조각의 글이 사라진다.
  */
 object DocumentSectionFolder {
@@ -24,7 +24,7 @@ object DocumentSectionFolder {
         val representatives = LinkedHashMap<Any, DocumentSearchHitDto>()
         val folded = HashMap<Any, MutableList<String>>()
         hits.forEachIndexed { index, hit ->
-            val key: Any = if (hit.documentType in FOLDED_TYPES) hit.documentType to hit.sectionLabel else index
+            val key: Any = if (hit.documentType in FOLDED_TYPES) Triple(hit.documentType, hit.sectionLabel, hit.content) else index
             if (representatives.putIfAbsent(key, hit) != null) folded.getOrPut(key) { mutableListOf() } += hit.documentCode
         }
         return representatives.entries
