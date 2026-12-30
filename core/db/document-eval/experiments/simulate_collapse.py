@@ -32,6 +32,13 @@ def q(s):
     return "'" + s.replace("'", "''") + "'"
 
 
+def sqlplus_output(result):
+    """접속이나 SQL이 실패하면 빈 결과로 채점하지 않고 멈춘다. SQL*Plus 는 SQL 오류를 stdout 에 쓴다."""
+    if result.returncode != 0 or re.search(r"^(ORA|SP2)-\d+", result.stdout, re.MULTILINE):
+        raise SystemExit("법령 조회에 실패했습니다:\n" + (result.stdout + result.stderr)[-500:])
+    return result.stdout
+
+
 def search(text, filters):
     vec = "[" + ",".join(f"{x:.7f}" for x in embed(text)) + "]"
     where = ["d.embedding_model = 'bge-m3-mlx-fp16'"]
@@ -76,7 +83,8 @@ EXIT
         capture_output=True,
         text=True,
         timeout=120,
-    ).stdout
+    )
+    out = sqlplus_output(out)
     rows = []
     for line in out.splitlines():
         cols = line.split("\t")

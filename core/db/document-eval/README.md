@@ -20,7 +20,8 @@ core의 문서 검색(MCP 도구 `search_documents`)이 질문에 맞는 절을 
 ④ 숫자와 틀린 이유    docs/records/evaluation/YYYY-MM-DD-document-search-baseline.md
 ⑤ 다음 길을 고름      한 번에 하나만. 계획 문서에 적음
 ⑥ 고친 뒤 다시 잼     evaluate.py --label {길 이름} --compare results/{이전 결과}.json
-⑦ 전후를 적음         ④의 기록 맨 위 "개선 이력" 표에 한 줄, 아래에 그 시도의 절
+⑦ 전후를 적음         ④의 기록 맨 위 "개선 이력" 표에 한 줄, 그 시도는 따로 한 파일
+                      (docs/records/evaluation/YYYY-MM-DD-document-search-{길}.md, 파일 하나에 실험 하나)
 ⑧ 하한을 넘으면 최종 목표를 정함
 ```
 

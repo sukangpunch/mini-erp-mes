@@ -95,14 +95,14 @@ def main() -> None:
             qv = embed([q["question"]])[0]
             f = q.get("filters") or {}
             rows = [
-                {"doc": c["doc"], "type": c["type"], "sec": c["sec"], "dist": float(d)}
+                {"doc": c["doc"], "type": c["type"], "sec": c["sec"], "content": c["content"], "dist": float(d)}
                 for c, d in zip(chunks, internal_distances(qv, mode), strict=True)
                 if passes(c, f)
             ]
             if f.get("documentType", "LAW") == "LAW":
                 rows += law_rows(qv)
             rows.sort(key=lambda r: r["dist"])
-            ranks[q["id"]] = rank_of(fold(rows), q, sections)
+            ranks[q["id"]] = rank_of(core_results(rows), q, sections)
         n = len(ranks)
         hit = sum(1 for r in ranks.values() if r and r <= 5) / n
         mrr = sum(1 / r for r in ranks.values() if r and r <= 10) / n
@@ -204,20 +204,33 @@ EXIT
         capture_output=True,
         text=True,
         timeout=120,
-    ).stdout
+    )
+    out = sqlplus_output(out)
     rows = []
     for line in out.splitlines():
         cols = line.split("\t")
         if len(cols) == 3:
-            rows.append({"doc": cols[0], "type": "LAW", "sec": cols[1].strip(), "dist": float(cols[2])})
+            rows.append(
+                {"doc": cols[0], "type": "LAW", "sec": cols[1].strip(), "content": None, "dist": float(cols[2])}
+            )
     return rows
 
 
+def core_results(rows: list[dict], limit: int = 10) -> list[dict]:
+    """core 의 DocumentService 처럼 가까운 50개를 접고, limit 개를 못 채우면 네 배로 넓혀 다시 접는다."""
+    pool = 50
+    while True:
+        folded = fold(rows[:pool])
+        if len(folded) >= limit or pool >= len(rows):
+            return folded[:limit]
+        pool *= 4
+
+
 def fold(rows: list[dict]) -> list[dict]:
-    """core 의 DocumentSectionFolder 와 같은 규칙(DOC-12)."""
+    """core 의 DocumentSectionFolder 와 같은 규칙(DOC-12). 종류, 절 이름, 본문이 모두 같을 때만 접는다."""
     groups: dict = {}
     for i, r in enumerate(rows):
-        key = (r["type"], r["sec"]) if r["type"] in FOLDED else i
+        key = (r["type"], r["sec"], r["content"]) if r["type"] in FOLDED else i
         if key in groups:
             groups[key]["sameSectionIn"].append(r["doc"])
         else:
@@ -242,6 +255,13 @@ def rank_of(groups: list[dict], q: dict, sections: dict) -> int | None:
         if covered & accepted:
             return i + 1
     return None
+
+
+def sqlplus_output(result: subprocess.CompletedProcess) -> str:
+    """접속이나 SQL이 실패하면 빈 결과로 채점하지 않고 멈춘다. SQL*Plus 는 SQL 오류를 stdout 에 쓴다."""
+    if result.returncode != 0 or re.search(r"^(ORA|SP2)-\d+", result.stdout, re.MULTILINE):
+        raise SystemExit("법령 조회에 실패했습니다:\n" + (result.stdout + result.stderr)[-500:])
+    return result.stdout
 
 
 if __name__ == "__main__":

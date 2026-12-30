@@ -26,10 +26,13 @@ MODEL = "bge-m3-mlx-fp16"
 SPLIT = re.compile(r" \(\d+/\d+\)$")
 
 PRODUCT = r"(?:윈드실드 )?(?:사이드 몰딩|휠아치 몰딩|루프랙 커버|벨트라인 몰딩|필러 커버|그릴 몰딩)(?: V\d)?(?: (?:LH|RH|좌|우))?(?: 성형품)?"
-CODE = r"\b(?:J-)?[FSMJ]-[A-Z]{2}\d(?:-(?:LH|RH))?\b|\b(?:eq|as)\d{2}\b|\d+호기"
+# \\b 는 한글도 글자로 보아 "M-WA1-RH를", "eq05가"를 놓친다. 영문, 숫자, 붙임표만 경계로 본다
+B = r"(?<![A-Za-z0-9-])"
+E = r"(?![A-Za-z0-9-])"
+CODE = rf"{B}(?:J-)?[FSMJ]-[A-Z]{{2}}\d(?:-(?:LH|RH))?{E}|{B}(?:eq|as)\d{{2}}{E}|\d+호기"
 NAMES = re.compile(f"{CODE}|{PRODUCT}")
-EQUIPMENT = re.compile(r"\b((?:eq|as)\d{2})\b")
-MOLD = re.compile(r"\b(M-[A-Z]{2}\d(?:-(?:LH|RH))?)\b")
+EQUIPMENT = re.compile(rf"{B}((?:eq|as)\d{{2}}){E}")
+MOLD = re.compile(rf"{B}(M-[A-Z]{{2}}\d(?:-(?:LH|RH))?){E}")
 
 
 def strip_names(text):
@@ -48,6 +51,13 @@ def embed(texts):
         out += [d["embedding"] for d in data]
     v = np.array(out, dtype=np.float32)
     return v / np.linalg.norm(v, axis=1, keepdims=True)
+
+
+def sqlplus_output(result):
+    """접속이나 SQL이 실패하면 빈 결과로 채점하지 않고 멈춘다. SQL*Plus 는 SQL 오류를 stdout 에 쓴다."""
+    if result.returncode != 0 or re.search(r"^(ORA|SP2)-\d+", result.stdout, re.MULTILINE):
+        raise SystemExit("법령 조회에 실패했습니다:\n" + (result.stdout + result.stderr)[-500:])
+    return result.stdout
 
 
 def law_rows(qvec, limit=1500):
@@ -79,7 +89,8 @@ EXIT
         capture_output=True,
         text=True,
         timeout=120,
-    ).stdout
+    )
+    out = sqlplus_output(out)
     rows = []
     for line in out.splitlines():
         cols = line.split("\t")
