@@ -1,4 +1,4 @@
-package com.minierp.core.mes.dispatch.support
+package com.minierp.core.mes.dispatch.infrastructure
 
 import com.minierp.core.foundation.support.BrokerContainerConfiguration
 import com.minierp.core.foundation.support.RetainedMessages

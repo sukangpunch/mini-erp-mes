@@ -1,6 +1,6 @@
 package com.minierp.core.mes.dispatch.facade
 
-import com.minierp.core.mes.dispatch.support.MqttRetainedPublisher
+import com.minierp.core.mes.dispatch.infrastructure.MqttRetainedPublisher
 import com.minierp.core.gameclock.domain.ClockChangeType
 import com.minierp.core.gameclock.domain.GameClockChange
 import com.minierp.core.gameclock.domain.JobRunStatus

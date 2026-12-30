@@ -13,7 +13,7 @@ import com.minierp.core.gameclock.fixture.GameClockFixture
 import com.minierp.core.gameclock.service.GameClockChangeService
 import com.minierp.core.gameclock.support.GameClock
 import com.minierp.core.global.exception.GlobalExceptionHandler
-import com.minierp.core.mes.collector.support.CollectorBacklog
+import com.minierp.core.mes.collector.infrastructure.CollectorBacklog
 import com.minierp.core.mes.production.fixture.ProductionFixture
 import com.minierp.core.mes.production.fixture.WorkOrderSeed
 import org.assertj.core.api.Assertions.assertThat

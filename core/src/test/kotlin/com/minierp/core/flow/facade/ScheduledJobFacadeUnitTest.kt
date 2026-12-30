@@ -35,7 +35,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import com.minierp.core.mes.collector.support.CollectorBacklog
+import com.minierp.core.mes.collector.infrastructure.CollectorBacklog
 import org.springframework.context.ApplicationEventPublisher
 import java.time.Duration
 import java.time.LocalDate

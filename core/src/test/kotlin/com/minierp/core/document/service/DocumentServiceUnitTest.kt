@@ -13,8 +13,8 @@ import com.minierp.core.document.dto.internal.DocumentSourceDto
 import com.minierp.core.document.dto.internal.DocumentSyncPlanDto
 import com.minierp.core.document.dto.internal.DocumentWriteDto
 import com.minierp.core.document.exception.DocumentErrorCode.EMBEDDING_UNAVAILABLE
+import com.minierp.core.document.infrastructure.EmbeddingClient
 import com.minierp.core.document.mapper.DocumentMapper
-import com.minierp.core.document.support.EmbeddingClient
 import com.minierp.core.global.exception.BusinessException
 import io.mockk.every
 import io.mockk.just

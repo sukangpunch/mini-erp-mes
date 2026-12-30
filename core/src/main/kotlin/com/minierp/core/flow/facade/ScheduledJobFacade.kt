@@ -19,7 +19,7 @@ import com.minierp.core.mes.production.facade.ProductionResultFacade
 import com.minierp.core.erp.shipment.facade.ShipmentFacade
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
-import com.minierp.core.mes.collector.support.CollectorBacklog
+import com.minierp.core.mes.collector.infrastructure.CollectorBacklog
 import org.springframework.context.ApplicationEventPublisher
 import java.time.Duration
 import java.time.LocalDateTime

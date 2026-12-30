@@ -1,4 +1,4 @@
-package com.minierp.core.mes.dispatch.support
+package com.minierp.core.mes.dispatch.infrastructure
 
 import io.mockk.every
 import io.mockk.mockk

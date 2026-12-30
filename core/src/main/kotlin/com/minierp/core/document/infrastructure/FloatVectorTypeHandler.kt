@@ -1,4 +1,4 @@
-package com.minierp.core.document.support
+package com.minierp.core.document.infrastructure
 
 import oracle.jdbc.OracleType
 import org.apache.ibatis.type.BaseTypeHandler

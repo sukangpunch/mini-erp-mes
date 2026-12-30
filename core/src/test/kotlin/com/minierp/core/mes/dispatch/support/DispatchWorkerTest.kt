@@ -11,6 +11,7 @@ import com.minierp.core.gameclock.fixture.GameClockFixture
 import com.minierp.core.gameclock.service.GameClockChangeService
 import com.minierp.core.gameclock.service.ScheduledJobRunService
 import com.minierp.core.master.fixture.MasterFixture
+import com.minierp.core.mes.dispatch.infrastructure.MqttRetainedPublisher
 import com.minierp.core.mes.production.fixture.WorkOrderSeed
 import org.assertj.core.api.Assertions.assertThat
 import org.awaitility.Awaitility.await

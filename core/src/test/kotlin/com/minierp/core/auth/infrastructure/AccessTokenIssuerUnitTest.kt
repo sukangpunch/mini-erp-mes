@@ -1,4 +1,4 @@
-package com.minierp.core.auth.support
+package com.minierp.core.auth.infrastructure
 
 import com.minierp.core.auth.domain.AppUser
 import org.assertj.core.api.Assertions.assertThat

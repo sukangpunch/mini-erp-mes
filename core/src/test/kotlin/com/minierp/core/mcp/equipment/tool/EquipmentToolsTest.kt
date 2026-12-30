@@ -1,6 +1,6 @@
 package com.minierp.core.mcp.equipment.tool
 
-import com.minierp.core.auth.support.AccessTokenIssuer
+import com.minierp.core.auth.infrastructure.AccessTokenIssuer
 import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.foundation.support.McpTestClient
 import com.minierp.core.mcp.fixture.McpCallerFixture

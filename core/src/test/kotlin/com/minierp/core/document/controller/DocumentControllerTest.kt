@@ -1,6 +1,6 @@
 package com.minierp.core.document.controller
 
-import com.minierp.core.auth.support.AccessTokenIssuer
+import com.minierp.core.auth.infrastructure.AccessTokenIssuer
 import com.minierp.core.document.fixture.DocumentFixture
 import com.minierp.core.document.fixture.DocumentSamples
 import com.minierp.core.foundation.support.FakeEmbeddingClient

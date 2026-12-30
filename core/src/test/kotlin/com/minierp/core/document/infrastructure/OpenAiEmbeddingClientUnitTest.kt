@@ -1,4 +1,4 @@
-package com.minierp.core.document.support
+package com.minierp.core.document.infrastructure
 
 import com.minierp.core.document.exception.DocumentErrorCode.EMBEDDING_UNAVAILABLE
 import com.minierp.core.global.exception.BusinessException

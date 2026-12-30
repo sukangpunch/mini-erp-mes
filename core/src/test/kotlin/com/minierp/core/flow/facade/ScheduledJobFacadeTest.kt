@@ -1,6 +1,6 @@
 package com.minierp.core.flow.facade
 
-import com.minierp.core.mes.dispatch.support.MqttRetainedPublisher
+import com.minierp.core.mes.dispatch.infrastructure.MqttRetainedPublisher
 import com.minierp.core.foundation.support.FixedClockConfiguration
 import com.minierp.core.foundation.support.MovableClock
 import com.minierp.core.foundation.support.TestcontainersConfiguration
@@ -38,7 +38,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.context.ApplicationEventPublisher
-import com.minierp.core.mes.collector.support.CollectorBacklog
+import com.minierp.core.mes.collector.infrastructure.CollectorBacklog
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Duration
 import java.time.LocalDate

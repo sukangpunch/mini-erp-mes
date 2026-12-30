@@ -1,7 +1,7 @@
 package com.minierp.core.auth.config
 
 import com.minierp.core.auth.domain.AppUser
-import com.minierp.core.auth.support.AccessTokenIssuer
+import com.minierp.core.auth.infrastructure.AccessTokenIssuer
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.nimbusds.jose.jwk.JWKSet
 import com.nimbusds.jose.jwk.RSAKey

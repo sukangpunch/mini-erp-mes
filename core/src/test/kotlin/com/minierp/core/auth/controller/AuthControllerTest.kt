@@ -1,9 +1,9 @@
 package com.minierp.core.auth.controller
 
 import com.minierp.core.auth.domain.AppUser
+import com.minierp.core.auth.infrastructure.AccessTokenIssuer
 import com.minierp.core.auth.mapper.AppUserMapper
 import com.minierp.core.auth.service.AuthService
-import com.minierp.core.auth.support.AccessTokenIssuer
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach

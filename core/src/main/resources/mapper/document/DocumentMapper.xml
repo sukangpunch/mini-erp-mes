@@ -45,7 +45,7 @@
         <foreach collection="chunks" item="c">
             INTO document_chunk (chunk_id, document_id, chunk_no, section_label, content, embedding)
             VALUES (#{c.chunkId}, #{c.documentId}, #{c.chunkNo}, #{c.sectionLabel}, #{c.content, jdbcType=CLOB},
-                    #{c.embedding, typeHandler=com.minierp.core.document.support.FloatVectorTypeHandler})
+                    #{c.embedding, typeHandler=com.minierp.core.document.infrastructure.FloatVectorTypeHandler})
         </foreach>
         SELECT 1 FROM dual
     </insert>
@@ -54,7 +54,7 @@
          질문과 다른 모델로 만든 조각은 거리가 뜻이 없어 뺀다. 벡터 인덱스 없이 모든 조각과 거리를 잰다. 인덱스는 재 본 뒤에 정한다 -->
     <select id="findNearestChunks" resultType="com.minierp.core.document.dto.internal.DocumentSearchHitDto">
         SELECT d.document_code, d.document_type, d.title, d.source_url, d.effective_date, c.section_label, c.content,
-               CAST(VECTOR_DISTANCE(c.embedding, #{queryVector, typeHandler=com.minierp.core.document.support.FloatVectorTypeHandler}, COSINE)
+               CAST(VECTOR_DISTANCE(c.embedding, #{queryVector, typeHandler=com.minierp.core.document.infrastructure.FloatVectorTypeHandler}, COSINE)
                     AS NUMBER(10, 6)) AS distance
         FROM document_chunk c
         JOIN document d ON d.document_id = c.document_id

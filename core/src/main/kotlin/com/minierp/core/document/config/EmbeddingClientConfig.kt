@@ -1,7 +1,7 @@
 package com.minierp.core.document.config
 
-import com.minierp.core.document.support.EmbeddingClient
-import com.minierp.core.document.support.OpenAiEmbeddingClient
+import com.minierp.core.document.infrastructure.EmbeddingClient
+import com.minierp.core.document.infrastructure.OpenAiEmbeddingClient
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration

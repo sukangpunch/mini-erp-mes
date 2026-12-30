@@ -10,7 +10,7 @@ import com.minierp.core.gameclock.exception.GameClockErrorCode.BOUNDARY_RUNNING
 import com.minierp.core.gameclock.support.GameClock
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.global.stereotype.Facade
-import com.minierp.core.mes.collector.support.CollectorBacklog
+import com.minierp.core.mes.collector.infrastructure.CollectorBacklog
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.ApplicationEventPublisher
 import java.time.Duration

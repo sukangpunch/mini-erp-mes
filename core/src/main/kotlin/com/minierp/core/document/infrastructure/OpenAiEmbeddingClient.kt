@@ -1,4 +1,4 @@
-package com.minierp.core.document.support
+package com.minierp.core.document.infrastructure
 
 import com.minierp.core.document.dto.internal.EmbeddingRequestDto
 import com.minierp.core.document.dto.internal.EmbeddingResponseDto

@@ -1,7 +1,7 @@
 package com.minierp.core.mcp.change.tool
 
 import com.minierp.core.auth.domain.AppUser
-import com.minierp.core.auth.support.AccessTokenIssuer
+import com.minierp.core.auth.infrastructure.AccessTokenIssuer
 import com.minierp.core.change.domain.ChangeRequest
 import com.minierp.core.change.domain.ChangeRequestStatus
 import com.minierp.core.change.fixture.ChangeRequestFixture

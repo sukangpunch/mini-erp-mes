@@ -1,8 +1,8 @@
 package com.minierp.core.auth.config
 
-import com.minierp.core.auth.support.AccessTokenIssuer
-import com.minierp.core.auth.support.JsonAccessDeniedHandler
-import com.minierp.core.auth.support.JsonAuthenticationEntryPoint
+import com.minierp.core.auth.infrastructure.AccessTokenIssuer
+import com.minierp.core.auth.infrastructure.JsonAccessDeniedHandler
+import com.minierp.core.auth.infrastructure.JsonAuthenticationEntryPoint
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
