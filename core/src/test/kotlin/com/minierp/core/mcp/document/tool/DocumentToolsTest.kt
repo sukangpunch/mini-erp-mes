@@ -138,6 +138,38 @@ class DocumentToolsTest {
                 val codes = client.bodyOf(result)["results"].toList().map { it["documentCode"].asString() }
                 assertThat(codes).isNotEmpty().containsOnly("LAW-A")
             }
+
+            @Test
+            fun `같은 틀의 같은 절은 본문까지 같을 때만 하나로 접고 접힌 문서를 sameSectionIn 에 담는다 (DOC-12)`() {
+                // given: 문서 다섯은 @BeforeEach 에서 넣는다. MAN-eq01 과 MAN-eq02 의 "2. 안전"은 본문이 같고 "1. 개요"는 설비 이름이 달라 본문이 다르다
+
+                // when
+                val result = client.call("search_documents", mapOf("query" to "안전", "limit" to 10))
+
+                // then
+                val hits = client.bodyOf(result)["results"].toList()
+                val safety = hits.filter { it["sectionLabel"].asString() == "2. 안전" }
+                assertThat(safety).hasSize(1)
+                val folded = safety.single()["sameSectionIn"].toList().map { it.asString() }
+                assertThat(listOf(safety.single()["documentCode"].asString()) + folded).containsExactlyInAnyOrder("MAN-eq01", "MAN-eq02")
+                val overview = hits.filter { it["sectionLabel"].asString() == "1. 개요" }
+                assertThat(overview.map { it["documentCode"].asString() }).containsExactlyInAnyOrder("MAN-eq01", "MAN-eq02")
+                assertThat(hits.filter { it["sectionLabel"].asString() != "2. 안전" })
+                    .allSatisfy { assertThat(it["sameSectionIn"].toList()).isEmpty() }
+            }
+
+            @Test
+            fun `설비를 주면 접힐 것이 없어 sameSectionIn 이 비어 있다 (DOC-12)`() {
+                // given: 문서 다섯은 @BeforeEach 에서 넣는다
+
+                // when
+                val result = client.call("search_documents", mapOf("query" to "안전", "equipmentCode" to "eq01", "limit" to 10))
+
+                // then
+                val safety = client.bodyOf(result)["results"].toList().single { it["sectionLabel"].asString() == "2. 안전" }
+                assertThat(safety["documentCode"].asString()).isEqualTo("MAN-eq01")
+                assertThat(safety["sameSectionIn"].toList()).isEmpty()
+            }
         }
 
         @Nested

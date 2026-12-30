@@ -2,10 +2,12 @@ package com.minierp.core.document.service
 
 import com.minierp.core.document.domain.Document
 import com.minierp.core.document.domain.DocumentChunk
+import com.minierp.core.document.domain.DocumentType
 import com.minierp.core.document.domain.DocumentType.EQUIPMENT_MANUAL
 import com.minierp.core.document.domain.DocumentType.LAW
 import com.minierp.core.document.dto.internal.DocumentChunkDraftDto
 import com.minierp.core.document.dto.internal.DocumentSearchHitDto
+import com.minierp.core.document.dto.internal.DocumentSearchResultDto
 import com.minierp.core.document.dto.internal.DocumentSectionDto
 import com.minierp.core.document.dto.internal.DocumentSourceDto
 import com.minierp.core.document.dto.internal.DocumentSyncPlanDto
@@ -158,14 +160,73 @@ class DocumentServiceUnitTest {
                 val vector = floatArrayOf(0.5f)
                 every { embeddingClient.model } returns MODEL
                 every { embeddingClient.embed(listOf("방호장치")) } returns listOf(vector)
-                val hit = DocumentSearchHitDto("LAW-A", LAW, "법", "https://example.com", LocalDate.of(2026, 12, 1), "제1조", "본문", BigDecimal("0.1"))
-                every { documentMapper.findNearestChunks(vector, MODEL, LAW, 3, null, "SILVER_STREAK", 5) } returns listOf(hit)
+                val hit = hit("LAW-A", LAW, "제1조", "0.1")
+                every { documentMapper.findNearestChunks(vector, MODEL, LAW, 3, null, "SILVER_STREAK", CANDIDATES) } returns listOf(hit)
 
                 // when
-                val hits = documentService.search("방호장치", LAW, 3, null, "SILVER_STREAK", 5)
+                val results = documentService.search("방호장치", LAW, 3, null, "SILVER_STREAK", 5)
 
                 // then
-                assertThat(hits).containsExactly(hit)
+                assertThat(results).containsExactly(DocumentSearchResultDto(hit, emptyList()))
+            }
+
+            @Test
+            fun `후보를 넉넉히 받아 같은 틀의 같은 절을 접은 뒤 limit 개를 돌려준다 (DOC-12)`() {
+                // given: 같은 절이 앞을 다 차지해도 접은 뒤의 다른 절이 limit 안에 들어온다
+                val vector = floatArrayOf(0.5f)
+                every { embeddingClient.model } returns MODEL
+                every { embeddingClient.embed(listOf("안전")) } returns listOf(vector)
+                val candidates = listOf(
+                    hit("MAN-eq01", EQUIPMENT_MANUAL, "2. 안전", "0.1"),
+                    hit("MAN-eq02", EQUIPMENT_MANUAL, "2. 안전", "0.2"),
+                    hit("LAW-A", LAW, "제2조(방호장치)", "0.3"),
+                )
+                every { documentMapper.findNearestChunks(vector, MODEL, null, null, null, null, CANDIDATES) } returns candidates
+
+                // when
+                val results = documentService.search("안전", null, null, null, null, 2)
+
+                // then
+                assertThat(results.map { it.hit.documentCode }).containsExactly("MAN-eq01", "LAW-A")
+                assertThat(results.first().sameSectionIn).containsExactly("MAN-eq02")
+            }
+
+            @Test
+            fun `후보가 접혀 limit 개를 못 채우면 후보를 더 받아 채운다 (DOC-12)`() {
+                // given: 처음 50개가 모두 같은 절로 접히고, 더 받은 후보에 다른 절이 있다
+                val vector = floatArrayOf(0.5f)
+                every { embeddingClient.model } returns MODEL
+                every { embeddingClient.embed(listOf("안전")) } returns listOf(vector)
+                val sameSection = (1..CANDIDATES).map { hit("MAN-eq%02d".format(it), EQUIPMENT_MANUAL, "2. 안전", "0.1") }
+                every { documentMapper.findNearestChunks(vector, MODEL, null, null, null, null, CANDIDATES) } returns sameSection
+                every { documentMapper.findNearestChunks(vector, MODEL, null, null, null, null, CANDIDATES * 4) } returns
+                    sameSection + hit("LAW-A", LAW, "제2조(방호장치)", "0.3")
+
+                // when
+                val results = documentService.search("안전", null, null, null, null, 2)
+
+                // then
+                assertThat(results.map { it.hit.documentCode }).containsExactly("MAN-eq01", "LAW-A")
+                assertThat(results.first().sameSectionIn).hasSize(CANDIDATES - 1)
+            }
+
+            @Test
+            fun `받은 후보가 요청보다 적으면 더 남은 것이 없으므로 다시 받지 않는다 (DOC-12)`() {
+                // given: 접으면 하나뿐이지만 후보도 둘뿐이다
+                val vector = floatArrayOf(0.5f)
+                every { embeddingClient.model } returns MODEL
+                every { embeddingClient.embed(listOf("안전")) } returns listOf(vector)
+                every { documentMapper.findNearestChunks(vector, MODEL, null, null, null, null, CANDIDATES) } returns listOf(
+                    hit("MAN-eq01", EQUIPMENT_MANUAL, "2. 안전", "0.1"),
+                    hit("MAN-eq02", EQUIPMENT_MANUAL, "2. 안전", "0.2"),
+                )
+
+                // when
+                val results = documentService.search("안전", null, null, null, null, 5)
+
+                // then
+                assertThat(results).hasSize(1)
+                verify(exactly = 1) { documentMapper.findNearestChunks(any(), any(), any(), any(), any(), any(), any()) }
             }
         }
 
@@ -201,8 +262,16 @@ class DocumentServiceUnitTest {
         vectors = listOf(floatArrayOf(1f), floatArrayOf(2f)),
     )
 
+    private fun hit(
+        documentCode: String,
+        documentType: DocumentType,
+        sectionLabel: String,
+        distance: String,
+    ) = DocumentSearchHitDto(documentCode, documentType, documentCode, "https://example.com", LocalDate.of(2026, 12, 1), sectionLabel, "본문", BigDecimal(distance))
+
     companion object {
         private const val MODEL = "bge-m3"
+        private const val CANDIDATES = 50
         private val HASH = "c".repeat(64)
     }
 }

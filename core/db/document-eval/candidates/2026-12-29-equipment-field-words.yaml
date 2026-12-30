@@ -1,0 +1,548 @@
+# 설비 매뉴얼(Q07~Q10)과 현장 말(Q22~Q25) 칸의 질문 후보
+# 쓴 쪽: 문서 원문을 보지 않는 현장 사람 에이전트(2026-12-29)
+# 설비, 금형, 품목 값은 docs/domain/master-data.md와 ontology/ontology.yaml에서 가져왔다.
+# 정지 사유와 관리 항목은 사출기와 조립기를 다뤄 본 사람이 아는 일반적인 것으로 썼다. 문서에 그 말이 있는지는 모른다.
+
+candidates:
+  - slot: Q07
+    role: 보전 담당
+    items:
+      - question: "eq03에서 금형 온도 이상 알람이 뜨고 설비가 정지했습니다. 온조기는 돌고 있는데 어떻게 조치해야 하나요?"
+        filters: {equipmentId: eq03}
+        aim_note: "설비를 eq03으로 좁혔을 때 금형 온도 이상의 조치 절이 1등에 오는지 보는 기준선"
+        core_candidate: {document: MAN-eq03, section: 5. 정지 사유와 조치}
+        twins:
+        - {document: MAN-eq01, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq02, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq04, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq05, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq06, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq07, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq08, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq09, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq10, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq11, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq12, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq13, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq14, section: 5. 정지 사유와 조치}
+        extra_candidates:
+        - {document: SOP-M-SM2-LH, section: 4. 성형 조건}
+        - {document: MAN-eq03, section: 3. 일상 점검(시업 점검)}
+        evidence: '금형 냉각수 누수: 온조기 끄고 커플러 교체'
+        answerability: partial
+        answerability_reason: 정지 사유 표에 "금형 온도 이상"이 없다. 금형 냉각수 누수 행과 작업표준서의 금형 온도 기준으로 일부만 답한다
+        wording_overlap: low
+        filters_fixed: {equipmentCode: eq03}
+        note: eq03의 금형(M-SM2-LH 주, M-SM1-LH/RH 보조)은 모두 금형 온도 기준이 60℃ ±5℃다. 14대 매뉴얼의 5절이 같아 eq03을 가르는 것은 필터뿐이다
+      - question: "eq06 히터 단선 알람. 조치 방법?"
+        filters: {equipmentId: eq06}
+        aim_note: "짧은 말이라도 설비 필터가 있으면 eq06 매뉴얼의 히터 단선 조치를 1등으로 올리는지 잰다"
+        core_candidate: {document: MAN-eq06, section: 5. 정지 사유와 조치}
+        twins:
+        - {document: MAN-eq01, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq02, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq03, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq04, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq05, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq07, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq08, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq09, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq10, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq11, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq12, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq13, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq14, section: 5. 정지 사유와 조치}
+        extra_candidates: []
+        evidence: '히터 밴드 단선: 늦게 오르는 구간 교체'
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {equipmentCode: eq06}
+        note: 14대 사출기 매뉴얼의 5절이 같은 표다
+      - question: "eq01 작동유 온도 높다고 멈췄어요. 야간에 계속 돌던 거라 그런가 싶은데, 식히고 다시 돌려도 돼요? 뭐부터 손대야 돼요?"
+        filters: {equipmentId: eq01}
+        aim_note: "상황 설명이 길게 섞여도 eq01의 작동유 온도 정지 조치 내용을 1등으로 찾는지 본다"
+        core_candidate: {document: MAN-eq01, section: 5. 정지 사유와 조치}
+        twins:
+        - {document: MAN-eq02, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq03, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq04, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq05, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq06, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq07, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq08, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq09, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq10, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq11, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq12, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq13, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq14, section: 5. 정지 사유와 조치}
+        extra_candidates:
+        - {document: MAN-eq01, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq01, section: 7. 비상 정지와 복귀}
+        evidence: '유압 이상: 쿨러 냉각수·릴리프 밸브'
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {equipmentCode: eq01}
+        note: '"작동유 온도 높음"은 따로 된 정지 사유가 아니라 "유압 이상" 행의 원인 후보다(40~50℃ 적정, 55℃ 넘으면 쿨러 점검). 다시 돌릴 때 30분 넘게 섰으면 처음 5샷을 버리는 문장도 같은 절에 있다'
+
+  - slot: Q08
+    role: 사출 반장
+    items:
+      - question: "eq09가 안전문 열림 알람으로 멈췄는데, 문은 닫혀 있습니다. 무엇부터 확인해야 하나요?"
+        filters: {}
+        aim_note: "필터 없이 문장 속 eq09만으로 비슷한 사출기 매뉴얼 중 eq09 쪽을 고르는지 잰다"
+        core_candidate: {document: MAN-eq09, section: 5. 정지 사유와 조치}
+        twins:
+        - {document: MAN-eq01, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq02, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq03, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq04, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq05, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq06, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq07, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq08, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq10, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq11, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq12, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq13, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq14, section: 5. 정지 사유와 조치}
+        extra_candidates:
+        - {document: MAN-eq09, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq09, section: 7. 비상 정지와 복귀}
+        evidence: '센서 오류: 근접 센서 청소, 배선 확인'
+        answerability: partial
+        answerability_reason: 정지 사유 표에 안전문 알람이 따로 없다. 센서 오류 행과 일상 점검의 안전문 연동 항목으로 미루어 답한다
+        wording_overlap: low
+        filters_fixed: {}
+        note: 14대 매뉴얼의 이 절이 같아 eq09를 고를 단서는 개요 절의 설비 번호뿐이다
+      - question: "eq04 형개 안 됨. 뭐부터 봐요?"
+        filters: {}
+        aim_note: "번호와 증상만 있는 짧은 질문에서 eq04 매뉴얼이 다른 사출기 문서보다 위에 오는지 본다"
+        core_candidate: {document: MAN-eq04, section: 5. 정지 사유와 조치}
+        twins:
+        - {document: MAN-eq01, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq02, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq03, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq05, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq06, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq07, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq08, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq09, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq10, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq11, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq12, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq13, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq14, section: 5. 정지 사유와 조치}
+        extra_candidates:
+        - {document: MAN-eq04, section: 7. 비상 정지와 복귀}
+        evidence: 유압 이상·형체 실린더 누유 점검
+        answerability: partial
+        answerability_reason: '"형개 불량"이라는 정지 사유가 없다. 유압 이상, 형체 실린더 누유, 취출 걸림 행에서 짐작할 뿐이고 7절은 원인을 모르면 보전을 부르라고만 한다'
+        wording_overlap: low
+        filters_fixed: {}
+        note: 14대 매뉴얼의 이 절이 같다
+      - question: "7호기(eq07) 계량이 안 끝나고 알람 떠서 섰어요. 루프랙 커버 V1 좌 찍던 중인데 뭐부터 봐야 돼요?"
+        filters: {}
+        aim_note: "n호기 표현, 품목 이름이 함께 섞여도 eq07 문서를 골라내는지, 품목 말에 끌려 다른 설비로 가지 않는지 잰다"
+        core_candidate: {document: MAN-eq07, section: 5. 정지 사유와 조치}
+        twins:
+        - {document: MAN-eq01, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq02, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq03, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq04, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq05, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq06, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq08, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq09, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq10, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq11, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq12, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq13, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq14, section: 5. 정지 사유와 조치}
+        extra_candidates:
+        - {document: MAN-eq07, section: 7. 비상 정지와 복귀}
+        evidence: '스크류 이상: 쿠션 보고 스크류 점검'
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {}
+        note: '질문의 사실이 틀림: "루프랙 커버 V1 좌"는 eq07의 금형이 아니다. eq07은 M-RC1-RH(V1 우)의 주 설비이고 V1 좌(M-RC1-LH)는 eq06(주)과 eq08(보조)에 건다. 계량 불량은 "스크류 이상" 행의 원인 후보로 있다'
+
+  - slot: Q09
+    role: 보전 담당
+    items:
+      - question: "eq02 정기 점검에서 작동유 온도가 52도로 나왔습니다. 정상 범위 안에 드는지 알려 주세요."
+        filters: {equipmentId: eq02}
+        aim_note: "설비를 좁혔을 때 작동유 온도 관리 범위가 담긴 표 조각을 찾는지 본다"
+        core_candidate: {document: MAN-eq02, section: 3. 일상 점검(시업 점검)}
+        twins:
+        - {document: MAN-eq01, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq03, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq04, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq05, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq06, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq07, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq08, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq09, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq10, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq11, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq12, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq13, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq14, section: 3. 일상 점검(시업 점검)}
+        extra_candidates:
+        - {document: MAN-eq02, section: 5. 정지 사유와 조치}
+        evidence: 작동유 40~50℃, 55℃ 넘으면 쿨러 점검
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {equipmentCode: eq02}
+        note: 질문은 "정기 점검"이라 했지만 작동유 온도 기준은 4. 정기 점검(근접 오답)이 아니라 3. 일상 점검 표와 5절에 있다. 52℃는 적정 범위(40~50℃)를 넘고 쿨러 점검 기준(55℃) 아래라 답이 둘로 갈린다
+      - question: "작동유 온도 몇 도까지 괜찮아요?"
+        filters: {}
+        aim_note: "설비 필터 없이 관리 항목만 물어도 표 안의 숫자 조각이 위에 오는지 잰다"
+        core_candidate: {document: MAN-eq01, section: 3. 일상 점검(시업 점검)}
+        twins:
+        - {document: MAN-eq02, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq03, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq04, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq05, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq06, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq07, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq08, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq09, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq10, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq11, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq12, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq13, section: 3. 일상 점검(시업 점검)}
+        - {document: MAN-eq14, section: 3. 일상 점검(시업 점검)}
+        extra_candidates:
+        - {document: MAN-eq01, section: 5. 정지 사유와 조치}
+        evidence: 작동유 40~50℃, 55℃ 넘으면 쿨러 점검
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {}
+        note: 14대 사출기 매뉴얼에 같은 값이 있어 어느 것이든 맞다
+      - question: "eq11 점검하다 보니 시스템 압력이 평소보다 낮게 찍히네요. 130바 근처인데 이 정도면 그냥 둬도 되는 건지, 기준이 몇 바예요?"
+        filters: {equipmentId: eq11}
+        aim_note: "측정값과 판단 섞인 말투에서 eq11의 압력 관리 수치를 담은 조각을 찾는지 본다"
+        core_candidate: {document: MAN-eq11, section: 5. 정지 사유와 조치}
+        twins:
+        - {document: MAN-eq01, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq02, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq03, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq04, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq05, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq06, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq07, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq08, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq09, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq10, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq12, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq13, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq14, section: 5. 정지 사유와 조치}
+        extra_candidates: []
+        evidence: 압력 저하 때 릴리프 밸브 확인
+        answerability: partial
+        answerability_reason: 매뉴얼에 시스템(유압) 압력의 수치 기준이 없다. 압력 저하 때 릴리프 밸브를 보라는 조치만 있다
+        wording_overlap: low
+        filters_fixed: {equipmentCode: eq11}
+        note: 작업표준서의 사출 압력(eq11의 M-PC2-LH/RH 110bar ±5%)은 성형 조건 값이라 유압 시스템 압력과 다른 근접 오답이다
+
+  - slot: Q10
+    role: 조립 반장
+    items:
+      - question: "as01에 윈드실드 사이드 몰딩 V1 우(F-SM1-RH) 받침대를 올리고 셋업하려고 합니다. 받침대 교체 순서를 알려 주세요."
+        filters: {equipmentId: as01}
+        aim_note: "조립기를 as01로 좁혔을 때 사출기의 금형 교체 내용에 밀리지 않고 받침대 셋업 절차를 찾는지 잰다"
+        core_candidate: {document: MAN-as01, section: 6. 받침대 교체(셋업)}
+        twins:
+        - {document: MAN-as02, section: 6. 받침대 교체(셋업)}
+        - {document: MAN-as03, section: 6. 받침대 교체(셋업)}
+        - {document: MAN-as04, section: 6. 받침대 교체(셋업)}
+        - {document: MAN-as05, section: 6. 받침대 교체(셋업)}
+        - {document: MAN-as06, section: 6. 받침대 교체(셋업)}
+        extra_candidates:
+        - {document: SOP-J-F-SM1-RH, section: 2. 부품}
+        evidence: 정지·공압 차단→받침대 교체→센서→초물
+        answerability: full
+        wording_overlap: high
+        filters_fixed: {equipmentCode: as01}
+        note: '질문의 사실이 틀림: J-F-SM1-RH 받침대는 as01에 올리는 받침대가 아니다(as02 주, as04 보조). as01에 올리면 등록되지 않은 설비 이동이라 4M 변경점 대상이다. 6개 조립기 매뉴얼의 6절이 같다'
+      - question: "as05 받침대 교체 순서"
+        filters: {equipmentId: as05}
+        aim_note: "아주 짧은 질문에서도 '교체 순서'가 사출기 금형 교체로 새지 않고 조립기 셋업으로 가는지 본다"
+        core_candidate: {document: MAN-as05, section: 6. 받침대 교체(셋업)}
+        twins:
+        - {document: MAN-as01, section: 6. 받침대 교체(셋업)}
+        - {document: MAN-as02, section: 6. 받침대 교체(셋업)}
+        - {document: MAN-as03, section: 6. 받침대 교체(셋업)}
+        - {document: MAN-as04, section: 6. 받침대 교체(셋업)}
+        - {document: MAN-as06, section: 6. 받침대 교체(셋업)}
+        extra_candidates: []
+        evidence: 정지·공압 차단→받침대 교체→센서→초물
+        answerability: full
+        wording_overlap: high
+        filters_fixed: {equipmentCode: as05}
+        note: 6개 조립기 매뉴얼의 6절이 같다
+      - question: "as06에 필러 커버 끝나고 그릴 몰딩 V2 지그로 바꿔 걸어야 되는데요, 지그 바꾸고 클립 끼우는 위치 맞추는 거까지 어떤 순서로 해요?"
+        filters: {equipmentId: as06}
+        aim_note: "받침대를 현장 말 '지그'로 부르고 품목 전환 상황을 섞어도 as06의 셋업 절차가 올라오는지 잰다"
+        core_candidate: {document: MAN-as06, section: 6. 받침대 교체(셋업)}
+        twins:
+        - {document: MAN-as01, section: 6. 받침대 교체(셋업)}
+        - {document: MAN-as02, section: 6. 받침대 교체(셋업)}
+        - {document: MAN-as03, section: 6. 받침대 교체(셋업)}
+        - {document: MAN-as04, section: 6. 받침대 교체(셋업)}
+        - {document: MAN-as05, section: 6. 받침대 교체(셋업)}
+        extra_candidates:
+        - {document: SOP-J-F-GM2, section: 3. 작업 순서}
+        - {document: SOP-J-F-GM2, section: 2. 부품}
+        evidence: 받침대 교체, 클립 품번 확인 후 초물
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {equipmentCode: as06}
+        note: 클립은 작업표준서에 "1번부터 2번까지 정한 순서로 체결"이라고만 있고 자리를 적은 그림은 없다. 6개 조립기 매뉴얼의 6절이 같다
+
+  - slot: Q22
+    role: 고참 사출 반장
+    items:
+      - question: "사이드 몰딩 V2 좌에서 쇼트가 나고 있습니다. 어떻게 잡아야 하나요?"
+        filters: {}
+        aim_note: "현장 별칭 '쇼트'로 물어도 미성형 조치 내용을 찾는지 본다"
+        core_candidate: {document: DG-SHORT_SHOT, section: 5. 조건 조치}
+        twins: []
+        extra_candidates:
+        - {document: DG-SHORT_SHOT, section: 4. 먼저 확인할 순서}
+        - {document: DG-SHORT_SHOT, section: 1. 정의}
+        evidence: 수지·금형 온도 5℃씩 올림, 계량 늘림
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {}
+        note: 별칭 "쇼트"는 1. 정의에만 있다
+      - question: "바리 나요. 어떻게 잡아요?"
+        filters: {}
+        aim_note: "품목, 설비 없이 별칭 '바리' 하나만으로 버 조치 문서가 위에 오는지 잰다"
+        core_candidate: {document: DG-BURR, section: 5. 조건 조치}
+        twins: []
+        extra_candidates:
+        - {document: DG-BURR, section: 4. 먼저 확인할 순서}
+        - {document: DG-BURR, section: 1. 정의}
+        evidence: 사출압·보압 5%씩 낮춤, 형체력 확인
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {}
+        note: 별칭 "바리"는 1. 정의에만 있다
+      - question: "벨트라인 몰딩 두꺼운 쪽에 히케가 자꾸 져요. 보압 좀 올려 봤는데 이거 어떻게 잡아요?"
+        filters: {}
+        aim_note: "'히케'와 '진다' 같은 현장 말로 싱크마크를 물어도 그 불량의 조치를 찾는지 본다"
+        core_candidate: {document: DG-SINK_MARK, section: 5. 조건 조치}
+        twins: []
+        extra_candidates:
+        - {document: DG-SINK_MARK, section: 4. 먼저 확인할 순서}
+        - {document: DG-SINK_MARK, section: 1. 정의}
+        evidence: 보압 시간 늘림, 금형 온도 낮춤, 쿠션 확인
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {}
+        note: 별칭 "히케"는 1. 정의에만 있다. 보압은 이미 올렸으니 남은 조치는 보압 시간, 금형 온도, 쿠션이다. 벨트라인(M-BM1) 작업표준서의 잘 나는 불량에는 싱크마크가 없다(미성형·버)
+
+  - slot: Q23
+    role: 고참 사출 반장
+    items:
+      - question: "eq05에 휠아치 몰딩 V1 좌 가다로 바꿔 걸었습니다. 가다 바꾸고 나서 무엇을 확인해야 하나요?"
+        filters: {}
+        aim_note: "'가다'처럼 문서에 드문 말로 물어도 금형 교체 뒤 확인 사항을 의미로 찾는지 잰다"
+        core_candidate: {document: MAN-eq05, section: 6. 금형 교체(셋업)}
+        twins:
+        - {document: MAN-eq01, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq02, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq03, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq04, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq06, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq07, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq08, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq09, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq10, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq11, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq12, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq13, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq14, section: 6. 금형 교체(셋업)}
+        extra_candidates:
+        - {document: SOP-M-WA1-LH, section: 5. 품질 확인}
+        - {document: DG-STARTUP_SCRAP, section: 5. 조건 조치}
+        evidence: 누수·형두께 확인, 5샷 폐기 후 초물
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {}
+        note: 14대 사출기 매뉴얼의 6절이 같다. eq05는 M-WA1-LH의 주 설비라 질문의 사실과 맞다
+      - question: "가다 교체 후 체크할 거?"
+        filters: {}
+        aim_note: "어휘 겹침이 거의 없는 토막 말에서 금형 교체 뒤 점검 내용이 올라오는지 본다"
+        core_candidate: {document: MAN-eq01, section: 6. 금형 교체(셋업)}
+        twins:
+        - {document: MAN-eq02, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq03, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq04, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq05, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq06, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq07, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq08, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq09, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq10, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq11, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq12, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq13, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq14, section: 6. 금형 교체(셋업)}
+        extra_candidates:
+        - {document: DG-STARTUP_SCRAP, section: 5. 조건 조치}
+        evidence: 누수·형두께 확인, 5샷 폐기 후 초물
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {}
+        note: 설비를 말하지 않아 14대 매뉴얼 어느 것이든 맞다
+      - question: "야간조 시마이 전에 가다 내리고 다음 거 올려놨는데, 시사출 몇 개 빼고 바로 양산 들어가도 되나? 뭐 보고 넘어가야 돼?"
+        filters: {}
+        aim_note: "'시마이', '가다', '시사출'이 섞인 말에서 금형 교체 뒤 확인 절차를 의미만으로 찾는지 잰다"
+        core_candidate: {document: MAN-eq01, section: 6. 금형 교체(셋업)}
+        twins:
+        - {document: MAN-eq02, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq03, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq04, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq05, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq06, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq07, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq08, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq09, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq10, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq11, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq12, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq13, section: 6. 금형 교체(셋업)}
+        - {document: MAN-eq14, section: 6. 금형 교체(셋업)}
+        extra_candidates:
+        - {document: DG-STARTUP_SCRAP, section: 5. 조건 조치}
+        evidence: 처음 5샷 폐기, 초물 합격 뒤 양산
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {}
+        note: '"시사출 몇 개"의 답은 5샷이고 초물 검사 합격이 조건이다. 설비를 말하지 않아 14대 매뉴얼 어느 것이든 맞다'
+
+  - slot: Q24
+    role: 야간조 반장
+    items:
+      - question: "eq08 작동유 온도 높음 알람으로 정지했습니다. 현재 65도로 기준을 넘었습니다. 무엇을 봐야 하나요?"
+        filters: {}
+        aim_note: "설비 번호와 수치가 문장에 박힌 질문에서 eq08 매뉴얼의 해당 조치를 찾는지 본다"
+        core_candidate: {document: MAN-eq08, section: 5. 정지 사유와 조치}
+        twins:
+        - {document: MAN-eq01, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq02, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq03, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq04, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq05, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq06, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq07, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq09, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq10, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq11, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq12, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq13, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq14, section: 5. 정지 사유와 조치}
+        extra_candidates:
+        - {document: MAN-eq08, section: 3. 일상 점검(시업 점검)}
+        evidence: '유압 이상: 쿨러 냉각수·릴리프 밸브'
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {}
+        note: '"작동유 온도 높음"은 "유압 이상" 행의 원인 후보다. 14대 매뉴얼의 5절이 같다'
+      - question: "eq10 금형온도 이상. 80도 넘음. 뭐 봐요"
+        filters: {}
+        aim_note: "주어 없는 토막 말, 숫자, 설비 번호가 섞여도 eq10 문서를 고르는지 잰다"
+        core_candidate: {document: MAN-eq10, section: 5. 정지 사유와 조치}
+        twins:
+        - {document: MAN-eq01, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq02, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq03, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq04, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq05, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq06, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq07, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq08, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq09, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq11, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq12, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq13, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq14, section: 5. 정지 사유와 조치}
+        extra_candidates:
+        - {document: SOP-M-BM1-RH, section: 4. 성형 조건}
+        - {document: MAN-eq10, section: 3. 일상 점검(시업 점검)}
+        evidence: '금형 냉각수 누수: 온조기·커플러 점검'
+        answerability: partial
+        answerability_reason: 정지 사유 표에 금형 온도 이상이 없다. 기준값은 작업표준서에, 냉각수 쪽 조치는 매뉴얼에 나뉘어 있다
+        wording_overlap: low
+        filters_fixed: {}
+        note: eq10 금형(M-BM1-RH 주, M-BM1-LH 보조)의 금형 온도 기준은 40℃ ±5℃라 80℃는 큰 이탈이다
+      - question: "새벽 3시인데 2호기 노즐 히터 온도 안 올라옴 설정 240 현재 180 보전 퇴근함 뭐부터"
+        filters: {}
+        aim_note: "띄어쓰기와 문장부호 없이 n호기, 두 수치가 섞여도 eq02 쪽 히터 조치 조각을 찾는지 본다"
+        core_candidate: {document: MAN-eq02, section: 5. 정지 사유와 조치}
+        twins:
+        - {document: MAN-eq01, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq03, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq04, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq05, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq06, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq07, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq08, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq09, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq10, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq11, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq12, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq13, section: 5. 정지 사유와 조치}
+        - {document: MAN-eq14, section: 5. 정지 사유와 조치}
+        extra_candidates:
+        - {document: MAN-eq02, section: 7. 비상 정지와 복귀}
+        - {document: SOP-M-SM1-RH, section: 4. 성형 조건}
+        evidence: '히터 이상: 열전대 확인, 단선이면 교체'
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {}
+        note: '질문 속 수치가 문서와 다름: eq02의 금형 M-SM1-RH의 노즐 설정은 250℃이고 질문의 240℃가 아니다. 보전이 없을 때는 7절(원인을 모르면 다시 돌리지 않음)이 보탠다'
+
+  - slot: Q25
+    role: 외국인 작업자 또는 엔지니어
+    items:
+      - question: "Short shot 생기면 먼저 뭐 봐요?"
+        filters: {}
+        aim_note: "영어 불량명 'Short shot'이 한국어 문서의 미성형 조치로 이어지는지 잰다"
+        core_candidate: {document: DG-SHORT_SHOT, section: 4. 먼저 확인할 순서}
+        twins: []
+        extra_candidates:
+        - {document: DG-SHORT_SHOT, section: 1. 정의}
+        evidence: 쿠션이 0에 가까운지 먼저 본다
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {}
+        note: 영어 "short shot"은 문서에 없고 한글 별칭 "쇼트숏"만 있다
+      - question: "eq01 flash 많아요. check 뭐?"
+        filters: {}
+        aim_note: "영어 단어가 반 이상인 토막 말에서 버(플래시) 조치 문서를 찾는지 본다"
+        core_candidate: {document: DG-BURR, section: 4. 먼저 확인할 순서}
+        twins: []
+        extra_candidates:
+        - {document: DG-BURR, section: 1. 정의}
+        - {document: DG-BURR, section: 5. 조건 조치}
+        evidence: 버 자리→사출압·보압→파팅면 순
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {}
+        note: '"flash"는 1. 정의의 한글 별칭 "플래시"로만 있다'
+      - question: "루프랙 커버 V1 표면에 silver streak 계속 나와요. 레진 드라이어 체크했는데 OK예요. 다음에 뭐 확인해요?"
+        filters: {}
+        aim_note: "영어 불량명과 '레진 드라이어' 같은 외래어가 섞여도 은줄의 원인 확인 내용을 찾는지 잰다"
+        core_candidate: {document: DG-SILVER_STREAK, section: 4. 먼저 확인할 순서}
+        twins: []
+        extra_candidates:
+        - {document: DG-SILVER_STREAK, section: 5. 조건 조치}
+        evidence: 수분계로 재고, 투입 LOT를 추적
+        answerability: full
+        wording_overlap: low
+        filters_fixed: {}
+        note: '"silver streak"은 한글 별칭 "실버 스트릭"으로만 있다. 가이드는 건조 설정만 믿지 말고 수분계로 재라고 한다. 루프랙 커버(M-RC1) 작업표준서의 잘 나는 불량은 싱크마크·버다'

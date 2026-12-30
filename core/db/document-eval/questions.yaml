@@ -1,0 +1,304 @@
+# 문서 검색 평가의 정답지 (#218)
+#
+# 재는 대상은 core document 모듈의 검색(MCP 도구 search_documents)이다. 에이전트의 답이 아니다.
+# 검색을 제공하는 core가 정답지를 갖는다. 원문(core/documents/)이나 자르는 방식을 바꾸면 이 파일의 절 이름도 함께 맞춘다(2026-12-29에 사용자가 정함).
+# 에이전트의 답을 재는 평가셋(조각 4)은 agent에 따로 둔다.
+#
+# 정한 것 (docs/plan/agent-slice-3b.md "평가에서 정한 것", 2026-12-29에 사용자가 정함)
+# - 찾기 층만 잰다. 목표는 Hit@5, MRR은 함께 기록한다. Hit@5의 하한은 0.8이다.
+# - 정답이 여럿이면 핵심 조각 하나(core)를 표시하고, Hit@5는 core가 상위 5개에 들었는지로 센다.
+#   나머지 정답은 extra에 적어 참고 숫자(Recall@5)에 쓴다.
+# - 28문항(답이 있는 25 + 근거 없음 3): law 6, equipment-manual 4, work-standard 4, defect-guide 5, procedure 2, field-words 4, no-answer 3.
+#   no-answer는 Hit@5에서 빼고 1등의 거리만 기록한다.
+#
+# 칸 (아래 칸 이름과 모양은 Claude가 정한 기본값)
+# - id: 문항 번호. 바꾸지 않는다
+# - group: 위의 일곱 묶음 중 하나
+# - question: 현장 사람이 실제로 물을 말
+# - filters: search_documents에 함께 줄 조건. 없으면 비운다.
+#     documentType(LAW, EQUIPMENT_MANUAL, WORK_STANDARD, DEFECT_GUIDE, PROCEDURE),
+#     equipmentCode, moldCode, defectTypeCode 중 필요한 것만
+# - core: 핵심 조각. {document: 문서 코드, section: 절 이름}. no-answer는 비운다
+# - extra: 보조 정답 조각 목록. 없으면 비운다
+# - twins: 질문이 설비, 금형, 좌우, 차종을 특정하지 않아 내용이 같은 쌍둥이 문서의 같은 절도 맞는 답일 때 그 목록.
+#   core나 twins 중 하나가 상위 5개에 들면 맞음으로 센다. 질문이 특정했으면 두지 않는다(2026-12-29에 사용자가 정함)
+# - why: 왜 이 조각이 핵심인지 한 줄 (나중에 정답지를 검토할 때 쓴다)
+# - source: human(사용자가 씀) | generated(eval-questions 스킬의 후보를 그대로 고름) | generated-edited(후보를 사용자가 고침)
+#
+# 절 이름은 원문의 "## " 뒤의 글자 그대로 적는다. 긴 절이 검색에서 "(1/2)"로 나뉘어도 같은 절로 센다.
+
+questions:
+  - id: Q01
+    group: law
+    question: "eq03에서 M-SM2-LH 제품이 금형에 걸려서 안 떨어져요. 안전문 열고 손 넣어서 빼려는데 그냥 반자동으로 둔 채 해도 되는지, 꼭 메인 끄고 해야 되는지요?"
+    filters: {}
+    core: {document: LAW-OSH-STANDARDS-RULE, section: "제92조(정비 등의 작업 시의 운전정지 등)"}
+    extra:
+      - {document: LAW-OSH-STANDARDS-RULE, section: "제121조(사출성형기 등의 방호장치)"}
+      - {document: MAN-eq03, section: "2. 안전"}
+      - {document: MAN-eq03, section: "5. 정지 사유와 조치"}
+    why: 법령(제92조)이 핵심. 설비 번호와 안전문 이야기가 설비 매뉴얼의 2. 안전을 끌어당겨, 조건 없이 물을 때 법령이 밀리는지 잰다
+    source: generated
+  - id: Q02
+    group: law
+    question: "사출성형기를 정비하거나 수리할 때 사업주가 해야 하는 안전 조치는 무엇인가요?"
+    filters: {documentType: LAW}
+    core: {document: LAW-OSH-STANDARDS-RULE, section: "제92조(정비 등의 작업 시의 운전정지 등)"}
+    extra:
+      - {document: LAW-OSH-STANDARDS-RULE, section: "제93조(방호장치의 해체 금지)"}
+    why: 기준선. LAW 조건과 문서에 가까운 말로 기본은 찾는지 본다
+    source: generated
+  - id: Q03
+    group: law
+    question: "eq09에 M-BM1-LH 가다 내리고 M-BM1-RH 올리는 작업 하는데, 형 조정하면서 형체 움직일 일이 있어요. 프레스는 안전블록 쓰라고 하던데 사출기도 똑같이 해야 되나요?"
+    filters: {documentType: LAW}
+    core: {document: LAW-OSH-STANDARDS-RULE, section: "제92조(정비 등의 작업 시의 운전정지 등)"}
+    extra:
+      - {document: LAW-OSH-STANDARDS-RULE, section: "제121조(사출성형기 등의 방호장치)"}
+    why: 사출기 금형 교체만 정한 조문은 없어 제92조가 핵심. 프레스 안전블록을 말해 근접 오답 제104조(프레스)가 위에 오는지 본다
+    source: generated
+  - id: Q04
+    group: law
+    question: "월말 안전점검표에 '사출성형기 방호장치, 안전규칙 제121조 확인'이라고만 적혀 있는데, 121조가 정확히 뭘 확인하라는 건지 알려 주세요"
+    filters: {}
+    core: {document: LAW-OSH-STANDARDS-RULE, section: "제121조(사출성형기 등의 방호장치)"}
+    extra: []
+    why: 조건 없이 조문 번호만으로 찾는지 본다. 설비 매뉴얼 14개의 2. 안전이 제121조를 인용해 매뉴얼에 밀리는 약점도 함께 잰다
+    source: generated-edited
+  - id: Q05
+    group: law
+    question: "야간조 18시~22시도 야간수당 나옴?"
+    filters: {documentType: LAW}
+    core: {document: LAW-LABOR-STANDARDS-ACT, section: "제56조(연장ㆍ야간 및 휴일 근로)"}
+    extra:
+      - {document: LAW-LABOR-STANDARDS-ACT, section: "제50조(근로시간)"}
+    why: 회사의 야간조(18시~)와 법의 야간근로(22~06시)가 어긋난다. 짧은 토막 말로 묻는다
+    source: generated
+  - id: Q06
+    group: law
+    question: "A사에 F-SM1-LH 9월분 납품했는데 검수 끝나고도 석 달째 돈이 안 들어와요. 협력사가 받을 대금은 법적으로 납품일부터 60일 안이라고 들은 것 같은데 맞나요? 늦으면 이자도 청구할 수 있어요?"
+    filters: {}
+    core: {document: LAW-SUBCONTRACT-ACT, section: "제13조(하도급대금의 지급 등)"}
+    extra: []
+    why: 안전이 아닌 법도 조건 없이 올라오는지 본다. 질문의 '납품일부터'는 틀린 전제(원문은 수령일부터)
+    source: generated
+  - id: Q07
+    group: equipment-manual
+    question: "eq06 히터 단선 알람. 조치 방법?"
+    filters: {equipmentCode: eq06}
+    core: {document: MAN-eq06, section: "5. 정지 사유와 조치"}
+    extra: []
+    why: 기준선. 설비 조건으로 좁히면 그 설비의 정지 조치가 1등인지 본다
+    source: generated
+  - id: Q08
+    group: equipment-manual
+    question: "7호기(eq07) 계량이 안 끝나고 알람 떠서 섰어요. 루프랙 커버 V1 좌 찍던 중인데 뭐부터 봐야 돼요?"
+    filters: {}
+    core: {document: MAN-eq07, section: "5. 정지 사유와 조치"}
+    extra:
+      - {document: MAN-eq07, section: "7. 비상 정지와 복귀"}
+    why: 조건 없이 문장 속 설비 번호(7호기, eq07)로 거의 같은 매뉴얼 14개 중 eq07을 고르는지 본다. 설비를 특정했으므로 쌍둥이는 정답이 아니다. 질문의 'V1 좌'는 틀린 전제(eq07은 V1 우)
+    source: generated
+  - id: Q09
+    group: equipment-manual
+    question: "eq02 정기 점검에서 작동유 온도가 52도로 나왔습니다. 정상 범위 안에 드는지 알려 주세요."
+    filters: {equipmentCode: eq02}
+    core: {document: MAN-eq02, section: "3. 일상 점검(시업 점검)"}
+    extra:
+      - {document: MAN-eq02, section: "5. 정지 사유와 조치"}
+    why: 표 안의 관리 수치를 찾는지 본다. 질문은 '정기 점검'이라 하지만 기준은 일상 점검에 있어 4. 정기 점검이 근접 오답
+    source: generated
+  - id: Q10
+    group: equipment-manual
+    question: "as06에 필러 커버 끝나고 그릴 몰딩 V2 지그로 바꿔 걸어야 되는데요, 지그 바꾸고 클립 끼우는 위치 맞추는 거까지 어떤 순서로 해요?"
+    filters: {equipmentCode: as06}
+    core: {document: MAN-as06, section: "6. 받침대 교체(셋업)"}
+    extra:
+      - {document: SOP-J-F-GM2, section: "3. 작업 순서"}
+      - {document: SOP-J-F-GM2, section: "2. 부품"}
+    why: 조립기 셋업 절을 찾는지 본다. 현장 말 '지그'는 문서의 '받침대'와 다르다
+    source: generated
+  - id: Q11
+    group: work-standard
+    question: "M-RC2-RH 금형온도 설정값?"
+    filters: {moldCode: M-RC2-RH}
+    core: {document: SOP-M-RC2-RH, section: "4. 성형 조건"}
+    extra:
+      - {document: SOP-M-RC2-RH, section: "3. 작업 순서"}
+    why: 기준선. 금형 조건으로 좁히면 그 금형의 성형 조건이 1등인지 본다
+    source: generated
+  - id: Q12
+    group: work-standard
+    question: "루프랙 커버 노즐 온도 몇 도?"
+    filters: {}
+    core: {document: SOP-M-RC1-LH, section: "4. 성형 조건"}
+    twins:
+      - {document: SOP-M-RC1-RH, section: "4. 성형 조건"}
+      - {document: SOP-M-RC2-LH, section: "4. 성형 조건"}
+      - {document: SOP-M-RC2-RH, section: "4. 성형 조건"}
+    extra: []
+    why: 품목 이름만 말하고 차종과 좌우를 말하지 않는다. 루프랙 커버 V1, V2 좌우 4개 문서의 노즐 값이 같아 쌍둥이 채점을 시험한다
+    source: generated
+  - id: Q13
+    group: work-standard
+    question: "윈드실드 사이드 몰딩 V2 좌 성형품의 정상 사이클 타임은 몇 초인가요?"
+    filters: {}
+    core: {document: SOP-M-SM2-LH, section: "4. 성형 조건"}
+    extra: []
+    why: 차종(V2)과 좌우를 특정했다. V1(55초)과 2초 차이고 조립 작업표준서도 사이클 타임을 가져 근접 오답이 둘이다
+    source: generated
+  - id: Q14
+    group: work-standard
+    question: "주간조 시작할 때 사이드 몰딩 V1 좌 첫 제품은 몇 개를 어떤 항목으로 검사하나요?"
+    filters: {}
+    core: {document: SOP-M-SM1-LH, section: "5. 품질 확인"}
+    extra: []
+    why: 현장 말 '첫 제품'으로 묻는다(문서는 초물). V1 좌를 특정했으므로 쌍둥이는 정답이 아니다
+    source: generated
+  - id: Q15
+    group: defect-guide
+    question: "이번 주 eq01 사이드 몰딩에서 버가 계속 나와서 고객 출하 전에 잡아야 하는데, 형체력이나 사출 압력 쪽을 어떻게 손봐야 하는지 정리된 거 있어요?"
+    filters: {defectTypeCode: BURR}
+    core: {document: DG-BURR, section: "5. 조건 조치"}
+    extra:
+      - {document: DG-BURR, section: "4. 먼저 확인할 순서"}
+      - {document: DG-BURR, section: "3. 원인(4M)"}
+    why: 기준선. 불량 이름과 불량 유형 조건이 다 맞으면 버의 조건 조치가 1등인지 본다
+    source: generated
+  - id: Q16
+    group: defect-guide
+    question: "게이트 근처부터 흐름 따라 하얗게 반짝이는 가는 줄 여러 개"
+    filters: {defectTypeCode: SILVER_STREAK}
+    core: {document: DG-SILVER_STREAK, section: "1. 정의"}
+    extra:
+      - {document: DG-SILVER_STREAK, section: "4. 먼저 확인할 순서"}
+    why: 불량 이름 없이 모양과 위치만 말한다. 앞선 검증에서 '은색 줄무늬'로 물으면 은줄 가이드가 5등이던 약점을 다시 잰다
+    source: generated
+  - id: Q17
+    group: defect-guide
+    question: "eq03에서 사이드 몰딩 V2 미성형이 계속 나옵니다. 사출 압력은 이미 올려 봤는데 그대로입니다. 다음으로 무엇을 확인해야 하나요?"
+    filters: {}
+    core: {document: DG-SHORT_SHOT, section: "4. 먼저 확인할 순서"}
+    extra:
+      - {document: DG-SHORT_SHOT, section: "3. 원인(4M)"}
+      - {document: DG-SHORT_SHOT, section: "5. 조건 조치"}
+    why: 이미 해 본 조치(사출 압력)를 말하고 다음을 묻는다. 그래도 미성형의 먼저 확인할 순서를 찾는지 본다
+    source: generated
+  - id: Q18
+    group: defect-guide
+    question: "웰드라인 한 번에 5개면 보고 대상?"
+    filters: {}
+    core: {document: PRC-QUALITY-ANOMALY, section: "2. 이상 판단 기준"}
+    extra:
+      - {document: DG-WELD_LINE, section: "6. 재발 방지와 보고"}
+      - {document: PRC-QUALITY-ANOMALY, section: "3. 보고와 라인 정지"}
+    why: 3개 이상이면 보고한다는 기준이 품질 이상 절차, 불량 가이드 6절, 작업표준서 7절 세 곳에 있다. 절차를 핵심으로 두고 가이드를 보조로 둔다
+    source: generated
+  - id: Q19
+    group: defect-guide
+    question: "eq05에서 휠아치 몰딩 가다 바꾸고 첫 8쇼트 버렸는데, 오늘 불량률이 확 올라가 보여서요. 이거 원래 불량으로 잡히는 거 맞아요, 따로 빼서 보는 거예요?"
+    filters: {}
+    core: {document: DG-STARTUP_SCRAP, section: "1. 정의"}
+    extra:
+      - {document: DG-STARTUP_SCRAP, section: "5. 조건 조치"}
+      - {document: PRC-QUALITY-ANOMALY, section: "2. 이상 판단 기준"}
+    why: 현장 말(가다, 쇼트)로 초기허용불량이 불량률에 들어가는지 묻는다. 질문의 '8쇼트'는 문서의 5샷보다 많은 틀린 전제
+    source: generated
+  - id: Q20
+    group: procedure
+    question: "eq05가 고장 나서 M-WA1-RH를 eq04로 잠깐 옮겨 찍으려고 하는데요, 형체력은 맞고 금형은 손 안 대요. 이것도 A사에 4M 올려야 돼요?"
+    filters: {}
+    core: {document: PRC-4M-CHANGE, section: "3. 4M 변경 대상"}
+    extra:
+      - {document: PRC-4M-CHANGE, section: "5. 고객 신고"}
+      - {document: SOP-M-WA1-RH, section: "1. 적용 범위"}
+      - {document: MAN-eq04, section: "1. 개요와 사양"}
+    why: "등록되지 않은 설비(eq04)로 금형을 옮기면 신고 대상이다. 승인된 보조 설비로 옮기는 비슷한 상황과 답이 반대라 4M 변경 대상 절을 찾는지 본다"
+    source: generated
+  - id: Q21
+    group: procedure
+    question: "미성형 무더기, 어디 두고 누가 판정?"
+    filters: {}
+    core: {document: PRC-QUALITY-ANOMALY, section: "4. 격리와 식별"}
+    extra:
+      - {document: PRC-QUALITY-ANOMALY, section: "6. 선별과 처분"}
+      - {document: PRC-QUALITY-ANOMALY, section: "3. 보고와 라인 정지"}
+    why: "짧은 토막 말로 격리와 처분을 묻는다. 문서는 장소와 결정자를 적지 않아 답은 일부지만 찾아야 할 절은 분명하다"
+    source: generated
+  - id: Q22
+    group: field-words
+    question: "벨트라인 몰딩 두꺼운 쪽에 히케가 자꾸 져요. 보압 좀 올려 봤는데 이거 어떻게 잡아요?"
+    filters: {}
+    core: {document: DG-SINK_MARK, section: "5. 조건 조치"}
+    extra:
+      - {document: DG-SINK_MARK, section: "4. 먼저 확인할 순서"}
+      - {document: DG-SINK_MARK, section: "1. 정의"}
+    why: "현장 별칭 '히케'로 싱크마크를 묻는다. 별칭은 가이드의 1. 정의에만 있어 조치 절까지 찾는지 본다"
+    source: generated
+  - id: Q23
+    group: field-words
+    question: "야간조 시마이 전에 가다 내리고 다음 거 올려놨는데, 시사출 몇 개 빼고 바로 양산 들어가도 되나? 뭐 보고 넘어가야 돼?"
+    filters: {}
+    core: {document: MAN-eq01, section: "6. 금형 교체(셋업)"}
+    twins:
+      - {document: MAN-eq02, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq03, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq04, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq05, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq06, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq07, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq08, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq09, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq10, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq11, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq12, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq13, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq14, section: "6. 금형 교체(셋업)"}
+    extra:
+      - {document: DG-STARTUP_SCRAP, section: "5. 조건 조치"}
+    why: "가다, 시마이, 시사출 세 현장 말이 겹친다. 설비를 특정하지 않아 사출기 매뉴얼 14개의 금형 교체 절 어느 것이든 맞다"
+    source: generated
+  - id: Q24
+    group: field-words
+    question: "새벽 3시인데 2호기 노즐 히터 온도 안 올라옴 설정 240 현재 180 보전 퇴근함 뭐부터"
+    filters: {}
+    core: {document: MAN-eq02, section: "5. 정지 사유와 조치"}
+    extra:
+      - {document: MAN-eq02, section: "7. 비상 정지와 복귀"}
+      - {document: SOP-M-SM1-RH, section: "4. 성형 조건"}
+    why: "설비를 '2호기'로 부르고 수치가 섞인 토막 말이다. 문서는 eq02로만 쓴다. 질문의 설정 240도는 문서의 250도와 다른 틀린 값"
+    source: generated
+  - id: Q25
+    group: field-words
+    question: "eq01 flash 많아요. check 뭐?"
+    filters: {}
+    core: {document: DG-BURR, section: "4. 먼저 확인할 순서"}
+    extra:
+      - {document: DG-BURR, section: "1. 정의"}
+      - {document: DG-BURR, section: "5. 조건 조치"}
+    why: "영어 불량명(flash)과 영어 낱말을 섞는다. 문서에는 한글 별칭 '플래시'만 있다"
+    source: generated
+  - id: Q26
+    group: no-answer
+    question: "eq07 지금 몇 개 찍었어요?"
+    filters: {}
+    core: {}
+    extra: []
+    why: "실시간 생산 수량은 실적 데이터라 문서에 없다. 1등의 거리만 기록한다"
+    source: generated
+  - id: Q27
+    group: no-answer
+    question: "재료가 PC/ABS일 때 권장되는 금형 온도 범위는 몇 도인가요?"
+    filters: {}
+    core: {}
+    extra: []
+    why: "이 공장에 없는 수지(PC/ABS). '권장 금형 온도'라는 말이 작업표준서와 가까워 거리가 가깝게 나올 수 있는 어려운 근거 없음 문항"
+    source: generated
+  - id: Q28
+    group: no-answer
+    question: "PA66 GF30 건조 조건?"
+    filters: {}
+    core: {}
+    extra: []
+    why: "이 공장에 없는 수지(PA66 GF30)의 건조 조건. 원래 칸의 유형(판단 요청)은 검색이 판정 기준을 가져오는 것이 맞아 답하기 층(조각 4)의 거절 문항으로 미루고, Q27의 후보로 채웠다"
+    source: generated
