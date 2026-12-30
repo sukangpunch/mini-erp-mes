@@ -1,6 +1,6 @@
 package com.minierp.core.mcp.workorder.tool
 
-import com.minierp.core.auth.support.AccessTokenIssuer
+import com.minierp.core.auth.infrastructure.AccessTokenIssuer
 import com.minierp.core.change.domain.ChangeRequestStatus
 import com.minierp.core.change.fixture.ChangeRequestFixture
 import com.minierp.core.change.mapper.ChangeRequestMapper

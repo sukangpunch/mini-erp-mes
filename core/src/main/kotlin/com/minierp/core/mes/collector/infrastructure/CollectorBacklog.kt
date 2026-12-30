@@ -1,4 +1,4 @@
-package com.minierp.core.mes.collector.support
+package com.minierp.core.mes.collector.infrastructure
 
 import com.minierp.core.global.config.CollectorQueueConfig
 import org.slf4j.LoggerFactory

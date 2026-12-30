@@ -1,6 +1,6 @@
 package com.minierp.core.mcp.salesorder.tool
 
-import com.minierp.core.auth.support.AccessTokenIssuer
+import com.minierp.core.auth.infrastructure.AccessTokenIssuer
 import com.minierp.core.erp.salesorder.dto.request.RegisterSalesOrderLineRequest
 import com.minierp.core.erp.salesorder.dto.request.RegisterSalesOrderRequest
 import com.minierp.core.erp.salesorder.facade.SalesOrderFacade

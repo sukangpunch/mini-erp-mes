@@ -4,7 +4,7 @@ import com.minierp.core.mes.collector.dto.internal.ChargeMessageDto
 import com.minierp.core.mes.collector.dto.internal.CycleMessageDto
 import com.minierp.core.mes.collector.dto.internal.StatusMessageDto
 import com.minierp.core.mes.collector.facade.CollectorFacade
-import com.minierp.core.mes.collector.support.CollectorBacklog
+import com.minierp.core.mes.collector.infrastructure.CollectorBacklog
 import com.minierp.core.global.config.CollectorQueueConfig
 import com.minierp.core.global.exception.BusinessException
 import com.minierp.core.mes.production.domain.RecordOutcome

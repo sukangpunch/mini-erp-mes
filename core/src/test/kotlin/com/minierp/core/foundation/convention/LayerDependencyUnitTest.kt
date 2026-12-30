@@ -66,6 +66,16 @@ class LayerDependencyUnitTest {
         }
 
         @Test
+        fun `infrastructure 는 계층의 클래스를 알지 못한다`() {
+            // given: 바깥에 닿는 자리는 꽂히는 쪽(서비스, 파사드)을 모른다. 바깥이 바뀌어도 업무 흐름을 고치지 않게 한다
+            val rule = noClasses().that().resideInAPackage(INFRASTRUCTURE)
+                .should().dependOnClassesThat().resideInAnyPackage(CONTROLLER, FACADE, SERVICE, MAPPER)
+
+            // when & then
+            rule.check(MAIN_CLASSES)
+        }
+
+        @Test
         fun `서비스는 다른 업무의 서비스와 매퍼를 쓰지 않는다`() {
             // given: 여러 업무를 엮는 것은 파사드의 일이다
             val services = MAIN_CLASSES.filter { it.layer() == "service" }
@@ -208,6 +218,7 @@ class LayerDependencyUnitTest {
         private const val FACADE = "$BASE_PACKAGE..facade.."
         private const val SERVICE = "$BASE_PACKAGE..service.."
         private const val MAPPER = "$BASE_PACKAGE..mapper.."
+        private const val INFRASTRUCTURE = "$BASE_PACKAGE..infrastructure.."
 
         private val OTHER_STEREOTYPES = listOf(
             Component::class.java,

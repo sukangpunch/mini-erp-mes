@@ -1,4 +1,4 @@
-package com.minierp.core.mes.dispatch.support
+package com.minierp.core.mes.dispatch.infrastructure
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.boot.health.contributor.Health

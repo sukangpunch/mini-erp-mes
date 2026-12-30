@@ -12,7 +12,7 @@ import com.minierp.core.gameclock.event.FactoryResetEvent
 import com.minierp.core.gameclock.exception.GameClockErrorCode.BOUNDARY_RUNNING
 import com.minierp.core.gameclock.support.GameClock
 import com.minierp.core.global.exception.BusinessException
-import com.minierp.core.mes.collector.support.CollectorBacklog
+import com.minierp.core.mes.collector.infrastructure.CollectorBacklog
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk

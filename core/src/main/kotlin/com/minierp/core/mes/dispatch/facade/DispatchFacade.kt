@@ -1,7 +1,7 @@
 package com.minierp.core.mes.dispatch.facade
 
+import com.minierp.core.mes.dispatch.infrastructure.MqttRetainedPublisher
 import com.minierp.core.mes.dispatch.policy.DispatchMessageCalculator
-import com.minierp.core.mes.dispatch.support.MqttRetainedPublisher
 import com.minierp.core.gameclock.domain.JobType
 import com.minierp.core.gameclock.service.GameClockChangeService
 import com.minierp.core.gameclock.service.ScheduledJobRunService

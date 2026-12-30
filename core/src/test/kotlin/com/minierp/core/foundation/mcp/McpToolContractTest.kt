@@ -1,6 +1,6 @@
 package com.minierp.core.foundation.mcp
 
-import com.minierp.core.auth.support.AccessTokenIssuer
+import com.minierp.core.auth.infrastructure.AccessTokenIssuer
 import com.minierp.core.foundation.support.McpTestClient
 import com.minierp.core.foundation.support.TestcontainersConfiguration
 import com.minierp.core.mcp.fixture.McpCallerFixture

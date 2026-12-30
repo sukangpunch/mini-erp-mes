@@ -1,6 +1,6 @@
 package com.minierp.core.foundation.support
 
-import com.minierp.core.auth.support.AccessTokenIssuer
+import com.minierp.core.auth.infrastructure.AccessTokenIssuer
 import com.minierp.core.mcp.fixture.McpCallerFixture
 import io.modelcontextprotocol.client.McpClient
 import io.modelcontextprotocol.client.McpSyncClient

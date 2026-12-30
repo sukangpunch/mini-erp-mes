@@ -1,6 +1,7 @@
 package com.minierp.core.mes.dispatch.support
 
 import com.minierp.core.mes.dispatch.facade.DispatchFacade
+import com.minierp.core.mes.dispatch.infrastructure.MqttRetainedPublisher
 import jakarta.annotation.PreDestroy
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value

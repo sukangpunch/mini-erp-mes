@@ -1,6 +1,7 @@
 package com.minierp.core.mes.dispatch.support
 
 import com.minierp.core.mes.dispatch.facade.DispatchFacade
+import com.minierp.core.mes.dispatch.infrastructure.MqttRetainedPublisher
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk

@@ -1,4 +1,4 @@
-package com.minierp.core.document.support
+package com.minierp.core.document.infrastructure
 
 /** 글을 좌표로 바꾸는 곳. 넣을 때와 찾을 때 같은 모델이어야 거리가 뜻이 있다(DOC-03). 테스트는 가짜로 바꾼다. */
 interface EmbeddingClient {

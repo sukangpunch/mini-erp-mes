@@ -1,7 +1,7 @@
 package com.minierp.core.foundation.support
 
 import com.minierp.core.document.exception.DocumentErrorCode.EMBEDDING_UNAVAILABLE
-import com.minierp.core.document.support.EmbeddingClient
+import com.minierp.core.document.infrastructure.EmbeddingClient
 import com.minierp.core.global.exception.BusinessException
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean

@@ -1,6 +1,6 @@
 package com.minierp.core.mcp.stock.tool
 
-import com.minierp.core.auth.support.AccessTokenIssuer
+import com.minierp.core.auth.infrastructure.AccessTokenIssuer
 import com.minierp.core.erp.stock.domain.MovementType
 import com.minierp.core.erp.stock.domain.StockMovement
 import com.minierp.core.erp.stock.fixture.StockFixture

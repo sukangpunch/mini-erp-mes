@@ -1,4 +1,4 @@
-package com.minierp.core.mes.dispatch.support
+package com.minierp.core.mes.dispatch.infrastructure
 
 import com.hivemq.client.mqtt.datatypes.MqttQos
 import com.hivemq.client.mqtt.lifecycle.MqttClientDisconnectedContext

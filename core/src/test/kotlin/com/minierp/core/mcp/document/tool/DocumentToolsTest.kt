@@ -1,6 +1,6 @@
 package com.minierp.core.mcp.document.tool
 
-import com.minierp.core.auth.support.AccessTokenIssuer
+import com.minierp.core.auth.infrastructure.AccessTokenIssuer
 import com.minierp.core.document.dto.internal.DocumentSourceInputDto
 import com.minierp.core.document.facade.DocumentSyncFacade
 import com.minierp.core.document.fixture.DocumentFixture

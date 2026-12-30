@@ -6,9 +6,9 @@ import com.minierp.core.document.domain.DocumentType
 import com.minierp.core.document.dto.internal.DocumentSearchResultDto
 import com.minierp.core.document.dto.internal.DocumentSyncPlanDto
 import com.minierp.core.document.dto.internal.DocumentWriteDto
+import com.minierp.core.document.infrastructure.EmbeddingClient
 import com.minierp.core.document.mapper.DocumentMapper
 import com.minierp.core.document.policy.DocumentSectionFolder
-import com.minierp.core.document.support.EmbeddingClient
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 

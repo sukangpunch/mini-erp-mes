@@ -1,4 +1,4 @@
-package com.minierp.core.auth.support
+package com.minierp.core.auth.infrastructure
 
 import com.minierp.core.auth.domain.AppUser
 import com.minierp.core.auth.dto.internal.AccessTokenDto
