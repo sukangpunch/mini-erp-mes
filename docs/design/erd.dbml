@@ -652,7 +652,7 @@ Table document_chunk {
     (document_id, chunk_no) [unique]
   }
 
-  Note: '문서를 자른 조각 하나. 검색은 이 줄을 VECTOR_DISTANCE 로 줄 세운다. 벡터 인덱스는 재 본 뒤에 만든다'
+  Note: '문서를 자른 조각 하나. 검색은 이 줄을 VECTOR_DISTANCE 로 줄 세운다. 설비 매뉴얼과 작업표준서에서 절 이름과 본문이 모두 같은 조각은 찾을 때 하나로 접고 접힌 문서 코드를 sameSectionIn 으로 준다(DOC-12). 벡터 인덱스는 재 본 뒤에 만든다'
 }
 
 

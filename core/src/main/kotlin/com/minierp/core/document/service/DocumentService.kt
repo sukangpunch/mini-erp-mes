@@ -90,16 +90,22 @@ class DocumentService(
     ): List<DocumentSearchResultDto> {
         val queryVector = embeddingClient.embed(listOf(query)).single()
 
-        val candidates = documentMapper.findNearestChunks(
-            queryVector,
-            embeddingClient.model,
-            documentType,
-            equipmentId,
-            moldId,
-            defectTypeCode,
-            SEARCH_CANDIDATES,
-        )
-        return DocumentSectionFolder.fold(candidates, limit)
+        // 접은 뒤 limit 개를 못 채웠는데 받은 만큼 다 왔으면 더 남은 후보가 있으므로 넓혀 다시 받는다(DOC-12)
+        var candidateCount = SEARCH_CANDIDATES
+        while (true) {
+            val candidates = documentMapper.findNearestChunks(
+                queryVector,
+                embeddingClient.model,
+                documentType,
+                equipmentId,
+                moldId,
+                defectTypeCode,
+                candidateCount,
+            )
+            val results = DocumentSectionFolder.fold(candidates, limit)
+            if (results.size >= limit || candidates.size < candidateCount) return results
+            candidateCount *= CANDIDATE_GROWTH
+        }
     }
 
     companion object {
@@ -107,5 +113,8 @@ class DocumentService(
 
         /** 접기 전에 받는 후보의 수. 평가(#218)의 흉내에서 50개와 100개의 결과가 같았다 */
         private const val SEARCH_CANDIDATES = 50
+
+        /** 접은 뒤 모자라면 후보를 몇 배로 넓혀 다시 받는가 */
+        private const val CANDIDATE_GROWTH = 4
     }
 }

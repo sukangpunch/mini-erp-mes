@@ -190,6 +190,44 @@ class DocumentServiceUnitTest {
                 assertThat(results.map { it.hit.documentCode }).containsExactly("MAN-eq01", "LAW-A")
                 assertThat(results.first().sameSectionIn).containsExactly("MAN-eq02")
             }
+
+            @Test
+            fun `후보가 접혀 limit 개를 못 채우면 후보를 더 받아 채운다 (DOC-12)`() {
+                // given: 처음 50개가 모두 같은 절로 접히고, 더 받은 후보에 다른 절이 있다
+                val vector = floatArrayOf(0.5f)
+                every { embeddingClient.model } returns MODEL
+                every { embeddingClient.embed(listOf("안전")) } returns listOf(vector)
+                val sameSection = (1..CANDIDATES).map { hit("MAN-eq%02d".format(it), EQUIPMENT_MANUAL, "2. 안전", "0.1") }
+                every { documentMapper.findNearestChunks(vector, MODEL, null, null, null, null, CANDIDATES) } returns sameSection
+                every { documentMapper.findNearestChunks(vector, MODEL, null, null, null, null, CANDIDATES * 4) } returns
+                    sameSection + hit("LAW-A", LAW, "제2조(방호장치)", "0.3")
+
+                // when
+                val results = documentService.search("안전", null, null, null, null, 2)
+
+                // then
+                assertThat(results.map { it.hit.documentCode }).containsExactly("MAN-eq01", "LAW-A")
+                assertThat(results.first().sameSectionIn).hasSize(CANDIDATES - 1)
+            }
+
+            @Test
+            fun `받은 후보가 요청보다 적으면 더 남은 것이 없으므로 다시 받지 않는다 (DOC-12)`() {
+                // given: 접으면 하나뿐이지만 후보도 둘뿐이다
+                val vector = floatArrayOf(0.5f)
+                every { embeddingClient.model } returns MODEL
+                every { embeddingClient.embed(listOf("안전")) } returns listOf(vector)
+                every { documentMapper.findNearestChunks(vector, MODEL, null, null, null, null, CANDIDATES) } returns listOf(
+                    hit("MAN-eq01", EQUIPMENT_MANUAL, "2. 안전", "0.1"),
+                    hit("MAN-eq02", EQUIPMENT_MANUAL, "2. 안전", "0.2"),
+                )
+
+                // when
+                val results = documentService.search("안전", null, null, null, null, 5)
+
+                // then
+                assertThat(results).hasSize(1)
+                verify(exactly = 1) { documentMapper.findNearestChunks(any(), any(), any(), any(), any(), any(), any()) }
+            }
         }
 
         @Nested
