@@ -32,12 +32,12 @@ questions:
     group: law
     question: "eq03에서 M-SM2-LH 제품이 금형에 걸려서 안 떨어져요. 안전문 열고 손 넣어서 빼려는데 그냥 반자동으로 둔 채 해도 되는지, 꼭 메인 끄고 해야 되는지요?"
     filters: {}
-    core: {document: LAW-OSH-STANDARDS-RULE, section: "제92조(정비 등의 작업 시의 운전정지 등)"}
+    core: {document: MAN-eq03, section: "2. 안전"}
     extra:
+      - {document: LAW-OSH-STANDARDS-RULE, section: "제92조(정비 등의 작업 시의 운전정지 등)"}
       - {document: LAW-OSH-STANDARDS-RULE, section: "제121조(사출성형기 등의 방호장치)"}
-      - {document: MAN-eq03, section: "2. 안전"}
       - {document: MAN-eq03, section: "5. 정지 사유와 조치"}
-    why: 법령(제92조)이 핵심. 설비 번호와 안전문 이야기가 설비 매뉴얼의 2. 안전을 끌어당겨, 조건 없이 물을 때 법령이 밀리는지 잰다
+    why: 조건 없는 현장 질문이라 DOC-13대로 사내 문서만 찾는다. 매뉴얼 2. 안전에 "운전을 멈추고 전원에 잠금장치와 표지를 단다"가 그대로 있어 핵심으로 둔다. 같은 뜻의 법령 제92조는 법령을 따로 찾을 때의 근거로 보조에 둔다(2027-01-01에 사용자가 정함. 처음에는 제92조가 핵심이었다)
     source: generated
   - id: Q02
     group: law
@@ -60,10 +60,10 @@ questions:
   - id: Q04
     group: law
     question: "월말 안전점검표에 '사출성형기 방호장치, 안전규칙 제121조 확인'이라고만 적혀 있는데, 121조가 정확히 뭘 확인하라는 건지 알려 주세요"
-    filters: {}
+    filters: {documentType: LAW}
     core: {document: LAW-OSH-STANDARDS-RULE, section: "제121조(사출성형기 등의 방호장치)"}
     extra: []
-    why: 조건 없이 조문 번호만으로 찾는지 본다. 설비 매뉴얼 14개의 2. 안전이 제121조를 인용해 매뉴얼에 밀리는 약점도 함께 잰다
+    why: 조문 번호로 찾는지 본다. "제121조"를 직접 가리켜 DOC-14대로 에이전트가 LAW를 주는 질문이라 조건을 단다(2027-01-01에 사용자가 정함. 처음에는 조건 없이 매뉴얼 2. 안전에 밀리는지 쟀다)
     source: generated-edited
   - id: Q05
     group: law
@@ -77,10 +77,10 @@ questions:
   - id: Q06
     group: law
     question: "A사에 F-SM1-LH 9월분 납품했는데 검수 끝나고도 석 달째 돈이 안 들어와요. 협력사가 받을 대금은 법적으로 납품일부터 60일 안이라고 들은 것 같은데 맞나요? 늦으면 이자도 청구할 수 있어요?"
-    filters: {}
+    filters: {documentType: LAW}
     core: {document: LAW-SUBCONTRACT-ACT, section: "제13조(하도급대금의 지급 등)"}
     extra: []
-    why: 안전이 아닌 법도 조건 없이 올라오는지 본다. 질문의 '납품일부터'는 틀린 전제(원문은 수령일부터)
+    why: 안전이 아닌 법을 찾는지 본다. "법적으로"와 대금 지급이라 DOC-14대로 에이전트가 LAW를 주는 질문이라 조건을 단다(2027-01-01에 사용자가 정함). 질문의 '납품일부터'는 틀린 전제(원문은 수령일부터)
     source: generated
   - id: Q07
     group: equipment-manual
@@ -188,11 +188,11 @@ questions:
     group: defect-guide
     question: "웰드라인 한 번에 5개면 보고 대상?"
     filters: {}
-    core: {document: PRC-QUALITY-ANOMALY, section: "2. 이상 판단 기준"}
+    core: {document: DG-WELD_LINE, section: "6. 재발 방지와 보고"}
     extra:
-      - {document: DG-WELD_LINE, section: "6. 재발 방지와 보고"}
+      - {document: PRC-QUALITY-ANOMALY, section: "2. 이상 판단 기준"}
       - {document: PRC-QUALITY-ANOMALY, section: "3. 보고와 라인 정지"}
-    why: 3개 이상이면 보고한다는 기준이 품질 이상 절차, 불량 가이드 6절, 작업표준서 7절 세 곳에 있다. 절차를 핵심으로 두고 가이드를 보조로 둔다
+    why: 3개 이상이면 보고한다는 기준이 품질 이상 절차, 불량 가이드 6절, 작업표준서 7절 세 곳에 있다. 질문이 웰드라인을 집어 물었고 가이드 6절 한 문장으로 답이 되므로 가이드를 핵심으로, 원본인 절차를 보조로 둔다(2027-01-01에 사용자가 정함. 처음에는 절차가 핵심이었다)
     source: generated
   - id: Q19
     group: defect-guide
