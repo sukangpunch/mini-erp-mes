@@ -33,8 +33,8 @@ class DocumentTools(
             "설비 관리 기준서와 작업표준서는 절 이름과 본문이 모두 같은 조각을 하나로 접고, 접힌 문서의 코드를 sameSectionIn 에 담는다. " +
             "특정 설비나 금형의 내용이 필요하면 그 코드를 조건으로 다시 찾는다. " +
             "답에는 문서 제목과 절 이름, 출처 주소를 달고, 법령은 해석하지 말고 조문을 그대로 인용한다. 거리가 멀면 근거가 없다고 말한다. " +
-            "documentType 을 주면 그 종류만 찾는다. equipmentCode, moldCode, defectTypeCode 를 주면 다른 설비, 금형, 불량 유형의 문서만 빼고 " +
-            "이름표 없는 법령과 사내 절차는 함께 찾는다.",
+            "documentType 을 주면 그 종류만 찾는다. 주지 않으면 사내 문서만 찾고, 법령은 documentType 에 LAW 를 줄 때만 찾는다. " +
+            "equipmentCode, moldCode, defectTypeCode 를 주면 다른 설비, 금형, 불량 유형의 문서만 빼고 이름표 없는 사내 절차는 함께 찾는다.",
         annotations = McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false),
     )
     fun searchDocuments(

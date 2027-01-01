@@ -101,12 +101,12 @@ class DocumentToolsTest {
                 // given: 문서 다섯은 @BeforeEach 에서 넣는다
 
                 // when
-                val result = client.call("search_documents", mapOf("query" to "방호장치"))
+                val result = client.call("search_documents", mapOf("query" to "방호장치", "documentType" to "LAW"))
 
-                // then
+                // then: LAW-A 의 조 두 개
                 assertThat(result.isError()).isNotEqualTo(true)
                 val hits = client.bodyOf(result)["results"].toList()
-                assertThat(hits).hasSize(5)
+                assertThat(hits).hasSize(2)
                 val first = hits.first()
                 assertThat(first["documentCode"].asString()).isEqualTo("LAW-A")
                 assertThat(first["sectionLabel"].asString()).isEqualTo("제2조(방호장치)")
@@ -124,7 +124,19 @@ class DocumentToolsTest {
 
                 // then
                 val codes = client.bodyOf(result)["results"].toList().map { it["documentCode"].asString() }.toSet()
-                assertThat(codes).contains("MAN-eq01", "LAW-A", "PRC-4M").doesNotContain("MAN-eq02")
+                assertThat(codes).contains("MAN-eq01", "PRC-4M").doesNotContain("MAN-eq02", "LAW-A")
+            }
+
+            @Test
+            fun `종류를 주지 않으면 법령은 찾지 않는다 (DOC-13)`() {
+                // given: 문서 다섯은 @BeforeEach 에서 넣는다. LAW-A 에 "제2조(방호장치)"가 있다
+
+                // when
+                val result = client.call("search_documents", mapOf("query" to "방호장치", "limit" to 10))
+
+                // then
+                val codes = client.bodyOf(result)["results"].toList().map { it["documentCode"].asString() }
+                assertThat(codes).isNotEmpty().doesNotContain("LAW-A")
             }
 
             @Test

@@ -115,7 +115,7 @@ class DocumentMapperTest {
 
                 // then
                 assertThat(documentFixture.조각_수(documentId)).isEqualTo(2)
-                assertThat(documentMapper.findNearestChunks(축(0), MODEL, null, null, null, null, 1).single().content).isEqualTo(long)
+                assertThat(documentMapper.findNearestChunks(축(0), MODEL, LAW, null, null, null, 1).single().content).isEqualTo(long)
             }
 
             @Test
@@ -188,9 +188,21 @@ class DocumentMapperTest {
                 // when
                 val hits = documentMapper.findNearestChunks(축(1), MODEL, null, eq01, null, null, 10)
 
-                // then
-                assertThat(hits.map { it.documentCode }).containsExactlyInAnyOrder("MAN-eq01", "LAW-A", "SOP-M-1", "DG-SILVER_STREAK", "PRC-4M")
+                // then: 종류를 주지 않았으므로 법령은 빠진다 (DOC-13)
+                assertThat(hits.map { it.documentCode }).containsExactlyInAnyOrder("MAN-eq01", "SOP-M-1", "DG-SILVER_STREAK", "PRC-4M")
                 assertThat(hits.first().documentCode).isEqualTo("MAN-eq01")
+            }
+
+            @Test
+            fun `종류를 주지 않으면 법령은 가장 가까워도 나오지 않는다 (DOC-13)`() {
+                // given: 질문은 축 0 이다. LAW-A 가 똑같다
+
+                // when
+                val hits = documentMapper.findNearestChunks(축(0), MODEL, null, null, null, null, 10)
+
+                // then
+                assertThat(hits.map { it.documentCode })
+                    .containsExactlyInAnyOrder("MAN-eq01", "MAN-eq02", "SOP-M-1", "DG-SILVER_STREAK", "PRC-4M")
             }
 
             @Test
@@ -212,7 +224,7 @@ class DocumentMapperTest {
                 val hits = documentMapper.findNearestChunks(축(2), MODEL, null, null, moldId + 1000, "SHORT_SHOT", 10)
 
                 // then
-                assertThat(hits.map { it.documentCode }).containsExactlyInAnyOrder("LAW-A", "MAN-eq01", "MAN-eq02", "PRC-4M")
+                assertThat(hits.map { it.documentCode }).containsExactlyInAnyOrder("MAN-eq01", "MAN-eq02", "PRC-4M")
             }
 
             @Test
