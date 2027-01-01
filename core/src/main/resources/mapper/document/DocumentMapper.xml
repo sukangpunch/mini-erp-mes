@@ -60,9 +60,15 @@
         JOIN document d ON d.document_id = c.document_id
         <where>
             d.embedding_model = #{embeddingModel}
-            <if test="documentType != null">
-                AND d.document_type = #{documentType}
-            </if>
+            <choose>
+                <when test="documentType != null">
+                    AND d.document_type = #{documentType}
+                </when>
+                <otherwise>
+                    <!-- DOC-13: 종류를 주지 않으면 사내 문서만 찾는다. 법령은 LAW 를 줄 때만 -->
+                    AND d.document_type != 'LAW'
+                </otherwise>
+            </choose>
             <if test="equipmentId != null">
                 AND (d.equipment_id IS NULL OR d.equipment_id = #{equipmentId})
             </if>
