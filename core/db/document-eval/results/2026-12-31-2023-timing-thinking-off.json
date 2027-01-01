@@ -1,0 +1,489 @@
+{
+  "label": "timing-thinking-off",
+  "model": "Qwen3.8-27B-4bit",
+  "thinking": false,
+  "questions_fingerprint": "40f16104a669",
+  "summary": {
+    "n": 5,
+    "hit_at_5_any_search": 1.0,
+    "hit_at_5_first_search": 0.6,
+    "cited": 0.8,
+    "no_search": 0,
+    "median_searches": 2,
+    "errors": [],
+    "median_elapsed_s": 135.4,
+    "llm": {
+      "calls": 16,
+      "seconds": 753.9,
+      "prompt_tokens": 149162,
+      "completion_tokens": 3674,
+      "reasoning_tokens_est": 0
+    }
+  },
+  "rows": [
+    {
+      "id": "Q06",
+      "group": "law",
+      "question": "A사에 F-SM1-LH 9월분 납품했는데 검수 끝나고도 석 달째 돈이 안 들어와요. 협력사가 받을 대금은 법적으로 납품일부터 60일 안이라고 들은 것 같은데 맞나요? 늦으면 이자도 청구할 수 있어요?",
+      "answer": "**결론: 맞습니다. 납품(수령)일로부터 60일 이내로 지급해야 하고, 60일을 넘겨 지급하면 지연이자를 줘야 합니다.**\n\n근거는 「하도급거래 공정화에 관한 법률」입니다.\n\n**1) 60일 지급 기한** — 제13조(하도급대금의 지급 등) ①항\n> \"원사업자가 수급사업자에게 제조등의 위탁을 하는 경우에는 목적물등의 수령일(…납품등이 잦아 원사업자와 수급사업자가 월 1회 이상 세금계산서의 발행일을 정한 경우에는 그 정한 날을 말한다. 이하 같다)부터 60일 이내의 가능한 짧은 기한으로 정한 지급기일까지 하도급대금을 지급하여야 한다.\"\n\n다만 두 가지 예외가 있습니다(같은 조 ①항 단서):\n- 원사업자와 수급사업자가 **대등한 지위에서 지급기일을 정한** 경우\n- 해당 **업종의 특수성과 경제여건에 비추어 정당한** 경우\n\n**2) 지연이자** — 제13조 ⑧항\n> \"원사업자가 하도급대금을 목적물등의 수령일부터 60일이 지난 후에 지급하는 경우에는 그 초과기간에 대하여 연 100분의 40 이내에서 「은행법」에 따른 은행이 적용하는 연체금리 등 경제사정을 고려하여 공정거래위원회가 정하여 고시하는 이율에 따른 이자를 지급하여야 한다.\"\n\n즉, 60일 초과분부터 **연 40% 이내(공정위 고시 이율)**의 이자를 청구할 수 있습니다.\n\n**참고**\n- 지급기일이 아예 정해져 있지 않은 경우, 수령일부터 60일이 지난 후에 기일을 정한 경우에는 수령일+60일을 지급기일로 봅니다(같은 조 ②항).\n- 위 예외(대등 지위, 업종 특수성)에 해당하는지 여부는 법률 판단이 필요한 부분이라, A사 거래가 해당되는지 여부는 담당(법무/회계)에게 확인해 보시기 바랍니다.\n\n근거: 하도급거래 공정화에 관한 법률 제13조, [출처](https://www.law.go.kr/법령/%ED%95%98%EB%8F%84%EA%B8%89%EA%B1%B0%EB%9E%98%20%EA%B3%B5%EC%A0%95%ED%99%94%EC%97%90%20%EA%B4%80%ED%95%9C%20%EB%B2%95%EB%A5%A0) (시행일 2026-10-02)",
+      "searches": [
+        {
+          "arguments": {
+            "query": "하도급 대금 지급 기한 납품일로부터 60일 지연 이자",
+            "documentType": "LAW"
+          },
+          "error": false,
+          "top": [
+            "LAW-SUBCONTRACT-ACT/제13조(하도급대금의 지급 등) (1/2)",
+            "LAW-LABOR-STANDARDS-ACT/제37조(미지급 임금에 대한 지연이자)",
+            "LAW-SUBCONTRACT-ACT/제6조(선급금의 지급)",
+            "LAW-SUBCONTRACT-ACT/제13조(하도급대금의 지급 등) (2/2)",
+            "LAW-SUBCONTRACT-ACT/제13조의2(건설하도급 계약이행 및 대금지급 보증) (1/3)"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 1,
+      "ranks": [
+        1
+      ],
+      "hit": true,
+      "hit_on_call": 1,
+      "first_hit": true,
+      "cited": true,
+      "elapsed_s": 125.6,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "search_documents"
+      ],
+      "llm_calls": [
+        {
+          "elapsed_s": 51.0,
+          "status": 200,
+          "prompt_tokens": 5599,
+          "completion_tokens": 55,
+          "reasoning_chars": 0,
+          "visible_chars": 290,
+          "reasoning_tokens_est": 0,
+          "finish_reason": "tool_calls"
+        },
+        {
+          "elapsed_s": 74.5,
+          "status": 200,
+          "prompt_tokens": 9192,
+          "completion_tokens": 619,
+          "reasoning_chars": 0,
+          "visible_chars": 1028,
+          "reasoning_tokens_est": 0,
+          "finish_reason": "stop"
+        }
+      ]
+    },
+    {
+      "id": "Q12",
+      "group": "work-standard",
+      "question": "루프랙 커버 노즐 온도 몇 도?",
+      "answer": "루프랙 커버(V1·V2, 좌·우)의 노즐(실린더) 온도 설정값은 **250℃, 관리 범위 ±5℃**입니다.\n\n근거:\n- 「루프랙 커버 V1 좌 사출 작업표준서」(SOP-M-RC1-LH, sameSectionIn: SOP-M-RC1-RH) — 4. 성형 조건: 실린더 온도·노즐 250℃ ±5℃\n  https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/work-standard/SOP-M-RC1-LH.md\n- 「루프랙 커버 V2 좌 사출 작업표준서」(SOP-M-RC2-LH, sameSectionIn: SOP-M-RC2-RH) — 4. 성형 조건: 실린더 온도·노즐 250℃ ±5℃\n  https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/work-standard/SOP-M-RC2-LH.md\n\n참고: 문서에 \"설비의 공정값 기록에서 배럴 온도는 노즐과 견준다\"고 되어 있어, 실제 설비 기록의 배럴 온도를 250℃(±5℃)와 비교해 확인하는 것이 맞습니다.",
+      "searches": [
+        {
+          "arguments": {
+            "query": "루프랙 커버 노즐 온도",
+            "limit": 5
+          },
+          "error": false,
+          "top": [
+            "SOP-M-RC1-LH/4. 성형 조건",
+            "SOP-M-RC2-LH/4. 성형 조건",
+            "SOP-M-RC2-LH/3. 작업 순서",
+            "SOP-M-SM2-LH/4. 성형 조건",
+            "SOP-M-RC2-LH/1. 적용 범위"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 1,
+      "ranks": [
+        1
+      ],
+      "hit": true,
+      "hit_on_call": 1,
+      "first_hit": true,
+      "cited": true,
+      "elapsed_s": 87.3,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "search_documents"
+      ],
+      "llm_calls": [
+        {
+          "elapsed_s": 50.0,
+          "status": 200,
+          "prompt_tokens": 5545,
+          "completion_tokens": 42,
+          "reasoning_chars": 0,
+          "visible_chars": 205,
+          "reasoning_tokens_est": 0,
+          "finish_reason": "tool_calls"
+        },
+        {
+          "elapsed_s": 37.1,
+          "status": 200,
+          "prompt_tokens": 7525,
+          "completion_tokens": 287,
+          "reasoning_chars": 0,
+          "visible_chars": 559,
+          "reasoning_tokens_est": 0,
+          "finish_reason": "stop"
+        }
+      ]
+    },
+    {
+      "id": "Q15",
+      "group": "defect-guide",
+      "question": "이번 주 eq01 사이드 몰딩에서 버가 계속 나와서 고객 출하 전에 잡아야 하는데, 형체력이나 사출 압력 쪽을 어떻게 손봐야 하는지 정리된 거 있어요?",
+      "answer": "네, 버(BURR) 불량에 대한 **불량 조치 가이드(DG-BURR)** 에 정리되어 있습니다.\n\n## 버 불량 조치 순서 (DG-BURR)\n\n**1. 먼저 확인할 순서** (4절)\n1. 버가 난 자리가 **파팅라인인지, 핀 둘레인지** 본다\n2. **사출 압력과 보압이 설정값보다 높지 않은지** 본다\n3. **금형의 파팅면에 이물이나 마모**가 없는지 본다\n\n> 참고: 버는 공정값에 뚜렷한 흔적을 남기지 않는 경우가 많아, 외관 검사로 찾습니다.\n\n**2. 조건 조치** (5절)\n- **사출 압력과 보압을 5%씩 낮추고, 수지 온도를 내린다**\n- **형체력을 확인한다**\n- 금형 마모면 금형 수리를 맡긴다\n- **한 번에 한 가지 조건만 바꾸고** 결과를 본 뒤 다음으로 간다\n- 조건을 바꾸면 작업표준서의 성형 조건과 달라지므로 **4M 변경점(방법)으로 기록**한다\n\n**3. 원인 후보(4M)** (3절)\n| 구분 | 원인 후보 |\n| --- | --- |\n| 재료 | 점도가 낮음 |\n| 금형 | 파팅라인의 어긋남과 마모, 벤트가 너무 깊음 |\n| 성형 조건 | 사출 압력과 보압이 높음, 수지 온도가 높음 |\n| 설비 | 형체력 부족, 금형판 평행도 |\n\n**4. 재발 방지** (6절)\n- 작업지시의 불량률이 그 금형의 예상 불량률을 넘거나, 한 번의 검사에서 같은 불량이 3개 이상이면 **품질 이상 처리 절차(PRC-QUALITY-ANOMALY)** 로 넘깁니다.\n\n---\n\n**요약:** 버가 계속 나온다면 ① 사출 압력·보압 5% 하향 → ② 수지 온도 하향 → ③ 형체력 확인 순서로 **한 번에 하나씩** 바꿔가며 확인하는 것이 가이드의 순서입니다. 형체력 부족이 원인이라면 형체력(클램프력)을 확인하고, 금형 마모면 수리 맡기면 됩니다.\n\n근거:\n- 버 불량 조치 가이드(DG-BURR) 3·4·5·6절 — https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/defect-guide/DG-BURR.md\n\n참고로, eq01의 실제 사출 압력·보압·수지 온도 추이를 확인해서 설정값 대비 높은지 같이 봐드릴까요? 원하시면 이번 주 eq01의 공정값 트렌드를 뽑아드리겠습니다.",
+      "searches": [
+        {
+          "arguments": {
+            "query": "사출 성형 버(burr) 불량 원인 및 사출 압력, 형체력(클램프력) 조정 조치",
+            "defectTypeCode": "BURR",
+            "limit": 8
+          },
+          "error": false,
+          "top": [
+            "DG-BURR/5. 조건 조치",
+            "DG-BURR/3. 원인(4M)",
+            "MAN-eq03/5. 정지 사유와 조치",
+            "DG-BURR/4. 먼저 확인할 순서",
+            "SOP-M-BM1-RH/2. 중점 관리 부위",
+            "MAN-eq08/7. 비상 정지와 복귀",
+            "SOP-M-PC2-RH/2. 중점 관리 부위",
+            "DG-BURR/6. 재발 방지와 보고"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "사출 압력 보압 형체력 클램프력 설정값 조정 기준",
+            "equipmentCode": "eq01",
+            "limit": 6
+          },
+          "error": false,
+          "top": [
+            "DG-BURR/5. 조건 조치",
+            "DG-SINK_MARK/5. 조건 조치",
+            "SOP-M-BM1-LH/1. 적용 범위",
+            "LAW-OSH-STANDARDS-RULE/제116조(압력방출장치)",
+            "SOP-M-BM1-RH/1. 적용 범위",
+            "SOP-M-RC1-LH/1. 적용 범위"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 2,
+      "ranks": [
+        1,
+        1
+      ],
+      "hit": true,
+      "hit_on_call": 1,
+      "first_hit": true,
+      "cited": true,
+      "elapsed_s": 137.0,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "search_documents",
+        "search_documents"
+      ],
+      "llm_calls": [
+        {
+          "elapsed_s": 52.8,
+          "status": 200,
+          "prompt_tokens": 5578,
+          "completion_tokens": 78,
+          "reasoning_chars": 0,
+          "visible_chars": 345,
+          "reasoning_tokens_est": 0,
+          "finish_reason": "tool_calls"
+        },
+        {
+          "elapsed_s": 24.0,
+          "status": 200,
+          "prompt_tokens": 7876,
+          "completion_tokens": 67,
+          "reasoning_chars": 0,
+          "visible_chars": 302,
+          "reasoning_tokens_est": 0,
+          "finish_reason": "tool_calls"
+        },
+        {
+          "elapsed_s": 59.9,
+          "status": 200,
+          "prompt_tokens": 9673,
+          "completion_tokens": 615,
+          "reasoning_chars": 0,
+          "visible_chars": 1108,
+          "reasoning_tokens_est": 0,
+          "finish_reason": "stop"
+        }
+      ]
+    },
+    {
+      "id": "Q22",
+      "group": "field-words",
+      "question": "벨트라인 몰딩 두꺼운 쪽에 히케가 자꾸 져요. 보압 좀 올려 봤는데 이거 어떻게 잡아요?",
+      "answer": "## 결론\n보압을 올린 방향은 맞습니다. 다만 **한 번에 한 가지 조건만 바꾸고 결과를 본 뒤 다음으로** 가라는 게 불량 조치 가이드의 원칙입니다. 보압만 올리고도 안 잡히면 다음 순서로 가세요.\n\n## 순서 (싱크마크 불량 조치 가이드, DG-SINK_MARK)\n\n**1. 먼저 확인할 순서** (4. 먼저 확인할 순서)\n1. 꺼진 자리가 두꺼운 부위(보스·리브)의 뒷면인지\n2. **쿠션이 남아 있는지** — 쿠션이 0이면 보압이 전달되지 않아 보압을 올려도 소용이 없습니다. 이걸 먼저 보세요\n3. 보압·보압 시간·금형 온도 확인\n\n**2. 조건 조치** (5. 조건 조치)\n- 보압과 **보압 시간**을 늘리고, **금형 온도를 5℃씩** 내린다\n- 쿠션이 없으면 **계량을 늘린다**\n- 한 번에 한 가지만 바꾸고 결과를 본 뒤 다음으로\n- 조건을 바꾸면 작업표준서와 달라지므로 **4M 변경점(방법)으로 기록**\n\n**3. 조건으로 안 잡히면 원인 후보** (3. 원인 4M)\n- 재료: 수축률이 큰 재료\n- 금형: 리브·보스가 두꺼움, 게이트가 작음, **냉각 부족**\n- 성형 조건: 보압·보압 시간 모자람, 금형 온도 높음\n- 설비: 쿠션 0\n\n## 참고\n- 판정은 조명 80~120 lux, 30cm 거리, 45° 각도로 면마다 5초 (2. 판정 조건)\n- 작업지시 불량률이 금형 예상 불량률을 넘거나, 한 검사에서 같은 불량이 3개 이상이면 품질 이상 처리 절차(PRC-QUALITY-ANOMALY)로 넘깁니다 (6. 재발 방지와 보고)\n\n근거: 싱크마크 불량 조치 가이드(DG-SINK_MARK) — [출처](https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/defect-guide/DG-SINK_MARK.md)\n\n---\n\n실제 설비에서 보압·쿠션·금형 온도가 어떻게 움직였는지 확인해 드릴까요? 어느 설비(예: eq05)에서 벨트라인 몰딩을 돌리는지 알려주시면 공정값 추세를 뽑아 보겠습니다.",
+      "searches": [
+        {
+          "arguments": {
+            "query": "벨트라인 몰딩 두꺼운 부분 히케(수축) 불량 보압 보충압력 조정",
+            "defectTypeCode": "SINK_MARK",
+            "limit": 8
+          },
+          "error": false,
+          "top": [
+            "SOP-J-F-BM1-LH/6. 이상 시 조치와 안전",
+            "SOP-M-GM1/2. 중점 관리 부위",
+            "SOP-M-BM1-RH/2. 중점 관리 부위",
+            "SOP-J-F-BM1-RH/2. 부품",
+            "SOP-J-F-BM1-LH/2. 부품",
+            "SOP-M-WA1-LH/2. 중점 관리 부위",
+            "DG-SINK_MARK/1. 정의",
+            "SOP-M-SM1-LH/2. 중점 관리 부위"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "싱크마크 히케 원인 보압 보충압력 사출압력 금형온도 냉각 시간 조정 조치",
+            "documentType": "DEFECT_GUIDE",
+            "defectTypeCode": "SINK_MARK",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "DG-SINK_MARK/5. 조건 조치",
+            "DG-SINK_MARK/3. 원인(4M)",
+            "DG-SINK_MARK/4. 먼저 확인할 순서",
+            "DG-SINK_MARK/6. 재발 방지와 보고",
+            "DG-SINK_MARK/1. 정의",
+            "DG-SINK_MARK/2. 판정 조건"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "싱크마크 히케 보압 올렸는데 안 잡히면 버 미성형 과충전 주의 금형 냉각",
+            "documentType": "DEFECT_GUIDE",
+            "defectTypeCode": "SINK_MARK",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "DG-SINK_MARK/5. 조건 조치",
+            "DG-SINK_MARK/3. 원인(4M)",
+            "DG-SINK_MARK/1. 정의",
+            "DG-SINK_MARK/4. 먼저 확인할 순서",
+            "DG-SINK_MARK/6. 재발 방지와 보고",
+            "DG-SINK_MARK/2. 판정 조건"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 3,
+      "ranks": [
+        null,
+        1,
+        1
+      ],
+      "hit": true,
+      "hit_on_call": 2,
+      "first_hit": false,
+      "cited": true,
+      "elapsed_s": 135.4,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "search_documents",
+        "search_documents",
+        "search_documents"
+      ],
+      "llm_calls": [
+        {
+          "elapsed_s": 52.1,
+          "status": 200,
+          "prompt_tokens": 5566,
+          "completion_tokens": 75,
+          "reasoning_chars": 0,
+          "visible_chars": 341,
+          "reasoning_tokens_est": 0,
+          "finish_reason": "tool_calls"
+        },
+        {
+          "elapsed_s": 19.8,
+          "status": 200,
+          "prompt_tokens": 7200,
+          "completion_tokens": 93,
+          "reasoning_chars": 0,
+          "visible_chars": 406,
+          "reasoning_tokens_est": 0,
+          "finish_reason": "tool_calls"
+        },
+        {
+          "elapsed_s": 16.1,
+          "status": 200,
+          "prompt_tokens": 8319,
+          "completion_tokens": 94,
+          "reasoning_chars": 0,
+          "visible_chars": 401,
+          "reasoning_tokens_est": 0,
+          "finish_reason": "tool_calls"
+        },
+        {
+          "elapsed_s": 47.1,
+          "status": 200,
+          "prompt_tokens": 9440,
+          "completion_tokens": 548,
+          "reasoning_chars": 0,
+          "visible_chars": 1005,
+          "reasoning_tokens_est": 0,
+          "finish_reason": "stop"
+        }
+      ]
+    },
+    {
+      "id": "Q24",
+      "group": "field-words",
+      "question": "새벽 3시인데 2호기 노즐 히터 온도 안 올라옴 설정 240 현재 180 보전 퇴근함 뭐부터",
+      "answer": "결론부터: **2호기(eq02)는 지금 가동 중이 아니라 IDLE(대기) 상태**입니다. 12-01 04:00부터 멈춰 있고, 오늘(12-06) 작업지시도 없으며, 최근 2일 사이클 기록도 0입니다. 즉 \"노즐 온도 안 올라옴\"이 지금 진행 중인 생산을 막는 상황은 아니고, 보전 퇴근 후 **시업 전 점검**으로 처리하면 됩니다.\n\n## 지금부터 순서\n\n**1. 반장 보고** — 이상 시 조치 순서는 \"멈춤 → 반장 보고 → 이상 시각 전후 제품 격리 → 조치 → 재가동 시 초물 재검사\"입니다. (루프랙 커버 V1 우 사출 작업표준서, 7. 이상 시 조치, https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/work-standard/SOP-M-RC1-RH.md)\n\n**2. 열전대부터** — \"온도가 늦게/안 오르는\" 패턴은 기준서에서 두 가지로 봅니다:\n- **히터 온도 이상**(중간 정지 5~30분): 열전대 위치·접촉 불량, SSR 고장 → **실측 온도와 설정 온도를 비교하고 열전대를 다시 단다**\n- **히터 밴드 단선**(고장 1~4시간): 수명·과열 → 해당 구간 온도가 늦게 오르는 것으로 찾는다, **밴드 교체**\n\n(사출성형기 설비 관리 기준서, 5. 정지 사유와 조치, https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/equipment-manual/MAN-eq04.md)\n\n실측 180℃가 열전대 읽기값인지, 만져서 확인한 실제 온도인지가 갈림길입니다. 열전대를 다시 단 뒤에도 180℃에 머물면 밴드 단선 쪽으로 보고 보전을 다시 부르세요.\n\n**3. 재가동 전** — 30분 넘게 멈춘 뒤 다시 돌릴 때는 **처음 5샷을 초기허용불량으로 버리고 초물을 확인**합니다. (같은 기준서)\n\n## 참고\n- 설정 240℃는 품목에 따라 다릅니다. 그릴 몰딩 V1(SOP-M-GM1)은 노즐 250℃±5℃, 설정 240℃라면 그 품목의 표준과 다를 수 있으니 재가동 전 해당 품목 작업표준서의 성형 조건과 대조하세요.\n- 오늘 라인 상황: 2라인 eq08만 가동 중(WO-20261206-000023, S-RC1-LH), 3라인 eq12에 S-GM1 3,020개 작업지시가 대기 중입니다. 2호기 수리가 길어지면 대기 작업지시 배정에 영향이 있으니 반장에게 이 점도 알리세요.\n\n작업지시 이동 같은 변경은 필요 없어 보이고, 이건 현장 점검·보전 영역입니다.",
+      "searches": [
+        {
+          "arguments": {
+            "query": "노즐 히터 온도 설정값에 도달하지 못해 오르지 않을 때 조치",
+            "limit": 8
+          },
+          "error": false,
+          "top": [
+            "DG-STARTUP_SCRAP/3. 원인(4M)",
+            "LAW-OSH-STANDARDS-RULE/제560조(온도ㆍ습도 조절 등)",
+            "LAW-OSH-STANDARDS-RULE/제284조(건조설비의 온도 측정)",
+            "DG-WELD_LINE/5. 조건 조치",
+            "SOP-M-GM1/4. 성형 조건",
+            "LAW-OSH-STANDARDS-RULE/제561조(환기장치의 설치 등)",
+            "DG-SHORT_SHOT/5. 조건 조치",
+            "MAN-eq14/3. 일상 점검(시업 점검)"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "사출기 히터 고장 온도 오르지 않을 때 점검 순서",
+            "limit": 8
+          },
+          "error": false,
+          "top": [
+            "MAN-eq04/5. 정지 사유와 조치",
+            "MAN-eq04/3. 일상 점검(시업 점검)",
+            "SOP-M-PC2-RH/3. 작업 순서",
+            "SOP-M-SM2-RH/3. 작업 순서",
+            "SOP-M-PC2-RH/7. 이상 시 조치",
+            "MAN-eq07/4. 정기 점검",
+            "DG-STARTUP_SCRAP/3. 원인(4M)",
+            "DG-SHORT_SHOT/4. 먼저 확인할 순서"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "설비 고장 멈춤 보고 절차",
+            "limit": 8
+          },
+          "error": false,
+          "top": [
+            "MAN-as04/5. 정지 사유와 조치",
+            "PRC-QUALITY-ANOMALY/3. 보고와 라인 정지",
+            "SOP-M-RC1-RH/7. 이상 시 조치",
+            "MAN-eq13/5. 정지 사유와 조치",
+            "MAN-as02/7. 비상 정지와 복귀",
+            "LAW-OSH-ACT/제52조(근로자의 작업중지)",
+            "LAW-OSH-STANDARDS-RULE/제554조(사고가 발생한 경우의 조치)",
+            "LAW-OSH-ACT/제44조(공정안전보고서의 작성ㆍ제출)"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 3,
+      "ranks": [
+        null,
+        1,
+        4
+      ],
+      "hit": true,
+      "hit_on_call": 2,
+      "first_hit": false,
+      "cited": false,
+      "elapsed_s": 270.5,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "list_equipment",
+        "search_documents",
+        "search_documents",
+        "search_documents",
+        "get_equipment_status_history",
+        "list_work_orders",
+        "get_process_trend"
+      ],
+      "llm_calls": [
+        {
+          "elapsed_s": 51.5,
+          "status": 200,
+          "prompt_tokens": 5571,
+          "completion_tokens": 67,
+          "reasoning_chars": 0,
+          "visible_chars": 421,
+          "reasoning_tokens_est": 0,
+          "finish_reason": "tool_calls"
+        },
+        {
+          "elapsed_s": 39.6,
+          "status": 200,
+          "prompt_tokens": 9424,
+          "completion_tokens": 94,
+          "reasoning_chars": 0,
+          "visible_chars": 482,
+          "reasoning_tokens_est": 0,
+          "finish_reason": "tool_calls"
+        },
+        {
+          "elapsed_s": 66.8,
+          "status": 200,
+          "prompt_tokens": 15628,
+          "completion_tokens": 137,
+          "reasoning_chars": 0,
+          "visible_chars": 394,
+          "reasoning_tokens_est": 0,
+          "finish_reason": "tool_calls"
+        },
+        {
+          "elapsed_s": 9.8,
+          "status": 200,
+          "prompt_tokens": 15899,
+          "completion_tokens": 112,
+          "reasoning_chars": 0,
+          "visible_chars": 279,
+          "reasoning_tokens_est": 0,
+          "finish_reason": "tool_calls"
+        },
+        {
+          "elapsed_s": 101.8,
+          "status": 200,
+          "prompt_tokens": 21127,
+          "completion_tokens": 691,
+          "reasoning_chars": 0,
+          "visible_chars": 1250,
+          "reasoning_tokens_est": 0,
+          "finish_reason": "stop"
+        }
+      ]
+    }
+  ]
+}
