@@ -39,8 +39,15 @@
 # APP_USER, APP_USER_PASSWORD 를 환경 변수로 넣은 뒤 저장소 맨 위에서
 uv run --no-project --with pyyaml --with numpy --with sentence-transformers python -I \
   core/db/document-eval/experiments/simulate_hybrid.py . internal_chunks.jsonl \
-  --rerank BAAI/bge-reranker-v2-m3 [--glossary core/db/document-eval/experiments/field_words.yaml]
+  --rerank BAAI/bge-reranker-v2-m3 --questions questions-40f16104a669.yaml
+# 용어집을 더해 한 번 더
+uv run --no-project --with pyyaml --with numpy --with sentence-transformers python -I \
+  core/db/document-eval/experiments/simulate_hybrid.py . internal_chunks.jsonl \
+  --rerank BAAI/bge-reranker-v2-m3 --questions questions-40f16104a669.yaml \
+  --glossary core/db/document-eval/experiments/field_words.yaml
 ```
+
+`questions-40f16104a669.yaml`은 그때의 정답지입니다(`git show ba771d0:core/db/document-eval/questions.yaml`). 지금 정답지는 2027-01-01에 고쳐 숫자가 다릅니다. `internal_chunks.jsonl`은 법령이 아닌 조각을 한 줄에 하나씩 뽑은 파일로, 만드는 법은 `experiments/simulate_name_free.py`의 맨 위에 있습니다.
 
 `--glossary` 없이 먼저 돌려 [하이브리드 기록](2026-12-30-document-search-hybrid-rerank.md)의 숫자(0.44, 0.52, 0.56)가 그대로 나오는 것을 확인한 뒤, 같은 조각과 정답지(지문 `40f16104a669`)로 용어집만 더해 쟀습니다.
 

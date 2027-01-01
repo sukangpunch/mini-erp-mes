@@ -169,7 +169,7 @@ def main() -> None:
             text = [
                 {**by_key[k], "score": 0.0}
                 for k in oracle_text_keys(t, q["question"])
-                if k in by_key and passes(by_key[k], f)
+                if k in by_key and passes(by_key[k], f) and (by_key[k]["type"] != "LAW" or law_allowed)
             ]
             for name, rows in ((f"text:{t}", text), (f"rrf:{t}", rrf(dense, text))):
                 results[name][q["id"]] = (

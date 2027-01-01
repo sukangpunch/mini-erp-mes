@@ -29,7 +29,7 @@
 
 ```bash
 # core, Oracle, mlxcel을 띄운 뒤. 로그인은 MINIERP_LOGIN_ID, MINIERP_PASSWORD 환경 변수
-cd agent && uv run python -I ../core/db/document-eval/experiments/run_agent.py .. --label agent-qwen-q06-q28 --only Q06,...,Q28
+cd agent && uv run python -I ../core/db/document-eval/experiments/run_agent.py .. --label agent-qwen-q06-q28 --only Q06,Q07,Q08,Q09,Q10,Q11,Q12,Q13,Q14,Q15,Q16,Q17,Q18,Q19,Q20,Q21,Q22,Q23,Q24,Q25,Q26,Q27,Q28
 ```
 
 두 번에 나눠 돌았습니다.
@@ -90,7 +90,7 @@ cd agent && uv run python -I ../core/db/document-eval/experiments/run_agent.py .
 
 - **다시 찾기보다 검색어 고쳐 쓰기와 조건이 더 컸습니다.** 첫 검색만으로 0.44가 0.64가 됩니다. 에이전트는 첫 검색부터 질문을 문서 말에 가깝게 고치고 조건을 붙입니다. 예를 들어 Q15는 "버(burr) 불량 원인 및 조치" + `defectTypeCode BURR`, Q09는 "작동유 온도 정상 범위" + `equipmentCode eq02`였습니다. 다시 찾기는 0.64를 0.84로 올렸습니다(Q02, Q07, Q13, Q21, Q25).
 - **놓친 4문항 중 셋은 답이 맞았습니다.** Q01과 Q18은 정답지가 핵심으로 둔 절이 아닌 다른 절로 맞게 답했고, Q24는 8위의 정답 조각을 읽고 맞게 답했습니다. 정답지를 고칠지는 사용자가 정합니다(Q01은 DOC-13, Q18은 다른 정답 후보).
-- **찾기보다 답을 끝내는 쪽이 약합니다.** 28문항 중 6개(Q08, Q17, Q19, Q21, Q27, Q28)가 답 없이 끝났습니다.
+- **찾기보다 답을 끝내는 쪽이 약합니다.** 28문항 중 8개가 답 없이 끝났습니다. 6개(Q08, Q17, Q19, Q21, Q27, Q28)는 오류로 끝났고, Q06은 빈 답, Q25는 "답을 만들지 못했습니다"로 끝났습니다.
   - 메모리 초과: mlxcel이 GPU 한 번에 쓸 수 있는 크기(약 30GB)를 넘는 52~72GB를 잡으려다 실패했습니다. 같은 문항은 다시 해도 같은 크기로 실패합니다. Q27과 Q28은 검색을 9~10번 해 조각이 쌓인 뒤에 났고, Q17은 검색 1번 뒤에 났습니다.
   - 15분 초과: 생각이 끝나지 않았습니다.
   - 근거 없는 질문에서 "없다"로 멈추지 못하고 도구 호출 상한까지 다시 찾았습니다.

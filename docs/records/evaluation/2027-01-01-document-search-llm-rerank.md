@@ -18,8 +18,11 @@
 # APP_USER, APP_USER_PASSWORD 를 환경 변수로 넣은 뒤 저장소 맨 위에서
 uv run --no-project --with pyyaml --with numpy --with sentence-transformers python -I \
   core/db/document-eval/experiments/simulate_hybrid.py . internal_chunks.jsonl \
-  --rerank BAAI/bge-reranker-v2-m3 --glossary core/db/document-eval/experiments/field_words.yaml --llm-rerank 20
+  --rerank BAAI/bge-reranker-v2-m3 --glossary core/db/document-eval/experiments/field_words.yaml --llm-rerank 20 \
+  --questions questions-40f16104a669.yaml
 ```
+
+`questions-40f16104a669.yaml`은 그때의 정답지입니다(`git show ba771d0:core/db/document-eval/questions.yaml`). 고친 정답지로 다시 잰 것은 [정답지 다시 보기](2027-01-01-document-search-gold-review.md)에 있습니다. `internal_chunks.jsonl`은 법령이 아닌 조각을 한 줄에 하나씩 뽑은 파일로, 만드는 법은 `experiments/simulate_name_free.py`의 맨 위에 있습니다.
 
 LLM이 고른 번호와 문항마다의 시간은 `core/db/document-eval/results/2027-01-01-0113-llm-rerank.json`에 있습니다. 같은 실행에서 나온 다른 줄(0.48, 0.52, 0.64, 0.68)은 용어집 기록과 같습니다.
 

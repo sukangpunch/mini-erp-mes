@@ -51,6 +51,7 @@ from agent.client.mcp_tools import load_tools, read_only  # noqa: E402
 from agent.graph.graph import build_graph, start  # noqa: E402
 
 SEARCH = "search_documents"
+SKIPPED = "SKIPPED:"
 MAX_TOOL_CALLS = 10
 # 실제 에이전트에는 없는 상한이다. 생각이 끝나지 않으면 mlxcel 이 한 답을 수십 분 쓰고,
 # 부른 쪽을 꺼도 서버는 계속 쓴다(2026-12-31 Q06). 서버가 스스로 멈추게 길이를 막고, 문항마다 시간도 막는다
@@ -105,15 +106,16 @@ async def run(args: argparse.Namespace) -> int:
     rows = []
     for question in questions:
         attempts = []
+        graph = None
         for _ in range(2):
-            # 에이전트용 토큰은 실제 1시간이라 문항마다 새로 받는다
-            agent_token = issue_agent_token(args.base_url, human_token)
-            tools = await load_tools(args.base_url + "/mcp", agent_token)
-            # 문서 질문을 재는 것이라 조회 도구만 준다. 변경안을 올리면 core의 시계가 멈춘 채 남는다
-            graph = build_graph(llm, read_only(tools), max_tool_calls=MAX_TOOL_CALLS)
             llm_calls.clear()
             started = time.monotonic()
             try:
+                # 에이전트용 토큰은 실제 1시간이라 문항마다 새로 받는다. 도구 목록을 못 받아도 그 문항만 오류로 센다
+                agent_token = issue_agent_token(args.base_url, human_token)
+                tools = await load_tools(args.base_url + "/mcp", agent_token)
+                # 문서 질문을 재는 것이라 조회 도구만 준다. 변경안을 올리면 core의 시계가 멈춘 채 남는다
+                graph = build_graph(llm, read_only(tools), max_tool_calls=MAX_TOOL_CALLS)
                 answer = await asyncio.wait_for(
                     start(graph, question["id"], question["question"], MAX_TOOL_CALLS), QUESTION_TIMEOUT_SECONDS
                 )
@@ -126,7 +128,7 @@ async def run(args: argparse.Namespace) -> int:
                 break
             # LLM 서버가 한 번 실패하면(메모리 할당 오류 등) 그 문항만 처음부터 한 번 더 돈다
             attempts.append(error)
-        searches = await searches_of(graph, question["id"])
+        searches = await searches_of(graph, question["id"]) if graph else []
         row = score(question, searches, answer.answer if answer else "", sections, titles)
         row.update(
             elapsed_s=elapsed,
@@ -226,7 +228,8 @@ async def searches_of(graph, thread_id: str) -> list[dict]:
                 args_by_id[call["id"]] = call["args"]
     searches = []
     for m in messages:
-        if isinstance(m, ToolMessage) and m.name == SEARCH:
+        # 도구 호출 상한에 걸려 부르지 않은 것(SKIPPED)은 검색으로 세지 않는다. 불렀다가 실패한 것은 센다
+        if isinstance(m, ToolMessage) and m.name == SEARCH and not m.text.startswith(SKIPPED):
             searches.append(
                 {"arguments": args_by_id.get(m.tool_call_id, {}), "error": m.status == "error", "hits": hits_of(m)}
             )

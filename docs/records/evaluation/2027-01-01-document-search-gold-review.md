@@ -29,7 +29,7 @@ uv run --no-project --with pyyaml --with numpy --with sentence-transformers pyth
 # 용어집 없는 의미만의 줄은 --rerank, --glossary, --llm-rerank 없이 따로 (--law-when-asked 있을 때와 없을 때 모두 0.52)
 ```
 
-이번부터 `--law-when-asked`(DOC-13 흉내)를 켰습니다. 전의 흉내는 끈 채였습니다. LLM이 고른 번호는 `core/db/document-eval/results/2027-01-01-1342-llm-rerank.json`에 있습니다.
+이번부터 `--law-when-asked`(DOC-13 흉내)를 켰습니다. `internal_chunks.jsonl`은 법령이 아닌 조각을 한 줄에 하나씩 뽑은 파일로, 만드는 법은 `experiments/simulate_name_free.py`의 맨 위에 있습니다. 전의 흉내는 끈 채였습니다. LLM이 고른 번호는 `core/db/document-eval/results/2027-01-01-1342-llm-rerank.json`에 있습니다.
 
 ## 결과
 
