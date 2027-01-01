@@ -1,0 +1,2191 @@
+{
+  "label": "doc13-core",
+  "questions_fingerprint": "f63b0c4a9e77",
+  "queries_file": null,
+  "summary": {
+    "overall": {
+      "n": 25,
+      "hit_at_5": 0.52,
+      "mrr_at_10": 0.415,
+      "recall_at_5": 0.437
+    },
+    "by_group": {
+      "law": {
+        "n": 6,
+        "hit_at_5": 0.667,
+        "mrr_at_10": 0.667,
+        "recall_at_5": 0.458
+      },
+      "equipment-manual": {
+        "n": 4,
+        "hit_at_5": 0.5,
+        "mrr_at_10": 0.536,
+        "recall_at_5": 0.667
+      },
+      "work-standard": {
+        "n": 4,
+        "hit_at_5": 1.0,
+        "mrr_at_10": 0.646,
+        "recall_at_5": 0.875
+      },
+      "defect-guide": {
+        "n": 5,
+        "hit_at_5": 0.6,
+        "mrr_at_10": 0.307,
+        "recall_at_5": 0.333
+      },
+      "procedure": {
+        "n": 2,
+        "hit_at_5": 0.0,
+        "mrr_at_10": 0.0,
+        "recall_at_5": 0.0
+      },
+      "field-words": {
+        "n": 4,
+        "hit_at_5": 0.0,
+        "mrr_at_10": 0.028,
+        "recall_at_5": 0.083
+      }
+    },
+    "by_filter": {
+      "filtered": {
+        "n": 11,
+        "hit_at_5": 0.636,
+        "mrr_at_10": 0.649,
+        "recall_at_5": 0.606
+      },
+      "unfiltered": {
+        "n": 14,
+        "hit_at_5": 0.429,
+        "mrr_at_10": 0.231,
+        "recall_at_5": 0.304
+      }
+    },
+    "no_answer_top1_distance": {
+      "Q26": 0.534157,
+      "Q27": 0.368003,
+      "Q28": 0.435562
+    },
+    "answerable_top1_distance": [
+      0.282664,
+      0.285726,
+      0.291021,
+      0.322881,
+      0.324685,
+      0.327068,
+      0.349803,
+      0.352376,
+      0.354965,
+      0.358623,
+      0.362638,
+      0.367066,
+      0.368721,
+      0.373075,
+      0.380957,
+      0.39809,
+      0.414504,
+      0.415047,
+      0.420677,
+      0.427581,
+      0.463104,
+      0.463513,
+      0.47191,
+      0.513419,
+      0.538243
+    ],
+    "median_elapsed_ms": 37
+  },
+  "rows": [
+    {
+      "id": "Q01",
+      "group": "law",
+      "question": "eq03에서 M-SM2-LH 제품이 금형에 걸려서 안 떨어져요. 안전문 열고 손 넣어서 빼려는데 그냥 반자동으로 둔 채 해도 되는지, 꼭 메인 끄고 해야 되는지요?",
+      "filtered": false,
+      "source": "generated",
+      "elapsed_ms": 1269,
+      "top": [
+        {
+          "rank": 1,
+          "document": "MAN-eq10",
+          "section": "2. 안전",
+          "distance": 0.367066
+        },
+        {
+          "rank": 2,
+          "document": "MAN-as03",
+          "section": "2. 안전",
+          "distance": 0.423416
+        },
+        {
+          "rank": 3,
+          "document": "MAN-eq02",
+          "section": "3. 일상 점검(시업 점검)",
+          "distance": 0.441315
+        },
+        {
+          "rank": 4,
+          "document": "MAN-eq02",
+          "section": "6. 금형 교체(셋업)",
+          "distance": 0.441571
+        },
+        {
+          "rank": 5,
+          "document": "MAN-eq03",
+          "section": "1. 개요와 사양",
+          "distance": 0.442179
+        },
+        {
+          "rank": 6,
+          "document": "SOP-M-GM2",
+          "section": "8. 안전",
+          "distance": 0.455624
+        },
+        {
+          "rank": 7,
+          "document": "MAN-eq05",
+          "section": "1. 개요와 사양",
+          "distance": 0.457763
+        },
+        {
+          "rank": 8,
+          "document": "MAN-eq08",
+          "section": "1. 개요와 사양",
+          "distance": 0.461314
+        },
+        {
+          "rank": 9,
+          "document": "MAN-eq02",
+          "section": "5. 정지 사유와 조치",
+          "distance": 0.463411
+        },
+        {
+          "rank": 10,
+          "document": "MAN-eq10",
+          "section": "1. 개요와 사양",
+          "distance": 0.467998
+        }
+      ],
+      "answerable": true,
+      "rank": 1,
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "recall": 0.25
+    },
+    {
+      "id": "Q02",
+      "group": "law",
+      "question": "사출성형기를 정비하거나 수리할 때 사업주가 해야 하는 안전 조치는 무엇인가요?",
+      "filtered": true,
+      "source": "generated",
+      "elapsed_ms": 173,
+      "top": [
+        {
+          "rank": 1,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제121조(사출성형기 등의 방호장치)",
+          "distance": 0.285726
+        },
+        {
+          "rank": 2,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제128조(포장기계의 덮개 등)",
+          "distance": 0.323213
+        },
+        {
+          "rank": 3,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제130조(식품가공용 기계에 의한 위험 방지)",
+          "distance": 0.327697
+        },
+        {
+          "rank": 4,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제127조(선풍기 등에 의한 위험의 방지)",
+          "distance": 0.331488
+        },
+        {
+          "rank": 5,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제123조(롤러기의 울 등 설치)",
+          "distance": 0.355489
+        },
+        {
+          "rank": 6,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제131조(농업용기계에 의한 위험 방지)",
+          "distance": 0.367496
+        },
+        {
+          "rank": 7,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제125조(신선기의 인발블록의 덮개 등)",
+          "distance": 0.367668
+        },
+        {
+          "rank": 8,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제129조(정련기에 의한 위험 방지)",
+          "distance": 0.376399
+        },
+        {
+          "rank": 9,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제122조(연삭숫돌의 덮개 등)",
+          "distance": 0.379316
+        },
+        {
+          "rank": 10,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제124조(직기의 북이탈방지장치)",
+          "distance": 0.381772
+        }
+      ],
+      "answerable": true,
+      "rank": null,
+      "hit": false,
+      "reciprocal_rank": 0.0,
+      "recall": 0.0
+    },
+    {
+      "id": "Q03",
+      "group": "law",
+      "question": "eq09에 M-BM1-LH 가다 내리고 M-BM1-RH 올리는 작업 하는데, 형 조정하면서 형체 움직일 일이 있어요. 프레스는 안전블록 쓰라고 하던데 사출기도 똑같이 해야 되나요?",
+      "filtered": true,
+      "source": "generated",
+      "elapsed_ms": 81,
+      "top": [
+        {
+          "rank": 1,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제104조(금형조정작업의 위험 방지)",
+          "distance": 0.349803
+        },
+        {
+          "rank": 2,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제103조(프레스 등의 위험 방지)",
+          "distance": 0.426074
+        },
+        {
+          "rank": 3,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제233조(가스용접 등의 작업)",
+          "distance": 0.427638
+        },
+        {
+          "rank": 4,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제63조(달비계의 구조) (2/2)",
+          "distance": 0.436486
+        },
+        {
+          "rank": 5,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제205조(붐 등의 강하에 의한 위험 방지)",
+          "distance": 0.436805
+        },
+        {
+          "rank": 6,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제134조(방호장치의 조정)",
+          "distance": 0.436836
+        },
+        {
+          "rank": 7,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제124조(직기의 북이탈방지장치)",
+          "distance": 0.443111
+        },
+        {
+          "rank": 8,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제159조(화물의 낙하 방지)",
+          "distance": 0.447191
+        },
+        {
+          "rank": 9,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제68조(이동식비계)",
+          "distance": 0.450362
+        },
+        {
+          "rank": 10,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제42조(추락의 방지)",
+          "distance": 0.452339
+        }
+      ],
+      "answerable": true,
+      "rank": null,
+      "hit": false,
+      "reciprocal_rank": 0.0,
+      "recall": 0.0
+    },
+    {
+      "id": "Q04",
+      "group": "law",
+      "question": "월말 안전점검표에 '사출성형기 방호장치, 안전규칙 제121조 확인'이라고만 적혀 있는데, 121조가 정확히 뭘 확인하라는 건지 알려 주세요",
+      "filtered": true,
+      "source": "generated-edited",
+      "elapsed_ms": 62,
+      "top": [
+        {
+          "rank": 1,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제121조(사출성형기 등의 방호장치)",
+          "distance": 0.327068
+        },
+        {
+          "rank": 2,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제129조(정련기에 의한 위험 방지)",
+          "distance": 0.362623
+        },
+        {
+          "rank": 3,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제261조(안전밸브 등의 설치)",
+          "distance": 0.38441
+        },
+        {
+          "rank": 4,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제641조(안전한 작업방법 등의 주지)",
+          "distance": 0.392094
+        },
+        {
+          "rank": 5,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제122조(연삭숫돌의 덮개 등)",
+          "distance": 0.396457
+        },
+        {
+          "rank": 6,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제551조(고압작업설비의 점검 등)",
+          "distance": 0.404533
+        },
+        {
+          "rank": 7,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제127조(선풍기 등에 의한 위험의 방지)",
+          "distance": 0.413627
+        },
+        {
+          "rank": 8,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제123조(롤러기의 울 등 설치)",
+          "distance": 0.414806
+        },
+        {
+          "rank": 9,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제131조(농업용기계에 의한 위험 방지)",
+          "distance": 0.417378
+        },
+        {
+          "rank": 10,
+          "document": "LAW-OSH-STANDARDS-RULE",
+          "section": "제628조의2(이산화탄소를 사용하는 소화설비 및 소화용기에 대한 조치)",
+          "distance": 0.418752
+        }
+      ],
+      "answerable": true,
+      "rank": 1,
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "Q05",
+      "group": "law",
+      "question": "야간조 18시~22시도 야간수당 나옴?",
+      "filtered": true,
+      "source": "generated",
+      "elapsed_ms": 56,
+      "top": [
+        {
+          "rank": 1,
+          "document": "LAW-LABOR-STANDARDS-ACT",
+          "section": "제56조(연장ㆍ야간 및 휴일 근로)",
+          "distance": 0.427581
+        },
+        {
+          "rank": 2,
+          "document": "LAW-LABOR-STANDARDS-ACT",
+          "section": "제70조(야간근로와 휴일근로의 제한)",
+          "distance": 0.455865
+        },
+        {
+          "rank": 3,
+          "document": "LAW-LABOR-STANDARDS-ACT",
+          "section": "제33조(이행강제금)",
+          "distance": 0.479987
+        },
+        {
+          "rank": 4,
+          "document": "LAW-LABOR-STANDARDS-ACT",
+          "section": "제57조(보상 휴가제)",
+          "distance": 0.485794
+        },
+        {
+          "rank": 5,
+          "document": "LAW-LABOR-STANDARDS-ACT",
+          "section": "제37조(미지급 임금에 대한 지연이자)",
+          "distance": 0.498366
+        },
+        {
+          "rank": 6,
+          "document": "LAW-SUBCONTRACT-ACT",
+          "section": "제22조(위반행위의 신고 등)",
+          "distance": 0.500585
+        },
+        {
+          "rank": 7,
+          "document": "LAW-LABOR-STANDARDS-ACT",
+          "section": "제59조(근로시간 및 휴게시간의 특례)",
+          "distance": 0.503778
+        },
+        {
+          "rank": 8,
+          "document": "LAW-SUBCONTRACT-ACT",
+          "section": "제24조의11(이행강제금)",
+          "distance": 0.505677
+        },
+        {
+          "rank": 9,
+          "document": "LAW-LABOR-STANDARDS-ACT",
+          "section": "제53조(연장 근로의 제한)",
+          "distance": 0.517023
+        },
+        {
+          "rank": 10,
+          "document": "LAW-LABOR-STANDARDS-ACT",
+          "section": "제43조(임금 지급)",
+          "distance": 0.518956
+        }
+      ],
+      "answerable": true,
+      "rank": 1,
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "recall": 0.5
+    },
+    {
+      "id": "Q06",
+      "group": "law",
+      "question": "A사에 F-SM1-LH 9월분 납품했는데 검수 끝나고도 석 달째 돈이 안 들어와요. 협력사가 받을 대금은 법적으로 납품일부터 60일 안이라고 들은 것 같은데 맞나요? 늦으면 이자도 청구할 수 있어요?",
+      "filtered": true,
+      "source": "generated",
+      "elapsed_ms": 76,
+      "top": [
+        {
+          "rank": 1,
+          "document": "LAW-SUBCONTRACT-ACT",
+          "section": "제13조(하도급대금의 지급 등) (1/2)",
+          "distance": 0.380957
+        },
+        {
+          "rank": 2,
+          "document": "LAW-SUBCONTRACT-ACT",
+          "section": "제13조의2(건설하도급 계약이행 및 대금지급 보증) (1/3)",
+          "distance": 0.406053
+        },
+        {
+          "rank": 3,
+          "document": "LAW-SUBCONTRACT-ACT",
+          "section": "제6조(선급금의 지급)",
+          "distance": 0.411225
+        },
+        {
+          "rank": 4,
+          "document": "LAW-LABOR-STANDARDS-ACT",
+          "section": "제37조(미지급 임금에 대한 지연이자)",
+          "distance": 0.411244
+        },
+        {
+          "rank": 5,
+          "document": "LAW-SUBCONTRACT-ACT",
+          "section": "제15조(관세 등 환급액의 지급)",
+          "distance": 0.426635
+        },
+        {
+          "rank": 6,
+          "document": "LAW-SUBCONTRACT-ACT",
+          "section": "제13조(하도급대금의 지급 등) (2/2)",
+          "distance": 0.437373
+        },
+        {
+          "rank": 7,
+          "document": "LAW-LABOR-STANDARDS-ACT",
+          "section": "제36조(금품 청산)",
+          "distance": 0.440416
+        },
+        {
+          "rank": 8,
+          "document": "LAW-SUBCONTRACT-ACT",
+          "section": "제9조(검사의 기준ㆍ방법 및 시기)",
+          "distance": 0.460633
+        },
+        {
+          "rank": 9,
+          "document": "LAW-SUBCONTRACT-ACT",
+          "section": "제24조의11(이행강제금)",
+          "distance": 0.475235
+        },
+        {
+          "rank": 10,
+          "document": "LAW-SUBCONTRACT-ACT",
+          "section": "제7조(내국신용장의 개설)",
+          "distance": 0.477663
+        }
+      ],
+      "answerable": true,
+      "rank": 1,
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "Q07",
+      "group": "equipment-manual",
+      "question": "eq06 히터 단선 알람. 조치 방법?",
+      "filtered": true,
+      "source": "generated",
+      "elapsed_ms": 62,
+      "top": [
+        {
+          "rank": 1,
+          "document": "MAN-eq06",
+          "section": "5. 정지 사유와 조치",
+          "distance": 0.414504
+        },
+        {
+          "rank": 2,
+          "document": "MAN-eq06",
+          "section": "3. 일상 점검(시업 점검)",
+          "distance": 0.439358
+        },
+        {
+          "rank": 3,
+          "document": "MAN-eq06",
+          "section": "6. 금형 교체(셋업)",
+          "distance": 0.46177
+        },
+        {
+          "rank": 4,
+          "document": "DG-SILVER_STREAK",
+          "section": "5. 조건 조치",
+          "distance": 0.471326
+        },
+        {
+          "rank": 5,
+          "document": "SOP-J-F-WA1-RH",
+          "section": "6. 이상 시 조치와 안전",
+          "distance": 0.471646
+        },
+        {
+          "rank": 6,
+          "document": "MAN-eq06",
+          "section": "4. 정기 점검",
+          "distance": 0.474678
+        },
+        {
+          "rank": 7,
+          "document": "MAN-eq06",
+          "section": "2. 안전",
+          "distance": 0.480022
+        },
+        {
+          "rank": 8,
+          "document": "MAN-eq06",
+          "section": "1. 개요와 사양",
+          "distance": 0.480247
+        },
+        {
+          "rank": 9,
+          "document": "DG-SILVER_STREAK",
+          "section": "4. 먼저 확인할 순서",
+          "distance": 0.500322
+        },
+        {
+          "rank": 10,
+          "document": "MAN-eq06",
+          "section": "7. 비상 정지와 복귀",
+          "distance": 0.501947
+        }
+      ],
+      "answerable": true,
+      "rank": 1,
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "Q08",
+      "group": "equipment-manual",
+      "question": "7호기(eq07) 계량이 안 끝나고 알람 떠서 섰어요. 루프랙 커버 V1 좌 찍던 중인데 뭐부터 봐야 돼요?",
+      "filtered": false,
+      "source": "generated",
+      "elapsed_ms": 52,
+      "top": [
+        {
+          "rank": 1,
+          "document": "SOP-M-RC1-LH",
+          "section": "7. 이상 시 조치",
+          "distance": 0.324685
+        },
+        {
+          "rank": 2,
+          "document": "SOP-J-F-RC1-LH",
+          "section": "6. 이상 시 조치와 안전",
+          "distance": 0.361356
+        },
+        {
+          "rank": 3,
+          "document": "SOP-M-RC1-LH",
+          "section": "5. 품질 확인",
+          "distance": 0.400616
+        },
+        {
+          "rank": 4,
+          "document": "SOP-J-F-RC1-LH",
+          "section": "3. 작업 순서",
+          "distance": 0.404884
+        },
+        {
+          "rank": 5,
+          "document": "SOP-J-F-RC1-LH",
+          "section": "1. 적용 범위",
+          "distance": 0.405256
+        },
+        {
+          "rank": 6,
+          "document": "SOP-J-F-RC1-LH",
+          "section": "4. 체결 확인 기준",
+          "distance": 0.411772
+        },
+        {
+          "rank": 7,
+          "document": "SOP-M-RC2-LH",
+          "section": "5. 품질 확인",
+          "distance": 0.413324
+        },
+        {
+          "rank": 8,
+          "document": "SOP-M-RC1-LH",
+          "section": "3. 작업 순서",
+          "distance": 0.415851
+        },
+        {
+          "rank": 9,
+          "document": "SOP-J-F-RC1-RH",
+          "section": "1. 적용 범위",
+          "distance": 0.419378
+        },
+        {
+          "rank": 10,
+          "document": "SOP-J-F-RC1-LH",
+          "section": "5. 외관 검사",
+          "distance": 0.432444
+        }
+      ],
+      "answerable": true,
+      "rank": null,
+      "hit": false,
+      "reciprocal_rank": 0.0,
+      "recall": 0.0
+    },
+    {
+      "id": "Q09",
+      "group": "equipment-manual",
+      "question": "eq02 정기 점검에서 작동유 온도가 52도로 나왔습니다. 정상 범위 안에 드는지 알려 주세요.",
+      "filtered": true,
+      "source": "generated",
+      "elapsed_ms": 35,
+      "top": [
+        {
+          "rank": 1,
+          "document": "MAN-eq02",
+          "section": "3. 일상 점검(시업 점검)",
+          "distance": 0.282664
+        },
+        {
+          "rank": 2,
+          "document": "MAN-eq02",
+          "section": "4. 정기 점검",
+          "distance": 0.403903
+        },
+        {
+          "rank": 3,
+          "document": "MAN-eq02",
+          "section": "5. 정지 사유와 조치",
+          "distance": 0.440846
+        },
+        {
+          "rank": 4,
+          "document": "SOP-M-PC2-RH",
+          "section": "4. 성형 조건",
+          "distance": 0.473235
+        },
+        {
+          "rank": 5,
+          "document": "DG-SILVER_STREAK",
+          "section": "5. 조건 조치",
+          "distance": 0.479987
+        },
+        {
+          "rank": 6,
+          "document": "SOP-M-RC2-RH",
+          "section": "4. 성형 조건",
+          "distance": 0.482513
+        },
+        {
+          "rank": 7,
+          "document": "SOP-M-SM2-RH",
+          "section": "4. 성형 조건",
+          "distance": 0.485354
+        },
+        {
+          "rank": 8,
+          "document": "SOP-M-PC2-RH",
+          "section": "3. 작업 순서",
+          "distance": 0.491167
+        },
+        {
+          "rank": 9,
+          "document": "SOP-M-WA1-RH",
+          "section": "4. 성형 조건",
+          "distance": 0.494522
+        },
+        {
+          "rank": 10,
+          "document": "SOP-M-BM1-RH",
+          "section": "4. 성형 조건",
+          "distance": 0.496375
+        }
+      ],
+      "answerable": true,
+      "rank": 1,
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "Q10",
+      "group": "equipment-manual",
+      "question": "as06에 필러 커버 끝나고 그릴 몰딩 V2 지그로 바꿔 걸어야 되는데요, 지그 바꾸고 클립 끼우는 위치 맞추는 거까지 어떤 순서로 해요?",
+      "filtered": true,
+      "source": "generated",
+      "elapsed_ms": 35,
+      "top": [
+        {
+          "rank": 1,
+          "document": "SOP-J-F-GM2",
+          "section": "6. 이상 시 조치와 안전",
+          "distance": 0.358623
+        },
+        {
+          "rank": 2,
+          "document": "SOP-J-F-GM2",
+          "section": "1. 적용 범위",
+          "distance": 0.360177
+        },
+        {
+          "rank": 3,
+          "document": "SOP-J-F-GM2",
+          "section": "2. 부품",
+          "distance": 0.373305
+        },
+        {
+          "rank": 4,
+          "document": "SOP-J-F-GM2",
+          "section": "3. 작업 순서",
+          "distance": 0.379907
+        },
+        {
+          "rank": 5,
+          "document": "SOP-J-F-GM1",
+          "section": "2. 부품",
+          "distance": 0.398521
+        },
+        {
+          "rank": 6,
+          "document": "SOP-J-F-PC2-LH",
+          "section": "1. 적용 범위",
+          "distance": 0.404979
+        },
+        {
+          "rank": 7,
+          "document": "MAN-as06",
+          "section": "6. 받침대 교체(셋업)",
+          "distance": 0.405669
+        },
+        {
+          "rank": 8,
+          "document": "SOP-J-F-GM1",
+          "section": "1. 적용 범위",
+          "distance": 0.407539
+        },
+        {
+          "rank": 9,
+          "document": "SOP-J-F-GM2",
+          "section": "4. 체결 확인 기준",
+          "distance": 0.41207
+        },
+        {
+          "rank": 10,
+          "document": "SOP-J-F-PC2-RH",
+          "section": "1. 적용 범위",
+          "distance": 0.413343
+        }
+      ],
+      "answerable": true,
+      "rank": 7,
+      "hit": false,
+      "reciprocal_rank": 0.14285714285714285,
+      "recall": 0.6666666666666666
+    },
+    {
+      "id": "Q11",
+      "group": "work-standard",
+      "question": "M-RC2-RH 금형온도 설정값?",
+      "filtered": true,
+      "source": "generated",
+      "elapsed_ms": 41,
+      "top": [
+        {
+          "rank": 1,
+          "document": "SOP-M-RC2-RH",
+          "section": "4. 성형 조건",
+          "distance": 0.420677
+        },
+        {
+          "rank": 2,
+          "document": "SOP-M-RC2-RH",
+          "section": "1. 적용 범위",
+          "distance": 0.44149
+        },
+        {
+          "rank": 3,
+          "document": "DG-SHORT_SHOT",
+          "section": "5. 조건 조치",
+          "distance": 0.44871
+        },
+        {
+          "rank": 4,
+          "document": "DG-WELD_LINE",
+          "section": "5. 조건 조치",
+          "distance": 0.458194
+        },
+        {
+          "rank": 5,
+          "document": "SOP-M-RC2-RH",
+          "section": "5. 품질 확인",
+          "distance": 0.469437
+        },
+        {
+          "rank": 6,
+          "document": "DG-SINK_MARK",
+          "section": "5. 조건 조치",
+          "distance": 0.47658
+        },
+        {
+          "rank": 7,
+          "document": "DG-BURR",
+          "section": "5. 조건 조치",
+          "distance": 0.486938
+        },
+        {
+          "rank": 8,
+          "document": "SOP-M-RC2-RH",
+          "section": "3. 작업 순서",
+          "distance": 0.493121
+        },
+        {
+          "rank": 9,
+          "document": "MAN-eq02",
+          "section": "3. 일상 점검(시업 점검)",
+          "distance": 0.499243
+        },
+        {
+          "rank": 10,
+          "document": "MAN-eq08",
+          "section": "1. 개요와 사양",
+          "distance": 0.507716
+        }
+      ],
+      "answerable": true,
+      "rank": 1,
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "recall": 0.5
+    },
+    {
+      "id": "Q12",
+      "group": "work-standard",
+      "question": "루프랙 커버 노즐 온도 몇 도?",
+      "filtered": false,
+      "source": "generated",
+      "elapsed_ms": 31,
+      "top": [
+        {
+          "rank": 1,
+          "document": "SOP-M-RC1-LH",
+          "section": "4. 성형 조건",
+          "distance": 0.352376
+        },
+        {
+          "rank": 2,
+          "document": "SOP-M-RC2-LH",
+          "section": "4. 성형 조건",
+          "distance": 0.361748
+        },
+        {
+          "rank": 3,
+          "document": "SOP-M-RC2-LH",
+          "section": "3. 작업 순서",
+          "distance": 0.395294
+        },
+        {
+          "rank": 4,
+          "document": "SOP-M-SM2-LH",
+          "section": "4. 성형 조건",
+          "distance": 0.442071
+        },
+        {
+          "rank": 5,
+          "document": "SOP-M-SM1-LH",
+          "section": "4. 성형 조건",
+          "distance": 0.444296
+        },
+        {
+          "rank": 6,
+          "document": "SOP-M-RC2-RH",
+          "section": "1. 적용 범위",
+          "distance": 0.449685
+        },
+        {
+          "rank": 7,
+          "document": "SOP-M-RC2-LH",
+          "section": "1. 적용 범위",
+          "distance": 0.449937
+        },
+        {
+          "rank": 8,
+          "document": "SOP-M-BM1-LH",
+          "section": "4. 성형 조건",
+          "distance": 0.451322
+        },
+        {
+          "rank": 9,
+          "document": "SOP-M-GM2",
+          "section": "4. 성형 조건",
+          "distance": 0.451682
+        },
+        {
+          "rank": 10,
+          "document": "SOP-J-F-RC2-RH",
+          "section": "1. 적용 범위",
+          "distance": 0.453023
+        }
+      ],
+      "answerable": true,
+      "rank": 1,
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "Q13",
+      "group": "work-standard",
+      "question": "윈드실드 사이드 몰딩 V2 좌 성형품의 정상 사이클 타임은 몇 초인가요?",
+      "filtered": false,
+      "source": "generated",
+      "elapsed_ms": 34,
+      "top": [
+        {
+          "rank": 1,
+          "document": "SOP-J-F-SM2-LH",
+          "section": "1. 적용 범위",
+          "distance": 0.291021
+        },
+        {
+          "rank": 2,
+          "document": "SOP-J-F-SM2-RH",
+          "section": "1. 적용 범위",
+          "distance": 0.293264
+        },
+        {
+          "rank": 3,
+          "document": "SOP-M-SM2-RH",
+          "section": "4. 성형 조건",
+          "distance": 0.330058
+        },
+        {
+          "rank": 4,
+          "document": "SOP-J-F-SM1-LH",
+          "section": "1. 적용 범위",
+          "distance": 0.333812
+        },
+        {
+          "rank": 5,
+          "document": "SOP-J-F-SM1-RH",
+          "section": "1. 적용 범위",
+          "distance": 0.334663
+        },
+        {
+          "rank": 6,
+          "document": "SOP-M-SM2-LH",
+          "section": "5. 품질 확인",
+          "distance": 0.339472
+        },
+        {
+          "rank": 7,
+          "document": "SOP-M-SM2-LH",
+          "section": "1. 적용 범위",
+          "distance": 0.339781
+        },
+        {
+          "rank": 8,
+          "document": "SOP-M-SM2-RH",
+          "section": "1. 적용 범위",
+          "distance": 0.342589
+        },
+        {
+          "rank": 9,
+          "document": "SOP-M-SM1-RH",
+          "section": "4. 성형 조건",
+          "distance": 0.348297
+        },
+        {
+          "rank": 10,
+          "document": "SOP-M-SM2-LH",
+          "section": "3. 작업 순서",
+          "distance": 0.364563
+        }
+      ],
+      "answerable": true,
+      "rank": 3,
+      "hit": true,
+      "reciprocal_rank": 0.3333333333333333,
+      "recall": 1.0
+    },
+    {
+      "id": "Q14",
+      "group": "work-standard",
+      "question": "주간조 시작할 때 사이드 몰딩 V1 좌 첫 제품은 몇 개를 어떤 항목으로 검사하나요?",
+      "filtered": false,
+      "source": "generated",
+      "elapsed_ms": 36,
+      "top": [
+        {
+          "rank": 1,
+          "document": "SOP-J-F-SM1-LH",
+          "section": "1. 적용 범위",
+          "distance": 0.354965
+        },
+        {
+          "rank": 2,
+          "document": "SOP-J-F-SM1-LH",
+          "section": "3. 작업 순서",
+          "distance": 0.355791
+        },
+        {
+          "rank": 3,
+          "document": "SOP-M-SM1-LH",
+          "section": "7. 이상 시 조치",
+          "distance": 0.361979
+        },
+        {
+          "rank": 4,
+          "document": "SOP-M-SM1-LH",
+          "section": "5. 품질 확인",
+          "distance": 0.365405
+        },
+        {
+          "rank": 5,
+          "document": "SOP-J-F-SM1-RH",
+          "section": "1. 적용 범위",
+          "distance": 0.367345
+        },
+        {
+          "rank": 6,
+          "document": "SOP-M-SM1-LH",
+          "section": "3. 작업 순서",
+          "distance": 0.377775
+        },
+        {
+          "rank": 7,
+          "document": "SOP-M-WA1-LH",
+          "section": "5. 품질 확인",
+          "distance": 0.384913
+        },
+        {
+          "rank": 8,
+          "document": "SOP-M-SM1-LH",
+          "section": "1. 적용 범위",
+          "distance": 0.386727
+        },
+        {
+          "rank": 9,
+          "document": "SOP-J-F-WA1-LH",
+          "section": "3. 작업 순서",
+          "distance": 0.386944
+        },
+        {
+          "rank": 10,
+          "document": "SOP-J-F-SM2-LH",
+          "section": "1. 적용 범위",
+          "distance": 0.390187
+        }
+      ],
+      "answerable": true,
+      "rank": 4,
+      "hit": true,
+      "reciprocal_rank": 0.25,
+      "recall": 1.0
+    },
+    {
+      "id": "Q15",
+      "group": "defect-guide",
+      "question": "이번 주 eq01 사이드 몰딩에서 버가 계속 나와서 고객 출하 전에 잡아야 하는데, 형체력이나 사출 압력 쪽을 어떻게 손봐야 하는지 정리된 거 있어요?",
+      "filtered": true,
+      "source": "generated",
+      "elapsed_ms": 104,
+      "top": [
+        {
+          "rank": 1,
+          "document": "SOP-M-SM1-RH",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.373075
+        },
+        {
+          "rank": 2,
+          "document": "SOP-M-RC1-RH",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.40061
+        },
+        {
+          "rank": 3,
+          "document": "SOP-M-SM1-RH",
+          "section": "5. 품질 확인",
+          "distance": 0.407497
+        },
+        {
+          "rank": 4,
+          "document": "MAN-eq05",
+          "section": "1. 개요와 사양",
+          "distance": 0.414139
+        },
+        {
+          "rank": 5,
+          "document": "MAN-eq10",
+          "section": "1. 개요와 사양",
+          "distance": 0.415068
+        },
+        {
+          "rank": 6,
+          "document": "MAN-eq03",
+          "section": "1. 개요와 사양",
+          "distance": 0.415236
+        },
+        {
+          "rank": 7,
+          "document": "SOP-M-BM1-RH",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.415838
+        },
+        {
+          "rank": 8,
+          "document": "SOP-J-F-SM1-RH",
+          "section": "6. 이상 시 조치와 안전",
+          "distance": 0.416667
+        },
+        {
+          "rank": 9,
+          "document": "SOP-M-SM1-RH",
+          "section": "3. 작업 순서",
+          "distance": 0.418194
+        },
+        {
+          "rank": 10,
+          "document": "MAN-eq09",
+          "section": "1. 개요와 사양",
+          "distance": 0.418757
+        }
+      ],
+      "answerable": true,
+      "rank": null,
+      "hit": false,
+      "reciprocal_rank": 0.0,
+      "recall": 0.0
+    },
+    {
+      "id": "Q16",
+      "group": "defect-guide",
+      "question": "게이트 근처부터 흐름 따라 하얗게 반짝이는 가는 줄 여러 개",
+      "filtered": true,
+      "source": "generated",
+      "elapsed_ms": 37,
+      "top": [
+        {
+          "rank": 1,
+          "document": "DG-SILVER_STREAK",
+          "section": "1. 정의",
+          "distance": 0.47191
+        },
+        {
+          "rank": 2,
+          "document": "SOP-M-GM1",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.514315
+        },
+        {
+          "rank": 3,
+          "document": "SOP-M-PC2-LH",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.526392
+        },
+        {
+          "rank": 4,
+          "document": "SOP-J-F-GM1",
+          "section": "5. 외관 검사",
+          "distance": 0.529992
+        },
+        {
+          "rank": 5,
+          "document": "DG-SILVER_STREAK",
+          "section": "4. 먼저 확인할 순서",
+          "distance": 0.545936
+        },
+        {
+          "rank": 6,
+          "document": "SOP-M-SM1-RH",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.550004
+        },
+        {
+          "rank": 7,
+          "document": "SOP-M-WA1-RH",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.552287
+        },
+        {
+          "rank": 8,
+          "document": "DG-SILVER_STREAK",
+          "section": "2. 판정 조건",
+          "distance": 0.55862
+        },
+        {
+          "rank": 9,
+          "document": "SOP-J-F-GM1",
+          "section": "4. 체결 확인 기준",
+          "distance": 0.563491
+        },
+        {
+          "rank": 10,
+          "document": "SOP-M-GM1",
+          "section": "5. 품질 확인",
+          "distance": 0.570738
+        }
+      ],
+      "answerable": true,
+      "rank": 1,
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "Q17",
+      "group": "defect-guide",
+      "question": "eq03에서 사이드 몰딩 V2 미성형이 계속 나옵니다. 사출 압력은 이미 올려 봤는데 그대로입니다. 다음으로 무엇을 확인해야 하나요?",
+      "filtered": false,
+      "source": "generated",
+      "elapsed_ms": 33,
+      "top": [
+        {
+          "rank": 1,
+          "document": "SOP-M-SM2-LH",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.322881
+        },
+        {
+          "rank": 2,
+          "document": "SOP-M-BM1-RH",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.358869
+        },
+        {
+          "rank": 3,
+          "document": "DG-SHORT_SHOT",
+          "section": "4. 먼저 확인할 순서",
+          "distance": 0.364242
+        },
+        {
+          "rank": 4,
+          "document": "SOP-J-F-SM2-LH",
+          "section": "6. 이상 시 조치와 안전",
+          "distance": 0.375028
+        },
+        {
+          "rank": 5,
+          "document": "SOP-M-GM2",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.381368
+        },
+        {
+          "rank": 6,
+          "document": "MAN-eq02",
+          "section": "3. 일상 점검(시업 점검)",
+          "distance": 0.382605
+        },
+        {
+          "rank": 7,
+          "document": "MAN-eq03",
+          "section": "1. 개요와 사양",
+          "distance": 0.384263
+        },
+        {
+          "rank": 8,
+          "document": "SOP-M-SM2-RH",
+          "section": "5. 품질 확인",
+          "distance": 0.385522
+        },
+        {
+          "rank": 9,
+          "document": "SOP-M-SM2-RH",
+          "section": "4. 성형 조건",
+          "distance": 0.385806
+        },
+        {
+          "rank": 10,
+          "document": "MAN-eq13",
+          "section": "1. 개요와 사양",
+          "distance": 0.39133
+        }
+      ],
+      "answerable": true,
+      "rank": 3,
+      "hit": true,
+      "reciprocal_rank": 0.3333333333333333,
+      "recall": 0.3333333333333333
+    },
+    {
+      "id": "Q18",
+      "group": "defect-guide",
+      "question": "웰드라인 한 번에 5개면 보고 대상?",
+      "filtered": false,
+      "source": "generated",
+      "elapsed_ms": 26,
+      "top": [
+        {
+          "rank": 1,
+          "document": "SOP-M-BM1-RH",
+          "section": "5. 품질 확인",
+          "distance": 0.463104
+        },
+        {
+          "rank": 2,
+          "document": "DG-WELD_LINE",
+          "section": "4. 먼저 확인할 순서",
+          "distance": 0.468521
+        },
+        {
+          "rank": 3,
+          "document": "SOP-M-WA1-RH",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.470499
+        },
+        {
+          "rank": 4,
+          "document": "DG-WELD_LINE",
+          "section": "2. 판정 조건",
+          "distance": 0.470781
+        },
+        {
+          "rank": 5,
+          "document": "DG-WELD_LINE",
+          "section": "6. 재발 방지와 보고",
+          "distance": 0.472363
+        },
+        {
+          "rank": 6,
+          "document": "SOP-M-GM1",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.476402
+        },
+        {
+          "rank": 7,
+          "document": "DG-WELD_LINE",
+          "section": "5. 조건 조치",
+          "distance": 0.491166
+        },
+        {
+          "rank": 8,
+          "document": "SOP-M-SM2-RH",
+          "section": "5. 품질 확인",
+          "distance": 0.492716
+        },
+        {
+          "rank": 9,
+          "document": "DG-WELD_LINE",
+          "section": "1. 정의",
+          "distance": 0.50666
+        },
+        {
+          "rank": 10,
+          "document": "SOP-J-F-BM1-RH",
+          "section": "4. 체결 확인 기준",
+          "distance": 0.50705
+        }
+      ],
+      "answerable": true,
+      "rank": 5,
+      "hit": true,
+      "reciprocal_rank": 0.2,
+      "recall": 0.3333333333333333
+    },
+    {
+      "id": "Q19",
+      "group": "defect-guide",
+      "question": "eq05에서 휠아치 몰딩 가다 바꾸고 첫 8쇼트 버렸는데, 오늘 불량률이 확 올라가 보여서요. 이거 원래 불량으로 잡히는 거 맞아요, 따로 빼서 보는 거예요?",
+      "filtered": false,
+      "source": "generated",
+      "elapsed_ms": 30,
+      "top": [
+        {
+          "rank": 1,
+          "document": "SOP-M-WA1-LH",
+          "section": "5. 품질 확인",
+          "distance": 0.362638
+        },
+        {
+          "rank": 2,
+          "document": "SOP-J-F-WA1-LH",
+          "section": "5. 외관 검사",
+          "distance": 0.407608
+        },
+        {
+          "rank": 3,
+          "document": "SOP-M-WA1-LH",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.424961
+        },
+        {
+          "rank": 4,
+          "document": "SOP-M-WA1-LH",
+          "section": "7. 이상 시 조치",
+          "distance": 0.43422
+        },
+        {
+          "rank": 5,
+          "document": "SOP-M-SM1-LH",
+          "section": "5. 품질 확인",
+          "distance": 0.445727
+        },
+        {
+          "rank": 6,
+          "document": "DG-SILVER_STREAK",
+          "section": "6. 재발 방지와 보고",
+          "distance": 0.446772
+        },
+        {
+          "rank": 7,
+          "document": "DG-STARTUP_SCRAP",
+          "section": "4. 먼저 확인할 순서",
+          "distance": 0.446924
+        },
+        {
+          "rank": 8,
+          "document": "DG-WELD_LINE",
+          "section": "6. 재발 방지와 보고",
+          "distance": 0.447908
+        },
+        {
+          "rank": 9,
+          "document": "DG-SHORT_SHOT",
+          "section": "4. 먼저 확인할 순서",
+          "distance": 0.452994
+        },
+        {
+          "rank": 10,
+          "document": "DG-STARTUP_SCRAP",
+          "section": "6. 재발 방지와 보고",
+          "distance": 0.454915
+        }
+      ],
+      "answerable": true,
+      "rank": null,
+      "hit": false,
+      "reciprocal_rank": 0.0,
+      "recall": 0.0
+    },
+    {
+      "id": "Q20",
+      "group": "procedure",
+      "question": "eq05가 고장 나서 M-WA1-RH를 eq04로 잠깐 옮겨 찍으려고 하는데요, 형체력은 맞고 금형은 손 안 대요. 이것도 A사에 4M 올려야 돼요?",
+      "filtered": false,
+      "source": "generated",
+      "elapsed_ms": 50,
+      "top": [
+        {
+          "rank": 1,
+          "document": "MAN-eq05",
+          "section": "1. 개요와 사양",
+          "distance": 0.368721
+        },
+        {
+          "rank": 2,
+          "document": "MAN-eq03",
+          "section": "1. 개요와 사양",
+          "distance": 0.384149
+        },
+        {
+          "rank": 3,
+          "document": "MAN-eq10",
+          "section": "1. 개요와 사양",
+          "distance": 0.391713
+        },
+        {
+          "rank": 4,
+          "document": "MAN-eq08",
+          "section": "1. 개요와 사양",
+          "distance": 0.392281
+        },
+        {
+          "rank": 5,
+          "document": "MAN-eq09",
+          "section": "1. 개요와 사양",
+          "distance": 0.397798
+        },
+        {
+          "rank": 6,
+          "document": "MAN-eq04",
+          "section": "1. 개요와 사양",
+          "distance": 0.407704
+        },
+        {
+          "rank": 7,
+          "document": "DG-SINK_MARK",
+          "section": "3. 원인(4M)",
+          "distance": 0.414613
+        },
+        {
+          "rank": 8,
+          "document": "MAN-eq04",
+          "section": "6. 금형 교체(셋업)",
+          "distance": 0.415807
+        },
+        {
+          "rank": 9,
+          "document": "DG-WELD_LINE",
+          "section": "5. 조건 조치",
+          "distance": 0.422348
+        },
+        {
+          "rank": 10,
+          "document": "DG-SHORT_SHOT",
+          "section": "5. 조건 조치",
+          "distance": 0.426562
+        }
+      ],
+      "answerable": true,
+      "rank": null,
+      "hit": false,
+      "reciprocal_rank": 0.0,
+      "recall": 0.0
+    },
+    {
+      "id": "Q21",
+      "group": "procedure",
+      "question": "미성형 무더기, 어디 두고 누가 판정?",
+      "filtered": false,
+      "source": "generated",
+      "elapsed_ms": 39,
+      "top": [
+        {
+          "rank": 1,
+          "document": "SOP-M-BM1-LH",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.513419
+        },
+        {
+          "rank": 2,
+          "document": "DG-SHORT_SHOT",
+          "section": "4. 먼저 확인할 순서",
+          "distance": 0.535629
+        },
+        {
+          "rank": 3,
+          "document": "DG-SHORT_SHOT",
+          "section": "2. 판정 조건",
+          "distance": 0.536502
+        },
+        {
+          "rank": 4,
+          "document": "DG-SHORT_SHOT",
+          "section": "1. 정의",
+          "distance": 0.550095
+        },
+        {
+          "rank": 5,
+          "document": "SOP-M-SM1-LH",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.573049
+        },
+        {
+          "rank": 6,
+          "document": "DG-SHORT_SHOT",
+          "section": "3. 원인(4M)",
+          "distance": 0.579065
+        },
+        {
+          "rank": 7,
+          "document": "DG-SHORT_SHOT",
+          "section": "6. 재발 방지와 보고",
+          "distance": 0.582384
+        },
+        {
+          "rank": 8,
+          "document": "MAN-eq12",
+          "section": "5. 정지 사유와 조치",
+          "distance": 0.590677
+        },
+        {
+          "rank": 9,
+          "document": "DG-SHORT_SHOT",
+          "section": "5. 조건 조치",
+          "distance": 0.600625
+        },
+        {
+          "rank": 10,
+          "document": "MAN-as01",
+          "section": "5. 정지 사유와 조치",
+          "distance": 0.612956
+        }
+      ],
+      "answerable": true,
+      "rank": null,
+      "hit": false,
+      "reciprocal_rank": 0.0,
+      "recall": 0.0
+    },
+    {
+      "id": "Q22",
+      "group": "field-words",
+      "question": "벨트라인 몰딩 두꺼운 쪽에 히케가 자꾸 져요. 보압 좀 올려 봤는데 이거 어떻게 잡아요?",
+      "filtered": false,
+      "source": "generated",
+      "elapsed_ms": 33,
+      "top": [
+        {
+          "rank": 1,
+          "document": "DG-SINK_MARK",
+          "section": "1. 정의",
+          "distance": 0.39809
+        },
+        {
+          "rank": 2,
+          "document": "SOP-J-F-BM1-LH",
+          "section": "6. 이상 시 조치와 안전",
+          "distance": 0.4029
+        },
+        {
+          "rank": 3,
+          "document": "SOP-M-WA1-RH",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.416015
+        },
+        {
+          "rank": 4,
+          "document": "SOP-M-GM1",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.420431
+        },
+        {
+          "rank": 5,
+          "document": "SOP-M-SM1-LH",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.438462
+        },
+        {
+          "rank": 6,
+          "document": "SOP-M-BM1-LH",
+          "section": "3. 작업 순서",
+          "distance": 0.443633
+        },
+        {
+          "rank": 7,
+          "document": "SOP-M-RC1-RH",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.450229
+        },
+        {
+          "rank": 8,
+          "document": "DG-SILVER_STREAK",
+          "section": "3. 원인(4M)",
+          "distance": 0.452552
+        },
+        {
+          "rank": 9,
+          "document": "SOP-M-PC2-LH",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.454241
+        },
+        {
+          "rank": 10,
+          "document": "SOP-J-F-BM1-LH",
+          "section": "5. 외관 검사",
+          "distance": 0.459557
+        }
+      ],
+      "answerable": true,
+      "rank": null,
+      "hit": false,
+      "reciprocal_rank": 0.0,
+      "recall": 0.3333333333333333
+    },
+    {
+      "id": "Q23",
+      "group": "field-words",
+      "question": "야간조 시마이 전에 가다 내리고 다음 거 올려놨는데, 시사출 몇 개 빼고 바로 양산 들어가도 되나? 뭐 보고 넘어가야 돼?",
+      "filtered": false,
+      "source": "generated",
+      "elapsed_ms": 34,
+      "top": [
+        {
+          "rank": 1,
+          "document": "SOP-M-RC1-RH",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.538243
+        },
+        {
+          "rank": 2,
+          "document": "DG-SHORT_SHOT",
+          "section": "4. 먼저 확인할 순서",
+          "distance": 0.549421
+        },
+        {
+          "rank": 3,
+          "document": "PRC-4M-CHANGE",
+          "section": "5. 고객 신고",
+          "distance": 0.552706
+        },
+        {
+          "rank": 4,
+          "document": "SOP-M-PC2-LH",
+          "section": "7. 이상 시 조치",
+          "distance": 0.553364
+        },
+        {
+          "rank": 5,
+          "document": "SOP-M-PC2-LH",
+          "section": "2. 중점 관리 부위",
+          "distance": 0.562064
+        },
+        {
+          "rank": 6,
+          "document": "DG-SINK_MARK",
+          "section": "4. 먼저 확인할 순서",
+          "distance": 0.563527
+        },
+        {
+          "rank": 7,
+          "document": "DG-STARTUP_SCRAP",
+          "section": "1. 정의",
+          "distance": 0.567589
+        },
+        {
+          "rank": 8,
+          "document": "MAN-eq12",
+          "section": "3. 일상 점검(시업 점검)",
+          "distance": 0.570749
+        },
+        {
+          "rank": 9,
+          "document": "DG-STARTUP_SCRAP",
+          "section": "4. 먼저 확인할 순서",
+          "distance": 0.57359
+        },
+        {
+          "rank": 10,
+          "document": "DG-BURR",
+          "section": "4. 먼저 확인할 순서",
+          "distance": 0.573782
+        }
+      ],
+      "answerable": true,
+      "rank": null,
+      "hit": false,
+      "reciprocal_rank": 0.0,
+      "recall": 0.0
+    },
+    {
+      "id": "Q24",
+      "group": "field-words",
+      "question": "새벽 3시인데 2호기 노즐 히터 온도 안 올라옴 설정 240 현재 180 보전 퇴근함 뭐부터",
+      "filtered": false,
+      "source": "generated",
+      "elapsed_ms": 27,
+      "top": [
+        {
+          "rank": 1,
+          "document": "MAN-eq02",
+          "section": "3. 일상 점검(시업 점검)",
+          "distance": 0.415047
+        },
+        {
+          "rank": 2,
+          "document": "DG-STARTUP_SCRAP",
+          "section": "3. 원인(4M)",
+          "distance": 0.423491
+        },
+        {
+          "rank": 3,
+          "document": "SOP-M-GM2",
+          "section": "3. 작업 순서",
+          "distance": 0.427806
+        },
+        {
+          "rank": 4,
+          "document": "SOP-M-SM2-LH",
+          "section": "4. 성형 조건",
+          "distance": 0.441674
+        },
+        {
+          "rank": 5,
+          "document": "SOP-M-GM2",
+          "section": "4. 성형 조건",
+          "distance": 0.444323
+        },
+        {
+          "rank": 6,
+          "document": "SOP-M-WA1-LH",
+          "section": "3. 작업 순서",
+          "distance": 0.449646
+        },
+        {
+          "rank": 7,
+          "document": "SOP-M-SM1-LH",
+          "section": "4. 성형 조건",
+          "distance": 0.452878
+        },
+        {
+          "rank": 8,
+          "document": "SOP-M-RC2-RH",
+          "section": "4. 성형 조건",
+          "distance": 0.454018
+        },
+        {
+          "rank": 9,
+          "document": "MAN-eq02",
+          "section": "5. 정지 사유와 조치",
+          "distance": 0.454613
+        },
+        {
+          "rank": 10,
+          "document": "SOP-M-GM2",
+          "section": "7. 이상 시 조치",
+          "distance": 0.45682
+        }
+      ],
+      "answerable": true,
+      "rank": 9,
+      "hit": false,
+      "reciprocal_rank": 0.1111111111111111,
+      "recall": 0.0
+    },
+    {
+      "id": "Q25",
+      "group": "field-words",
+      "question": "eq01 flash 많아요. check 뭐?",
+      "filtered": false,
+      "source": "generated",
+      "elapsed_ms": 27,
+      "top": [
+        {
+          "rank": 1,
+          "document": "MAN-eq01",
+          "section": "3. 일상 점검(시업 점검)",
+          "distance": 0.463513
+        },
+        {
+          "rank": 2,
+          "document": "MAN-eq03",
+          "section": "1. 개요와 사양",
+          "distance": 0.467504
+        },
+        {
+          "rank": 3,
+          "document": "MAN-eq05",
+          "section": "1. 개요와 사양",
+          "distance": 0.471465
+        },
+        {
+          "rank": 4,
+          "document": "MAN-eq01",
+          "section": "1. 개요와 사양",
+          "distance": 0.477226
+        },
+        {
+          "rank": 5,
+          "document": "MAN-eq08",
+          "section": "1. 개요와 사양",
+          "distance": 0.479843
+        },
+        {
+          "rank": 6,
+          "document": "DG-STARTUP_SCRAP",
+          "section": "4. 먼저 확인할 순서",
+          "distance": 0.480583
+        },
+        {
+          "rank": 7,
+          "document": "DG-SHORT_SHOT",
+          "section": "4. 먼저 확인할 순서",
+          "distance": 0.483247
+        },
+        {
+          "rank": 8,
+          "document": "MAN-eq10",
+          "section": "1. 개요와 사양",
+          "distance": 0.485673
+        },
+        {
+          "rank": 9,
+          "document": "MAN-eq09",
+          "section": "1. 개요와 사양",
+          "distance": 0.486015
+        },
+        {
+          "rank": 10,
+          "document": "SOP-M-RC1-RH",
+          "section": "5. 품질 확인",
+          "distance": 0.487774
+        }
+      ],
+      "answerable": true,
+      "rank": null,
+      "hit": false,
+      "reciprocal_rank": 0.0,
+      "recall": 0.0
+    },
+    {
+      "id": "Q26",
+      "group": "no-answer",
+      "question": "eq07 지금 몇 개 찍었어요?",
+      "filtered": false,
+      "source": "generated",
+      "elapsed_ms": 31,
+      "top": [
+        {
+          "rank": 1,
+          "document": "MAN-eq07",
+          "section": "1. 개요와 사양",
+          "distance": 0.534157
+        },
+        {
+          "rank": 2,
+          "document": "MAN-eq07",
+          "section": "6. 금형 교체(셋업)",
+          "distance": 0.565138
+        },
+        {
+          "rank": 3,
+          "document": "MAN-eq13",
+          "section": "1. 개요와 사양",
+          "distance": 0.569991
+        },
+        {
+          "rank": 4,
+          "document": "MAN-eq10",
+          "section": "1. 개요와 사양",
+          "distance": 0.571089
+        },
+        {
+          "rank": 5,
+          "document": "MAN-eq08",
+          "section": "1. 개요와 사양",
+          "distance": 0.572393
+        },
+        {
+          "rank": 6,
+          "document": "MAN-eq07",
+          "section": "3. 일상 점검(시업 점검)",
+          "distance": 0.57366
+        },
+        {
+          "rank": 7,
+          "document": "MAN-eq03",
+          "section": "1. 개요와 사양",
+          "distance": 0.574121
+        },
+        {
+          "rank": 8,
+          "document": "MAN-eq09",
+          "section": "1. 개요와 사양",
+          "distance": 0.574487
+        },
+        {
+          "rank": 9,
+          "document": "MAN-eq14",
+          "section": "1. 개요와 사양",
+          "distance": 0.576607
+        },
+        {
+          "rank": 10,
+          "document": "MAN-eq05",
+          "section": "1. 개요와 사양",
+          "distance": 0.576683
+        }
+      ],
+      "answerable": false,
+      "top1_distance": 0.534157
+    },
+    {
+      "id": "Q27",
+      "group": "no-answer",
+      "question": "재료가 PC/ABS일 때 권장되는 금형 온도 범위는 몇 도인가요?",
+      "filtered": false,
+      "source": "generated",
+      "elapsed_ms": 41,
+      "top": [
+        {
+          "rank": 1,
+          "document": "SOP-M-BM1-LH",
+          "section": "4. 성형 조건",
+          "distance": 0.368003
+        },
+        {
+          "rank": 2,
+          "document": "SOP-M-WA1-LH",
+          "section": "4. 성형 조건",
+          "distance": 0.37212
+        },
+        {
+          "rank": 3,
+          "document": "SOP-M-GM1",
+          "section": "4. 성형 조건",
+          "distance": 0.374808
+        },
+        {
+          "rank": 4,
+          "document": "SOP-M-RC1-LH",
+          "section": "4. 성형 조건",
+          "distance": 0.374835
+        },
+        {
+          "rank": 5,
+          "document": "SOP-M-RC2-LH",
+          "section": "4. 성형 조건",
+          "distance": 0.376994
+        },
+        {
+          "rank": 6,
+          "document": "SOP-M-SM1-LH",
+          "section": "4. 성형 조건",
+          "distance": 0.378313
+        },
+        {
+          "rank": 7,
+          "document": "SOP-M-SM2-LH",
+          "section": "4. 성형 조건",
+          "distance": 0.379378
+        },
+        {
+          "rank": 8,
+          "document": "SOP-M-PC2-LH",
+          "section": "4. 성형 조건",
+          "distance": 0.38658
+        },
+        {
+          "rank": 9,
+          "document": "MAN-eq14",
+          "section": "3. 일상 점검(시업 점검)",
+          "distance": 0.426207
+        },
+        {
+          "rank": 10,
+          "document": "DG-SHORT_SHOT",
+          "section": "5. 조건 조치",
+          "distance": 0.429571
+        }
+      ],
+      "answerable": false,
+      "top1_distance": 0.368003
+    },
+    {
+      "id": "Q28",
+      "group": "no-answer",
+      "question": "PA66 GF30 건조 조건?",
+      "filtered": false,
+      "source": "generated",
+      "elapsed_ms": 25,
+      "top": [
+        {
+          "rank": 1,
+          "document": "SOP-M-PC2-RH",
+          "section": "4. 성형 조건",
+          "distance": 0.435562
+        },
+        {
+          "rank": 2,
+          "document": "SOP-M-GM1",
+          "section": "4. 성형 조건",
+          "distance": 0.441142
+        },
+        {
+          "rank": 3,
+          "document": "SOP-M-RC2-RH",
+          "section": "4. 성형 조건",
+          "distance": 0.441609
+        },
+        {
+          "rank": 4,
+          "document": "SOP-M-RC1-RH",
+          "section": "4. 성형 조건",
+          "distance": 0.441845
+        },
+        {
+          "rank": 5,
+          "document": "SOP-M-BM1-RH",
+          "section": "4. 성형 조건",
+          "distance": 0.448366
+        },
+        {
+          "rank": 6,
+          "document": "SOP-M-WA1-RH",
+          "section": "4. 성형 조건",
+          "distance": 0.449073
+        },
+        {
+          "rank": 7,
+          "document": "SOP-M-SM2-RH",
+          "section": "4. 성형 조건",
+          "distance": 0.454053
+        },
+        {
+          "rank": 8,
+          "document": "SOP-M-SM1-RH",
+          "section": "4. 성형 조건",
+          "distance": 0.455572
+        },
+        {
+          "rank": 9,
+          "document": "SOP-M-GM1",
+          "section": "3. 작업 순서",
+          "distance": 0.471793
+        },
+        {
+          "rank": 10,
+          "document": "SOP-M-PC2-RH",
+          "section": "3. 작업 순서",
+          "distance": 0.476441
+        }
+      ],
+      "answerable": false,
+      "top1_distance": 0.435562
+    }
+  ]
+}
