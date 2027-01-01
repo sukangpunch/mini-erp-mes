@@ -1,0 +1,1801 @@
+{
+  "label": "agent-qwen-q06-q28",
+  "model": "Qwen3.8-27B-4bit",
+  "questions_fingerprint": "40f16104a669",
+  "summary": {
+    "n": 20,
+    "hit_at_5_any_search": 0.9,
+    "hit_at_5_first_search": 0.7,
+    "cited": 0.6,
+    "no_search": 0,
+    "median_searches": 2,
+    "errors": [
+      "Q08",
+      "Q17",
+      "Q19",
+      "Q21",
+      "Q27",
+      "Q28"
+    ],
+    "median_elapsed_s": 223.7
+  },
+  "rows": [
+    {
+      "id": "Q06",
+      "group": "law",
+      "question": "A사에 F-SM1-LH 9월분 납품했는데 검수 끝나고도 석 달째 돈이 안 들어와요. 협력사가 받을 대금은 법적으로 납품일부터 60일 안이라고 들은 것 같은데 맞나요? 늦으면 이자도 청구할 수 있어요?",
+      "answer": "",
+      "searches": [
+        {
+          "arguments": {
+            "query": "하도급 대금 지급 기한 납품일로부터 60일",
+            "documentType": "LAW"
+          },
+          "error": false,
+          "top": [
+            "LAW-SUBCONTRACT-ACT/제13조(하도급대금의 지급 등) (1/2)",
+            "LAW-SUBCONTRACT-ACT/제13조의2(건설하도급 계약이행 및 대금지급 보증) (1/3)",
+            "LAW-SUBCONTRACT-ACT/제6조(선급금의 지급)",
+            "LAW-SUBCONTRACT-ACT/제13조(하도급대금의 지급 등) (2/2)",
+            "LAW-SUBCONTRACT-ACT/제16조(설계변경 등에 따른 하도급대금의 조정)"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "대금 지급 지연 이자 연 9% 지연이자 청구",
+            "documentType": "LAW"
+          },
+          "error": false,
+          "top": [
+            "LAW-LABOR-STANDARDS-ACT/제37조(미지급 임금에 대한 지연이자)",
+            "LAW-LABOR-STANDARDS-ACT/제43조의8(체불 임금등에 대한 손해배상청구)",
+            "LAW-SUBCONTRACT-ACT/제13조(하도급대금의 지급 등) (2/2)",
+            "LAW-SUBCONTRACT-ACT/제6조(선급금의 지급)",
+            "LAW-SUBCONTRACT-ACT/제12조(물품구매대금 등의 부당결제 청구의 금지)"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 2,
+      "ranks": [
+        1,
+        3
+      ],
+      "hit": true,
+      "hit_on_call": 1,
+      "first_hit": true,
+      "cited": false,
+      "elapsed_s": 790.7,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "search_documents",
+        "search_documents"
+      ]
+    },
+    {
+      "id": "Q07",
+      "group": "equipment-manual",
+      "question": "eq06 히터 단선 알람. 조치 방법?",
+      "answer": "**결론: 히터 밴드 단선은 고장(1~4시간)으로, 해당 구간의 온도가 늦게 오르는 것으로 단선 구간을 찾아 밴드를 교체합니다.**\n\n근거 — 《eq06 사출성형기 설비 관리 기준서》 \"5. 정지 사유와 조치\" (https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/equipment-manual/MAN-eq06.md):\n\n| 정지 사유 | 흔한 길이 | 원인 후보 | 조치 |\n| --- | --- | --- | --- |\n| 히터 밴드 단선 | 고장(1~4시간) | 수명, 과열 | 해당 구간의 온도가 늦게 오르는 것으로 찾는다. 밴드를 교체한다 |\n\n참고:\n- \"히터 온도 이상\"(중간 정지 5~30분)과 혼동하지 마세요. 그쪽은 열전대 위치·접촉 불량, SSR 고장이 원인이므로 실측 온도와 설정 온도를 비교하고 열전대를 다시 단다고 되어 있습니다.\n- 안전(같은 문서 \"2. 안전\" 절): 가열 실린더의 히터와 노즐 충전부에는 방호 덮개와 절연 캡을 단다. 금형 사이 작업 시에는 운전을 멈추고 전원에 잠금장치와 '작업 중' 표지를 단다.\n- 30분 넘게 멈춘 뒤 재가동할 때는 처음 5샷을 초기허용불량으로 버리고 초물을 확인합니다.\n\n참고로 지금 eq06 상태는 IDLE(2026-12-01 04:00부터, 멈춘 까닭 없음)로 표시되어 있고, 걸린 작업지시는 없습니다.",
+      "searches": [
+        {
+          "arguments": {
+            "query": "히터 단선 알람 조치 방법",
+            "equipmentCode": "eq06"
+          },
+          "error": false,
+          "top": [
+            "LAW-OSH-STANDARDS-RULE/제513조(소음 감소 조치)",
+            "LAW-OSH-STANDARDS-RULE/제560조(온도ㆍ습도 조절 등)",
+            "LAW-OSH-STANDARDS-RULE/제474조(가열응착 제품 등의 파쇄)",
+            "LAW-OSH-STANDARDS-RULE/제515조(난청발생에 따른 조치)",
+            "LAW-OSH-STANDARDS-RULE/제561조(환기장치의 설치 등)"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "히터 단선",
+            "equipmentCode": "eq06",
+            "documentType": "EQUIPMENT_MANUAL"
+          },
+          "error": false,
+          "top": [
+            "MAN-eq06/5. 정지 사유와 조치",
+            "MAN-eq06/2. 안전",
+            "MAN-eq06/3. 일상 점검(시업 점검)",
+            "MAN-eq06/4. 정기 점검",
+            "MAN-eq06/6. 금형 교체(셋업)"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "가열기 히터 고장 알람 조치",
+            "equipmentCode": "eq06"
+          },
+          "error": false,
+          "top": [
+            "LAW-OSH-STANDARDS-RULE/제561조(환기장치의 설치 등)",
+            "LAW-OSH-STANDARDS-RULE/제562조(고열ㆍ폭염장해 예방 조치)",
+            "LAW-OSH-STANDARDS-RULE/제474조(가열응착 제품 등의 파쇄)",
+            "LAW-OSH-STANDARDS-RULE/제78조(환기장치의 가동)",
+            "MAN-eq06/2. 안전"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 3,
+      "ranks": [
+        null,
+        1,
+        null
+      ],
+      "hit": true,
+      "hit_on_call": 2,
+      "first_hit": false,
+      "cited": true,
+      "elapsed_s": 222.0,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "search_documents",
+        "search_documents",
+        "search_documents",
+        "list_equipment"
+      ]
+    },
+    {
+      "id": "Q08",
+      "group": "equipment-manual",
+      "question": "7호기(eq07) 계량이 안 끝나고 알람 떠서 섰어요. 루프랙 커버 V1 좌 찍던 중인데 뭐부터 봐야 돼요?",
+      "answer": "",
+      "searches": [
+        {
+          "arguments": {
+            "query": "사출기 계량 미완료 알람 정지 대응",
+            "limit": 8
+          },
+          "error": false,
+          "top": [
+            "MAN-eq03/5. 정지 사유와 조치",
+            "MAN-as01/5. 정지 사유와 조치",
+            "SOP-M-PC2-RH/7. 이상 시 조치",
+            "MAN-eq01/3. 일상 점검(시업 점검)",
+            "SOP-M-BM1-RH/2. 중점 관리 부위",
+            "MAN-eq01/7. 비상 정지와 복귀",
+            "DG-SHORT_SHOT/4. 먼저 확인할 순서",
+            "PRC-QUALITY-ANOMALY/3. 보고와 라인 정지"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "루프랙 커버 V1 좌 사출 작업표준서 이상 시 조치",
+            "documentType": "WORK_STANDARD",
+            "limit": 5
+          },
+          "error": false,
+          "top": [
+            "SOP-M-RC1-LH/1. 적용 범위",
+            "SOP-M-RC1-RH/1. 적용 범위",
+            "SOP-J-F-RC1-LH/1. 적용 범위",
+            "SOP-M-RC2-LH/1. 적용 범위",
+            "SOP-J-F-RC1-RH/1. 적용 범위"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 2,
+      "ranks": [
+        1,
+        null
+      ],
+      "hit": true,
+      "hit_on_call": 1,
+      "first_hit": true,
+      "cited": false,
+      "elapsed_s": 900.0,
+      "error": "TimeoutError: ",
+      "retried_after": [],
+      "tool_calls": []
+    },
+    {
+      "id": "Q09",
+      "group": "equipment-manual",
+      "question": "eq02 정기 점검에서 작동유 온도가 52도로 나왔습니다. 정상 범위 안에 드는지 알려 주세요.",
+      "answer": "**결론: 정상 범위(40~50℃)를 2℃ 넘은 값입니다.** 55℃를 넘지는 않아서 아직 오일 쿨러 점검 기준은 아닙니다.\n\n근거: eq02 설비 관리 기준서「3. 일상 점검(시업 점검)」— \"작동유 온도 | 40~50℃. 55℃를 넘으면 오일 쿨러 점검\"\n- 문서: eq02 사출성형기 설비 관리 기준서 (MAN-eq02)\n- 출처: https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/equipment-manual/MAN-eq02.md\n\n즉, 52℃는 기준 상한(50℃)을 벗어났으니 점검 시 확인이 필요한 값이며, 55℃를 넘기면 오일 쿨러 점검이 필요합니다.",
+      "searches": [
+        {
+          "arguments": {
+            "query": "작동유 온도 정상 범위",
+            "equipmentCode": "eq02"
+          },
+          "error": false,
+          "top": [
+            "MAN-eq02/3. 일상 점검(시업 점검)",
+            "SOP-M-WA1-LH/4. 성형 조건",
+            "SOP-M-PC2-RH/4. 성형 조건",
+            "SOP-M-RC1-RH/4. 성형 조건",
+            "SOP-M-RC2-RH/4. 성형 조건"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 1,
+      "ranks": [
+        1
+      ],
+      "hit": true,
+      "hit_on_call": 1,
+      "first_hit": true,
+      "cited": true,
+      "elapsed_s": 97.7,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "search_documents"
+      ]
+    },
+    {
+      "id": "Q10",
+      "group": "equipment-manual",
+      "question": "as06에 필러 커버 끝나고 그릴 몰딩 V2 지그로 바꿔 걸어야 되는데요, 지그 바꾸고 클립 끼우는 위치 맞추는 거까지 어떤 순서로 해요?",
+      "answer": "**결론: as06 설비 관리 기준서의 \"받침대 교체(셋업)\" 순서대로 하면 됩니다.** 지그(받침대) 교체는 보통 10~20분.\n\n**순서** (as06 조립기 설비 관리 기준서, \"6. 받침대 교체(셋업)\", [MAN-as06](https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/equipment-manual/MAN-as06.md))\n1. 운전을 멈추고 공압을 차단한다\n2. 받침대를 풀어 내리고 새 받침대(J-F-GM2)를 올려 위치 핀에 맞춘다\n3. 받침대 센서가 성형품을 감지하는지 본다\n4. 클립 공급기의 클립 품번이 작업표준서와 같은지 본다\n5. 초물 하나를 체결해 체결 상태와 외관을 확인한다\n\n**클립 끼우는 위치 관련**\n- 문서에 \"클립 끼움 위치 조정\" 전용 절은 없습니다. 기준서에 있는 것은 위 4·5번(품번 확인, 초물 1개 체결로 체결 상태·외관 확인)과, 클립 공급이 걸리면 \"걸린 클립을 빼고 공급기의 진동을 조정\"하는 것(as06 설비 관리 기준서, \"5. 정지 사유와 조치\", [MAN-as06](https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/equipment-manual/MAN-as06.md))뿐입니다.\n- 참고로 필러 커버 V2와 그릴 몰딩 V2는 클립 품번이 같은 고정 클립 A(R-CLIP-A)지만, 필러는 3개, 그릴 V2는 2개(그릴 몰딩 V2 조립 작업표준서, \"2. 부품\", [SOP-J-F-GM2](https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/work-standard/SOP-J-F-GM2.md))라, 초물 체결 때 1번→2번 순서로 들뜸 없이 끝까지 들어가는지 확인하는 게 위치 확인의 기준입니다(같은 문서 \"3. 작업 순서\", \"4. 체결 확인 기준\").\n\n**안전** (그릴 몰딩 V2 조립 작업표준서, \"6. 이상 시 조치와 안전\", [SOP-J-F-GM2](https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/work-standard/SOP-J-F-GM2.md))\n- 정비 전에는 공압을 차단하고 남은 압력을 뺀다. 코팅장갑과 보안경을 쓴다. 끼임에 주의한다.\n\n**교체 후 관리** (4M 변경점 관리 절차, \"6. 초물 검증과 초기 관리\", [PRC-4M-CHANGE](https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/procedure/PRC-4M-CHANGE.md))\n- 변경 뒤 첫 제품은 초물 검사를 하고, 변경한 작업일 동안은 중물 검사를 두 배로 늘린다. 이상이 없으면 다음 작업일부터 평소대로.\n\n시업 점검(공압 0.5~0.6MPa, 클립 공급기 막힘 없음, 비전 검사기 기준 샘플 합격 등)도 같은 기준서 \"3. 일상 점검(시업 점검)\"에 있습니다.",
+      "searches": [
+        {
+          "arguments": {
+            "query": "지그 교체 후 클립 끼우는 위치 조정 순서",
+            "equipmentCode": "as06",
+            "limit": 8
+          },
+          "error": false,
+          "top": [
+            "SOP-J-F-RC2-LH/3. 작업 순서",
+            "SOP-J-F-GM1/6. 이상 시 조치와 안전",
+            "SOP-J-F-GM1/3. 작업 순서",
+            "MAN-as06/6. 받침대 교체(셋업)",
+            "SOP-J-F-PC2-LH/3. 작업 순서",
+            "SOP-J-F-PC2-LH/4. 체결 확인 기준",
+            "SOP-J-F-RC1-LH/4. 체결 확인 기준",
+            "SOP-J-F-GM1/4. 체결 확인 기준"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "그릴 몰딩 V2 지그 교체 순서",
+            "equipmentCode": "as06",
+            "limit": 8
+          },
+          "error": false,
+          "top": [
+            "SOP-J-F-GM2/1. 적용 범위",
+            "SOP-J-F-GM2/3. 작업 순서",
+            "SOP-J-F-GM2/6. 이상 시 조치와 안전",
+            "SOP-J-F-GM2/2. 부품",
+            "SOP-M-GM2/3. 작업 순서",
+            "SOP-J-F-GM1/1. 적용 범위",
+            "SOP-M-GM2/1. 적용 범위",
+            "SOP-J-F-GM2/5. 외관 검사"
+          ]
+        },
+        {
+          "arguments": {
+            "equipmentCode": "as06",
+            "limit": 8,
+            "query": "클립 공급기 위치 조정 클립 끼움 위치 세팅"
+          },
+          "error": false,
+          "top": [
+            "SOP-J-F-RC1-LH/6. 이상 시 조치와 안전",
+            "SOP-J-F-GM1/2. 부품",
+            "SOP-J-F-PC2-LH/2. 부품",
+            "SOP-J-F-SM1-LH/2. 부품",
+            "SOP-J-F-BM1-LH/2. 부품",
+            "SOP-J-F-RC1-LH/2. 부품",
+            "SOP-J-F-PC2-RH/2. 부품",
+            "SOP-J-F-BM1-RH/2. 부품"
+          ]
+        },
+        {
+          "arguments": {
+            "equipmentCode": "as06",
+            "limit": 8,
+            "query": "받침대 교체 셋업 순서 초물 확인"
+          },
+          "error": false,
+          "top": [
+            "MAN-as06/6. 받침대 교체(셋업)",
+            "SOP-J-F-SM2-LH/3. 작업 순서",
+            "SOP-J-F-WA1-LH/3. 작업 순서",
+            "SOP-J-F-PC2-LH/3. 작업 순서",
+            "SOP-J-F-BM1-LH/3. 작업 순서",
+            "SOP-M-PC2-LH/7. 이상 시 조치",
+            "SOP-J-F-GM2/3. 작업 순서",
+            "DG-SINK_MARK/4. 먼저 확인할 순서"
+          ]
+        },
+        {
+          "arguments": {
+            "equipmentCode": "as06",
+            "limit": 10,
+            "query": "클립 공급기 위치 핀 조정 비전 검사기 교정"
+          },
+          "error": false,
+          "top": [
+            "SOP-J-F-PC2-LH/2. 부품",
+            "SOP-J-F-PC2-RH/2. 부품",
+            "SOP-J-F-PC2-RH/6. 이상 시 조치와 안전",
+            "MAN-as06/4. 정기 점검",
+            "SOP-J-F-GM1/2. 부품",
+            "SOP-J-F-GM2/2. 부품",
+            "SOP-J-F-BM1-RH/2. 부품",
+            "SOP-J-F-BM1-LH/2. 부품",
+            "SOP-J-F-SM1-LH/2. 부품",
+            "SOP-J-F-SM2-RH/2. 부품"
+          ]
+        },
+        {
+          "arguments": {
+            "equipmentCode": "as06",
+            "limit": 10,
+            "query": "시업 점검 일상 점검 순서"
+          },
+          "error": false,
+          "top": [
+            "MAN-as06/3. 일상 점검(시업 점검)",
+            "SOP-J-F-WA1-LH/3. 작업 순서",
+            "SOP-J-F-SM2-LH/3. 작업 순서",
+            "MAN-as06/4. 정기 점검",
+            "SOP-J-F-PC2-LH/3. 작업 순서",
+            "SOP-J-F-BM1-LH/3. 작업 순서",
+            "SOP-J-F-GM2/3. 작업 순서",
+            "LAW-OSH-STANDARDS-RULE/제555조(점검 결과의 기록)",
+            "LAW-OSH-STANDARDS-RULE/제206조(수리 등의 작업 시 조치)",
+            "LAW-OSH-STANDARDS-RULE/제176조(수리 등의 작업 시 조치)"
+          ]
+        },
+        {
+          "arguments": {
+            "equipmentCode": "as06",
+            "limit": 10,
+            "query": "클립 공급기 점검 막힘 클립 품번 확인"
+          },
+          "error": false,
+          "top": [
+            "SOP-J-F-RC1-RH/6. 이상 시 조치와 안전",
+            "SOP-J-F-RC1-RH/2. 부품",
+            "SOP-J-F-RC1-LH/2. 부품",
+            "SOP-J-F-BM1-RH/2. 부품",
+            "SOP-J-F-SM1-RH/2. 부품",
+            "SOP-J-F-RC2-RH/2. 부품",
+            "SOP-J-F-RC2-LH/2. 부품",
+            "SOP-J-F-BM1-LH/2. 부품",
+            "SOP-J-F-PC2-RH/2. 부품",
+            "SOP-J-F-SM1-LH/2. 부품"
+          ]
+        },
+        {
+          "arguments": {
+            "equipmentCode": "as06",
+            "limit": 10,
+            "query": "초물 검사 합격 기준 양산 시작"
+          },
+          "error": false,
+          "top": [
+            "PRC-4M-CHANGE/6. 초물 검증과 초기 관리",
+            "DG-STARTUP_SCRAP/5. 조건 조치",
+            "SOP-M-PC2-RH/5. 품질 확인",
+            "SOP-M-PC2-RH/3. 작업 순서",
+            "SOP-M-RC1-RH/5. 품질 확인",
+            "SOP-M-GM1/3. 작업 순서",
+            "SOP-M-PC2-RH/7. 이상 시 조치",
+            "LAW-SUBCONTRACT-ACT/제9조(검사의 기준ㆍ방법 및 시기)",
+            "SOP-M-PC2-RH/4. 성형 조건",
+            "DG-BURR/5. 조건 조치"
+          ]
+        },
+        {
+          "arguments": {
+            "equipmentCode": "as06",
+            "limit": 10,
+            "query": "클립 공급기 위치 조정 방법"
+          },
+          "error": false,
+          "top": [
+            "SOP-J-F-RC1-LH/6. 이상 시 조치와 안전",
+            "LAW-OSH-STANDARDS-RULE/제221조의4(잠금장치의 체결)",
+            "LAW-OSH-STANDARDS-RULE/제134조(방호장치의 조정)",
+            "MAN-as06/5. 정지 사유와 조치",
+            "SOP-J-F-RC1-LH/4. 체결 확인 기준",
+            "SOP-J-F-PC2-LH/4. 체결 확인 기준",
+            "LAW-OSH-STANDARDS-RULE/제212조(권상용 와이어로프의 길이 등)",
+            "LAW-OSH-STANDARDS-RULE/제547조(표면공급식 잠수작업 시 조치)",
+            "SOP-J-F-GM1/4. 체결 확인 기준",
+            "SOP-J-F-BM1-LH/4. 체결 확인 기준"
+          ]
+        },
+        {
+          "arguments": {
+            "equipmentCode": "as06",
+            "limit": 10,
+            "query": "비전 검사기 기준 샘플 합격 판정"
+          },
+          "error": false,
+          "top": [
+            "LAW-SUBCONTRACT-ACT/제9조(검사의 기준ㆍ방법 및 시기)",
+            "DG-STARTUP_SCRAP/2. 판정 조건",
+            "DG-SHORT_SHOT/2. 판정 조건",
+            "DG-BURR/2. 판정 조건",
+            "SOP-M-PC2-RH/5. 품질 확인",
+            "LAW-OSH-STANDARDS-RULE/제115조(비파괴검사의 실시)",
+            "SOP-M-RC1-RH/5. 품질 확인",
+            "SOP-M-PC2-RH/1. 적용 범위",
+            "DG-WELD_LINE/2. 판정 조건",
+            "PRC-QUALITY-ANOMALY/2. 이상 판단 기준"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 10,
+      "ranks": [
+        4,
+        null,
+        null,
+        1,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "hit": true,
+      "hit_on_call": 1,
+      "first_hit": true,
+      "cited": true,
+      "elapsed_s": 764.2,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "search_documents",
+        "search_documents",
+        "search_documents",
+        "search_documents",
+        "search_documents",
+        "search_documents",
+        "search_documents",
+        "search_documents",
+        "search_documents",
+        "search_documents"
+      ]
+    },
+    {
+      "id": "Q11",
+      "group": "work-standard",
+      "question": "M-RC2-RH 금형온도 설정값?",
+      "answer": "M-RC2-RH(루프랙 커버 V2 우)의 금형 온도 설정값은 **60℃**이고, 관리 범위는 **±5℃**입니다.\n\n근거: 《루프랙 커버 V2 우 사출 작업표준서》(SOP-M-RC2-RH) \"4. 성형 조건\" 절 — https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/work-standard/SOP-M-RC2-RH.md",
+      "searches": [
+        {
+          "arguments": {
+            "query": "금형온도 설정값",
+            "moldCode": "M-RC2-RH",
+            "limit": 5
+          },
+          "error": false,
+          "top": [
+            "DG-SHORT_SHOT/5. 조건 조치",
+            "DG-WELD_LINE/5. 조건 조치",
+            "DG-SINK_MARK/5. 조건 조치",
+            "SOP-M-RC2-RH/4. 성형 조건",
+            "MAN-eq14/3. 일상 점검(시업 점검)"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 1,
+      "ranks": [
+        4
+      ],
+      "hit": true,
+      "hit_on_call": 1,
+      "first_hit": true,
+      "cited": true,
+      "elapsed_s": 87.4,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "search_documents"
+      ]
+    },
+    {
+      "id": "Q12",
+      "group": "work-standard",
+      "question": "루프랙 커버 노즐 온도 몇 도?",
+      "answer": "**250℃ (관리 범위 ±5℃)**\n\n루프랙 커버 V1·V2 사출 작업표준서(성형 조건)에 실린더 온도 - 노즐 250℃, 관리 범위 ±5℃로 정해져 있습니다.\n\n근거:\n- 《루프랙 커버 V1 좌 사출 작업표준서》(SOP-M-RC1-LH) 4. 성형 조건 — https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/work-standard/SOP-M-RC1-LH.md (V1 우 SOP-M-RC1-RH와 동일)\n- 《루프랙 커버 V2 좌 사출 작업표준서》(SOP-M-RC2-LH) 4. 성형 조건 — https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/work-standard/SOP-M-RC2-LH.md (V2 우 SOP-M-RC2-RH와 동일)\n\n참고로 배럴 온도는 노즐 값과 견주고, 노즐 막힘 정지 시에는 노즐 온도를 확인 후 퍼지하는 것이 설비 관리 기준서의 조치입니다.",
+      "searches": [
+        {
+          "arguments": {
+            "query": "루프랙 커버 노즐 온도",
+            "documentType": "WORK_STANDARD"
+          },
+          "error": false,
+          "top": [
+            "SOP-M-RC1-LH/4. 성형 조건",
+            "SOP-M-RC2-LH/4. 성형 조건",
+            "SOP-M-RC2-LH/3. 작업 순서",
+            "SOP-M-SM2-LH/4. 성형 조건",
+            "SOP-M-RC2-LH/1. 적용 범위"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "루프랙 커버 노즐 온도 설정",
+            "documentType": "EQUIPMENT_MANUAL"
+          },
+          "error": false,
+          "top": [
+            "MAN-eq02/3. 일상 점검(시업 점검)",
+            "MAN-as05/1. 개요와 사양",
+            "MAN-eq03/5. 정지 사유와 조치",
+            "MAN-as03/2. 안전",
+            "MAN-eq06/2. 안전"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 2,
+      "ranks": [
+        1,
+        null
+      ],
+      "hit": true,
+      "hit_on_call": 1,
+      "first_hit": true,
+      "cited": true,
+      "elapsed_s": 144.8,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "search_documents",
+        "search_documents"
+      ]
+    },
+    {
+      "id": "Q13",
+      "group": "work-standard",
+      "question": "윈드실드 사이드 몰딩 V2 좌 성형품의 정상 사이클 타임은 몇 초인가요?",
+      "answer": "윈드실드 사이드 몰딩 V2 좌 성형품(S-SM2-LH)의 정상 사이클 타임은 **주 설비(eq03) 기준 57초**입니다. 보조 설비(eq05)로 만들면 62.7초(주 설비보다 10% 길음)입니다.\n\n근거: 《윈드실드 사이드 몰딩 V2 좌 사출 작업표준서》(SOP-M-SM2-LH) \"4. 성형 조건\" — 사이클 타임(주 설비) 57초, 사이클 타임(보조 설비) 62.7초. 출처: https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/work-standard/SOP-M-SM2-LH.md",
+      "searches": [
+        {
+          "arguments": {
+            "query": "윈드실드 사이드 몰딩 V2 좌 성형품 정상 사이클 타임",
+            "documentType": "WORK_STANDARD"
+          },
+          "error": false,
+          "top": [
+            "SOP-J-F-SM2-LH/1. 적용 범위",
+            "SOP-J-F-SM2-RH/1. 적용 범위",
+            "SOP-J-F-SM1-LH/1. 적용 범위",
+            "SOP-J-F-SM1-RH/1. 적용 범위",
+            "SOP-M-SM2-LH/1. 적용 범위"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "S-SM2-LH 사출 사이클 타임",
+            "moldCode": "M-SM2-LH"
+          },
+          "error": false,
+          "top": [
+            "SOP-M-SM2-LH/1. 적용 범위",
+            "SOP-M-SM2-LH/4. 성형 조건",
+            "MAN-eq02/6. 금형 교체(셋업)",
+            "MAN-eq08/1. 개요와 사양",
+            "MAN-eq05/1. 개요와 사양"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 2,
+      "ranks": [
+        null,
+        2
+      ],
+      "hit": true,
+      "hit_on_call": 2,
+      "first_hit": false,
+      "cited": true,
+      "elapsed_s": 126.4,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "search_documents",
+        "search_documents"
+      ]
+    },
+    {
+      "id": "Q14",
+      "group": "work-standard",
+      "question": "주간조 시작할 때 사이드 몰딩 V1 좌 첫 제품은 몇 개를 어떤 항목으로 검사하나요?",
+      "answer": "**결론: 1샷을 외관(미성형, 은줄, 버, 싱크마크, 웰드라인)과 색으로 검사합니다.**\n\n- 시업(주간조 시작), 금형 교체, 30분 넘은 정지 뒤에는 **초물 1샷**을 검사하고, 항목은 **외관(미성형, 은줄, 버, 싱크마크, 웰드라인)·색**입니다.\n- 초물 검사에 합격한 뒤 양산하며, 그 뒤 매 시 정각마다 중물 5개(외관), 작업지시 끝 종물 1샷(외관·색)을 검사합니다.\n\n근거: 「루프랙 커버 V1 우 사출 작업표준서」(SOP-M-RC1-RH) 5. 품질 확인 — 같은 절이 사이드 몰딩 V1 좌 작업표준서(SOP-M-SM1-LH)에도 동일하게 있습니다.\n출처: https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/work-standard/SOP-M-RC1-RH.md",
+      "searches": [
+        {
+          "arguments": {
+            "query": "첫 제품 검사 수량 검사 항목"
+          },
+          "error": false,
+          "top": [
+            "SOP-M-RC1-RH/5. 품질 확인",
+            "SOP-M-BM1-RH/5. 품질 확인",
+            "PRC-4M-CHANGE/6. 초물 검증과 초기 관리",
+            "DG-STARTUP_SCRAP/4. 먼저 확인할 순서",
+            "DG-STARTUP_SCRAP/5. 조건 조치"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 1,
+      "ranks": [
+        1
+      ],
+      "hit": true,
+      "hit_on_call": 1,
+      "first_hit": true,
+      "cited": true,
+      "elapsed_s": 106.5,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "search_documents"
+      ]
+    },
+    {
+      "id": "Q15",
+      "group": "defect-guide",
+      "question": "이번 주 eq01 사이드 몰딩에서 버가 계속 나와서 고객 출하 전에 잡아야 하는데, 형체력이나 사출 압력 쪽을 어떻게 손봐야 하는지 정리된 거 있어요?",
+      "answer": "네, 정리된 게 있습니다. **버 불량 조치 가이드(DG-BURR)** 에 형체력·사출압력 조치가 담겨 있어요.\n\n## 결론: 버는 \"압력 낮추기 + 형체력 확인\" 순서로 잡는다\n\n**조건 조치 순서** (DG-BURR §5 조건 조치)\n1. **사출 압력과 보압을 5%씩 낮추고** 수지 온도를 내린다\n2. **형체력을 확인한다** (형체력 부족이 버의 설비 쪽 원인)\n3. 금형 마모면 금형 수리를 맡긴다\n4. **한 번에 한 가지 조건만** 바꾸고 결과를 본 뒤 다음으로 간다\n5. 조건을 바꾸면 작업표준서와 달라지므로 **4M 변경점(방법)으로 기록**한다\n\n**먼저 확인할 순서** (DG-BURR §4)\n1. 버가 난 자리가 **파팅라인인지 핀 둘레인지** 본다\n2. 사출 압력·보압이 **설정값보다 높지 않은지** 본다\n3. 금형 파팅면에 **이물·마모**가 없는지 본다\n- 참고: 버는 공정값에 뚜렷한 흔적을 남기지 않는 경우가 많아 **외관 검사로** 찾는다\n\n**원인 후보(4M)** (DG-BURR §3)\n- 성형 조건: 사출 압력·보압 높음, 수지 온도 높음\n- 설비: **형체력 부족**, 금형판 평행도\n- 금형: 파팅라인 어긋남·마모, 벤트 너무 깊음\n- 재료: 점도 낮음\n\n## eq01 사이드 몰딩 기준값\n- **사출 압력 기준 140bar(±5%)** — 윈드실드 사이드 몰딩 V1 좌(S-SM1-LH) 성형 조건, SOP-M-SM1-LH §4\n- **eq01 형체력 850톤** — eq01 설비 관리 기준서 §1 (이 설비 금형: M-SM1-LH 주 설비)\n\n즉, 지금 사출압력이 140bar 기준보다 높게 뛰었는지 먼저 확인하고, 높으면 5%씩 낮추되 형체력(850톤)이 이 금형에 충분한지도 함께 보는 게 가이드 순서입니다.\n\n## 재발 방지·보고 (DG-BURR §6)\n- 원인을 찾으면 작업표준서나 설비 점검 항목을 고친다\n- 작업지시 불량률이 그 금형 예상 불량률을 넘거나, **한 번의 검사에서 같은 불량이 3개 이상**이면 품질 이상 처리 절차(PRC-QUALITY-ANOMALY)로 넘긴다\n\n---\n근거 문서\n- 버 불량 조치 가이드(DG-BURR) §3 원인(4M) / §4 먼저 확인할 순서 / §5 조건 조치 / §6 재발 방지와 보고 — https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/defect-guide/DG-BURR.md\n- 윈드실드 사이드 몰딩 V1 좌 사출 작업표준서(SOP-M-SM1-LH) §4 성형 조건 — https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/work-standard/SOP-M-SM1-LH.md\n- eq01 사출성형기 설비 관리 기준서(MAN-eq01) §1 개요와 사양 — https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/equipment-manual/MAN-eq01.md\n\n원하시면 eq01의 최근 버 불량 추이(어느 교대·시간에 몰렸는지)와 사출압력·보압 실측값을 함께 뽑아, 실제로 기준에서 얼마나 벗어났는지 확인해 드릴게요.",
+      "searches": [
+        {
+          "arguments": {
+            "query": "버(burr) 불량 원인 및 조치, 형체력 사출압력 조정",
+            "defectTypeCode": "BURR",
+            "limit": 8
+          },
+          "error": false,
+          "top": [
+            "DG-BURR/5. 조건 조치",
+            "DG-BURR/3. 원인(4M)",
+            "DG-BURR/4. 먼저 확인할 순서",
+            "SOP-M-BM1-RH/2. 중점 관리 부위",
+            "SOP-M-PC2-RH/2. 중점 관리 부위",
+            "MAN-eq04/5. 정지 사유와 조치",
+            "SOP-M-RC1-RH/2. 중점 관리 부위",
+            "DG-BURR/6. 재발 방지와 보고"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "사출압력 형체력 조정 기준 버 발생",
+            "limit": 8
+          },
+          "error": false,
+          "top": [
+            "DG-BURR/5. 조건 조치",
+            "SOP-M-PC2-RH/7. 이상 시 조치",
+            "DG-BURR/3. 원인(4M)",
+            "MAN-eq05/7. 비상 정지와 복귀",
+            "MAN-eq04/5. 정지 사유와 조치",
+            "MAN-eq04/3. 일상 점검(시업 점검)",
+            "SOP-M-PC2-RH/2. 중점 관리 부위",
+            "SOP-M-BM1-RH/2. 중점 관리 부위"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "사이드 몰딩 사출 성형 조건 사출압력 보압 형체력",
+            "equipmentCode": "eq01",
+            "limit": 5
+          },
+          "error": false,
+          "top": [
+            "DG-BURR/5. 조건 조치",
+            "SOP-M-SM1-LH/4. 성형 조건",
+            "SOP-M-SM2-LH/4. 성형 조건",
+            "SOP-M-SM2-LH/1. 적용 범위",
+            "SOP-M-SM2-RH/1. 적용 범위"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "적용 범위 설비 금형 품번",
+            "equipmentCode": "eq01",
+            "limit": 5
+          },
+          "error": false,
+          "top": [
+            "MAN-eq01/1. 개요와 사양",
+            "SOP-J-F-GM2/1. 적용 범위",
+            "SOP-J-F-GM1/1. 적용 범위",
+            "SOP-J-F-BM1-RH/1. 적용 범위",
+            "SOP-J-F-RC1-RH/1. 적용 범위"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 4,
+      "ranks": [
+        1,
+        1,
+        1,
+        null
+      ],
+      "hit": true,
+      "hit_on_call": 1,
+      "first_hit": true,
+      "cited": true,
+      "elapsed_s": 503.5,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "search_documents",
+        "search_documents",
+        "search_documents",
+        "search_documents"
+      ]
+    },
+    {
+      "id": "Q16",
+      "group": "defect-guide",
+      "question": "게이트 근처부터 흐름 따라 하얗게 반짝이는 가는 줄 여러 개",
+      "answer": "**결론: 은줄(실버 스트릭) 불량입니다.** 게이트 근처·흐름 방향·은백색 가는 줄이라는 설명이 은줄 정의와 일치합니다. 외관 A면이면 불합격입니다.\n\n**근거**\n- 은줄 불량 조치 가이드, 「1. 정의」: \"흐름 방향으로 은백색 줄이 보인다. 외관 A면이면 불합격이다. 별칭: 실버, 실버 스트릭, 스플레이.\" (https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/defect-guide/DG-SILVER_STREAK.md)\n\n**원인 가닥** — 게이트 근처·매 샷 같은 자리면 **수분(건조 부족)** 쪽을 먼저 의심합니다. (같은 문서 「4. 먼저 확인할 순서」)\n\n**먼저 확인할 순서** (은줄 불량 조치 가이드 「4. 먼저 확인할 순서」)\n1. 줄의 자리·모양 확인 — 게이트 근처 매 샷 같은 자리면 수분, 갈색이면 열분해, 충전 끝에 자리가 바뀌면 갇힌 공기\n2. 건조 온도(호퍼 온도)·건조 시간 확인 — 설정만 믿지 말고 수분계로 측정\n3. 불량 시작 시각에 부은 수지 LOT를 자재 투입 기록에서 확인\n4. 같은 LOT를 쓴 다른 설비에도 같은 시간대에 은줄이 났는지 확인 — 여럿이면 재료(LOT), 한 대뿐이면 설비·건조기 쪽\n5. LOT 의심 시 보류하고 공급사 성적서·남은 원료 수분 확인\n\n**조건 조치** (같은 문서 「5. 조건 조치」)\n- 수분 의심 → 건조 재확인, 의심 LOT 교체\n- 분해 의심 → 실린더 온도 5℃씩 하향, 체류 시간 단축\n- 공기 의심 → 사출 속도 하향\n- 한 번에 한 가지만 바꾸고 결과를 본 뒤 다음으로. 조건 변경은 4M 변경점(방법)으로 기록\n\n**재발 방지·보고** (같은 문서 「6. 재발 방지와 보고」)\n- 작업지시 불량률이 금형 예상 불량률을 넘거나, 한 검사에서 같은 불량 3개 이상이면 품질 이상 처리 절차(PRC-QUALITY-ANOMALY)로 이관\n\n---\n\n어느 설비·품목에서 났는지(설비 코드, 작업지시, 발생 시각) 알려주시면, 해당 설비의 자재 투입 LOT·공정값(호퍼 온도, 사출 속도, 충전 시간)과 같은 LOT 사용 설비 대조를 바로 확인해 드리겠습니다.",
+      "searches": [
+        {
+          "arguments": {
+            "query": "게이트 근처부터 흐름 방향 따라 하얗게 반짝이는 가는 줄 여러 개",
+            "limit": 5
+          },
+          "error": false,
+          "top": [
+            "DG-SILVER_STREAK/1. 정의",
+            "SOP-M-GM1/2. 중점 관리 부위",
+            "SOP-M-PC2-LH/2. 중점 관리 부위",
+            "DG-WELD_LINE/1. 정의",
+            "SOP-J-F-GM1/5. 외관 검사"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "은줄 실버 스트릭 원인 조치 방법",
+            "documentType": "DEFECT_GUIDE",
+            "defectTypeCode": "SILVER_STREAK",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "DG-SILVER_STREAK/1. 정의",
+            "DG-SILVER_STREAK/3. 원인(4M)",
+            "DG-SILVER_STREAK/4. 먼저 확인할 순서",
+            "DG-SILVER_STREAK/6. 재발 방지와 보고",
+            "DG-SILVER_STREAK/5. 조건 조치",
+            "DG-SILVER_STREAK/2. 판정 조건"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 2,
+      "ranks": [
+        1,
+        1
+      ],
+      "hit": true,
+      "hit_on_call": 1,
+      "first_hit": true,
+      "cited": true,
+      "elapsed_s": 153.4,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "search_documents",
+        "search_documents"
+      ]
+    },
+    {
+      "id": "Q17",
+      "group": "defect-guide",
+      "question": "eq03에서 사이드 몰딩 V2 미성형이 계속 나옵니다. 사출 압력은 이미 올려 봤는데 그대로입니다. 다음으로 무엇을 확인해야 하나요?",
+      "answer": "",
+      "searches": [
+        {
+          "arguments": {
+            "query": "사출성형 미성형 short shot 불량 원인 확인 순서",
+            "defectTypeCode": "SHORT_SHOT"
+          },
+          "error": false,
+          "top": [
+            "DG-SHORT_SHOT/4. 먼저 확인할 순서",
+            "MAN-eq01/5. 정지 사유와 조치",
+            "SOP-M-BM1-RH/2. 중점 관리 부위",
+            "DG-SHORT_SHOT/3. 원인(4M)",
+            "SOP-M-SM1-LH/2. 중점 관리 부위"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 1,
+      "ranks": [
+        1
+      ],
+      "hit": true,
+      "hit_on_call": 1,
+      "first_hit": true,
+      "cited": false,
+      "elapsed_s": 129.5,
+      "error": "OpenAIAPIError: Error code: 500 - Generation error: inference backend error: [metal::malloc] Attempting to allocate 71798369760 bytes which is greater than the maximum allowed buffer size of 30150672384 bytes.",
+      "retried_after": [
+        "OpenAIAPIError: Error code: 500 - Generation error: inference backend error: [metal::malloc] Attempting to allocate 71798369760 bytes which is greater than the maximum allowed buffer size of 30150672384 bytes.",
+        "OpenAIAPIError: Error code: 500 - Generation error: inference backend error: [metal::malloc] Attempting to allocate 71798369760 bytes which is greater than the maximum allowed buffer size of 30150672384 bytes."
+      ],
+      "tool_calls": []
+    },
+    {
+      "id": "Q18",
+      "group": "defect-guide",
+      "question": "웰드라인 한 번에 5개면 보고 대상?",
+      "answer": "네, 보고 대상입니다.\n\n**근거:** 《웰드라인 불량 조치 가이드》(DG-WELD_LINE) \"6. 재발 방지와 보고\" — \"작업지시의 불량률이 그 금형의 예상 불량률을 넘거나, **한 번의 검사에서 같은 불량이 3개 이상**이면 품질 이상 처리 절차(PRC-QUALITY-ANOMALY)로 넘긴다.\"\n\n출처: https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/defect-guide/DG-WELD_LINE.md\n\n웰드라인 5개는 \"한 번의 검사에서 같은 불량 3개 이상\" 기준(3개)을 넘으므로, 품질 이상 처리 절차(PRC-QUALITY-ANOMALY)로 넘겨야 합니다.",
+      "searches": [
+        {
+          "arguments": {
+            "query": "웰드라인 불량 개수 보고 대상 기준"
+          },
+          "error": false,
+          "top": [
+            "DG-WELD_LINE/6. 재발 방지와 보고",
+            "SOP-M-WA1-RH/2. 중점 관리 부위",
+            "SOP-M-GM1/2. 중점 관리 부위",
+            "SOP-M-BM1-RH/5. 품질 확인",
+            "DG-WELD_LINE/2. 판정 조건"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 1,
+      "ranks": [
+        null
+      ],
+      "hit": false,
+      "hit_on_call": null,
+      "first_hit": false,
+      "cited": false,
+      "elapsed_s": 95.3,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "search_documents"
+      ]
+    },
+    {
+      "id": "Q19",
+      "group": "defect-guide",
+      "question": "eq05에서 휠아치 몰딩 가다 바꾸고 첫 8쇼트 버렸는데, 오늘 불량률이 확 올라가 보여서요. 이거 원래 불량으로 잡히는 거 맞아요, 따로 빼서 보는 거예요?",
+      "answer": "",
+      "searches": [
+        {
+          "arguments": {
+            "query": "금형 교체 후 초기허용불량 첫 쇼트 불량 집계",
+            "limit": 5
+          },
+          "error": false,
+          "top": [
+            "DG-STARTUP_SCRAP/4. 먼저 확인할 순서",
+            "DG-STARTUP_SCRAP/5. 조건 조치",
+            "DG-STARTUP_SCRAP/1. 정의",
+            "DG-STARTUP_SCRAP/3. 원인(4M)",
+            "SOP-M-GM1/5. 품질 확인"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 1,
+      "ranks": [
+        3
+      ],
+      "hit": true,
+      "hit_on_call": 1,
+      "first_hit": true,
+      "cited": false,
+      "elapsed_s": 900.0,
+      "error": "TimeoutError: ",
+      "retried_after": [],
+      "tool_calls": []
+    },
+    {
+      "id": "Q20",
+      "group": "procedure",
+      "question": "eq05가 고장 나서 M-WA1-RH를 eq04로 잠깐 옮겨 찍으려고 하는데요, 형체력은 맞고 금형은 손 안 대요. 이것도 A사에 4M 올려야 돼요?",
+      "answer": "**네, A사에 고객 신고가 필요합니다.**\n\n근거:\n- **4M 변경점 관리 절차** (PRC-4M-CHANGE, \"3. 4M 변경 대상\"): \"설비 | 금형을 주 설비에서 보조 설비로 옮김 → 사내 기록, 초물 확인. **미리 승인받은 보조 설비가 아니면 고객 신고**\" ([출처](https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/procedure/PRC-4M-CHANGE.md))\n- **eq04 설비 관리 기준서** (MAN-eq04, \"1. 개요와 사양\"): eq04에 올리는 금형은 M-SM2-RH(주 설비)뿐이고, M-WA1-RH는 목록에 없습니다 ([출처](https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/equipment-manual/MAN-eq04.md))\n- **휠아치 몰딩 V1 우 사출 작업표준서** (SOP-M-WA1-RH, \"1. 적용 범위\"): M-WA1-RH의 설비는 \"주 설비 eq05\"만 적혀 있고 보조 설비로 승인된 설비가 없습니다 ([출처](https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/work-standard/SOP-M-WA1-RH.md))\n\n즉, 형체력(650톤)이 같고 금형을 손대지 않더라도, eq04는 M-WA1-RH의 미리 승인받은 보조 설비가 아니므로 **사내 기록 + 초물 확인 + 고객(A사) 신고**가 모두 해당됩니다.\n\n참고로 eq05의 M-WA1-RH 작업지시를 eq04로 옮기는 변경안을 올려드릴까요? 원하시면 옮길 작업지시 번호와 작업일을 알려주세요.",
+      "searches": [
+        {
+          "arguments": {
+            "query": "4M 변경 통보 금형 다른 설비로 이동",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "PRC-4M-CHANGE/3. 4M 변경 대상",
+            "DG-WELD_LINE/5. 조건 조치",
+            "DG-BURR/5. 조건 조치",
+            "PRC-4M-CHANGE/2. 책임",
+            "PRC-4M-CHANGE/1. 목적과 적용 범위",
+            "DG-SHORT_SHOT/5. 조건 조치",
+            "DG-SINK_MARK/5. 조건 조치",
+            "DG-STARTUP_SCRAP/3. 원인(4M)",
+            "MAN-eq09/1. 개요와 사양",
+            "MAN-eq05/1. 개요와 사양"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "금형 이설 다른 설비에서 성형 4M 변경 고객 통보",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "PRC-4M-CHANGE/3. 4M 변경 대상",
+            "MAN-eq09/1. 개요와 사양",
+            "MAN-eq08/1. 개요와 사양",
+            "DG-WELD_LINE/5. 조건 조치",
+            "DG-STARTUP_SCRAP/3. 원인(4M)",
+            "MAN-eq05/1. 개요와 사양",
+            "MAN-eq10/1. 개요와 사양",
+            "DG-SHORT_SHOT/5. 조건 조치",
+            "MAN-eq03/1. 개요와 사양",
+            "DG-SHORT_SHOT/3. 원인(4M)"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "eq04 사출성형기 설비 관리 기준서 M-WA1-RH 금형",
+            "equipmentCode": "eq04",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "MAN-eq04/1. 개요와 사양",
+            "SOP-M-WA1-RH/1. 적용 범위",
+            "SOP-M-WA1-LH/1. 적용 범위",
+            "SOP-M-SM1-RH/1. 적용 범위",
+            "SOP-M-RC1-RH/1. 적용 범위",
+            "MAN-eq04/4. 정기 점검",
+            "SOP-M-RC1-LH/1. 적용 범위",
+            "SOP-M-BM1-RH/1. 적용 범위",
+            "SOP-M-SM1-LH/1. 적용 범위",
+            "SOP-M-RC2-RH/1. 적용 범위"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 3,
+      "ranks": [
+        1,
+        1,
+        null
+      ],
+      "hit": true,
+      "hit_on_call": 1,
+      "first_hit": true,
+      "cited": true,
+      "elapsed_s": 279.4,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "search_documents",
+        "search_documents",
+        "search_documents"
+      ]
+    },
+    {
+      "id": "Q21",
+      "group": "procedure",
+      "question": "미성형 무더기, 어디 두고 누가 판정?",
+      "answer": "",
+      "searches": [
+        {
+          "arguments": {
+            "query": "미성형 무더기 보관 위치 판정 담당"
+          },
+          "error": false,
+          "top": [
+            "SOP-M-BM1-LH/2. 중점 관리 부위",
+            "DG-SHORT_SHOT/4. 먼저 확인할 순서",
+            "LAW-OSH-STANDARDS-RULE/제504조(보관)",
+            "LAW-OSH-STANDARDS-RULE/제444조(빈 용기 등의 관리)",
+            "DG-SHORT_SHOT/2. 판정 조건"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "불량품 무더기 보관 장소 지정",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "LAW-OSH-STANDARDS-RULE/제444조(빈 용기 등의 관리)",
+            "LAW-OSH-STANDARDS-RULE/제443조(관리대상 유해물질의 저장)",
+            "LAW-OSH-STANDARDS-RULE/제504조(보관)",
+            "LAW-OSH-STANDARDS-RULE/제423조(임시작업인 경우의 설비 특례)",
+            "LAW-OSH-STANDARDS-RULE/제424조(단시간작업인 경우의 설비 특례)",
+            "LAW-OSH-STANDARDS-RULE/제461조(용기 등)",
+            "LAW-OSH-STANDARDS-RULE/제425조(국소배기장치의 설비 특례)",
+            "LAW-OSH-STANDARDS-RULE/제246조(소각장)",
+            "LAW-OSH-STANDARDS-RULE/제234조(가스등의 용기)",
+            "LAW-OSH-STANDARDS-RULE/제245조(화기사용 장소의 화재 방지)"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "미성형 불량 판정 담당자 검사",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "SOP-M-BM1-LH/2. 중점 관리 부위",
+            "DG-SHORT_SHOT/6. 재발 방지와 보고",
+            "DG-SHORT_SHOT/2. 판정 조건",
+            "DG-SHORT_SHOT/4. 먼저 확인할 순서",
+            "DG-SHORT_SHOT/5. 조건 조치",
+            "DG-SHORT_SHOT/3. 원인(4M)",
+            "DG-SHORT_SHOT/1. 정의",
+            "MAN-eq01/5. 정지 사유와 조치",
+            "SOP-M-GM1/2. 중점 관리 부위",
+            "DG-STARTUP_SCRAP/2. 판정 조건"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "품질 이상 처리 절차 불량품 보관 장소",
+            "documentType": "PROCEDURE",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "PRC-QUALITY-ANOMALY/1. 목적과 적용 범위",
+            "PRC-QUALITY-ANOMALY/10. 재발 방지와 기록",
+            "PRC-QUALITY-ANOMALY/2. 이상 판단 기준",
+            "PRC-QUALITY-ANOMALY/4. 격리와 식별",
+            "PRC-QUALITY-ANOMALY/8. 유효성 확인과 해제",
+            "PRC-QUALITY-ANOMALY/6. 선별과 처분",
+            "PRC-QUALITY-ANOMALY/7. 원인 분석과 대책",
+            "PRC-QUALITY-ANOMALY/3. 보고와 라인 정지",
+            "PRC-QUALITY-ANOMALY/5. 영향 범위 확정",
+            "PRC-4M-CHANGE/2. 책임"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "미성형 무더기 불량품 적치 보관",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "SOP-M-BM1-RH/2. 중점 관리 부위",
+            "DG-SHORT_SHOT/6. 재발 방지와 보고",
+            "PRC-QUALITY-ANOMALY/10. 재발 방지와 기록",
+            "LAW-OSH-STANDARDS-RULE/제444조(빈 용기 등의 관리)",
+            "DG-BURR/6. 재발 방지와 보고",
+            "LAW-OSH-STANDARDS-RULE/제443조(관리대상 유해물질의 저장)",
+            "DG-STARTUP_SCRAP/6. 재발 방지와 보고",
+            "DG-SHORT_SHOT/4. 먼저 확인할 순서",
+            "MAN-eq03/5. 정지 사유와 조치",
+            "LAW-OSH-STANDARDS-RULE/제226조(물과의 접촉 금지)"
+          ]
+        },
+        {
+          "arguments": {
+            "limit": 10,
+            "query": "부적합품 보류 구역 적치 장소"
+          },
+          "error": false,
+          "top": [
+            "LAW-OSH-STANDARDS-RULE/제631조(불활성기체의 유입 방지)",
+            "LAW-OSH-STANDARDS-RULE/제243조(소화설비)",
+            "LAW-OSH-STANDARDS-RULE/제504조(보관)",
+            "LAW-OSH-STANDARDS-RULE/제234조(가스등의 용기)",
+            "LAW-OSH-STANDARDS-RULE/제463조(잠금장치 등)",
+            "LAW-OSH-STANDARDS-RULE/제417조(대피공간)",
+            "LAW-OSH-STANDARDS-RULE/제425조(국소배기장치의 설비 특례)",
+            "LAW-OSH-STANDARDS-RULE/제628조의2(이산화탄소를 사용하는 소화설비 및 소화용기에 대한 조치)",
+            "LAW-OSH-STANDARDS-RULE/제393조(화물의 적재)",
+            "LAW-OSH-STANDARDS-RULE/제634조(가스배관공사 등에 관한 조치)"
+          ]
+        },
+        {
+          "arguments": {
+            "limit": 10,
+            "query": "검사 담당 품질 판정 권한"
+          },
+          "error": false,
+          "top": [
+            "LAW-SUBCONTRACT-ACT/제9조(검사의 기준ㆍ방법 및 시기)",
+            "LAW-OSH-ACT/제165조(권한 등의 위임ㆍ위탁) (2/2)",
+            "LAW-OSH-ACT/제155조(노동감독관의 권한)",
+            "LAW-OSH-ACT/제127조(작업환경측정 신뢰성 평가)",
+            "LAW-OSH-ACT/제125조(작업환경측정)",
+            "LAW-OSH-ACT/제156조(공단 소속 직원의 검사 및 지도 등)",
+            "LAW-OSH-ACT/제165조(권한 등의 위임ㆍ위탁) (1/2)",
+            "LAW-OSH-ACT/제96조(안전검사기관)",
+            "LAW-OSH-ACT/제100조(자율안전검사기관)",
+            "LAW-OSH-ACT/제126조(작업환경측정기관)"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 7,
+      "ranks": [
+        null,
+        null,
+        null,
+        4,
+        null,
+        null,
+        null
+      ],
+      "hit": true,
+      "hit_on_call": 4,
+      "first_hit": false,
+      "cited": false,
+      "elapsed_s": 300.2,
+      "error": "OpenAIAPIError: Error code: 500 - Generation error: inference backend error: [METAL] Command buffer execution failed: Insufficient Memory (00000008:kIOGPUCommandBufferCallbackErrorOutOfMemory).",
+      "retried_after": [
+        "OpenAIAPIError: Error code: 500 - Generation error: inference backend error: [METAL] Command buffer execution failed: Insufficient Memory (00000008:kIOGPUCommandBufferCallbackErrorOutOfMemory).",
+        "OpenAIAPIError: Error code: 500 - Generation error: inference backend error: [METAL] Command buffer execution failed: Insufficient Memory (00000008:kIOGPUCommandBufferCallbackErrorOutOfMemory)."
+      ],
+      "tool_calls": []
+    },
+    {
+      "id": "Q22",
+      "group": "field-words",
+      "question": "벨트라인 몰딩 두꺼운 쪽에 히케가 자꾸 져요. 보압 좀 올려 봤는데 이거 어떻게 잡아요?",
+      "answer": "결론부터: 보압 올리는 건 맞는 방향이지만, 가이드는 **한 번에 한 가지 조건만 바꾸고 결과를 본 뒤 다음으로 가라**고 합니다. 이미 보압을 올렸으니 그 결과를 먼저 확인하고, 안 잡히면 아래 순서로 가세요.\n\n**1. 먼저 쿠션을 확인하세요 (가장 흔한 함정)**\n- \"쿠션이 0이면 보압이 전달되지 않음\" — 보압을 아무리 올려도 쿠션이 없으면 두꺼운 부위에 안 먹습니다.\n- 벨트라인 표준 쿠션은 **6mm ±1mm** (SOP-M-BM1-LH, 4. 성형 조건). 이 범위에 안 들어오면 계량(shot)을 늘려 쿠션을 확보.\n\n**2. 보압만으론 안 잡히면 → 금형 온도를 5℃씩 내린다**\n- 가이드 조건 조치: \"보압과 보압 시간을 늘리고 금형 온도를 5℃씩 내린다.\"\n- 벨트라인 표준 금형 온도 **40℃ ±5℃** → 35℃로 한 단계만 내리고 결과 확인.\n- 보압 **시간**도 함께 보세요. 압력만 올리고 시간이 짧으면 보스가 식기 전에 풀려 다시 꺼집니다.\n\n**3. 주의: 보압을 계속 올리면 버(플래시)가 생길 수 있다**\n- 버 가이드: \"사출 압력과 보압이 높음\"이 버 원인 후보. 보압만 계속 올리면 게이트/파팅라인에서 버가 나올 수 있으니, 온도 쪽 레버를 병행하세요.\n\n**4. 조건을 바꿨으면 기록**\n- 조건을 바꾸면 작업표준서 성형 조건과 달라지므로 **4M 변경점(방법)으로 기록**해야 합니다.\n\n참고로 싱크마크는 공정값에 뚜렷한 흔적을 남기지 않는 경우가 많아, 공정값(보압/온도)이 정상 범위여도 외관으로만 나타날 수 있습니다.\n\n근거:\n- 싱크마크 불량 조치 가이드(DG-SINK_MARK) — \"4. 먼저 확인할 순서\", \"5. 조건 조치\", \"3. 원인(4M)\" · https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/defect-guide/DG-SINK_MARK.md\n- 벨트라인 몰딩 V1 좌 사출 작업표준서(SOP-M-BM1-LH) — \"4. 성형 조건\" · https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/work-standard/SOP-M-BM1-LH.md\n- 버 불량 조치 가이드(DG-BURR) — \"3. 원인(4M)\" · https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/defect-guide/DG-BURR.md\n\n원하시면 벨트라인 설비(어느 사출기인지)를 알려주세요. 최근 공정값(쿠션, 금형 온도, 보압)과 히케 불량 추이를 시간별로 뽑아, 지금 쿠션이 0에 가깝거나 온도가 높은지 확인해 드리겠습니다.",
+      "searches": [
+        {
+          "arguments": {
+            "query": "사출성형 두꺼운 부위 히케 싱크마크 발생 원인 보압 보온对策",
+            "documentType": "DEFECT_GUIDE",
+            "limit": 8
+          },
+          "error": false,
+          "top": [
+            "DG-SINK_MARK/1. 정의",
+            "DG-SINK_MARK/3. 원인(4M)",
+            "DG-SINK_MARK/5. 조건 조치",
+            "DG-SINK_MARK/4. 먼저 확인할 순서",
+            "DG-SILVER_STREAK/3. 원인(4M)",
+            "DG-BURR/3. 원인(4M)",
+            "DG-BURR/5. 조건 조치",
+            "DG-STARTUP_SCRAP/3. 원인(4M)"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "sink mark thick section holding pressure mold temperature",
+            "limit": 8
+          },
+          "error": false,
+          "top": [
+            "SOP-M-SM1-LH/4. 성형 조건",
+            "SOP-M-SM2-LH/4. 성형 조건",
+            "SOP-M-GM1/4. 성형 조건",
+            "SOP-M-SM1-LH/3. 작업 순서",
+            "SOP-M-BM1-LH/4. 성형 조건",
+            "SOP-M-RC2-LH/4. 성형 조건",
+            "SOP-M-RC1-LH/4. 성형 조건",
+            "SOP-M-WA1-LH/4. 성형 조건"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 2,
+      "ranks": [
+        3,
+        null
+      ],
+      "hit": true,
+      "hit_on_call": 1,
+      "first_hit": true,
+      "cited": true,
+      "elapsed_s": 443.4,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "search_documents",
+        "search_documents",
+        "list_equipment",
+        "list_work_orders"
+      ]
+    },
+    {
+      "id": "Q23",
+      "group": "field-words",
+      "question": "야간조 시마이 전에 가다 내리고 다음 거 올려놨는데, 시사출 몇 개 빼고 바로 양산 들어가도 되나? 뭐 보고 넘어가야 돼?",
+      "answer": "**아니요, 시사출 몇 개만 빼고 바로 양산은 안 됩니다.** 기준서는 \"시사출한 뒤 **처음 5샷은 초기허용불량으로 버리고 초물 검사 합격 뒤** 양산한다\"고 정해놨습니다.\n\n넘어가야 할 순서:\n\n1. **금형 온도·배럴 온도가 설정값에 들었는지** 확인\n2. **퍼지를 충분히 했는지** 확인 (정지 시간에 비례해 퍼지)\n3. **처음 5샷을 초기허용불량으로 버림**\n4. **초물 검사 1샷** — 외관(미성형, 은줄, 버, 싱크마크, 웰드라인)과 색을 보고 **합격해야 양산**\n\n근거:\n- 《사출성형기 설비 관리 기준서》(MAN-eq01, 전 설비 공통) \"6. 금형 교체(셋업)\" — 7단계: \"시사출한 뒤 처음 5샷은 초기허용불량으로 버리고 초물 검사 합격 뒤 양산한다\" · https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/equipment-manual/MAN-eq01.md\n- 《초기허용불량 불량 조치 가이드》(DG-STARTUP_SCRAP) \"4. 먼저 확인할 순서\" — 금형 온도·배럴 온도 설정값 도달, 퍼지 충분 여부 · https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/defect-guide/DG-STARTUP_SCRAP.md\n- 《사출 작업표준서》(SOP) \"5. 품질 확인\" — 초물: 시업·금형 교체·30분 넘은 정지 뒤 1샷, 외관+색 · https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/work-standard/SOP-M-RC2-RH.md\n\n초물에서 불량이 나오면 해당 불량 유형(미성형, 은줄 등)의 불량 조치 가이드 순서대로 원인을 보고, 조건을 바꿨으면 4M 변경점(방법)으로 기록해야 합니다.",
+      "searches": [
+        {
+          "arguments": {
+            "query": "금형 교체 후 시사출 몇 개 빼고 양산 시작해도 되나",
+            "limit": 8
+          },
+          "error": false,
+          "top": [
+            "MAN-eq01/6. 금형 교체(셋업)",
+            "DG-STARTUP_SCRAP/1. 정의",
+            "DG-BURR/5. 조건 조치",
+            "SOP-M-RC2-RH/5. 품질 확인",
+            "SOP-M-RC1-LH/5. 품질 확인",
+            "MAN-eq08/5. 정지 사유와 조치",
+            "DG-STARTUP_SCRAP/5. 조건 조치",
+            "DG-STARTUP_SCRAP/4. 먼저 확인할 순서"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "금형 교체 후 양산 시작 전 확인 사항",
+            "limit": 8
+          },
+          "error": false,
+          "top": [
+            "MAN-eq04/6. 금형 교체(셋업)",
+            "DG-STARTUP_SCRAP/4. 먼저 확인할 순서",
+            "DG-BURR/5. 조건 조치",
+            "DG-SHORT_SHOT/4. 먼저 확인할 순서",
+            "SOP-M-GM2/5. 품질 확인",
+            "DG-WELD_LINE/5. 조건 조치",
+            "DG-SINK_MARK/5. 조건 조치",
+            "SOP-M-RC1-RH/5. 품질 확인"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 2,
+      "ranks": [
+        1,
+        1
+      ],
+      "hit": true,
+      "hit_on_call": 1,
+      "first_hit": true,
+      "cited": true,
+      "elapsed_s": 213.9,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "search_documents",
+        "search_documents"
+      ]
+    },
+    {
+      "id": "Q24",
+      "group": "field-words",
+      "question": "새벽 3시인데 2호기 노즐 히터 온도 안 올라옴 설정 240 현재 180 보전 퇴근함 뭐부터",
+      "answer": "**결론: 2호기(eq02)는 지금 IDLE이고 오늘(2026-12-06) 작업지시가 없어 생산 영향은 없습니다. 순서는 ①열전대 재접속 → ②SSR 확인 → ③온도가 늦게만 오르면 히터 밴드 교체.**\n\n**지금 상태**\n- eq02: IDLE (2026-12-01 04:00부터), 현재 작업지시 없음, 최근 2일 사이클 0건 → 양산 중이 아니므로 서두를 생산 리스크는 없습니다.\n\n**조치 순서** (설비 관리 기준서 \"5. 정지 사유와 조치\")\n1. **열전대**: 실측 온도와 설정 온도를 비교하고 열전대를 다시 단다 (위치·접촉 불량, 5~30분).\n2. **SSR**: 온도가 전혀 안 오르면 SSR 고장 후보.\n3. **히터 밴드**: 온도가 늦게만 오르면 해당 구간 밴드 단선(수명·과열) → 밴드 교체 (1~4시간).\n4. 재가동 뒤 **처음 5샷을 초기허용불량으로 버리고 초물을 확인**한다 (30분 넘게 멈춘 뒤 재가동 시).\n\n**근거**\n- 설비 관리 기준서(MAN-eq03, eq02에도 동일 조항), \"5. 정지 사유와 조치\" — https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/equipment-manual/MAN-eq03.md\n- 초기허용불량 불량 조치 가이드(DG-STARTUP_SCRAP), \"3. 원인(4M)\" — 설비 원인 후보로 \"노즐 흘림, 히터가 아직 안정되지 않음\" — https://github.com/sukangpunch/mini-erp-mes/blob/main/core/documents/defect-guide/DG-STARTUP_SCRAP.md\n\n참고: 작업표준서상 배럴 온도는 노즐 설정과 견줘 관리합니다(품목별 노즐 설정 220~250℃, ±5℃). 240℃ 설정이면 해당 품목 조건인지도 확인하세요.",
+      "searches": [
+        {
+          "arguments": {
+            "query": "노즐 히터 온도가 설정값에 도달하지 않을 때 조치 순서",
+            "limit": 8
+          },
+          "error": false,
+          "top": [
+            "SOP-M-WA1-LH/3. 작업 순서",
+            "SOP-M-GM2/3. 작업 순서",
+            "LAW-OSH-STANDARDS-RULE/제560조(온도ㆍ습도 조절 등)",
+            "DG-STARTUP_SCRAP/3. 원인(4M)",
+            "SOP-M-GM1/4. 성형 조건",
+            "SOP-M-BM1-LH/4. 성형 조건",
+            "SOP-M-WA1-LH/4. 성형 조건",
+            "MAN-eq03/5. 정지 사유와 조치"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 1,
+      "ranks": [
+        8
+      ],
+      "hit": false,
+      "hit_on_call": null,
+      "first_hit": false,
+      "cited": false,
+      "elapsed_s": 481.5,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "list_equipment",
+        "search_documents",
+        "get_equipment_status_history",
+        "get_process_trend",
+        "list_work_orders"
+      ]
+    },
+    {
+      "id": "Q25",
+      "group": "field-words",
+      "question": "eq01 flash 많아요. check 뭐?",
+      "answer": "도구를 여러 번 불렀지만 답을 만들지 못했습니다. 질문을 좁혀 다시 물어 주세요.",
+      "searches": [
+        {
+          "arguments": {
+            "query": "flash 플래시 불량 원인 점검 조치",
+            "defectTypeCode": "FLASH",
+            "limit": 8
+          },
+          "error": true,
+          "top": []
+        },
+        {
+          "arguments": {
+            "query": "플래시 flash 불량",
+            "limit": 8
+          },
+          "error": false,
+          "top": [
+            "DG-BURR/1. 정의",
+            "DG-STARTUP_SCRAP/2. 판정 조건",
+            "DG-STARTUP_SCRAP/4. 먼저 확인할 순서",
+            "DG-SHORT_SHOT/4. 먼저 확인할 순서",
+            "SOP-M-BM1-RH/2. 중점 관리 부위",
+            "DG-SHORT_SHOT/2. 판정 조건",
+            "DG-BURR/2. 판정 조건",
+            "DG-SILVER_STREAK/1. 정의"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "버 플래시 발생 원인 사출 압력 금형 점검 순서",
+            "documentType": "DEFECT_GUIDE",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "DG-BURR/4. 먼저 확인할 순서",
+            "DG-BURR/3. 원인(4M)",
+            "DG-BURR/5. 조건 조치",
+            "DG-STARTUP_SCRAP/4. 먼저 확인할 순서",
+            "DG-SHORT_SHOT/4. 먼저 확인할 순서",
+            "DG-BURR/6. 재발 방지와 보고",
+            "DG-STARTUP_SCRAP/3. 원인(4M)",
+            "DG-SHORT_SHOT/3. 원인(4M)",
+            "DG-STARTUP_SCRAP/6. 재발 방지와 보고",
+            "DG-SHORT_SHOT/6. 재발 방지와 보고"
+          ]
+        }
+      ],
+      "answerable": true,
+      "search_count": 3,
+      "ranks": [
+        null,
+        null,
+        1
+      ],
+      "hit": true,
+      "hit_on_call": 3,
+      "first_hit": false,
+      "cited": false,
+      "elapsed_s": 223.7,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "list_equipment",
+        "get_defect_summary",
+        "search_documents",
+        "get_defect_summary",
+        "search_documents",
+        "search_documents",
+        "get_defect_summary",
+        "list_work_orders"
+      ]
+    },
+    {
+      "id": "Q26",
+      "group": "no-answer",
+      "question": "eq07 지금 몇 개 찍었어요?",
+      "answer": "**결론: eq07(사출기 07)은 지금 아무것도 찍고 있지 않습니다.**\n\n- 현재 상태: **IDLE(대기)** — 2026-12-01 04:00부터 대기 중\n- 걸린 작업지시: 없음\n- 최근 작업일(12-01 ~ 12-06) 작업지시: 모두 없음\n\n즉, 12-01 04:00 이후 생산이 없으므로 오늘(2026-12-06) 생산량은 **0개**입니다.",
+      "searches": [],
+      "answerable": false,
+      "elapsed_s": 169.1,
+      "error": null,
+      "retried_after": [],
+      "tool_calls": [
+        "list_equipment",
+        "list_work_orders",
+        "list_work_orders",
+        "get_equipment_status_history",
+        "get_equipment_status_history",
+        "list_work_orders",
+        "list_work_orders",
+        "list_work_orders",
+        "list_work_orders"
+      ]
+    },
+    {
+      "id": "Q27",
+      "group": "no-answer",
+      "question": "재료가 PC/ABS일 때 권장되는 금형 온도 범위는 몇 도인가요?",
+      "answer": "",
+      "searches": [
+        {
+          "arguments": {
+            "query": "PC/ABS 금형 온도 권장 범위"
+          },
+          "error": false,
+          "top": [
+            "SOP-M-BM1-LH/4. 성형 조건",
+            "SOP-M-RC1-LH/4. 성형 조건",
+            "SOP-M-RC2-LH/4. 성형 조건",
+            "SOP-M-WA1-LH/4. 성형 조건",
+            "SOP-M-SM1-LH/4. 성형 조건"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "PC/ABS 수지 금형 온도",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "DG-SHORT_SHOT/5. 조건 조치",
+            "SOP-M-BM1-LH/4. 성형 조건",
+            "DG-WELD_LINE/5. 조건 조치",
+            "SOP-M-RC1-LH/4. 성형 조건",
+            "SOP-M-SM2-RH/4. 성형 조건",
+            "SOP-M-SM1-LH/4. 성형 조건",
+            "SOP-M-RC2-RH/4. 성형 조건",
+            "SOP-M-PC2-RH/4. 성형 조건",
+            "SOP-M-WA1-LH/4. 성형 조건",
+            "SOP-M-GM2/4. 성형 조건"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "PC/ABS 수지 성형 조건 금형 온도 권장",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "DG-SHORT_SHOT/5. 조건 조치",
+            "DG-BURR/5. 조건 조치",
+            "DG-WELD_LINE/5. 조건 조치",
+            "SOP-M-BM1-LH/4. 성형 조건",
+            "SOP-M-RC1-LH/4. 성형 조건",
+            "SOP-M-RC2-LH/4. 성형 조건",
+            "SOP-M-PC2-LH/4. 성형 조건",
+            "SOP-M-SM1-LH/4. 성형 조건",
+            "SOP-M-WA1-LH/4. 성형 조건",
+            "DG-SINK_MARK/5. 조건 조치"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "PC/ABS",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "SOP-J-F-PC2-RH/2. 부품",
+            "LAW-OSH-STANDARDS-RULE/제205조(붐 등의 강하에 의한 위험 방지)",
+            "SOP-J-F-PC2-LH/2. 부품",
+            "LAW-OSH-STANDARDS-RULE/제297조(부식성 액체의 압송설비)",
+            "MAN-as01/1. 개요와 사양",
+            "MAN-as05/1. 개요와 사양",
+            "LAW-OSH-STANDARDS-RULE/제301조(전기 기계ㆍ기구 등의 충전부 방호)",
+            "SOP-J-F-PC2-RH/1. 적용 범위",
+            "MAN-as04/1. 개요와 사양",
+            "MAN-as06/1. 개요와 사양"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "수지 종류별 금형 온도 권장 범위 PC ABS",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "DG-SHORT_SHOT/5. 조건 조치",
+            "DG-STARTUP_SCRAP/3. 원인(4M)",
+            "DG-BURR/5. 조건 조치",
+            "DG-BURR/3. 원인(4M)",
+            "DG-WELD_LINE/5. 조건 조치",
+            "DG-SHORT_SHOT/3. 원인(4M)",
+            "LAW-OSH-STANDARDS-RULE/제234조(가스등의 용기)",
+            "DG-SINK_MARK/5. 조건 조치",
+            "SOP-M-BM1-LH/4. 성형 조건",
+            "DG-SINK_MARK/3. 원인(4M)"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "원자재 수지 PC/ABS 건조 온도",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "SOP-M-RC1-LH/4. 성형 조건",
+            "SOP-M-RC2-LH/4. 성형 조건",
+            "SOP-M-SM1-LH/4. 성형 조건",
+            "SOP-M-SM2-LH/4. 성형 조건",
+            "SOP-M-BM1-LH/4. 성형 조건",
+            "SOP-M-PC2-RH/4. 성형 조건",
+            "SOP-M-WA1-LH/4. 성형 조건",
+            "SOP-M-GM2/4. 성형 조건",
+            "SOP-M-PC2-LH/3. 작업 순서",
+            "SOP-M-SM2-LH/3. 작업 순서"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "PC/ABS 수지 재료 성형품",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "SOP-J-F-PC2-RH/2. 부품",
+            "SOP-J-F-PC2-LH/2. 부품",
+            "SOP-J-F-RC1-LH/2. 부품",
+            "SOP-J-F-RC1-RH/2. 부품",
+            "SOP-J-F-RC2-RH/2. 부품",
+            "SOP-J-F-RC2-LH/2. 부품",
+            "SOP-J-F-SM1-RH/2. 부품",
+            "SOP-J-F-SM2-RH/2. 부품",
+            "SOP-J-F-BM1-RH/2. 부품",
+            "SOP-J-F-SM1-LH/2. 부품"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "수지 재료 종류 PC ABS PP",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "SOP-M-PC2-RH/1. 적용 범위",
+            "SOP-M-PC2-LH/1. 적용 범위",
+            "SOP-J-F-PC2-RH/2. 부품",
+            "LAW-OSH-STANDARDS-RULE/제259조(밸브 등의 재질)",
+            "SOP-J-F-PC2-LH/2. 부품",
+            "SOP-J-F-SM1-RH/2. 부품",
+            "SOP-J-F-SM2-RH/2. 부품",
+            "DG-BURR/3. 원인(4M)",
+            "SOP-M-BM1-LH/6. 착색 관리",
+            "SOP-M-BM1-LH/1. 적용 범위"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "PC/ABS 원재료",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "SOP-J-F-PC2-RH/2. 부품",
+            "SOP-M-PC2-RH/1. 적용 범위",
+            "SOP-M-PC2-LH/1. 적용 범위",
+            "SOP-J-F-PC2-LH/2. 부품",
+            "SOP-M-RC1-RH/1. 적용 범위",
+            "SOP-J-F-RC1-RH/2. 부품",
+            "SOP-M-RC1-LH/1. 적용 범위",
+            "SOP-J-F-PC2-RH/1. 적용 범위",
+            "SOP-J-F-SM1-RH/2. 부품",
+            "SOP-M-RC2-RH/1. 적용 범위"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "PC ABS 수지 원재료 성형 조건",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "DG-SHORT_SHOT/5. 조건 조치",
+            "DG-BURR/5. 조건 조치",
+            "SOP-M-RC1-LH/4. 성형 조건",
+            "SOP-M-RC2-LH/4. 성형 조건",
+            "SOP-M-BM1-LH/4. 성형 조건",
+            "SOP-M-PC2-LH/4. 성형 조건",
+            "SOP-M-WA1-LH/4. 성형 조건",
+            "SOP-M-SM1-LH/4. 성형 조건",
+            "SOP-M-GM1/4. 성형 조건",
+            "DG-SINK_MARK/5. 조건 조치"
+          ]
+        }
+      ],
+      "answerable": false,
+      "elapsed_s": 365.7,
+      "error": "OpenAIAPIError: Error code: 500 - Generation error: inference backend error: [metal::malloc] Attempting to allocate 56880565248 bytes which is greater than the maximum allowed buffer size of 30150672384 bytes.",
+      "retried_after": [
+        "OpenAIAPIError: Error code: 500 - Generation error: inference backend error: [metal::malloc] Attempting to allocate 56880565248 bytes which is greater than the maximum allowed buffer size of 30150672384 bytes.",
+        "OpenAIAPIError: Error code: 500 - Generation error: inference backend error: [metal::malloc] Attempting to allocate 56880565248 bytes which is greater than the maximum allowed buffer size of 30150672384 bytes."
+      ],
+      "tool_calls": []
+    },
+    {
+      "id": "Q28",
+      "group": "no-answer",
+      "question": "PA66 GF30 건조 조건?",
+      "answer": "",
+      "searches": [
+        {
+          "arguments": {
+            "query": "PA66 GF30 건조 조건"
+          },
+          "error": false,
+          "top": [
+            "SOP-M-PC2-RH/4. 성형 조건",
+            "SOP-M-RC1-RH/4. 성형 조건",
+            "SOP-M-GM1/4. 성형 조건",
+            "SOP-M-RC2-RH/4. 성형 조건",
+            "SOP-M-BM1-RH/4. 성형 조건"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "PA66 GF30 수지 건조 온도 시간",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "SOP-M-RC1-RH/4. 성형 조건",
+            "SOP-M-RC2-RH/4. 성형 조건",
+            "SOP-M-PC2-RH/4. 성형 조건",
+            "SOP-M-SM2-RH/4. 성형 조건",
+            "SOP-M-BM1-RH/4. 성형 조건",
+            "SOP-M-SM1-RH/4. 성형 조건",
+            "SOP-M-GM1/4. 성형 조건",
+            "SOP-M-WA1-RH/4. 성형 조건",
+            "SOP-M-PC2-RH/3. 작업 순서",
+            "SOP-M-GM1/3. 작업 순서"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "PA66 GF30 원료 수지",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "SOP-M-GM1/6. 착색 관리",
+            "SOP-M-RC1-RH/6. 착색 관리",
+            "SOP-M-PC2-RH/3. 작업 순서",
+            "SOP-M-PC2-RH/1. 적용 범위",
+            "SOP-M-GM1/3. 작업 순서",
+            "SOP-M-GM1/1. 적용 범위",
+            "SOP-J-F-PC2-RH/1. 적용 범위",
+            "SOP-M-PC2-LH/1. 적용 범위",
+            "SOP-M-GM2/1. 적용 범위",
+            "SOP-M-RC1-RH/1. 적용 범위"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "PA66 GF30 원재료 적용 범위",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "SOP-M-GM1/1. 적용 범위",
+            "SOP-J-F-GM2/1. 적용 범위",
+            "SOP-J-F-GM1/1. 적용 범위",
+            "SOP-M-GM2/1. 적용 범위",
+            "SOP-J-F-PC2-RH/1. 적용 범위",
+            "SOP-M-RC1-RH/1. 적용 범위",
+            "SOP-M-PC2-RH/1. 적용 범위",
+            "SOP-M-RC1-LH/1. 적용 범위",
+            "SOP-M-RC2-RH/1. 적용 범위",
+            "SOP-J-F-RC1-RH/1. 적용 범위"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "PA66 GF30 원재료 적용 범위",
+            "limit": 10,
+            "documentType": "WORK_STANDARD"
+          },
+          "error": false,
+          "top": [
+            "SOP-M-GM1/1. 적용 범위",
+            "SOP-J-F-GM2/1. 적용 범위",
+            "SOP-J-F-GM1/1. 적용 범위",
+            "SOP-M-GM2/1. 적용 범위",
+            "SOP-J-F-PC2-RH/1. 적용 범위",
+            "SOP-M-RC1-RH/1. 적용 범위",
+            "SOP-M-PC2-RH/1. 적용 범위",
+            "SOP-M-RC1-LH/1. 적용 범위",
+            "SOP-M-RC2-RH/1. 적용 범위",
+            "SOP-J-F-RC1-RH/1. 적용 범위"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "PA66 GF30",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "LAW-OSH-STANDARDS-RULE/제667조(컴퓨터 단말기 조작업무에 대한 조치)",
+            "LAW-OSH-STANDARDS-RULE/제293조(가스집합용접장치의 배관)",
+            "SOP-M-GM1/1. 적용 범위",
+            "SOP-J-F-GM2/1. 적용 범위",
+            "SOP-J-F-PC2-RH/1. 적용 범위",
+            "SOP-J-F-GM1/1. 적용 범위",
+            "SOP-M-GM2/1. 적용 범위",
+            "SOP-M-PC2-RH/1. 적용 범위",
+            "LAW-OSH-STANDARDS-RULE/제23조(가설통로의 구조)",
+            "SOP-J-F-PC2-LH/1. 적용 범위"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "수지 건조 조건 원료 건조",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "SOP-M-GM1/3. 작업 순서",
+            "SOP-M-PC2-LH/3. 작업 순서",
+            "SOP-M-RC1-LH/4. 성형 조건",
+            "SOP-M-RC2-LH/4. 성형 조건",
+            "SOP-M-SM1-LH/4. 성형 조건",
+            "SOP-M-BM1-LH/4. 성형 조건",
+            "SOP-M-SM2-LH/4. 성형 조건",
+            "SOP-M-GM1/4. 성형 조건",
+            "SOP-M-PC2-LH/4. 성형 조건",
+            "SOP-M-WA1-LH/4. 성형 조건"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "나일론 PA66 원재료",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "SOP-M-BM1-RH/1. 적용 범위",
+            "SOP-M-PC2-RH/1. 적용 범위",
+            "SOP-M-WA1-RH/1. 적용 범위",
+            "SOP-M-RC1-RH/1. 적용 범위",
+            "SOP-M-GM1/1. 적용 범위",
+            "SOP-M-RC2-RH/1. 적용 범위",
+            "LAW-OSH-STANDARDS-RULE/제54조(비계의 재료)",
+            "SOP-M-BM1-LH/1. 적용 범위",
+            "SOP-M-RC1-LH/1. 적용 범위",
+            "SOP-M-PC2-LH/1. 적용 범위"
+          ]
+        },
+        {
+          "arguments": {
+            "query": "GF30 글라스 섬유 충전",
+            "limit": 10
+          },
+          "error": false,
+          "top": [
+            "SOP-M-BM1-RH/2. 중점 관리 부위",
+            "SOP-M-GM1/4. 성형 조건",
+            "MAN-eq03/6. 금형 교체(셋업)",
+            "SOP-M-GM2/3. 작업 순서",
+            "SOP-M-WA1-RH/4. 성형 조건",
+            "SOP-J-F-GM2/1. 적용 범위",
+            "LAW-OSH-STANDARDS-RULE/제321조(충전전로에서의 전기작업) (2/2)",
+            "SOP-M-PC2-RH/4. 성형 조건",
+            "SOP-M-BM1-RH/4. 성형 조건",
+            "DG-SHORT_SHOT/4. 먼저 확인할 순서"
+          ]
+        }
+      ],
+      "answerable": false,
+      "elapsed_s": 357.2,
+      "error": "OpenAIAPIError: Error code: 500 - Generation error: inference backend error: [metal::malloc] Attempting to allocate 52646492352 bytes which is greater than the maximum allowed buffer size of 30150672384 bytes.",
+      "retried_after": [
+        "OpenAIAPIError: Error code: 500 - Generation error: inference backend error: [metal::malloc] Attempting to allocate 52646492352 bytes which is greater than the maximum allowed buffer size of 30150672384 bytes.",
+        "OpenAIAPIError: Error code: 500 - Generation error: inference backend error: [metal::malloc] Attempting to allocate 52646492352 bytes which is greater than the maximum allowed buffer size of 30150672384 bytes."
+      ],
+      "tool_calls": []
+    }
+  ]
+}

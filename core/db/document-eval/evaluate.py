@@ -60,12 +60,18 @@ def main() -> int:
         type=Path,
         help="질문 대신 넣을 검색어 파일(experiments/rewrite_queries.py 의 결과). 조건과 정답지는 그대로 둔다",
     )
+    parser.add_argument(
+        "--questions",
+        type=Path,
+        help="정답지 대신 이 파일로 잰다. 원문이 바뀌어 정답 절을 옮겨 보는 임시 사본에 쓴다",
+    )
     args = parser.parse_args()
 
-    questions = load_questions(args.repo / QUESTIONS)
+    questions_file = args.questions or args.repo / QUESTIONS
+    questions = load_questions(questions_file)
     sections = load_sections(args.repo / SOURCES)
     check_references(questions, sections)
-    fingerprint = questions_fingerprint(args.repo / QUESTIONS)
+    fingerprint = questions_fingerprint(questions_file)
     previous = load_previous(args.compare, fingerprint) if args.compare else None
     queries = load_queries(args.queries) if args.queries else {}
     human_token = login(args.base_url)
