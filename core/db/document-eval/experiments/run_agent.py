@@ -47,7 +47,7 @@ from evaluate import (  # noqa: E402
     section_key,
 )
 
-from agent.client.mcp_tools import execute_tool, for_llm, load_tools  # noqa: E402
+from agent.client.mcp_tools import load_tools, read_only  # noqa: E402
 from agent.graph.graph import build_graph, start  # noqa: E402
 
 SEARCH = "search_documents"
@@ -109,7 +109,8 @@ async def run(args: argparse.Namespace) -> int:
             # 에이전트용 토큰은 실제 1시간이라 문항마다 새로 받는다
             agent_token = issue_agent_token(args.base_url, human_token)
             tools = await load_tools(args.base_url + "/mcp", agent_token)
-            graph = build_graph(llm, for_llm(tools), execute_tool(tools), max_tool_calls=MAX_TOOL_CALLS)
+            # 문서 질문을 재는 것이라 조회 도구만 준다. 변경안을 올리면 core의 시계가 멈춘 채 남는다
+            graph = build_graph(llm, read_only(tools), max_tool_calls=MAX_TOOL_CALLS)
             llm_calls.clear()
             started = time.monotonic()
             try:
