@@ -1,0 +1,996 @@
+# 문서 검색 평가의 시험용(held-out) 질문 후보. 2027-01-02.
+# 현장 사람 에이전트가 문서 원문을 보지 않고 docs/domain, ontology, field-words 만 보고 썼다.
+# 묶음마다 21개이고 사람이 14개씩 고른다.
+# defectTypeCode 값(SHORT_SHOT, SILVER_STREAK, FLASH, SINK_MARK, WELD_LINE)은 용어집의 영어 이름에서 짐작한 것이다.
+# defect_type 테이블의 실제 코드와 맞는지 고르기 전에 확인해야 한다.
+
+candidates:
+  # ───────────── work-standard ─────────────
+  - id: H-WS-01
+    group: work-standard
+    role: 생산기술
+    type: 조건 값
+    question: "M-SM1-LH 금형을 eq01에 걸 때 표준 실린더 온도와 금형 온도는 몇 도로 정해져 있나요?"
+    filters: {moldCode: M-SM1-LH}
+    aim_note: 금형 코드로 좁힌 뒤 그 금형 작업표준서의 온도 조건 절을 찾는지
+    core_candidate: {document: SOP-M-SM1-LH, section: "4. 성형 조건"}
+    extra_candidates:
+      - {document: SOP-M-SM1-LH, section: "3. 작업 순서"}
+    evidence: "노즐 250℃, 금형 60℃"
+    answerability: full
+    wording_overlap: high
+    note: "실린더 온도는 노즐·전·중·후 네 값이다"
+  - id: H-WS-02
+    group: work-standard
+    role: 현장 반장
+    type: 조건 값
+    question: "BM1 우측 가다 보압 얼마?"
+    filters: {moldCode: M-BM1-RH}
+    aim_note: 현장 말(가다)과 약칭 품목명의 토막 질문에서 보압 값 조각을 찾는지
+    core_candidate: null
+    extra_candidates: []
+    evidence: ""
+    answerability: none
+    reason: "작업표준서의 성형 조건에 보압 항목이 없다(사출 압력 120bar만 있다)"
+    wording_overlap: null
+    note: "가장 가까운 것은 SOP-M-BM1-RH 4. 성형 조건. 사출 압력을 보압으로 잘못 답하게 만들 수 있다"
+  - id: H-WS-03
+    group: work-standard
+    role: 작업자
+    type: 자재 건조와 배합
+    question: "ASA 포대 새로 뜯었는데 호퍼에 넣기 전에 건조기 몇 도에서 몇 시간 돌려야 돼요? 지금 루프랙 V2 좌측 찍는 중이에요."
+    filters: {}
+    aim_note: 필터 없이 품목 이름만으로 해당 품목 작업표준서의 건조 조건을 찾는지
+    core_candidate: {document: SOP-M-RC2-LH, section: "4. 성형 조건"}
+    extra_candidates:
+      - {document: SOP-M-RC2-LH, section: "3. 작업 순서"}
+    evidence: "호퍼 건조 80℃, 3시간 이상"
+    answerability: full
+    wording_overlap: high
+  - id: H-WS-04
+    group: work-standard
+    role: 품질
+    type: 검사 시점과 수량
+    question: "필러 커버 V2 금형을 셋업한 뒤 초품 검사는 몇 개를 어떤 항목으로 보고, 합격 판정은 누가 하나요?"
+    filters: {moldCode: M-PC2-LH}
+    aim_note: 초품 검사의 수량, 항목, 판정자를 한 절에서 찾는지
+    core_candidate: {document: SOP-M-PC2-LH, section: "5. 품질 확인"}
+    extra_candidates:
+      - {document: MAN-eq11, section: "6. 금형 교체(셋업)"}
+      - {document: PRC-4M-CHANGE, section: "2. 책임"}
+    evidence: "초물: 금형 교체 뒤 1샷, 외관·색"
+    answerability: partial
+    reason: "판정자가 작업표준서에 없다. 4M 절차의 책임 절(품질이 초물 확인)로 미루어 답한다"
+    wording_overlap: low
+    note: "질문은 좌우를 말하지 않았지만 filters가 M-PC2-LH로 특정해 쌍둥이를 두지 않았다(M-PC2-RH 문서는 조건에 막힌다)"
+  - id: H-WS-05
+    group: work-standard
+    role: 현장 반장
+    type: 검사 시점과 수량
+    question: "야간조 들어와서 중물 검사 도는데, 그릴 몰딩은 한 번에 4개씩 나오잖아. 몇 시간마다 몇 개 뽑아 보면 돼?"
+    filters: {}
+    aim_note: 현장 말(중물)을 순회 검사로 잇고 다캐비티 금형의 샘플 수량 기준을 찾는지
+    core_candidate: {document: SOP-M-GM1, section: "5. 품질 확인"}
+    twins:
+      - {document: SOP-M-GM2, section: "5. 품질 확인"}
+    extra_candidates: []
+    evidence: "중물: 매 시 정각 5개"
+    answerability: full
+    wording_overlap: high
+    note: "4캐비티라도 샘플 수는 5개로만 적혀 있다. 그릴 몰딩 V1, V2를 특정하지 않아 둘이 쌍둥이"
+  - id: H-WS-06
+    group: work-standard
+    role: 현장 반장
+    type: 조립 순서
+    question: "as01에서 사이드 몰딩 V1 좌측을 조립할 때 클립 A 6개를 끼우는 순서와 제자리에 들어갔는지 확인하는 방법이 정해져 있나요?"
+    filters: {equipmentCode: as01}
+    aim_note: 조립 설비 코드로 좁혀 클립 체결 순서와 안착 확인 절을 찾는지
+    core_candidate: {document: SOP-J-F-SM1-LH, section: "3. 작업 순서"}
+    extra_candidates:
+      - {document: SOP-J-F-SM1-LH, section: "4. 체결 확인 기준"}
+    evidence: "1번부터 6번까지 정한 순서로 체결"
+    answerability: full
+    wording_overlap: low
+    note: "순서는 \"정한 순서\"라고만 하고 자리는 적지 않는다"
+  - id: H-WS-07
+    group: work-standard
+    role: 작업자
+    type: 조립 순서
+    question: "루프랙 클립 B 끼우고 안착 확인 어떻게?"
+    filters: {}
+    aim_note: 차종 없는 토막 질문에서 루프랙 커버의 조립 확인 방법을 찾는지
+    core_candidate: {document: SOP-J-F-RC1-LH, section: "4. 체결 확인 기준"}
+    twins:
+      - {document: SOP-J-F-RC1-RH, section: "4. 체결 확인 기준"}
+      - {document: SOP-J-F-RC2-LH, section: "4. 체결 확인 기준"}
+      - {document: SOP-J-F-RC2-RH, section: "4. 체결 확인 기준"}
+    extra_candidates:
+      - {document: SOP-J-F-RC1-LH, section: "3. 작업 순서"}
+    evidence: "4개 모두 들뜸 없이, 교대마다 당김 시험"
+    answerability: full
+    wording_overlap: low
+  - id: H-WS-08
+    group: work-standard
+    role: 생산 관리
+    type: 포장과 적재
+    question: "벨트라인 몰딩 완제품은 한 상자에 몇 개씩 넣고 팔레트에는 몇 단까지 쌓도록 되어 있습니까?"
+    filters: {}
+    aim_note: 품목별 포장 입수와 적재 단수 숫자를 찾는지
+    core_candidate: null
+    extra_candidates: []
+    evidence: ""
+    answerability: none
+    reason: "포장 입수와 적재 단수는 원문에 없다"
+    wording_overlap: null
+    note: "작업표준서 3절의 \"정해진 수량을 담고\"만 가깝다"
+  - id: H-WS-09
+    group: work-standard
+    role: 현장 반장
+    type: 포장과 적재
+    question: "휠아치 완제품 상자에 LH, RH가 섞여 들어갔다는 얘기가 나왔는데, 포장할 때 좌우 구분 표시는 어떻게 하라고 돼 있지?"
+    filters: {}
+    aim_note: 상황 설명 속에서 좌우 한 쌍 품목의 포장 표시 기준을 찾는지
+    core_candidate: null
+    extra_candidates: []
+    evidence: ""
+    answerability: none
+    reason: "완제품 포장의 좌우 구분 표시는 원문에 없다"
+    wording_overlap: null
+    note: "사출 작업표준서 3절의 식별표(품번, 작업지시, 시각)는 성형품 이야기라 근접 오답"
+  - id: H-WS-10
+    group: work-standard
+    role: 설비 보전
+    type: 작업 전 준비
+    question: "eq09 작업 전 점검 항목"
+    filters: {equipmentCode: eq09}
+    aim_note: 명사만 있는 토막 질문에서 설비의 작업 전 점검 절을 찾는지
+    core_candidate: {document: MAN-eq09, section: "3. 일상 점검(시업 점검)"}
+    extra_candidates:
+      - {document: SOP-M-BM1-LH, section: "3. 작업 순서"}
+      - {document: SOP-M-BM1-RH, section: "3. 작업 순서"}
+    evidence: "안전문 연동, 비상정지, 작동유 온도…"
+    answerability: full
+    wording_overlap: low
+    note: "work-standard 묶음이지만 답은 설비 관리 기준서다. 작업표준서는 \"시업 점검을 한다\"고 매뉴얼로 넘긴다"
+  - id: H-WS-11
+    group: work-standard
+    role: 생산기술
+    type: 작업 전 준비
+    question: "금형을 교체한 직후 금형 예열은 얼마나 하고, 첫 사출 전에 무엇을 확인해야 하나요?"
+    filters: {}
+    aim_note: 특정 금형 없이 셋업 직후의 예열 시간과 확인 항목을 찾는지
+    core_candidate: {document: MAN-eq01, section: "6. 금형 교체(셋업)"}
+    twins:
+      - {document: MAN-eq02, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq03, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq04, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq05, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq06, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq07, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq08, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq09, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq10, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq11, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq12, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq13, section: "6. 금형 교체(셋업)"}
+      - {document: MAN-eq14, section: "6. 금형 교체(셋업)"}
+    extra_candidates:
+      - {document: DG-STARTUP_SCRAP, section: "4. 먼저 확인할 순서"}
+      - {document: SOP-M-SM1-LH, section: "3. 작업 순서"}
+    evidence: "5샷 버리고 초물 검사 합격 뒤 양산"
+    answerability: partial
+    reason: "금형 예열 시간은 없다"
+    wording_overlap: high
+    note: "work-standard 묶음이지만 핵심은 설비 관리 기준서다"
+  - id: H-WS-12
+    group: work-standard
+    role: 현장 반장
+    type: 교대 인수인계와 마감
+    question: "18시 교대 때 주간조가 조건 바꾼 걸 말로만 넘기고 가 버렸네. 인수인계 때 원래 뭘 적어서 넘겨야 되는 거야?"
+    filters: {}
+    aim_note: 교대 인수인계에서 기록으로 넘길 항목을 찾는지
+    core_candidate: {document: PRC-4M-CHANGE, section: "7. 관리판과 기록"}
+    extra_candidates:
+      - {document: PRC-4M-CHANGE, section: "3. 4M 변경 대상"}
+    evidence: "교대할 때 앞 교대의 변경점을 전한다"
+    answerability: full
+    wording_overlap: low
+    note: "work-standard 묶음이지만 답은 4M 변경점 관리 절차다"
+  - id: H-WS-13
+    group: work-standard
+    role: 작업자
+    type: 교대 인수인계와 마감
+    question: "as04 시마이 때 남은 성형품이랑 클립 처리?"
+    filters: {equipmentCode: as04}
+    aim_note: 현장 말(시마이)을 작업 마감으로 잇고 조립 라인의 남은 자재 처리를 찾는지
+    core_candidate: null
+    extra_candidates: []
+    evidence: ""
+    answerability: none
+    reason: "작업 마감 때 남은 성형품과 클립의 처리는 원문에 없다"
+    wording_overlap: null
+  - id: H-WS-14
+    group: work-standard
+    role: 생산기술
+    type: 조건 값
+    question: "M-RC1-RH 금형을 보조 설비인 eq08에 올려 돌릴 때는 사이클 타임과 사출 조건을 주 설비와 다르게 잡아야 하나요?"
+    filters: {moldCode: M-RC1-RH}
+    aim_note: 주 설비와 보조 설비의 조건 차이를 같은 금형 문서 안에서 구별하는지
+    core_candidate: {document: SOP-M-RC1-RH, section: "4. 성형 조건"}
+    extra_candidates:
+      - {document: SOP-M-RC1-RH, section: "1. 적용 범위"}
+      - {document: PRC-4M-CHANGE, section: "3. 4M 변경 대상"}
+      - {document: MAN-eq08, section: "1. 개요와 사양"}
+    evidence: "사이클 타임 주 60초, 보조 66초"
+    answerability: full
+    wording_overlap: high
+    note: "사출 조건은 주·보조 구분 없이 한 벌이고 사이클 타임만 다르다"
+  - id: H-WS-15
+    group: work-standard
+    role: 품질
+    type: 검사 시점과 수량
+    question: "종물 검사 몇 개, 어디 보관?"
+    filters: {}
+    aim_note: 현장 말(종물)로 마지막 제품 검사의 수량과 보관 기준을 찾는지
+    core_candidate: {document: SOP-M-SM1-LH, section: "5. 품질 확인"}
+    twins:
+      - {document: SOP-M-SM1-RH, section: "5. 품질 확인"}
+      - {document: SOP-M-SM2-LH, section: "5. 품질 확인"}
+      - {document: SOP-M-SM2-RH, section: "5. 품질 확인"}
+      - {document: SOP-M-WA1-LH, section: "5. 품질 확인"}
+      - {document: SOP-M-WA1-RH, section: "5. 품질 확인"}
+      - {document: SOP-M-RC1-LH, section: "5. 품질 확인"}
+      - {document: SOP-M-RC1-RH, section: "5. 품질 확인"}
+      - {document: SOP-M-RC2-LH, section: "5. 품질 확인"}
+      - {document: SOP-M-RC2-RH, section: "5. 품질 확인"}
+      - {document: SOP-M-BM1-LH, section: "5. 품질 확인"}
+      - {document: SOP-M-BM1-RH, section: "5. 품질 확인"}
+      - {document: SOP-M-PC2-LH, section: "5. 품질 확인"}
+      - {document: SOP-M-PC2-RH, section: "5. 품질 확인"}
+      - {document: SOP-M-GM1, section: "5. 품질 확인"}
+      - {document: SOP-M-GM2, section: "5. 품질 확인"}
+    extra_candidates: []
+    evidence: "종물: 작업지시 끝, 1샷, 외관·색"
+    answerability: partial
+    reason: "보관 장소는 없다"
+    wording_overlap: high
+    note: "H-FW-21과 같은 것을 묻는다"
+  - id: H-WS-16
+    group: work-standard
+    role: 현장 반장
+    type: 셋업 직후 처리
+    question: "가다 걸고 나서 처음 몇 숏은 버리는 거 맞지? WA1 좌측은 몇 개까지 버려야 돼?"
+    filters: {moldCode: M-WA1-LH}
+    aim_note: 현장 말(시사출 폐기)을 셋업 직후 폐기 수량 기준으로 잇는지
+    core_candidate: {document: SOP-M-WA1-LH, section: "3. 작업 순서"}
+    extra_candidates:
+      - {document: DG-STARTUP_SCRAP, section: "5. 조건 조치"}
+      - {document: MAN-eq05, section: "6. 금형 교체(셋업)"}
+    evidence: "처음 5샷을 초기허용불량으로 버리고"
+    answerability: full
+    wording_overlap: low
+    practice_overlap: {id: Q23, reason: "금형 교체 뒤 처음 몇 샷을 버리는지 현장 말(가다, 시사출/숏)로 묻는 같은 질문. 금형만 특정했다"}
+  - id: H-WS-17
+    group: work-standard
+    role: 작업자
+    type: 자재 건조와 배합
+    question: "PP도 건조 필요? 벨트라인"
+    filters: {}
+    aim_note: 수지 종류에 따라 건조가 필요한지를 품목 작업표준서에서 찾는지
+    core_candidate: {document: SOP-M-BM1-LH, section: "4. 성형 조건"}
+    twins:
+      - {document: SOP-M-BM1-RH, section: "4. 성형 조건"}
+    extra_candidates:
+      - {document: SOP-M-BM1-LH, section: "3. 작업 순서"}
+    evidence: "호퍼 건조 60℃, 2시간 이상"
+    answerability: full
+    wording_overlap: high
+    note: "H-FW-03과 같은 것을 묻는다"
+  - id: H-WS-18
+    group: work-standard
+    role: 생산기술
+    type: 자재 건조와 배합
+    question: "흑색 마스터배치를 ASA에 2% 섞을 때 계량은 어떻게 하고, 섞은 뒤 얼마 안에 써야 하나요?"
+    filters: {}
+    aim_note: 배합 비율과 혼합 후 사용 기한을 찾는지
+    core_candidate: {document: SOP-M-SM1-LH, section: "6. 착색 관리"}
+    twins:
+      - {document: SOP-M-SM1-RH, section: "6. 착색 관리"}
+      - {document: SOP-M-SM2-LH, section: "6. 착색 관리"}
+      - {document: SOP-M-SM2-RH, section: "6. 착색 관리"}
+      - {document: SOP-M-RC1-LH, section: "6. 착색 관리"}
+      - {document: SOP-M-RC1-RH, section: "6. 착색 관리"}
+      - {document: SOP-M-RC2-LH, section: "6. 착색 관리"}
+      - {document: SOP-M-RC2-RH, section: "6. 착색 관리"}
+    extra_candidates:
+      - {document: SOP-M-SM1-LH, section: "3. 작업 순서"}
+      - {document: SOP-M-SM1-LH, section: "1. 적용 범위"}
+    evidence: "마스터배치 흑색을 수지의 2%"
+    answerability: partial
+    reason: "섞은 뒤 사용 기한이 없다. 계량은 원재료 칸의 캐비티당 양과 5kg 단위 투입뿐이다"
+    wording_overlap: high
+    note: "ASA에 흑색을 쓰는 사출 작업표준서 8개가 쌍둥이"
+  - id: H-WS-19
+    group: work-standard
+    role: 설비 보전
+    type: 조건 값
+    question: "eq02 금형 냉각수 온도랑 유량 기준이 어떻게 돼요? 지금 사이드 몰딩 V1 우측 걸려 있어요."
+    filters: {equipmentCode: eq02}
+    aim_note: 설비 필터를 주고도 금형 작업표준서의 냉각 조건까지 닿는지
+    core_candidate: {document: SOP-M-SM1-RH, section: "4. 성형 조건"}
+    extra_candidates:
+      - {document: MAN-eq02, section: "3. 일상 점검(시업 점검)"}
+    evidence: "금형 온도 60℃ ±5℃"
+    answerability: partial
+    reason: "냉각수 온도와 유량 기준은 없다. 금형 온도와 일상 점검의 \"흐름 있음, 누수 없음\"만 있다"
+    wording_overlap: low
+  - id: H-WS-20
+    group: work-standard
+    role: 현장 반장
+    type: 조립 순서
+    question: "as05에서 루프랙 V1 도는데, 받침대에 성형품 얹기 전에 외관부터 보는 건지 클립부터 끼우는 건지 사람마다 제각각이야. 표준 순서가 뭐야?"
+    filters: {equipmentCode: as05}
+    aim_note: 보조 조립 설비에서 도는 품목의 조립 전 외관 확인 순서를 찾는지
+    core_candidate: {document: SOP-J-F-RC1-LH, section: "3. 작업 순서"}
+    twins:
+      - {document: SOP-J-F-RC1-RH, section: "3. 작업 순서"}
+    extra_candidates: []
+    evidence: "외관 확인 → 받침대에 놓기 → 체결"
+    answerability: full
+    wording_overlap: low
+    note: "as05는 J-F-RC1-LH와 RH의 보조 설비라 좌우를 특정하지 않은 질문의 쌍둥이가 둘"
+  - id: H-WS-21
+    group: work-standard
+    role: 생산기술
+    type: 작업 전 준비
+    question: "as06 받침대 교체 후 확인 항목"
+    filters: {equipmentCode: as06}
+    aim_note: 조립 받침대 교체 뒤의 확인 절을 토막 질문으로 찾는지
+    core_candidate: {document: MAN-as06, section: "6. 받침대 교체(셋업)"}
+    extra_candidates: []
+    evidence: "센서 감지, 클립 품번, 초물 체결"
+    answerability: full
+    wording_overlap: high
+    note: "work-standard 묶음이지만 답은 설비 관리 기준서다"
+
+  # ───────────── defect-guide ─────────────
+  - id: H-DG-01
+    group: defect-guide
+    role: 품질
+    type: 불량 이름 + 원인
+    question: "미성형이 생기는 원인을 재료, 금형, 성형 조건으로 나눠서 알려 주세요."
+    filters: {defectTypeCode: SHORT_SHOT}
+    aim_note: 불량 유형 필터로 좁힌 뒤 원인 분류 절을 찾는지
+    core_candidate: {document: DG-SHORT_SHOT, section: "3. 원인(4M)"}
+    extra_candidates: []
+    evidence: "재료 점도, 게이트 좁음, 온도 낮음"
+    answerability: full
+    wording_overlap: high
+  - id: H-DG-02
+    group: defect-guide
+    role: 현장 반장
+    type: 증상 묘사만
+    question: "eq04 사이드 몰딩 V2 우측 끝단이 덜 차서 모서리가 뭉툭하게 나와. 한 시간 전부터 그래."
+    filters: {}
+    aim_note: 불량 이름 없이 증상만으로 미성형 가이드를 찾는지
+    core_candidate: {document: DG-SHORT_SHOT, section: "1. 정의"}
+    extra_candidates:
+      - {document: DG-SHORT_SHOT, section: "4. 먼저 확인할 순서"}
+      - {document: SOP-M-SM2-RH, section: "2. 중점 관리 부위"}
+    evidence: "끝이나 얇은 부위가 비어 있다"
+    answerability: full
+    wording_overlap: low
+    note: "묻는 말이 없는 증상 묘사라 핵심을 정의 절로 두었다(연습 Q16의 방식)"
+  - id: H-DG-03
+    group: defect-guide
+    role: 생산기술
+    type: 이미 해 본 조치 + 다음
+    question: "쇼트 나서 사출압 5% 올렸는데 그대로. 다음은?"
+    filters: {}
+    aim_note: 현장 말(쇼트)과 이미 한 조치를 빼고 다음 조치 순서를 찾는지
+    core_candidate: {document: DG-SHORT_SHOT, section: "4. 먼저 확인할 순서"}
+    extra_candidates:
+      - {document: DG-SHORT_SHOT, section: "5. 조건 조치"}
+      - {document: DG-SHORT_SHOT, section: "3. 원인(4M)"}
+    evidence: "쿠션이 0에 가까운지 본다"
+    answerability: full
+    wording_overlap: low
+    practice_overlap: {id: Q17, reason: "미성형에 사출 압력을 올려도 그대로일 때 다음을 묻는 같은 질문을 토막 말로 바꿨다"}
+    note: "\"다음은?\"이 확인 순서와 조건 조치 둘 다로 읽혀 4절과 5절이 갈린다. H-FW-14와 같은 것을 묻는다"
+  - id: H-DG-04
+    group: defect-guide
+    role: 품질
+    type: 판정 기준
+    question: "은줄이 제품 뒷면에만 약하게 보일 때도 불량으로 판정해야 하나요? 허용 한도가 있나요?"
+    filters: {defectTypeCode: SILVER_STREAK}
+    aim_note: 은줄의 외관 판정 기준(면, 정도)을 찾는지
+    core_candidate: {document: DG-SILVER_STREAK, section: "1. 정의"}
+    extra_candidates:
+      - {document: DG-SILVER_STREAK, section: "2. 판정 조건"}
+    evidence: "외관 A면이면 불합격"
+    answerability: partial
+    reason: "A면이 아닌 뒷면의 허용 한도는 없고 판정이 애매하면 한도 견본과 견주라는 것뿐이다"
+    wording_overlap: low
+    note: "질문의 \"판정\"은 2. 판정 조건과 말이 겹치지만 기준 문장은 1. 정의에 있다"
+  - id: H-DG-05
+    group: defect-guide
+    role: 작업자
+    type: 증상 묘사만
+    question: "표면에 은색 줄이 쫙쫙. 왜?"
+    filters: {}
+    aim_note: 짧은 증상 묘사로 은줄의 원인 절을 찾는지
+    core_candidate: {document: DG-SILVER_STREAK, section: "3. 원인(4M)"}
+    extra_candidates:
+      - {document: DG-SILVER_STREAK, section: "1. 정의"}
+      - {document: DG-SILVER_STREAK, section: "4. 먼저 확인할 순서"}
+    evidence: "흡습, 분해, 갇힌 공기"
+    answerability: full
+    wording_overlap: low
+  - id: H-DG-06
+    group: defect-guide
+    role: 현장 반장
+    type: 이미 해 본 조치 + 다음
+    question: "ASA 건조기 온도 확인했고 정상인데 루프랙 V1에 실버가 계속 나와. 건조 말고 또 뭘 봐야 돼?"
+    filters: {}
+    aim_note: 대표 원인(건조)을 제외한 은줄의 다른 원인을 찾는지
+    core_candidate: {document: DG-SILVER_STREAK, section: "4. 먼저 확인할 순서"}
+    extra_candidates:
+      - {document: DG-SILVER_STREAK, section: "3. 원인(4M)"}
+      - {document: DG-SILVER_STREAK, section: "5. 조건 조치"}
+    evidence: "수분계로 재고 LOT와 다른 설비 확인"
+    answerability: full
+    wording_overlap: low
+    note: "원문은 \"설정만 믿지 말고 수분계로 잰다\"고 해 건조기 온도 정상이 끝이 아니라고 답한다"
+  - id: H-DG-07
+    group: defect-guide
+    role: 품질
+    type: 재발 방지
+    question: "건조 불량 LOT 때문에 은줄이 났던 경우, 같은 일이 다시 생기지 않게 하려면 어떤 관리를 더해야 하나요?"
+    filters: {defectTypeCode: SILVER_STREAK}
+    aim_note: 원인이 밝혀진 뒤의 재발 방지 절을 찾는지
+    core_candidate: {document: DG-SILVER_STREAK, section: "6. 재발 방지와 보고"}
+    extra_candidates:
+      - {document: PRC-QUALITY-ANOMALY, section: "10. 재발 방지와 기록"}
+      - {document: DG-SILVER_STREAK, section: "4. 먼저 확인할 순서"}
+    evidence: "작업표준서나 점검 항목을 고친다"
+    answerability: partial
+    reason: "재발 방지는 표준서·점검 항목 개정이라는 일반 문장뿐이고 LOT나 건조 관리의 구체 항목은 없다"
+    wording_overlap: high
+  - id: H-DG-08
+    group: defect-guide
+    role: 현장 반장
+    type: 불량 이름 + 원인
+    question: "바리 원인 뭐가 제일 흔해?"
+    filters: {}
+    aim_note: 현장 말(바리)을 버로 잇고 가장 흔한 원인을 찾는지
+    core_candidate: {document: DG-BURR, section: "3. 원인(4M)"}
+    extra_candidates:
+      - {document: DG-BURR, section: "1. 정의"}
+      - {document: DG-BURR, section: "4. 먼저 확인할 순서"}
+    evidence: "압력·보압 높음, 형체력 부족 등"
+    answerability: partial
+    reason: "원인 후보만 있고 가장 흔한 것의 순위는 없다"
+    wording_overlap: low
+    note: "\"바리\"는 1. 정의의 별칭에만 있다"
+  - id: H-DG-09
+    group: defect-guide
+    role: 설비 보전
+    type: 먼저 볼 것
+    question: "버가 파팅라인을 따라 생겼을 때 금형 쪽에서 먼저 점검할 곳은 어디인가요?"
+    filters: {defectTypeCode: FLASH}
+    aim_note: 버의 점검 순서 중 금형 쪽 첫 항목을 찾는지
+    core_candidate: {document: DG-BURR, section: "4. 먼저 확인할 순서"}
+    extra_candidates:
+      - {document: DG-BURR, section: "3. 원인(4M)"}
+    evidence: "파팅면에 이물이나 마모가 없는지"
+    answerability: full
+    wording_overlap: high
+    filter_fix: {to: {defectTypeCode: BURR}, reason: "FLASH라는 불량 유형 코드는 없다. 기준정보의 버는 BURR이다. 그대로 두면 모든 불량 가이드가 조건에 막힌다"}
+  - id: H-DG-10
+    group: defect-guide
+    role: 생산기술
+    type: 이미 해 본 조치 + 다음
+    question: "eq09 벨트라인 좌측에 빠리가 있어서 형체력을 올렸더니 줄긴 했는데 안 없어져. 가다를 손봐야 하는 선은 어디야?"
+    filters: {}
+    aim_note: 조건 조정으로 안 될 때 금형 조치로 넘어가는 기준을 찾는지
+    core_candidate: {document: DG-BURR, section: "5. 조건 조치"}
+    extra_candidates:
+      - {document: DG-BURR, section: "3. 원인(4M)"}
+      - {document: DG-BURR, section: "6. 재발 방지와 보고"}
+    evidence: "금형 마모면 금형 수리를 맡긴다"
+    answerability: partial
+    reason: "금형 수리로 넘어가는 기준(정도나 횟수)은 없고 \"마모면 수리\"만 있다"
+    wording_overlap: low
+    note: "H-FW-16과 장면이 겹친다(벨트라인 빠리, 형체력)"
+  - id: H-DG-11
+    group: defect-guide
+    role: 품질
+    type: 증상 묘사만
+    question: "휠아치 몰딩 안쪽 두꺼운 부분 바로 앞면이 살짝 움푹 꺼져 보여. 빛 비추면 확 보이고."
+    filters: {}
+    aim_note: 이름 없이 움푹 꺼짐 묘사로 싱크마크 가이드를 찾는지
+    core_candidate: {document: DG-SINK_MARK, section: "1. 정의"}
+    extra_candidates:
+      - {document: DG-SINK_MARK, section: "4. 먼저 확인할 순서"}
+      - {document: SOP-M-WA1-LH, section: "2. 중점 관리 부위"}
+      - {document: SOP-M-WA1-RH, section: "2. 중점 관리 부위"}
+    evidence: "두꺼운 부위의 뒷면이 움푹 꺼진다"
+    answerability: full
+    wording_overlap: high
+    note: "질문은 두꺼운 부분의 \"앞면\", 원문은 \"뒷면\"이라 적는다"
+  - id: H-DG-12
+    group: defect-guide
+    role: 생산기술
+    type: 조치 순서
+    question: "싱크마크를 줄이려면 보압, 보압 시간, 냉각 시간 가운데 무엇부터 조정하는 것이 맞나요?"
+    filters: {defectTypeCode: SINK_MARK}
+    aim_note: 여러 조건 중 조정 우선순위를 찾는지
+    core_candidate: {document: DG-SINK_MARK, section: "5. 조건 조치"}
+    extra_candidates:
+      - {document: DG-SINK_MARK, section: "4. 먼저 확인할 순서"}
+      - {document: DG-SINK_MARK, section: "3. 원인(4M)"}
+    evidence: "보압과 보압 시간을 늘림"
+    answerability: partial
+    reason: "보압과 보압 시간을 늘리라고만 하고 셋 사이의 우선순위는 없다. 냉각 시간은 나오지 않는다"
+    wording_overlap: low
+  - id: H-DG-13
+    group: defect-guide
+    role: 작업자
+    type: 판정 기준
+    question: "히케 어느 정도면 불량?"
+    filters: {}
+    aim_note: 현장 말(히케)을 싱크마크로 잇고 판정 한도를 찾는지
+    core_candidate: {document: DG-SINK_MARK, section: "2. 판정 조건"}
+    extra_candidates:
+      - {document: DG-SINK_MARK, section: "1. 정의"}
+    evidence: "애매하면 한도 견본과 견준다"
+    answerability: partial
+    reason: "보는 방법만 있고 얼마나 꺼지면 불량인지의 수치 한도는 없다"
+    wording_overlap: low
+    note: "\"히케\"는 1. 정의의 별칭에만 있다"
+  - id: H-DG-14
+    group: defect-guide
+    role: 품질
+    type: 불량 이름 + 원인
+    question: "웰드라인이 생기는 위치는 어떻게 정해지고, 외관 부품에서 눈에 덜 띄게 하려면 무엇을 바꾸나요?"
+    filters: {defectTypeCode: WELD_LINE}
+    aim_note: 웰드라인의 발생 원리와 외관 대책을 찾는지
+    core_candidate: {document: DG-WELD_LINE, section: "5. 조건 조치"}
+    extra_candidates:
+      - {document: DG-WELD_LINE, section: "1. 정의"}
+      - {document: DG-WELD_LINE, section: "3. 원인(4M)"}
+    evidence: "게이트를 옮겨 안 보이는 면으로"
+    answerability: full
+    wording_overlap: low
+    note: "위치의 원리는 1. 정의와 3. 원인(게이트 위치, 분할 형상), 대책은 5절에 나뉘어 있다"
+  - id: H-DG-15
+    group: defect-guide
+    role: 현장 반장
+    type: 증상 묘사만
+    question: "그릴 몰딩 구멍 옆에 가는 선. 불량?"
+    filters: {}
+    aim_note: 짧은 묘사로 웰드라인을 찾고 판정까지 닿는지
+    core_candidate: {document: DG-WELD_LINE, section: "1. 정의"}
+    extra_candidates:
+      - {document: DG-WELD_LINE, section: "2. 판정 조건"}
+      - {document: SOP-M-GM1, section: "2. 중점 관리 부위"}
+      - {document: SOP-M-GM2, section: "2. 중점 관리 부위"}
+    evidence: "두 흐름이 만난 자리에 선"
+    answerability: partial
+    reason: "불량인지는 한도 견본과 견주라고만 해 판정까지는 닿지 않는다"
+    wording_overlap: low
+  - id: H-DG-16
+    group: defect-guide
+    role: 생산기술
+    type: 재발 방지
+    question: "PC2 웰드라인을 금형 온도 올려서 겨우 잡았는데, 조건으로만 버티는 거 말고 근본 대책은 뭐가 있어?"
+    filters: {defectTypeCode: WELD_LINE}
+    aim_note: 조건 조정과 구분되는 금형·설계 쪽 재발 방지를 찾는지
+    core_candidate: {document: DG-WELD_LINE, section: "5. 조건 조치"}
+    extra_candidates:
+      - {document: DG-WELD_LINE, section: "6. 재발 방지와 보고"}
+      - {document: DG-WELD_LINE, section: "3. 원인(4M)"}
+    evidence: "게이트를 옮기는 금형 수정 검토"
+    answerability: full
+    wording_overlap: low
+    note: "SOP-M-PC2의 중점 불량은 은줄과 버라 필러 커버의 웰드라인은 작업표준서가 다루지 않는다"
+  - id: H-DG-17
+    group: defect-guide
+    role: 생산 관리
+    type: 판정 기준
+    question: "셋업 직후에 나온 은줄 불량은 초기허용불량으로 잡나요, 은줄로 잡나요? 둘을 가르는 기준이 있나요?"
+    filters: {}
+    aim_note: 초기허용불량과 공정 불량의 분류 경계를 찾는지
+    core_candidate: {document: DG-STARTUP_SCRAP, section: "1. 정의"}
+    extra_candidates:
+      - {document: DG-STARTUP_SCRAP, section: "5. 조건 조치"}
+      - {document: DG-STARTUP_SCRAP, section: "3. 원인(4M)"}
+      - {document: PRC-QUALITY-ANOMALY, section: "2. 이상 판단 기준"}
+    evidence: "안정 전 샷이라 버림, 공정 불량과 따로"
+    answerability: partial
+    reason: "경계는 \"처음 5샷\"과 \"공정이 안정되기 전\"뿐이라 그 뒤의 은줄을 어떻게 가를지는 미루어 읽어야 한다"
+    wording_overlap: low
+  - id: H-DG-18
+    group: defect-guide
+    role: 현장 반장
+    type: 먼저 볼 것
+    question: "eq12 가다 바꾸고 30분 지났는데 아직도 초기 불량이 계속 나와. 조건이 안 잡히는 거면 뭐부터 봐야 돼?"
+    filters: {}
+    aim_note: 초기허용불량이 길어질 때 먼저 확인할 항목을 찾는지
+    core_candidate: {document: DG-STARTUP_SCRAP, section: "4. 먼저 확인할 순서"}
+    extra_candidates:
+      - {document: DG-STARTUP_SCRAP, section: "3. 원인(4M)"}
+      - {document: DG-STARTUP_SCRAP, section: "5. 조건 조치"}
+      - {document: MAN-eq12, section: "6. 금형 교체(셋업)"}
+    evidence: "금형·배럴 온도, 퍼지 확인"
+    answerability: full
+    wording_overlap: low
+  - id: H-DG-19
+    group: defect-guide
+    role: 품질
+    type: 먼저 볼 것
+    question: "불량 갑자기 늘면 LOT부터? 설비부터?"
+    filters: {}
+    aim_note: 유형을 정하지 않은 불량 급증 때의 조사 순서를 찾는지
+    core_candidate: {document: PRC-QUALITY-ANOMALY, section: "5. 영향 범위 확정"}
+    extra_candidates:
+      - {document: DG-SILVER_STREAK, section: "4. 먼저 확인할 순서"}
+      - {document: PRC-QUALITY-ANOMALY, section: "7. 원인 분석과 대책"}
+    evidence: "시작 시각의 원료 LOT를 투입 기록에서"
+    answerability: full
+    wording_overlap: low
+    note: "defect-guide 묶음이지만 핵심은 품질 이상 처리 절차다. 은줄 가이드 4절의 \"여럿이면 LOT, 한 대면 설비\"도 같은 답을 준다"
+  - id: H-DG-20
+    group: defect-guide
+    role: 설비 보전
+    type: 증상 묘사만
+    question: "eq06에서 계량 시간이 들쭉날쭉하더니 제품 끝이 덜 차고 표면에 줄도 생겨. 두 개가 같이 나오는데 뭐부터 잡아야 돼?"
+    filters: {}
+    aim_note: 두 불량(미성형, 은줄)이 겹친 묘사에서 공통 원인 쪽 조각을 찾는지
+    core_candidate: {document: DG-SHORT_SHOT, section: "4. 먼저 확인할 순서"}
+    extra_candidates:
+      - {document: MAN-eq06, section: "5. 정지 사유와 조치"}
+      - {document: DG-SHORT_SHOT, section: "3. 원인(4M)"}
+      - {document: DG-SILVER_STREAK, section: "4. 먼저 확인할 순서"}
+      - {document: SOP-M-RC1-LH, section: "4. 성형 조건"}
+    evidence: "쿠션이 0에 가까운지(계량 부족·역류)"
+    answerability: partial
+    reason: "두 불량이 겹칠 때의 우선순위는 없다. 미성형의 계량·역류 확인과 매뉴얼의 스크류 이상 행을 이어 읽어야 한다"
+    wording_overlap: low
+    note: "공통 원인(스크류, 계량)은 MAN-eq06 5절의 \"스크류 이상\" 행에 더 직접 있다. 핵심을 어느 쪽으로 둘지 애매하다"
+  - id: H-DG-21
+    group: defect-guide
+    role: 생산기술
+    type: 재발 방지
+    question: "같은 금형에서 미성형이 되풀이될 때, 벤트 막힘을 막으려면 금형 청소 주기를 어떻게 잡아야 하나요?"
+    filters: {defectTypeCode: SHORT_SHOT}
+    aim_note: 미성형의 재발 방지 중 금형 관리 주기를 찾는지
+    core_candidate: null
+    extra_candidates: []
+    evidence: ""
+    answerability: none
+    reason: "금형 청소 주기는 원문에 없다"
+    wording_overlap: null
+    note: "DG-SHORT_SHOT 3절(벤트 부족)이 가깝다. H-MAN-21과 같은 빈 곳을 묻는다"
+
+  # ───────────── procedure ─────────────
+  - id: H-PRC-01
+    group: procedure
+    role: 생산기술
+    type: 신고 대상인지
+    question: "M-SM2-LH 금형을 주 설비 eq03 대신 보조 설비 eq05에서 돌리는 것도 4M 변경 신청 대상인가요?"
+    filters: {}
+    aim_note: 설비 변경이 4M 신고 대상에 드는지 판단 기준을 찾는지
+    core_candidate: {document: PRC-4M-CHANGE, section: "3. 4M 변경 대상"}
+    extra_candidates:
+      - {document: PRC-4M-CHANGE, section: "5. 고객 신고"}
+      - {document: SOP-M-SM2-LH, section: "1. 적용 범위"}
+      - {document: MAN-eq05, section: "1. 개요와 사양"}
+    evidence: "보조 설비로 옮김: 사내 기록, 초물"
+    answerability: full
+    wording_overlap: high
+    practice_overlap: {id: Q20, reason: "금형을 다른 설비로 옮길 때 4M 신고 대상인지 묻는 같은 질문. Q20은 등록 안 된 설비, 이 후보는 승인된 보조 설비라 답이 반대다"}
+  - id: H-PRC-02
+    group: procedure
+    role: 구매, 자재
+    type: 신고 대상인지
+    question: "수지 공급사 바뀌면 4M 올려야 돼?"
+    filters: {}
+    aim_note: 현장 말(4M 올린다)로 자재 변경의 신고 대상 여부를 찾는지
+    core_candidate: {document: PRC-4M-CHANGE, section: "3. 4M 변경 대상"}
+    extra_candidates:
+      - {document: PRC-4M-CHANGE, section: "5. 고객 신고"}
+    evidence: "공급사 변경: 고객 신고와 승인"
+    answerability: full
+    wording_overlap: high
+    note: "H-FW-23과 같은 것을 묻는다(자재만 다름)"
+  - id: H-PRC-03
+    group: procedure
+    role: 품질
+    type: 기한과 제출
+    question: "4M 변경을 고객사에 신청할 때 변경 며칠 전까지 어떤 서류를 내야 하나요?"
+    filters: {}
+    aim_note: 4M 신청의 사전 기한과 제출 서류를 찾는지
+    core_candidate: {document: PRC-4M-CHANGE, section: "5. 고객 신고"}
+    extra_candidates:
+      - {document: PRC-4M-CHANGE, section: "3. 4M 변경 대상"}
+    evidence: "미리 신청하고 승인받은 뒤 변경"
+    answerability: partial
+    reason: "며칠 전까지와 제출 서류는 없다"
+    wording_overlap: high
+  - id: H-PRC-04
+    group: procedure
+    role: 현장 반장
+    type: 이상 발생 뒤 처리
+    question: "야간에 은줄 불량이 한 시간에 수십 개씩 쏟아져서 일단 기계는 세웠어. 이 다음에 누구한테 먼저 연락하고, 이미 찍은 건 어떻게 해 놔야 돼?"
+    filters: {}
+    aim_note: 품질 이상 발생 뒤의 보고 순서와 격리 첫 단계를 찾는지
+    core_candidate: {document: PRC-QUALITY-ANOMALY, section: "3. 보고와 라인 정지"}
+    extra_candidates:
+      - {document: PRC-QUALITY-ANOMALY, section: "4. 격리와 식별"}
+      - {document: PRC-QUALITY-ANOMALY, section: "2. 이상 판단 기준"}
+      - {document: SOP-M-SM1-LH, section: "7. 이상 시 조치"}
+    evidence: "반장에게 알리고 반장이 품질에"
+    answerability: full
+    wording_overlap: low
+  - id: H-PRC-05
+    group: procedure
+    role: 품질
+    type: 격리와 표시
+    question: "은줄 난 게 LOT 때문인 것 같은데 격리를 어디까지 잡아? 마지막으로 초물 OK 난 건 주간 8시야."
+    filters: {}
+    aim_note: 격리 범위를 시점으로 잡을지 LOT로 잡을지의 기준을 찾는지
+    core_candidate: {document: PRC-QUALITY-ANOMALY, section: "4. 격리와 식별"}
+    extra_candidates:
+      - {document: PRC-QUALITY-ANOMALY, section: "5. 영향 범위 확정"}
+      - {document: DG-SILVER_STREAK, section: "4. 먼저 확인할 순서"}
+      - {document: SOP-M-SM1-LH, section: "5. 품질 확인"}
+    evidence: "시작 시각부터 마지막 양품 확인 뒤까지"
+    answerability: full
+    wording_overlap: high
+    note: "마지막 양품 확인은 초물(8시)이 아니라 매 시 정각 중물일 수 있다(작업표준서 5절). LOT 범위는 5절이 따로 넓힌다"
+  - id: H-PRC-06
+    group: procedure
+    role: 작업자
+    type: 격리와 표시
+    question: "불량품 따로 둘 때 빨간 딱지? 어디에?"
+    filters: {}
+    aim_note: 부적합품의 표시 방법과 보관 장소를 찾는지
+    core_candidate: {document: PRC-QUALITY-ANOMALY, section: "4. 격리와 식별"}
+    extra_candidates: []
+    evidence: "보류 표시를 붙이고 따로 둔다"
+    answerability: partial
+    reason: "표시의 색과 보관 장소는 없다"
+    wording_overlap: low
+    practice_overlap: {id: Q21, reason: "불량품을 어디에 두는지 토막 말로 묻는 같은 질문(Q21은 판정자까지 묻는다)"}
+  - id: H-PRC-07
+    group: procedure
+    role: 품질
+    type: 부적합품 처리
+    question: "부적합품을 재작업, 특채, 폐기 가운데 어느 것으로 할지는 누가 결정하고, 그 결과를 어디에 기록하나요?"
+    filters: {}
+    aim_note: 부적합품 처분의 결정권자와 기록 양식을 찾는지
+    core_candidate: {document: PRC-QUALITY-ANOMALY, section: "6. 선별과 처분"}
+    extra_candidates: []
+    evidence: "재작업·수리는 고객 승인"
+    answerability: partial
+    reason: "처분의 결정권자와 기록 양식은 없다. 폐기와 고객 승인 조건만 있다"
+    wording_overlap: low
+  - id: H-PRC-08
+    group: procedure
+    role: 생산 관리
+    type: 부적합품 처리
+    question: "재작업품 재검사 후 출하? 표시는?"
+    filters: {}
+    aim_note: 재작업품의 재검사와 출하 전 표시 규정을 찾는지
+    core_candidate: null
+    extra_candidates: []
+    evidence: ""
+    answerability: none
+    reason: "재작업품의 재검사와 출하 표시 규정은 원문에 없다"
+    wording_overlap: null
+    note: "PRC-QUALITY-ANOMALY 6. 선별과 처분(재작업은 고객 승인)이 가깝게 올라온다"
+  - id: H-PRC-09
+    group: procedure
+    role: 영업, 고객 관리
+    type: 기한과 제출
+    question: "A사에서 사이드 몰딩 V1 클레임이 들어오면 첫 회신은 며칠 안에 해야 하고, 대책서는 언제까지 내야 하나요?"
+    filters: {}
+    aim_note: 고객 클레임의 단계별 회신 기한을 찾는지
+    core_candidate: {document: PRC-QUALITY-ANOMALY, section: "9. 8D 보고서"}
+    extra_candidates:
+      - {document: PRC-QUALITY-ANOMALY, section: "2. 이상 판단 기준"}
+      - {document: PRC-QUALITY-ANOMALY, section: "6. 선별과 처분"}
+    evidence: "고객 영향이 있으면 8D 보고서"
+    answerability: partial
+    reason: "첫 회신과 대책서의 기한은 없다. 대책서가 8D라는 것만 있다"
+    wording_overlap: low
+  - id: H-PRC-10
+    group: procedure
+    role: 품질
+    type: 이상 발생 뒤 처리
+    question: "B사 라인에서 루프랙 V2 클립 빠짐 클레임이 왔는데 우리 창고에 같은 날 만든 게 남아 있어. 창고 재고랑 출하 대기분은 어떻게 해야 돼?"
+    filters: {}
+    aim_note: 클레임 접수 뒤 사내 재고와 출하 대기분의 봉쇄 절차를 찾는지
+    core_candidate: {document: PRC-QUALITY-ANOMALY, section: "4. 격리와 식별"}
+    extra_candidates:
+      - {document: PRC-QUALITY-ANOMALY, section: "5. 영향 범위 확정"}
+      - {document: PRC-QUALITY-ANOMALY, section: "6. 선별과 처분"}
+      - {document: SOP-J-F-RC2-LH, section: "4. 체결 확인 기준"}
+      - {document: SOP-J-F-RC2-RH, section: "4. 체결 확인 기준"}
+    evidence: "보류 표시, 시스템에서도 출하 막음"
+    answerability: full
+    wording_overlap: low
+  - id: H-PRC-11
+    group: procedure
+    role: 설비 보전
+    type: 남길 기록
+    question: "설비 고장으로 30분 넘게 멈췄을 때 보고는 누구에게 하고, 고장 보고서에는 어떤 항목을 적어야 하나요?"
+    filters: {}
+    aim_note: 설비 고장 보고의 대상과 기록 항목을 찾는지
+    core_candidate: {document: PRC-4M-CHANGE, section: "3. 4M 변경 대상"}
+    extra_candidates:
+      - {document: PRC-4M-CHANGE, section: "4. 사내 변경 절차"}
+      - {document: PRC-4M-CHANGE, section: "7. 관리판과 기록"}
+      - {document: MAN-eq01, section: "7. 비상 정지와 복귀"}
+    evidence: "30분 넘은 정지 뒤 재가동: 기록, 초물"
+    answerability: partial
+    reason: "고장 보고서라는 양식은 없다. 4M 변경점으로 생산이 신청하고 품질이 접수하며 관리판 항목을 적는다는 것으로 미루어 답한다"
+    wording_overlap: low
+    note: "핵심 절을 3(대상), 4(누구에게), 7(무엇을 적나) 가운데 하나로 고르기 애매하다"
+  - id: H-PRC-12
+    group: procedure
+    role: 현장 반장
+    type: 연락 순서
+    question: "eq07 히터 하나 나가서 보전팀 불렀는데 주말 야간이라 연락이 안 돼. 이럴 땐 누구한테 올리는 거야?"
+    filters: {equipmentCode: eq07}
+    aim_note: 담당자 부재 시의 고장 보고 대체 연락 순서를 찾는지
+    core_candidate: null
+    extra_candidates: []
+    evidence: ""
+    answerability: none
+    reason: "담당자 부재 때의 대체 연락 순서는 원문에 없다"
+    wording_overlap: null
+    note: "MAN-eq07 7절(원인을 모르면 보전을 부르고 다시 돌리지 않는다)과 작업표준서 7절(반장에게 보고)이 가깝다"
+  - id: H-PRC-13
+    group: procedure
+    role: 구매, 자재
+    type: 남길 기록
+    question: "ASA 입고 검사 항목, 성적서 보관 기간?"
+    filters: {}
+    aim_note: 자재 입고 검사 항목과 성적서 보관 기간을 찾는지
+    core_candidate: null
+    extra_candidates: []
+    evidence: ""
+    answerability: none
+    reason: "자재 입고 검사 항목과 성적서 보관 기간은 원문에 없다"
+    wording_overlap: null
+    note: "DG-SILVER_STREAK 4절의 \"공급사 성적서\"가 가깝게 올라올 수 있다"
+  - id: H-PRC-14
+    group: procedure
+    role: 작업자
+    type: 남길 기록
+    question: "호퍼에 붓던 포대 다 쓰고 새 포대 뜯었는데 LOT 번호가 달라요. 이거 어디에 적어 놔야 돼요?"
+    filters: {}
+    aim_note: 자재 LOT가 바뀔 때의 투입 기록 규정을 찾는지
+    core_candidate: {document: SOP-M-SM1-LH, section: "3. 작업 순서"}
+    twins:
+      - {document: SOP-M-SM1-RH, section: "3. 작업 순서"}
+      - {document: SOP-M-SM2-LH, section: "3. 작업 순서"}
+      - {document: SOP-M-SM2-RH, section: "3. 작업 순서"}
+      - {document: SOP-M-WA1-LH, section: "3. 작업 순서"}
+      - {document: SOP-M-WA1-RH, section: "3. 작업 순서"}
+      - {document: SOP-M-RC1-LH, section: "3. 작업 순서"}
+      - {document: SOP-M-RC1-RH, section: "3. 작업 순서"}
+      - {document: SOP-M-RC2-LH, section: "3. 작업 순서"}
+      - {document: SOP-M-RC2-RH, section: "3. 작업 순서"}
+      - {document: SOP-M-BM1-LH, section: "3. 작업 순서"}
+      - {document: SOP-M-BM1-RH, section: "3. 작업 순서"}
+      - {document: SOP-M-PC2-LH, section: "3. 작업 순서"}
+      - {document: SOP-M-PC2-RH, section: "3. 작업 순서"}
+      - {document: SOP-M-GM1, section: "3. 작업 순서"}
+      - {document: SOP-M-GM2, section: "3. 작업 순서"}
+    extra_candidates:
+      - {document: PRC-4M-CHANGE, section: "3. 4M 변경 대상"}
+    evidence: "부을 때마다 LOT 번호를 투입 기록에"
+    answerability: full
+    wording_overlap: low
+    note: "procedure 묶음이지만 핵심은 작업표준서다. 답이 작업 순서의 7단계에 있다. 4M 절차는 같은 공급사 다른 LOT를 사내 기록(LOT 추적)으로 둔다"
+  - id: H-PRC-15
+    group: procedure
+    role: 구매, 자재
+    type: 판단 기준
+    question: "대성컬러 마스터배치 유효기간 지난 거, 써도 됨?"
+    filters: {}
+    aim_note: 유효기간이 지난 자재의 사용 가부와 처리 절차를 찾는지
+    core_candidate: null
+    extra_candidates: []
+    evidence: ""
+    answerability: none
+    reason: "자재 유효기간 규정은 원문에 없다"
+    wording_overlap: null
+    note: "대성컬러는 문서에 없다(기준정보에만 있음)"
+  - id: H-PRC-16
+    group: procedure
+    role: 생산기술
+    type: 절차 순서
+    question: "금형 수리를 외부 업체에 맡길 때 의뢰서 작성부터 수리 후 양산 투입까지 어떤 단계를 거치나요?"
+    filters: {}
+    aim_note: 금형 수리 의뢰의 처음부터 끝까지 단계를 찾는지
+    core_candidate: null
+    extra_candidates: []
+    evidence: ""
+    answerability: none
+    reason: "금형 외부 수리 의뢰 절차는 원문에 없다"
+    wording_overlap: null
+    note: "DG-BURR 5절의 \"금형 수리를 맡긴다\"와 4M 절차의 수리 뒤 재가동이 가깝다"
+  - id: H-PRC-17
+    group: procedure
+    role: 현장 반장
+    type: 절차 순서
+    question: "가다 수리 끝나고 바로 양산?"
+    filters: {}
+    aim_note: 수리 후 양산 전의 확인·승인 단계가 있는지를 토막 질문으로 찾는지
+    core_candidate: {document: PRC-4M-CHANGE, section: "3. 4M 변경 대상"}
+    extra_candidates:
+      - {document: PRC-4M-CHANGE, section: "6. 초물 검증과 초기 관리"}
+      - {document: MAN-eq01, section: "6. 금형 교체(셋업)"}
+    evidence: "수리 뒤 재가동: 사내 기록, 초물 확인"
+    answerability: partial
+    reason: "금형 수리를 직접 적은 행은 없고 설비의 \"고장 수리 뒤 재가동\" 행으로 미루어 답한다"
+    wording_overlap: low
+  - id: H-PRC-18
+    group: procedure
+    role: 안전, 인사
+    type: 자격 조건
+    question: "신입 작업자가 사출기를 혼자 맡으려면 어떤 교육을 몇 시간 받고 누구의 확인을 받아야 하나요?"
+    filters: {}
+    aim_note: 작업자 자격 부여의 교육 시간과 확인자를 찾는지
+    core_candidate: {document: PRC-4M-CHANGE, section: "3. 4M 변경 대상"}
+    extra_candidates:
+      - {document: PRC-4M-CHANGE, section: "2. 책임"}
+    evidence: "처음 맡는 작업자: 교육 확인, 초물"
+    answerability: partial
+    reason: "교육 시간과 확인자는 없다"
+    wording_overlap: low
+  - id: H-PRC-19
+    group: procedure
+    role: 생산 관리
+    type: 신고 대상인지
+    question: "조립 2라인에 사람이 모자라서 사출 쪽 작업자를 as05에 하루 넣으려는데, 이것도 교육 기록을 따로 남겨야 해? 4M에도 걸리나?"
+    filters: {}
+    aim_note: 사람(Man) 변경이 4M과 교육 기록 중 어디에 걸리는지를 찾는지
+    core_candidate: {document: PRC-4M-CHANGE, section: "3. 4M 변경 대상"}
+    extra_candidates:
+      - {document: PRC-4M-CHANGE, section: "7. 관리판과 기록"}
+    evidence: "처음 맡는 작업자: 교육 확인, 초물"
+    answerability: full
+    wording_overlap: high
+  - id: H-PRC-20
+    group: procedure
+    role: 생산기술
+    type: 기한과 제출
+    question: "작업표준서의 성형 조건을 바꾸면 개정 승인은 누가 하고, 현장에 붙어 있는 옛 판은 언제까지 회수해야 하나요?"
+    filters: {}
+    aim_note: 문서 개정의 승인자와 구판 회수 기한을 찾는지
+    core_candidate: {document: PRC-4M-CHANGE, section: "4. 사내 변경 절차"}
+    extra_candidates:
+      - {document: PRC-4M-CHANGE, section: "3. 4M 변경 대상"}
+    evidence: "변경이 굳으면 작업표준서 개정"
+    answerability: partial
+    reason: "개정 승인자와 구판 회수 기한은 없다"
+    wording_overlap: low
+  - id: H-PRC-21
+    group: procedure
+    role: 품질
+    type: 남길 기록
+    question: "표준서 개정 이력 보관 기간?"
+    filters: {}
+    aim_note: 문서 개정 이력의 보관 기간을 찾는지
+    core_candidate: {document: PRC-4M-CHANGE, section: "7. 관리판과 기록"}
+    extra_candidates:
+      - {document: PRC-QUALITY-ANOMALY, section: "10. 재발 방지와 기록"}
+    evidence: "기록은 3년 보관한다"
+    answerability: partial
+    reason: "표준서 개정 이력 자체의 보관 기간은 없고 변경점 기록의 3년만 있다"
+    wording_overlap: low
