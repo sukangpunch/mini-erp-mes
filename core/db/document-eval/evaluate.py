@@ -81,6 +81,9 @@ def main() -> int:
     questions_file = args.repo / HELDOUT if args.heldout else args.questions or args.repo / QUESTIONS
     label = f"heldout-{args.label}" if args.heldout else args.label
     questions = load_questions(questions_file)
+    # 시험용 문항(H-)을 --questions 로 넘기면 문항별 결과가 새므로 막는다. 사본도 같이 막으려고 번호로 본다
+    if not args.heldout and any(str(q["id"]).startswith("H-") for q in questions):
+        raise SystemExit("시험용 문항(H-)은 --heldout 으로만 잰다")
     sections = load_sections(args.repo / SOURCES)
     check_references(questions, sections)
     fingerprint = questions_fingerprint(questions_file)

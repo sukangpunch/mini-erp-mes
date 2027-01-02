@@ -97,6 +97,9 @@ def main() -> None:
 
     questions_file = args.questions or args.repo / "core/db/document-eval/questions.yaml"
     questions = yaml.safe_load(questions_file.read_text(encoding="utf-8"))["questions"]
+    # 시험용 문항(H-)은 문항별 결과를 보이지 않으므로 이 실험에 넣지 않는다
+    if any(str(q["id"]).startswith("H-") for q in questions):
+        raise SystemExit("시험용 문항(H-)은 evaluate.py --heldout 으로만 잰다")
     questions = [q for q in questions if q.get("core")]
     expanded: set[str] = set()
     if args.glossary:
