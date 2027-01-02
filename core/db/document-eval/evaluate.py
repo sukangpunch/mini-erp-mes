@@ -17,6 +17,9 @@
 - MRR@10 = (1/N) x 합(순위가 있으면 1/순위, 없으면 0).
 - Recall@5(참고) = 상위 5개에 든 정답 절(core 와 extra) 수 / 정답 절 수. 문항마다 내고 평균한다.
 - 근거 없음 문항은 점수에서 빼고 1등의 거리만 적는다.
+
+시험용 정답지(heldout.yaml)는 --heldout 으로 잰다. 전체와 묶음별 점수만 찍고, 문항별 순위와 거리는
+화면에도 결과 파일에도 남기지 않는다. 근거 없음의 1등 거리도 문항 id 없이 묶어서만 적는다(2027-01-02에 사용자가 정함).
 """
 
 from __future__ import annotations
@@ -37,6 +40,7 @@ from pathlib import Path
 import yaml
 
 QUESTIONS = Path("core/db/document-eval/questions.yaml")
+HELDOUT = Path("core/db/document-eval/heldout.yaml")
 SOURCES = Path("core/documents")
 RESULTS_DIR = Path("core/db/document-eval/results")
 LOGIN_PATH = "/api/auth/login"
@@ -65,9 +69,17 @@ def main() -> int:
         type=Path,
         help="정답지 대신 이 파일로 잰다. 원문이 바뀌어 정답 절을 옮겨 보는 임시 사본에 쓴다",
     )
+    parser.add_argument(
+        "--heldout",
+        action="store_true",
+        help="시험용 정답지(heldout.yaml)로 잰다. 점수만 보이고 문항별 결과는 남기지 않는다",
+    )
     args = parser.parse_args()
+    if args.heldout and (args.questions or args.queries):
+        raise SystemExit("--heldout 은 --questions, --queries 와 함께 쓰지 않는다")
 
-    questions_file = args.questions or args.repo / QUESTIONS
+    questions_file = args.repo / HELDOUT if args.heldout else args.questions or args.repo / QUESTIONS
+    label = f"heldout-{args.label}" if args.heldout else args.label
     questions = load_questions(questions_file)
     sections = load_sections(args.repo / SOURCES)
     check_references(questions, sections)
@@ -90,10 +102,13 @@ def main() -> int:
         rows.append(row)
 
     summary = summarize(rows)
+    if args.heldout:
+        summary = hide_rows(summary)
+        rows = []
     print_report(summary, rows)
     if previous:
         print_comparison(previous, summary, rows)
-    out = write_result(args.repo, args.label, fingerprint, summary, rows, args.queries)
+    out = write_result(args.repo, label, fingerprint, summary, rows, args.queries)
     print(f"\n결과를 {out} 에 썼습니다")
     return 0
 
@@ -126,6 +141,13 @@ def print_comparison(previous: dict, summary: dict, rows: list[dict]) -> None:
     print(f"\n이전({previous['label']})과 견줌")
     for key, name in (("hit_at_5", "Hit@5"), ("mrr_at_10", "MRR@10"), ("recall_at_5", "Recall@5")):
         print(f"  {name:9} {before[key]} → {after[key]} ({after[key] - before[key]:+.3f})")
+    if not rows:
+        print("\n묶음별")
+        for group, m in summary["by_group"].items():
+            b = previous["summary"]["by_group"].get(group, {})
+            if "hit_at_5" in b:
+                print(f"  {group:18} Hit@5 {b['hit_at_5']} → {m['hit_at_5']} ({m['hit_at_5'] - b['hit_at_5']:+.3f})")
+        return
     old = {r["id"]: r for r in previous["rows"]}
     changed = []
     for r in rows:
@@ -254,6 +276,13 @@ def summarize(rows: list[dict]) -> dict:
     }
 
 
+def hide_rows(summary: dict) -> dict:
+    """시험용은 문항 id 가 붙은 숫자를 지운다. 근거 없음의 1등 거리는 id 없이 작은 순으로만 남긴다."""
+    hidden = dict(summary)
+    hidden["no_answer_top1_distance"] = sorted(d for d in summary["no_answer_top1_distance"].values() if d is not None)
+    return hidden
+
+
 def print_report(summary: dict, rows: list[dict]) -> None:
     o = summary["overall"]
     print(f"전체 {o['n']}문항: Hit@5 {o['hit_at_5']}, MRR@10 {o['mrr_at_10']}, Recall@5(참고) {o['recall_at_5']}")
@@ -264,7 +293,11 @@ def print_report(summary: dict, rows: list[dict]) -> None:
     for name, m in summary["by_filter"].items():
         if m["n"]:
             print(f"  {name:18} {m['n']}문항  Hit@5 {m['hit_at_5']}  MRR@10 {m['mrr_at_10']}")
-    print("\n문항별")
+    if not rows:
+        print("\n문항별 결과는 시험용이라 보이지 않습니다")
+        print(f"근거 없음 1등 거리(작은 순) {summary['no_answer_top1_distance']}")
+    else:
+        print("\n문항별")
     for r in rows:
         if r["answerable"]:
             mark = "O" if r["hit"] else "X"
