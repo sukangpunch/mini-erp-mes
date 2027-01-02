@@ -3,12 +3,13 @@ package com.minierp.core.document.service
 import com.minierp.core.document.domain.Document
 import com.minierp.core.document.domain.DocumentChunk
 import com.minierp.core.document.domain.DocumentType
-import com.minierp.core.document.dto.internal.DocumentSearchResultDto
+import com.minierp.core.document.dto.internal.DocumentSearchAnswerDto
 import com.minierp.core.document.dto.internal.DocumentSyncPlanDto
 import com.minierp.core.document.dto.internal.DocumentWriteDto
 import com.minierp.core.document.infrastructure.EmbeddingClient
 import com.minierp.core.document.mapper.DocumentMapper
 import com.minierp.core.document.policy.DocumentSectionFolder
+import com.minierp.core.document.policy.FieldWordExpander
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -17,6 +18,7 @@ class DocumentService(
     private val documentMapper: DocumentMapper,
 
     private val embeddingClient: EmbeddingClient,
+    private val fieldWordExpander: FieldWordExpander,
 ) {
 
     /** 넣어 둔 문서 카드 전부. 보낸 원문과 견줘 바뀐 것과 사라진 것을 가른다. */
@@ -87,8 +89,11 @@ class DocumentService(
         moldId: Long?,
         defectTypeCode: String?,
         limit: Int,
-    ): List<DocumentSearchResultDto> {
-        val queryVector = embeddingClient.embed(listOf(query)).single()
+    ): DocumentSearchAnswerDto {
+        // 현장 말의 문서 말을 괄호로 덧붙여 임베딩한다(DOC-15)
+        val expandedTerms = fieldWordExpander.expand(query)
+        val embeddedQuery = if (expandedTerms.isEmpty()) query else "$query (${expandedTerms.joinToString(" ")})"
+        val queryVector = embeddingClient.embed(listOf(embeddedQuery)).single()
 
         // 접은 뒤 limit 개를 못 채웠는데 받은 만큼 다 왔으면 더 남은 후보가 있으므로 넓혀 다시 받는다(DOC-12)
         var candidateCount = SEARCH_CANDIDATES
@@ -103,7 +108,7 @@ class DocumentService(
                 candidateCount,
             )
             val results = DocumentSectionFolder.fold(candidates, limit)
-            if (results.size >= limit || candidates.size < candidateCount) return results
+            if (results.size >= limit || candidates.size < candidateCount) return DocumentSearchAnswerDto(expandedTerms, results)
             candidateCount *= CANDIDATE_GROWTH
         }
     }

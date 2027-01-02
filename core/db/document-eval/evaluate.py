@@ -97,11 +97,13 @@ def main() -> int:
     rows = []
     for question in questions:
         started = time.monotonic()
-        hits = mcp.search(queries.get(question["id"], question["question"]), question.get("filters") or {})
+        hits, expanded = mcp.search(queries.get(question["id"], question["question"]), question.get("filters") or {})
         elapsed_ms = round((time.monotonic() - started) * 1000)
         row = score(question, hits, elapsed_ms, sections)
         if question["id"] in queries:
             row["query"] = queries[question["id"]]
+        if expanded:
+            row["expandedTerms"] = expanded
         rows.append(row)
 
     summary = summarize(rows)
@@ -373,7 +375,8 @@ class McpClient:
             self.headers["MCP-Protocol-Version"] = result["protocolVersion"]
         post_json(self.url, {"jsonrpc": "2.0", "method": "notifications/initialized"}, self.headers)
 
-    def search(self, query: str, filters: dict) -> list[dict]:
+    def search(self, query: str, filters: dict) -> tuple[list[dict], list[str]]:
+        """찾은 조각과, core 가 현장 말 때문에 덧붙인 문서 말(DOC-15)."""
         arguments = {"query": query, "limit": FETCH, **filters}
         result = self.call("tools/call", {"name": TOOL, "arguments": arguments})
         if result.get("isError"):
@@ -381,7 +384,7 @@ class McpClient:
         payload = result.get("structuredContent")
         if payload is None:
             payload = json.loads(result["content"][0]["text"])
-        return payload["results"]
+        return payload["results"], payload.get("expandedTerms", [])
 
     def call(self, method: str, params: dict) -> dict:
         message = {"jsonrpc": "2.0", "id": self.next_id, "method": method, "params": params}

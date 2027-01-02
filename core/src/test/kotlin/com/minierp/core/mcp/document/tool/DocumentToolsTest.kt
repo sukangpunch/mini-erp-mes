@@ -128,6 +128,30 @@ class DocumentToolsTest {
             }
 
             @Test
+            fun `현장 말이 있으면 덧붙인 문서 말을 expandedTerms 로 알려 준다 (DOC-15)`() {
+                // given: core 의 용어집에서 히케는 싱크마크이고, 2호기는 eq02 로 바꾼다
+
+                // when
+                val result = client.call("search_documents", mapOf("query" to "2호기 히케 나면 뭐부터 봐?"))
+
+                // then
+                val body = client.bodyOf(result)
+                assertThat(body["query"].asString()).isEqualTo("2호기 히케 나면 뭐부터 봐?")
+                assertThat(body["expandedTerms"].toList().map { it.asString() }).containsExactly("싱크마크", "eq02")
+            }
+
+            @Test
+            fun `다른 낱말 속에 든 현장 말은 넓히지 않는다 (DOC-15)`() {
+                // given: "동바리"의 "바리", "8쇼트"의 "쇼트"는 현장 말이 아니다
+
+                // when
+                val result = client.call("search_documents", mapOf("query" to "동바리를 세울 때 8쇼트마다 봐야 하나"))
+
+                // then
+                assertThat(client.bodyOf(result)["expandedTerms"].toList()).isEmpty()
+            }
+
+            @Test
             fun `종류를 주지 않으면 법령은 찾지 않는다 (DOC-13)`() {
                 // given: 문서 다섯은 @BeforeEach 에서 넣는다. LAW-A 에 "제2조(방호장치)"가 있다
 

@@ -15,6 +15,7 @@ import com.minierp.core.document.dto.internal.DocumentWriteDto
 import com.minierp.core.document.exception.DocumentErrorCode.EMBEDDING_UNAVAILABLE
 import com.minierp.core.document.infrastructure.EmbeddingClient
 import com.minierp.core.document.mapper.DocumentMapper
+import com.minierp.core.document.policy.FieldWordExpander
 import com.minierp.core.global.exception.BusinessException
 import io.mockk.every
 import io.mockk.just
@@ -36,7 +37,7 @@ class DocumentServiceUnitTest {
 
     private val documentMapper = mockk<DocumentMapper>(relaxUnitFun = true)
     private val embeddingClient = mockk<EmbeddingClient>()
-    private val documentService = DocumentService(documentMapper, embeddingClient)
+    private val documentService = DocumentService(documentMapper, embeddingClient, FieldWordExpander("히케 => 싱크마크"))
 
     @Nested
     @DisplayName("apply - 바꿀 문서를 한 트랜잭션에서 바꿔 넣는다")
@@ -164,10 +165,27 @@ class DocumentServiceUnitTest {
                 every { documentMapper.findNearestChunks(vector, MODEL, LAW, 3, null, "SILVER_STREAK", CANDIDATES) } returns listOf(hit)
 
                 // when
-                val results = documentService.search("방호장치", LAW, 3, null, "SILVER_STREAK", 5)
+                val answer = documentService.search("방호장치", LAW, 3, null, "SILVER_STREAK", 5)
+
+                // then: 현장 말이 없으므로 질문을 그대로 임베딩하고 덧붙인 말이 없다 (DOC-15)
+                assertThat(answer.results).containsExactly(DocumentSearchResultDto(hit, emptyList()))
+                assertThat(answer.expandedTerms).isEmpty()
+            }
+
+            @Test
+            fun `현장 말이 있으면 문서 말을 괄호로 덧붙여 임베딩하고 덧붙인 말을 함께 돌려준다 (DOC-15)`() {
+                // given: 용어집에서 히케는 싱크마크이고, 2호기는 eq02 로 바꾼다
+                val vector = floatArrayOf(0.5f)
+                every { embeddingClient.model } returns MODEL
+                every { embeddingClient.embed(listOf("2호기 히케 나면 뭐부터 봐? (싱크마크 eq02)")) } returns listOf(vector)
+                every { documentMapper.findNearestChunks(vector, MODEL, null, null, null, null, CANDIDATES) } returns emptyList()
+
+                // when
+                val answer = documentService.search("2호기 히케 나면 뭐부터 봐?", null, null, null, null, 5)
 
                 // then
-                assertThat(results).containsExactly(DocumentSearchResultDto(hit, emptyList()))
+                assertThat(answer.expandedTerms).containsExactly("싱크마크", "eq02")
+                verify(exactly = 1) { embeddingClient.embed(listOf("2호기 히케 나면 뭐부터 봐? (싱크마크 eq02)")) }
             }
 
             @Test
@@ -184,7 +202,7 @@ class DocumentServiceUnitTest {
                 every { documentMapper.findNearestChunks(vector, MODEL, null, null, null, null, CANDIDATES) } returns candidates
 
                 // when
-                val results = documentService.search("안전", null, null, null, null, 2)
+                val results = documentService.search("안전", null, null, null, null, 2).results
 
                 // then
                 assertThat(results.map { it.hit.documentCode }).containsExactly("MAN-eq01", "LAW-A")
@@ -203,7 +221,7 @@ class DocumentServiceUnitTest {
                     sameSection + hit("LAW-A", LAW, "제2조(방호장치)", "0.3")
 
                 // when
-                val results = documentService.search("안전", null, null, null, null, 2)
+                val results = documentService.search("안전", null, null, null, null, 2).results
 
                 // then
                 assertThat(results.map { it.hit.documentCode }).containsExactly("MAN-eq01", "LAW-A")
@@ -222,7 +240,7 @@ class DocumentServiceUnitTest {
                 )
 
                 // when
-                val results = documentService.search("안전", null, null, null, null, 5)
+                val results = documentService.search("안전", null, null, null, null, 5).results
 
                 // then
                 assertThat(results).hasSize(1)

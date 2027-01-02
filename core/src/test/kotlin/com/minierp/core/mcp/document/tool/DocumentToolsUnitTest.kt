@@ -1,6 +1,7 @@
 package com.minierp.core.mcp.document.tool
 
 import com.minierp.core.document.domain.DocumentType.LAW
+import com.minierp.core.document.dto.internal.DocumentSearchAnswerDto
 import com.minierp.core.document.dto.internal.DocumentSearchHitDto
 import com.minierp.core.document.dto.internal.DocumentSearchResultDto
 import com.minierp.core.document.exception.DocumentErrorCode.EMBEDDING_UNAVAILABLE
@@ -45,7 +46,8 @@ class DocumentToolsUnitTest {
                 every { equipmentService.findIdByCode("eq01") } returns 1
                 every { moldService.findIdByCode("M-1") } returns 2
                 every { defectTypeService.exists("SILVER_STREAK") } returns true
-                every { documentService.search("방호장치", LAW, 1, 2, "SILVER_STREAK", 3) } returns listOf(DocumentSearchResultDto(hit(), emptyList()))
+                every { documentService.search("방호장치", LAW, 1, 2, "SILVER_STREAK", 3) } returns
+                    DocumentSearchAnswerDto(emptyList(), listOf(DocumentSearchResultDto(hit(), emptyList())))
 
                 // when
                 val response = documentTools.searchDocuments("방호장치", "LAW", "eq01", "M-1", "SILVER_STREAK", 3)
@@ -62,7 +64,7 @@ class DocumentToolsUnitTest {
             fun `접힌 문서의 코드를 sameSectionIn 에 담는다 (DOC-12)`() {
                 // given
                 every { documentService.search("안전", null, null, null, null, 5) } returns
-                    listOf(DocumentSearchResultDto(hit(), listOf("MAN-eq02", "MAN-eq03")))
+                    DocumentSearchAnswerDto(emptyList(), listOf(DocumentSearchResultDto(hit(), listOf("MAN-eq02", "MAN-eq03"))))
 
                 // when
                 val response = documentTools.searchDocuments("안전", null, null, null, null, null)
@@ -74,13 +76,26 @@ class DocumentToolsUnitTest {
             @Test
             fun `limit 을 주지 않으면 5개를 찾고 넣은 문서가 없으면 빈 목록이다 (DOC-10)`() {
                 // given
-                every { documentService.search("방호장치", null, null, null, null, 5) } returns emptyList()
+                every { documentService.search("방호장치", null, null, null, null, 5) } returns DocumentSearchAnswerDto(emptyList(), emptyList())
 
                 // when
                 val response = documentTools.searchDocuments("방호장치", null, null, null, null, null)
 
                 // then
                 assertThat(response.results).isEmpty()
+            }
+
+            @Test
+            fun `덧붙인 문서 말을 expandedTerms 에 담는다 (DOC-15)`() {
+                // given
+                every { documentService.search("히케", null, null, null, null, 5) } returns DocumentSearchAnswerDto(listOf("싱크마크"), emptyList())
+
+                // when
+                val response = documentTools.searchDocuments("히케", null, null, null, null, null)
+
+                // then
+                assertThat(response.query).isEqualTo("히케")
+                assertThat(response.expandedTerms).containsExactly("싱크마크")
             }
         }
 
