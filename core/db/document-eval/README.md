@@ -57,7 +57,7 @@ uv run --no-project --with pyyaml python -I core/db/document-eval/evaluate.py . 
   --compare core/db/document-eval/results/2026-12-29-2217-baseline.json
 # 시험용 (점수만)
 uv run --no-project --with pyyaml python -I core/db/document-eval/evaluate.py . --heldout --label reranker \
-  --compare core/db/document-eval/results/2027-01-02-1442-heldout-field-words-core.json
+  --compare core/db/document-eval/results/2027-01-02-2303-heldout-field-words-core.json
 ```
 
 사람 로그인 → 에이전트용 토큰 → `/mcp`의 `search_documents`(limit 10)를 문항마다 한 번 부릅니다. 에이전트가 쓰는 길 그대로입니다. 검색은 같은 입력에 같은 결과를 내므로 한 번 재면 됩니다(2026-12-29에 두 번 재서 같음을 확인).

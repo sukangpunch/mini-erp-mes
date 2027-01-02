@@ -1,20 +1,20 @@
 {
   "label": "heldout-field-words-core",
-  "questions_fingerprint": "4bb5b73b1a45",
+  "questions_fingerprint": "340c4e691cde",
   "queries_file": null,
   "summary": {
     "overall": {
       "n": 86,
       "hit_at_5": 0.674,
       "mrr_at_10": 0.534,
-      "recall_at_5": 0.591
+      "recall_at_5": 0.597
     },
     "by_group": {
       "law": {
         "n": 14,
         "hit_at_5": 0.643,
         "mrr_at_10": 0.526,
-        "recall_at_5": 0.601
+        "recall_at_5": 0.637
       },
       "equipment-manual": {
         "n": 14,
@@ -52,7 +52,7 @@
         "n": 36,
         "hit_at_5": 0.778,
         "mrr_at_10": 0.586,
-        "recall_at_5": 0.681
+        "recall_at_5": 0.694
       },
       "unfiltered": {
         "n": 50,
@@ -165,7 +165,7 @@
       0.501365,
       0.510175
     ],
-    "median_elapsed_ms": 32
+    "median_elapsed_ms": 30
   },
   "rows": []
 }

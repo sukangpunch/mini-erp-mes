@@ -23,8 +23,7 @@ questions:
     question: "사출기 취출 로봇에 동작을 가르치는 교시 작업을 할 때, 법적으로 사업주가 갖춰야 할 조치는 무엇인가요?"
     filters: {documentType: LAW}
     core: {document: LAW-OSH-STANDARDS-RULE, section: "제222조(교시 등)"}
-    extra:
-      - {document: LAW-OSH-STANDARDS-RULE, section: "제223조(운전 중 위험 방지)"}
+    extra: []
     why: "근거: 교시 지침, 이상 시 정지, 작업 중 표시. 원문 조각에 제222조의 머리 문장(사업주는 로봇의 교시 등 작업을 할 때 …)이 빠지고 각 호만 남아 있다. 제223조(울타리)는 교시 중 운전을 빼므로 근접 오답이다"
     source: generated
     candidate_file: 2027-01-02-heldout-law-noanswer.yaml
@@ -85,8 +84,7 @@ questions:
     question: "eq03 히터 밴드 갈려고 분전반 차단기 내렸거든요. 혼자 작업이라 누가 다시 올릴까 봐 걱정인데, 전원 끊은 뒤에 법적으로 꼭 해야 하는 게 잠금장치랑 표지 말고 또 있어요?"
     filters: {documentType: LAW}
     core: {document: LAW-OSH-STANDARDS-RULE, section: "제319조(정전전로에서의 전기작업)"}
-    extra:
-      - {document: LAW-OSH-STANDARDS-RULE, section: "제92조(정비 등의 작업 시의 운전정지 등)"}
+    extra: []
     why: "근거: 잔류전하 방전, 검전기로 확인. 제92조(정비 시 운전정지)가 근접 오답. ③항 3호(잠금장치와 꼬리표는 설치한 근로자가 직접 철거)가 혼자 작업 걱정에 직접 닿는다"
     source: generated
     candidate_file: 2027-01-02-heldout-law-noanswer.yaml
